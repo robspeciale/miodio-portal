@@ -11,9 +11,10 @@ import { ErrorNote, secondaryButton } from "@/components/auth/form-bits";
 import { TotpSetup } from "@/components/auth/totp-setup";
 
 // "Add an authenticator app": opens the same setup used by the team.
-export function AddApp() {
+// startOpen: open straight away (after a recovery code removed the old app).
+export function AddApp({ startOpen = false }: { startOpen?: boolean }) {
   const t = useTranslations("auth.security");
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   if (!open) {
     return <button type="button" onClick={() => setOpen(true)} className={secondaryButton}>{t("appAdd")}</button>;
   }

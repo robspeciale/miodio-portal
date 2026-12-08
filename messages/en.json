@@ -1130,5 +1130,56 @@
         "expired": "“{login}” was deleted 30 days after work ended"
       }
     }
+  },
+  "recovery": {
+    "eyebrow": "Two-factor",
+    "pageTitle": "Your recovery codes",
+    "pageSubtitle": "If you lose your phone, a recovery code lets you back in without your authenticator app.",
+    "loading": "Preparing your recovery codes...",
+    "sheetIntro": "Save these 10 codes somewhere safe, such as a password manager. Each code works once. You won't see them again.",
+    "replacedNote": "Any recovery codes you had before no longer work.",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "download": "Download .txt",
+    "fileHeading": "MioDio portal two-factor recovery codes. Each code works once.",
+    "saved": "I've saved my codes",
+    "current": "Your recovery codes were already shown once. If you didn't save them, make a new set.",
+    "continue": "Continue",
+    "noApp": "Recovery codes are for accounts with an authenticator app. Go to Account security.",
+    "sectionTitle": "Recovery codes",
+    "sectionBody": "One-time codes that let you sign in if you lose your authenticator app.",
+    "status": "{remaining} of {total} codes left, made {date}.",
+    "none": "No recovery codes yet.",
+    "low": "You're running low. Make a new set.",
+    "regenerate": "Make new codes",
+    "regenerateIntro": "Enter a code from your authenticator app to make a new set. Your old codes stop working right away.",
+    "create": "Make recovery codes",
+    "createIntro": "Enter a code from your authenticator app to make your recovery codes.",
+    "cancel": "Cancel",
+    "done": "New recovery codes saved. Your old codes no longer work.",
+    "useInstead": "Lost your phone? Use a recovery code",
+    "useApp": "Use my authenticator app instead",
+    "useHint": "A recovery code removes your old authenticator app from your account. You'll set up a new one next.",
+    "codeLabel": "Recovery code",
+    "codePlaceholder": "xxxx-xxxx",
+    "useSubmit": "Use recovery code",
+    "recoveredSetup": "Recovery code accepted. Your old authenticator app was removed. Set up a new one now.",
+    "recoveredSecurity": "Recovery code accepted. Your old authenticator app was removed. Add a new one below to keep two-factor on.",
+    "recoveredSignIn": "Recovery code accepted, and your old authenticator app was removed. Sign in again, then set up a new authenticator app.",
+    "errors": {
+      "format": "Enter a recovery code like k7m2-x9qd.",
+      "invalid": "That recovery code didn't work. It may have been used already.",
+      "tooMany": "Too many tries. Wait 15 minutes, then try again.",
+      "needsCode": "Enter a fresh code from your authenticator app first.",
+      "codeFormat": "Enter the 6-digit code from your authenticator app.",
+      "codeInvalid": "That code didn't work. Codes change every 30 seconds, so try the newest one.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "alert": {
+      "usedTitle": "A recovery code was used on your account",
+      "usedBody": "Your authenticator app was removed so a new one can be set up. If this wasn't you, email the team at sales@miodiollc.com right away.",
+      "regeneratedTitle": "New recovery codes were made for your account",
+      "regeneratedBody": "Your old recovery codes no longer work. If this wasn't you, email the team at sales@miodiollc.com right away."
+    }
   }
 }

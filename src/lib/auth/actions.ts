@@ -195,8 +195,10 @@ export async function confirmEnrollment(_prev: FormState, form: FormData): Promi
   const { supabase } = await getAuth();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: text(form, "factorId"), code });
   if (error) return { error: toErrorKey(error) };
-  // From the team setup page: on to the dashboard. From account security: back there.
-  redirect(text(form, "from") === "security" ? "/account/security?done=app" : TEAM_HOME);
+  // Next: the person's recovery codes, shown once (src/app/account/recovery-codes).
+  // From there, the team setup goes on to the dashboard and account security
+  // goes back to the security page.
+  redirect(`/account/recovery-codes?from=${text(form, "from") === "security" ? "security" : "team"}`);
 }
 
 // Asks for the code at sign-in (people who already have an app).

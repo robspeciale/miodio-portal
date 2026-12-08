@@ -1,5 +1,7 @@
 // Account security, for everyone signed in: authenticator apps (two-factor)
 // and passkeys. Clients choose; team members must keep at least one app.
+// People with an app also see their recovery codes (how many are left) and
+// can make a new set, after a fresh code.
 import { getFormatter, getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { guardPage } from "@/lib/auth/session";
@@ -8,15 +10,19 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { Notice } from "@/components/auth/form-bits";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AddApp, AddPasskey, RemoveForm } from "./security-controls";
+import { RegenerateForm } from "@/components/recovery/regenerate-form";
 
 // "?done=..." after a change: which message to show.
 const DONE = { app: "appAddDone", "app-removed": "appRemoved", passkey: "passkeyAdded", "passkey-removed": "passkeyRemoved" } as const;
+// The same, for the recovery codes messages (namespace "recovery").
+const RECOVERY_DONE = { recovered: "recoveredSecurity", codes: "done" } as const;
 
 export default async function SecurityPage({ searchParams }: PageProps<"/account/security">) {
   const { supabase, state } = await guardPage("/account/security");
   const t = await getTranslations("auth.security");
   const c = await getTranslations("auth.common");
   const v = await getTranslations("viewAs");
+  const r = await getTranslations("recovery");
 
   // Viewing as a client: security settings are hidden (the plan's view-as
   // rules). These would be the superadmin's own, not the client's.
@@ -32,11 +38,14 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
 
   const done = (await searchParams).done;
   const notice = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : null;
+  const recoveryNotice = typeof done === "string" && done in RECOVERY_DONE ? RECOVERY_DONE[done as keyof typeof RECOVERY_DONE] : null;
 
   // Both lists come from Supabase Auth (not the database), for this person only.
-  const [{ data: factors }, { data: passkeys }] = await Promise.all([
+  // The recovery codes count comes from the database (never the codes).
+  const [{ data: factors }, { data: passkeys }, { data: codes }] = await Promise.all([
     supabase.auth.mfa.listFactors(),
     supabase.auth.passkey.list(),
+    supabase.rpc("recovery_codes_status").single<{ total: number; remaining: number; created_at: string | null }>(),
   ]);
   const apps = factors?.totp ?? [];
   const team = !!state.staffRole;
@@ -45,6 +54,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
     <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} wide>
       <div className="flex flex-col gap-8">
         {notice && <Notice>{t(notice)}</Notice>}
+        {recoveryNotice && <Notice>{r(recoveryNotice)}</Notice>}
 
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-semibold">{t("appTitle")}</h2>
@@ -59,8 +69,24 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
               </li>
             ))}
           </ul>
-          <AddApp />
+          {/* After a recovery code removed the old app: the setup box is already open. */}
+          <AddApp startOpen={done === "recovered" && apps.length === 0} />
         </section>
+
+        {/* Recovery codes: for anyone with an authenticator app. */}
+        {apps.length > 0 && (
+          <section className="flex flex-col gap-3">
+            <h2 className="font-display text-lg font-semibold">{r("sectionTitle")}</h2>
+            <p className="text-sm text-ink-2">{r("sectionBody")}</p>
+            <p className="text-sm text-ink-3" data-testid="recovery-status">
+              {codes?.created_at
+                ? r("status", { remaining: codes.remaining, total: codes.total, date: date(codes.created_at) })
+                : r("none")}
+              {codes?.created_at && codes.remaining <= 3 && <span className="text-amber"> {r("low")}</span>}
+            </p>
+            <RegenerateForm hasCodes={!!codes?.created_at} doneHref="/account/security?done=codes" />
+          </section>
+        )}
 
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-semibold">{t("passkeyTitle")}</h2>
