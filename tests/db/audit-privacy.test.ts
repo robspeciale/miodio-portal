@@ -189,6 +189,11 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // own justification, kept on purpose like a view-as reason.
         "vault_items.type", "vault_access_log.action", "vault_access_log.reason",
         "automations.status", "automation_runs.result", "automation_runs.external_id",
+        // 20261208000900 invitations and notifications: fixed lists and provider ids
+        "invitations.sent_via", "notifications.kind", "notification_preferences.kind",
+        "notification_deliveries.channel", "notification_deliveries.status", "notification_deliveries.provider",
+        "notification_deliveries.provider_message_id", "sms_consents.event", "sms_consents.source",
+        "sms_consents.wording_version", "user_settings.language", "user_settings.theme",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

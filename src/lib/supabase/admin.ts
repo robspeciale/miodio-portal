@@ -1,5 +1,6 @@
 // Supabase client with the server's SECRET key, for work no signed-in person
-// does: storing automation runs, registering the vault's public key, and
+// does: storing automation runs, registering the vault's public key, alerts,
+// invitations, public capture forms and
 // scheduled jobs. The secret key skips row-level security, so the database
 // gives it only narrow rights and a few server-only functions.
 // Never import this from a page or component that runs in the browser.

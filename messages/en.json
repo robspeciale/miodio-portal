@@ -343,5 +343,111 @@
       "delete": "Deleted",
       "expired": "Deleted 30 days after work ended"
     }
+  },
+  "invitations": {
+    "roles": {
+      "owner": "Owner",
+      "member": "Member",
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager"
+    },
+    "errors": {
+      "notAllowed": "You can't send or change this invitation.",
+      "alreadyIn": "This person is already in.",
+      "invalid": "Check the email address and role, then try again.",
+      "notValid": "This invitation can no longer be used.",
+      "wrongEmail": "This invitation is for a different email address.",
+      "tooSoon": "A link was sent a moment ago. Check your inbox, or try again in a minute.",
+      "hasAccount": "You already have an account. Sign in, then open the link in your invitation again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "sent": {
+      "supabase_invite": "Invitation sent.",
+      "resend": "Invitation sent.",
+      "skipped_no_key": "Invitation saved, but email is not set up here, so nothing was sent.",
+      "failed": "Invitation saved, but the email could not be sent. Try sending it again."
+    },
+    "revoked": "Invitation withdrawn.",
+    "email": {
+      "subjectOrg": "You're invited to join {org} on the MioDio portal",
+      "subjectTeam": "You're invited to join the MioDio team",
+      "bodyOrg": "You've been invited to join {org} on the MioDio portal as {role}.",
+      "bodyTeam": "You've been invited to join the MioDio team as {role}.",
+      "button": "Accept the invitation",
+      "expires": "This link works once and expires in 7 days. You'll sign in with the account you already have.",
+      "help": "Questions? Email the team at sales@miodiollc.com."
+    },
+    "accept": {
+      "eyebrow": "Invitation",
+      "titleOrg": "Join {org}",
+      "titleTeam": "Join the MioDio team",
+      "asRole": "You're invited as {role}.",
+      "accept": "Accept and continue",
+      "signInFirst": "Sign in with the email address this invitation was sent to, then open the link in your email again.",
+      "signIn": "Sign in",
+      "wrongAccount": "You're signed in with a different email address than the one invited. Sign out, then open the link again.",
+      "linkExpiredTitle": "Your sign-in link timed out",
+      "linkExpired": "The link in the email works for one hour. Your invitation is still open, so we can send you a fresh one.",
+      "sendFresh": "Send me a fresh link",
+      "freshSent": "A fresh link is on its way. Check your inbox.",
+      "invalidTitle": "This link doesn't work",
+      "invalid": "It may have been copied incompletely. Ask the person who invited you to send a new invitation.",
+      "expiredTitle": "This invitation has expired",
+      "expired": "Invitations work for 7 days. Ask the person who invited you to send a new one.",
+      "usedTitle": "This invitation was already used",
+      "used": "Sign in to reach the portal.",
+      "revokedTitle": "This invitation was withdrawn",
+      "revoked": "If you think this is a mistake, ask the person who invited you."
+    }
+  },
+  "notifications": {
+    "settings": {
+      "eyebrow": "Settings",
+      "title": "Alerts",
+      "subtitle": "Choose how you hear about each kind of event.",
+      "event": "Event",
+      "channels": {
+        "in_app": "In app",
+        "email": "Email",
+        "sms": "Text",
+        "push": "Push"
+      },
+      "toggleLabel": "{kind}: {channel}",
+      "alwaysOn": "always on",
+      "lockedLabel": "Always on",
+      "notOffered": "Not offered",
+      "timingTitle": "Email timing",
+      "timingNote": "Approvals and security always send right away.",
+      "instant": "Instant",
+      "digest": "Daily digest",
+      "digestHour": "Digest time",
+      "quietTitle": "Quiet hours for texts",
+      "quietNote": "No texts between these times.",
+      "quietFrom": "From",
+      "quietTo": "To",
+      "timeZone": "Times are in your time zone: {zone}.",
+      "comingSoon": "Texts start once our text service is approved, and push alerts arrive with the phone app. Your choices are saved for then.",
+      "save": "Save alert settings",
+      "saved": "Your alert settings are saved.",
+      "loadFailed": "We couldn't load your saved settings, so the defaults are shown.",
+      "saveFailed": "We couldn't save your settings. Please try again.",
+      "invalid": "Check the times and try again."
+    },
+    "kinds": {
+      "approvals": "Approvals waiting",
+      "messages": "Messages",
+      "billing": "Invoices and payments",
+      "projects": "Project updates",
+      "results": "Results and reports",
+      "security": "Security"
+    },
+    "email": {
+      "open": "Open in the portal",
+      "footer": "You get this email because of your alert settings.",
+      "settingsLink": "Change them here.",
+      "digestSubject": "Your MioDio daily summary: {count, plural, one {# update} other {# updates}}",
+      "digestTitle": "Here is what happened since your last summary"
+    }
   }
 }
