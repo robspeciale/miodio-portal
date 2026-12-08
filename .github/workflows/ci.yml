@@ -31,3 +31,47 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  # Real-browser tests against a full local Supabase (database, sign-in, data
+  # API and test mailbox), started fresh on the GitHub runner. This is where
+  # screens that read and write data are clicked through, because the data API
+  # cannot run in the cloud workspace the code is written in.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Playwright is not a project dependency (the dev machine has it built
+      # in), so CI installs it here without changing package.json.
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      # Start Supabase with every migration applied. Studio and the other
+      # extras are skipped to save time.
+      - run: npx -y supabase@3.5.0 start -x studio,edge-runtime,logflare,vector,imgproxy,realtime,supavisor
+      # Write the local stack's public demo keys into .env.local (these are
+      # the same fixed keys on every machine; nothing secret).
+      - name: Local env
+        run: |
+          eval "$(npx -y supabase@3.5.0 status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+          } > .env.local
+      - run: npm run build
+      - name: Browser tests
+        run: |
+          npx next start -p 3000 &
+          npx -y wait-on http://localhost:3000/sign-in
+          set -a; . ./.env.local; set +a
+          E2E_SUPABASE_URL=http://127.0.0.1:54321 npx vitest run tests/e2e
+      # Screenshots from the run, for a visual check.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screens
+          path: .shots/
+          if-no-files-found: ignore
