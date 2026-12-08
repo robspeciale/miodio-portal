@@ -1,7 +1,11 @@
 <!-- Invite email for new team members and clients.
      The link carries a one-time token to the portal's /auth/callback, which signs
-     the person in and sends them to "set your password". -->
+     the person in and sends them to "set your password".
+     redirect_to: the portal's own invitation link (https://<portal>/invite/<token>),
+     passed by src/lib/invitations/send.ts. The callback accepts that invitation
+     (adds the person to the company or the team). For invites sent without it
+     (scripts/invite-superadmin.ts) it is just the site address and is ignored. -->
 <h2>You're invited to the MioDio portal</h2>
 <p>The MioDio team has set up an account for you.</p>
-<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite">Accept the invite and set your password</a></p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite&redirect_to={{ .RedirectTo }}">Accept the invite and set your password</a></p>
 <p>This link works once. Questions? Email the team at sales@miodiollc.com.</p>

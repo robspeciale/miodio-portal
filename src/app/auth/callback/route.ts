@@ -5,11 +5,20 @@
 //   * invite or password-reset links -> /auth/set-password
 //   * everything else -> the person's start page (team or client)
 // A link that has expired or was already used goes back to sign-in with a message.
+//
+// Invitations into a company or the team (src/lib/invitations): Supabase's
+// invite email also carries our invitation link as "redirect_to"
+// (https://<portal>/invite/<token>). After the sign-in link checks out, the
+// invitation is accepted right here, as the newly signed-in person; the
+// database makes sure the invited address is theirs. If Supabase's one-hour
+// link has run out, the person goes to the invitation page instead, which
+// can send a fresh link while the invitation (7 days) is still open.
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SET_PASSWORD } from "@/lib/auth/route-for";
+import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
 const LINK_TYPES: readonly EmailOtpType[] = ["invite", "recovery", "magiclink", "email"];
@@ -25,6 +34,8 @@ export async function GET(request: NextRequest) {
   const code = url.searchParams.get("code");
   const tokenHash = url.searchParams.get("token_hash");
   const type = url.searchParams.get("type") as EmailOtpType | null;
+  // Our invitation link, when this is an invite email sent by the portal.
+  const inviteToken = type === "invite" ? inviteTokenFromUrl(url.searchParams.get("redirect_to")) : null;
 
   if (code) {
     // Google, sign-in links and password resets started on this site (PKCE:
@@ -44,10 +55,20 @@ export async function GET(request: NextRequest) {
     if (!error) {
       session = data.session;
       setPassword = type === "invite" || type === "recovery";
+    } else if (inviteToken) {
+      return go(`/invite/${inviteToken}?link=expired`);
     }
   }
 
   if (!session) return go("/sign-in?error=link");
+
+  if (inviteToken) {
+    const { error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(inviteToken) });
+    // A fresh token, so a new team role shows up in its claims straight away.
+    if (!error) await supabase.auth.refreshSession();
+    // If it could not be accepted (withdrawn or expired in the meantime), the
+    // person still sets a password; the invitation page explains the rest.
+  }
   if (setPassword) return go(SET_PASSWORD);
 
   const { data } = await supabase.auth.getClaims(session.access_token);
