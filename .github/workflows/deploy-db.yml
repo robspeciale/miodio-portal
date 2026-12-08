@@ -70,6 +70,6 @@ jobs:
       - run: npx -y supabase@3.5.0 inspect db table-stats --linked
         continue-on-error: true
       - if: steps.req.outputs.mode == 'check'
-        run: npx -y supabase@3.5.0 db push --dry-run
+        run: npx -y supabase@3.5.0 db push --linked --dry-run
       - if: steps.req.outputs.mode == 'apply'
-        run: npx -y supabase@3.5.0 db push
+        run: npx -y supabase@3.5.0 db push --linked
