@@ -1,0 +1,78 @@
+/* Global styles for the portal.
+   Colors live in CSS variables so one attribute on <html> (data-theme)
+   switches the whole app between dark and light. */
+@import "tailwindcss";
+
+/* Self-hosted fonts: served from our own domain, so no outside font requests. */
+@import "@fontsource-variable/sora";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/jetbrains-mono";
+
+/* Let Tailwind's "dark:" helpers follow our data-theme attribute. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Dark theme is the default. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #060607;          /* page background */
+  --surface: rgb(255 255 255 / 0.035); /* cards */
+  --surface-2: rgb(255 255 255 / 0.06); /* raised parts, inputs */
+  --hair: rgb(255 255 255 / 0.085);     /* thin borders */
+  --ink: #f4f7fc;         /* main text */
+  --ink-2: #a6b1c4;       /* secondary text */
+  --ink-3: #6b7487;       /* hints and labels */
+  --blue: #0a84ff;        /* main action color */
+  --ice: #7cc4ff;         /* soft accent */
+  --mint: #2ce09b;        /* approvals only */
+  --amber: #f5b544;       /* warnings */
+  --red: #ff6b6b;         /* errors */
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --surface: #ffffff;
+  --surface-2: #eef1f6;
+  --hair: rgb(11 18 32 / 0.1);
+  --ink: #0b1220;
+  --ink-2: #51607a;
+  --ink-3: #7a869c;
+  --blue: #0a6cd6;
+  --ice: #3d8fe0;
+  --mint: #0e9f6a;
+  --amber: #b7791f;
+  --red: #d14343;
+}
+
+/* Expose the variables to Tailwind, so classes like bg-surface or text-ink-2 work. */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-hair: var(--hair);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-blue: var(--blue);
+  --color-ice: var(--ice);
+  --color-mint: var(--mint);
+  --color-amber: var(--amber);
+  --color-red: var(--red);
+  --font-display: "Sora Variable", system-ui, sans-serif;  /* headings */
+  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif; /* body */
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace; /* labels */
+}
+
+html {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Visible focus ring for keyboard users. */
+:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}

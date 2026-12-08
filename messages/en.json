@@ -1,0 +1,25 @@
+{
+  "meta": {
+    "title": "MioDio Portal",
+    "description": "Sign in to see your projects, approvals, messages and billing."
+  },
+  "theme": {
+    "label": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
+  },
+  "signIn": {
+    "eyebrow": "MioDio Portal",
+    "title": "Welcome back",
+    "subtitle": "Sign in to see your projects, approvals and messages.",
+    "google": "Continue with Google",
+    "or": "or",
+    "email": "Email",
+    "emailPlaceholder": "you@company.com",
+    "magicLink": "Email me a sign-in link",
+    "password": "Use a password instead",
+    "help": "Need help? Email the team at sales@miodiollc.com",
+    "preview": "Preview: sign-in is not switched on yet."
+  }
+}
