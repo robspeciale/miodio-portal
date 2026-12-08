@@ -10,16 +10,115 @@
     "system": "System"
   },
   "signIn": {
-    "eyebrow": "MioDio Portal",
+    "eyebrow": "Client and team sign-in",
     "title": "Welcome back",
-    "subtitle": "Sign in to see your projects, approvals and messages.",
+    "subtitle": "Choose how you want to sign in.",
     "google": "Continue with Google",
     "or": "or",
     "email": "Email",
     "emailPlaceholder": "you@company.com",
-    "magicLink": "Email me a sign-in link",
-    "password": "Use a password instead",
-    "help": "Need help? Email the team at sales@miodiollc.com",
-    "preview": "Preview: sign-in is not switched on yet."
+    "help": "Need help? Email the team at sales@miodiollc.com"
+  },
+  "auth": {
+    "common": {
+      "signOut": "Sign out",
+      "working": "One moment...",
+      "accountSecurity": "Account security",
+      "backHome": "Back to home",
+      "codeLabel": "6-digit code",
+      "codePlaceholder": "123456"
+    },
+    "signIn": {
+      "passkey": "Use a passkey",
+      "beta": "Beta",
+      "passwordLabel": "Password",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign in",
+      "magicLinkInstead": "Email me a sign-in link instead",
+      "linkSent": "Check your inbox. If an account exists for {email}, a sign-in link is on its way.",
+      "resetSent": "Check your inbox. If an account exists for {email}, a link to set a new password is on its way."
+    },
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password, or email yourself a sign-in link instead.",
+      "invalidCredentials": "That email and password don't match. Try again, or email yourself a sign-in link.",
+      "tooManyRequests": "Too many tries in a short time. Wait a minute, then try again.",
+      "googleUnavailable": "Google sign-in isn't available right now. Use your email instead.",
+      "passkeyFailed": "That passkey didn't work. Try again, or sign in another way.",
+      "passkeyCancelled": "The passkey request was cancelled. Try again when you're ready.",
+      "passkeyUnsupported": "This browser can't use passkeys. Sign in another way.",
+      "linkInvalid": "That link has expired or was already used. Ask for a new one below.",
+      "signedOut": "Your session has ended. Sign in again to continue.",
+      "codeFormat": "Enter the 6-digit code from your authenticator app.",
+      "codeInvalid": "That code didn't work. Codes change every 30 seconds, so try the newest one.",
+      "weakPassword": "Use at least 10 characters, with a lowercase letter, an uppercase letter and a number.",
+      "passwordMismatch": "The two passwords don't match.",
+      "samePassword": "That's your current password. Choose a new one.",
+      "lastAppRequired": "Team accounts must keep an authenticator app. Add a new one before removing this one.",
+      "needsCode": "Enter a code from your authenticator app first, then try again.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "setPassword": {
+      "eyebrow": "Account setup",
+      "title": "Set your password",
+      "subtitle": "You'll use it with your email to sign in.",
+      "newPassword": "New password",
+      "confirmPassword": "Type it again",
+      "rule": "At least 10 characters, with a lowercase letter, an uppercase letter and a number.",
+      "submit": "Save password",
+      "codeFirst": "Your account has two-factor turned on. Enter the code from your authenticator app before choosing a new password."
+    },
+    "setup2fa": {
+      "eyebrow": "Team account setup",
+      "title": "Set up two-factor",
+      "subtitle": "Every team account uses an authenticator app. You'll enter a code from it each time you sign in.",
+      "step1": "Open your authenticator app (for example Google Authenticator, 1Password or Authy) and scan this code.",
+      "qrAlt": "QR code that adds the MioDio portal to your authenticator app",
+      "manual": "Can't scan it? Enter this key in the app instead:",
+      "step2": "Then enter the 6-digit code the app shows.",
+      "submit": "Turn on two-factor",
+      "loading": "Preparing your code..."
+    },
+    "verify2fa": {
+      "eyebrow": "Two-factor",
+      "title": "Enter your code",
+      "subtitle": "Open your authenticator app and enter the 6-digit code for MioDio.",
+      "submit": "Continue"
+    },
+    "team": {
+      "eyebrow": "Team",
+      "title": "Team dashboard",
+      "body": "You're signed in with two-factor. The team tools arrive here next."
+    },
+    "home": {
+      "eyebrow": "Your portal",
+      "title": "Welcome, {email}",
+      "body": "Your projects, approvals and messages will appear here."
+    },
+    "security": {
+      "eyebrow": "Account",
+      "title": "Account security",
+      "subtitle": "Choose how you sign in and protect your account.",
+      "appTitle": "Authenticator app",
+      "appBody": "Ask for a 6-digit code from an app on your phone each time you sign in.",
+      "appBodyTeam": "Team accounts always use an authenticator app.",
+      "appNone": "No authenticator app yet.",
+      "appAdded": "Added {date}",
+      "appAdd": "Add an authenticator app",
+      "appAddDone": "Authenticator app added. You'll be asked for a code each time you sign in.",
+      "appRemove": "Remove",
+      "appRemoved": "Authenticator app removed.",
+      "passkeyTitle": "Passkeys",
+      "passkeyBody": "Sign in with Face ID, a fingerprint or a security key instead of typing a password.",
+      "passkeyBodyTeam": "A passkey replaces your password. You'll still enter your two-factor code.",
+      "passkeyNone": "No passkeys yet.",
+      "passkeyItem": "Passkey added {date}",
+      "passkeyLastUsed": "last used {date}",
+      "passkeyAdd": "Add a passkey",
+      "passkeyAdded": "Passkey added. Next time, choose \"Use a passkey\" on the sign-in page.",
+      "passkeyRemove": "Remove",
+      "passkeyRemoved": "Passkey removed.",
+      "cancel": "Cancel"
+    }
   }
 }

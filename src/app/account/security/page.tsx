@@ -1,0 +1,79 @@
+// Account security, for everyone signed in: authenticator apps (two-factor)
+// and passkeys. Clients choose; team members must keep at least one app.
+import { getFormatter, getTranslations } from "next-intl/server";
+import Link from "next/link";
+import { guardPage } from "@/lib/auth/session";
+import { homeFor } from "@/lib/auth/route-for";
+import { AuthShell } from "@/components/auth/auth-shell";
+import { Notice } from "@/components/auth/form-bits";
+import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AddApp, AddPasskey, RemoveForm } from "./security-controls";
+
+// "?done=..." after a change: which message to show.
+const DONE = { app: "appAddDone", "app-removed": "appRemoved", passkey: "passkeyAdded", "passkey-removed": "passkeyRemoved" } as const;
+
+export default async function SecurityPage({ searchParams }: PageProps<"/account/security">) {
+  const { supabase, state } = await guardPage("/account/security");
+  const t = await getTranslations("auth.security");
+  const c = await getTranslations("auth.common");
+  const format = await getFormatter();
+  const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
+
+  const done = (await searchParams).done;
+  const notice = typeof done === "string" && done in DONE ? DONE[done as keyof typeof DONE] : null;
+
+  // Both lists come from Supabase Auth (not the database), for this person only.
+  const [{ data: factors }, { data: passkeys }] = await Promise.all([
+    supabase.auth.mfa.listFactors(),
+    supabase.auth.passkey.list(),
+  ]);
+  const apps = factors?.totp ?? [];
+  const team = !!state.staffRole;
+
+  return (
+    <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} wide>
+      <div className="flex flex-col gap-8">
+        {notice && <Notice>{t(notice)}</Notice>}
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-semibold">{t("appTitle")}</h2>
+          <p className="text-sm text-ink-2">{team ? t("appBodyTeam") : t("appBody")}</p>
+          {apps.length === 0 && <p className="text-sm text-ink-3">{t("appNone")}</p>}
+          <ul className="flex flex-col gap-2">
+            {apps.map((f) => (
+              <li key={f.id} className="flex items-center justify-between gap-3 rounded-xl border border-hair bg-surface-2 px-4 py-3">
+                <span className="text-sm">{t("appAdded", { date: date(f.created_at) })}</span>
+                {/* A team member's only app cannot be removed (Rob's rule). */}
+                {!(team && apps.length <= 1) && <RemoveForm kind="app" id={f.id} />}
+              </li>
+            ))}
+          </ul>
+          <AddApp />
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-semibold">{t("passkeyTitle")}</h2>
+          <p className="text-sm text-ink-2">{team ? t("passkeyBodyTeam") : t("passkeyBody")}</p>
+          {(passkeys ?? []).length === 0 && <p className="text-sm text-ink-3">{t("passkeyNone")}</p>}
+          <ul className="flex flex-col gap-2">
+            {(passkeys ?? []).map((p) => (
+              <li key={p.id} className="flex items-center justify-between gap-3 rounded-xl border border-hair bg-surface-2 px-4 py-3">
+                <span className="text-sm">
+                  {t("passkeyItem", { date: date(p.created_at) })}
+                  {p.last_used_at && <span className="text-ink-3">, {t("passkeyLastUsed", { date: date(p.last_used_at) })}</span>}
+                </span>
+                <RemoveForm kind="passkey" id={p.id} />
+              </li>
+            ))}
+          </ul>
+          <AddPasskey />
+        </section>
+
+        <div className="flex items-center justify-between">
+          <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
+          <SignOutButton subtle />
+        </div>
+      </div>
+    </AuthShell>
+  );
+}
