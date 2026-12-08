@@ -31,7 +31,9 @@ const under = (path: string, base: string) => path === base || path.startsWith(`
 
 // Pages that need a signed-in person.
 function needsSignIn(path: string) {
-  return under(path, "/team") || under(path, CLIENT_HOME) || under(path, "/account") || path === SET_PASSWORD;
+  return under(path, "/team") || under(path, CLIENT_HOME) || under(path, "/account") || path === SET_PASSWORD
+    // Client pages: approvals and messages.
+    || under(path, "/approvals") || under(path, "/messages");
 }
 
 // The page a signed-in person must be on right now, before anything else.
