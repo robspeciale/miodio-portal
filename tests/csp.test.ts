@@ -18,4 +18,9 @@ describe("buildCsp", () => {
   it("lets the browser talk only to us and our Supabase project", () => {
     expect(csp).toContain("connect-src 'self' https://example.supabase.co wss://example.supabase.co");
   });
+
+  it("lets the phone app's worker load only from our own site", () => {
+    expect(csp).toContain("worker-src 'self'");
+    expect(csp).not.toMatch(/worker-src[^;]*(blob:|\*|https:)/);
+  });
 });
