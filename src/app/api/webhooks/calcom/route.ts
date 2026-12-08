@@ -15,7 +15,9 @@
 //      attendee's email; a note goes on the lead's deal. A Clarity Session
 //      starts "held": in stage 1 that note is the alert to the deal's owner,
 //      who sends a Stripe payment link by hand and then confirms or declines
-//      the booking from the leads list (public.decide_held_booking).
+//      the booking from the leads list (public.decide_held_booking). The
+//      deal's owner (or else the host) also gets an alert in the portal and
+//      by the channels they chose (src/lib/alerts), after the answer.
 //   3. A Clarity Session from someone with no account gets a "set up your
 //      account" email; confirming it creates their free lead account and
 //      links the booking (plan, flow 1: "Confirming the email, from the plan
@@ -27,6 +29,7 @@ import { readCapped } from "@/lib/capture/public-route";
 import { parseCalWebhook, SIGNATURE_HEADER, verifyCalSignature } from "@/lib/capture/calcom";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordBooking, sendAccountLink } from "@/lib/capture/writes";
+import { alertAfter } from "@/lib/alerts/dispatch";
 
 const answer = (status: number, body: object) => Response.json(body, { status });
 
@@ -63,6 +66,12 @@ export async function POST(request: Request) {
       p_host_email: b.hostEmail,
       p_host_name: b.hostName,
     });
+    // A new Clarity Session is held: alert the deal's owner. The database
+    // decides who that is, and checks the booking is still held.
+    if (saved.result === "created" && saved.booking_id
+        && (b.bookingType === "clarity_remote" || b.bookingType === "clarity_onsite")) {
+      alertAfter({ type: "bookingHeld", bookingId: saved.booking_id, orgId: saved.org_id ?? null });
+    }
     if (saved.needs_account && b.attendeeEmail) {
       // The booking is already saved, so a failed email must not make Cal.com
       // send the event again (the repeat would be a no-op anyway).

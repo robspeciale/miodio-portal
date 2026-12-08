@@ -15,6 +15,7 @@ import { homeFor } from "../auth/route-for";
 import { previewInvitation } from "./queries";
 import { sendInvitation, sendSupabaseInvite, type SentVia } from "./send";
 import { hashInviteToken, newInviteToken } from "./token";
+import { alertAfter } from "../alerts/dispatch";
 
 export type InviteErrorKey =
   | "notAllowed" | "alreadyIn" | "invalid" | "notValid" | "wrongEmail" | "tooSoon" | "hasAccount" | "generic";
@@ -98,10 +99,14 @@ export async function revokeInvitation(_prev: InviteState, form: FormData): Prom
 // page, with a fresh sign-in token so a new team role takes effect at once.
 export async function acceptInvitation(_prev: InviteState, form: FormData): Promise<InviteState> {
   const token = text(form, "token");
-  const { supabase, state } = await getAuth();
+  const { supabase, state, claims: me } = await getAuth();
   if (!state.signedIn) return { error: "notAllowed" };
-  const { error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(token) });
+  const { data: invitationId, error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(token) });
   if (error) return { error: toErrorKey(error) };
+  // Tell whoever sent the invitation, after the answer has gone back.
+  if (typeof invitationId === "string") {
+    alertAfter({ type: "inviteAccepted", invitationId, actorId: (me?.sub as string | undefined) ?? null });
+  }
 
   const { data } = await supabase.auth.refreshSession();
   const { data: claims } = await supabase.auth.getClaims(data.session?.access_token);

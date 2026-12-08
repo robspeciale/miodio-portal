@@ -1130,5 +1130,82 @@
         "expired": "“{login}” was deleted 30 days after work ended"
       }
     }
+  },
+  "alerts": {
+    "bell": {
+      "label": "Alerts",
+      "labelUnread": "Alerts, {count, plural, one {# unread} other {# unread}}"
+    },
+    "page": {
+      "eyebrow": "Alerts",
+      "title": "Your alerts",
+      "subtitle": "What happened lately, newest first. Choose how you hear about each kind in your alert settings.",
+      "empty": "No alerts yet. When something needs you, it shows up here.",
+      "loadFailed": "We couldn't load your alerts. Please try again in a moment.",
+      "viewingAs": "Alerts are personal, so they are not shown while viewing as a client.",
+      "new": "New",
+      "open": "Open",
+      "markRead": "Mark as read",
+      "markAllRead": "Mark all as read",
+      "markFailed": "We couldn't mark that as read. Please try again.",
+      "settings": "Alert settings",
+      "showing": "Showing your latest {count} alerts."
+    },
+    "events": {
+      "approvalSent": {
+        "title": "The team sent something for your approval",
+        "body": "Open it to review, then approve or ask for changes."
+      },
+      "approvalVersion": {
+        "title": "The team posted a new version for your approval",
+        "body": "Open it to see what changed, then approve or ask for changes."
+      },
+      "approvalApproved": {
+        "title": "{org} approved an item",
+        "body": "Open the client's workspace to see the decision."
+      },
+      "approvalChanges": {
+        "title": "{org} asked for changes",
+        "body": "Open the client's workspace to read their note."
+      },
+      "teamMessage": {
+        "title": "New message from the team",
+        "body": "Open the conversation to read it and reply."
+      },
+      "clientMessage": {
+        "title": "New message from {org}",
+        "body": "Open the client's workspace to read it."
+      },
+      "teamFile": {
+        "title": "The team shared a new file",
+        "body": "Open Files to see it."
+      },
+      "loginRevealed": {
+        "title": "The team opened one of your saved logins",
+        "body": "Every time this happens it is recorded with the reason. See who and why on your access page."
+      },
+      "bookingHeld": {
+        "title": "A Clarity Session is waiting on you",
+        "body": "Send the payment link, then confirm or decline the session in Leads."
+      },
+      "inviteAcceptedClient": {
+        "title": "Your invitation was accepted",
+        "body": "The person you invited can now use the portal with your company."
+      },
+      "inviteAcceptedOrg": {
+        "title": "Your invitation to {org} was accepted",
+        "body": "They can now use the portal with that company."
+      },
+      "inviteAcceptedTeam": {
+        "title": "Your team invitation was accepted",
+        "body": "They can now sign in to the team portal."
+      },
+      "someClient": "A client"
+    },
+    "email": {
+      "brand": "MioDio",
+      "contact": "Questions? Write to us at {email}.",
+      "privacy": "For your privacy, this email only says what happened. The details are in the portal."
+    }
   }
 }

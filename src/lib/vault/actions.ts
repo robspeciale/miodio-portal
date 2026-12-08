@@ -19,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { isUuid } from "@/lib/approvals/queries";
 import { deleteLogin, revealLogin, saveLogin, type RpcClient, type VaultErrorCode } from "./service";
 import { VAULT_TYPES, type LoginValue, type VaultType } from "./sealing";
+import { alertAfter } from "@/lib/alerts/dispatch";
 
 export type VaultFormState = { error?: VaultErrorCode; done?: "add" | "replace" | "delete" };
 
@@ -78,9 +79,17 @@ export type RevealResult =
 
 export async function revealLoginAction(input: { itemId: string; reason: string; back: string }): Promise<RevealResult> {
   if (!isUuid(input.itemId)) return { ok: false, code: "invalid" };
-  const { supabase } = await getAuth();
+  const { supabase, claims } = await getAuth();
   const result = await revealLogin(supabase, input.itemId, input.reason);
-  if (result.ok) return result;
+  if (result.ok) {
+    // A security alert to the company's Owners (cannot be switched off).
+    // It says only that a saved login was opened, never which or what.
+    const { data: item } = await supabase.from("vault_items").select("org_id").eq("id", input.itemId).maybeSingle();
+    if (item?.org_id) {
+      alertAfter({ type: "loginRevealed", orgId: item.org_id as string, actorId: (claims?.sub as string | undefined) ?? null });
+    }
+    return result;
+  }
   if (result.code === "fresh_two_factor") {
     const back = safeReturnPath(input.back);
     return { ok: false, code: result.code, verifyUrl: back ? `${VERIFY_2FA}?next=${encodeURIComponent(back)}` : VERIFY_2FA };

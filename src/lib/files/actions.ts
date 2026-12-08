@@ -25,6 +25,7 @@ import { refresh } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
 import { isUuid } from "@/lib/approvals/queries";
 import { MAX_FILE_BYTES, isStoragePathFor, mimeFor } from "./rules";
+import { alertAfter } from "@/lib/alerts/dispatch";
 
 const BUCKET = "org-files";
 
@@ -45,7 +46,7 @@ export async function recordUpload(input: {
   if (!name || name.length > 255) return { ok: false, error: "generic" };
   const mime = mimeFor(name);
 
-  const { supabase } = await getAuth();
+  const { supabase, claims, state } = await getAuth();
   const storage = supabase.storage.from(BUCKET);
   // A path that already has its row (the same upload sent twice): change
   // nothing, so the bytes of a recorded file are never removed below.
@@ -85,6 +86,11 @@ export async function recordUpload(input: {
     if (error.code === "23505") return { ok: false, error: "generic" };
     return undo(error.code === "42501" ? "notAllowed" : "generic");
   }
+  // A file from the team: tell the company's people, after the answer.
+  alertAfter({
+    type: "teamFile", orgId: input.orgId, actorIsStaff: state.staffRole !== null,
+    actorId: (claims?.sub as string | undefined) ?? null,
+  });
   refresh();
   return { ok: true };
 }
