@@ -81,3 +81,5 @@ jobs:
           name: e2e-screens
           path: .shots/
           if-no-files-found: ignore
+          # .shots starts with a dot, and hidden folders are skipped unless asked.
+          include-hidden-files: true
