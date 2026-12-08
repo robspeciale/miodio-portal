@@ -12,6 +12,7 @@ import { can } from "@/lib/auth/permissions";
 import { CLIENT_IP_HEADER, clientIpFrom, signClientIp } from "@/lib/supabase/client-ip";
 import { isUuid } from "./queries";
 import { refusalKey } from "@/lib/view-as/session";
+import { alertAfter } from "@/lib/alerts/dispatch";
 
 // "readOnly": a superadmin viewing as the client tried to change something
 // (the database refuses every change while viewing as).
@@ -72,6 +73,8 @@ export async function decideApproval(_prev: ActionState, form: FormData): Promis
     if (error.code === "23514") return { error: "notWaiting", body: note };
     return { error: "generic", body: note };
   }
+  // Tell the company's assigned managers, after the answer has gone back.
+  alertAfter({ type: "approvalDecided", orgId: item.org_id as string, decision, actorId: userId });
   // Show the page again with the new status and the stored decision.
   refresh();
   return { done: decision };

@@ -1,8 +1,8 @@
 // The frame around every client page:
 //   * computers: a menu on the left (logo, company, sections);
 //   * phones: a tab bar along the bottom (see nav.tsx);
-//   * always: a top bar with the company name, the theme switcher and the
-//     account menu (Security, Sign out).
+//   * always: a top bar with the company name, the theme switcher, the
+//     alerts bell and the account menu (Security, Sign out).
 // It only draws; src/app/(client)/layout.tsx checks who may see it and
 // fetches the numbers.
 import type { ReactNode } from "react";
@@ -13,6 +13,7 @@ import { initials } from "@/lib/client/format";
 import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { AlertBell } from "@/components/alerts/bell";
 import { ClientNav } from "./nav";
 
 type Props = {
@@ -20,10 +21,13 @@ type Props = {
   email: string;
   theme: Theme; // the saved theme choice, so the switcher starts on the right button
   badges: { approvals: number; messages: number };
+  // Unread alerts for the bell, or null to hide it (alerts are personal, so
+  // there is no bell while a superadmin views the portal as a client).
+  unreadAlerts: number | null;
   children: ReactNode;
 };
 
-export async function ClientShell({ orgName, email, theme, badges, children }: Props) {
+export async function ClientShell({ orgName, email, theme, badges, unreadAlerts, children }: Props) {
   const t = await getTranslations("client.shell");
   const company = orgName ?? t("noOrg");
 
@@ -60,6 +64,7 @@ export async function ClientShell({ orgName, email, theme, badges, children }: P
             <div className="hidden sm:block">
               <ThemeSwitcher initial={theme} />
             </div>
+            {unreadAlerts !== null && <AlertBell href="/alerts" unread={unreadAlerts} />}
             <AccountMenu email={email} theme={theme} />
           </div>
         </header>

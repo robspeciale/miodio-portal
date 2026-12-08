@@ -20,6 +20,7 @@ import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { archiveOrganization } from "@/lib/vault/service";
 import { createInvitation, revokeInvitation, type InviteState } from "@/lib/invitations/actions";
+import { alertAfter } from "@/lib/alerts/dispatch";
 import { isUuid } from "./queries";
 import { ERROR_KEYS, OK_KEYS, type ErrorKey, type OkKey } from "./notices";
 
@@ -375,7 +376,7 @@ export async function createApprovalItem(form: FormData) {
   }
   if (!(await can("approvals.request", orgId))) back(path, { error: "notAllowed" });
 
-  const { supabase } = await session();
+  const { supabase, userId } = await session();
   const { data, error } = await supabase.from("approval_items")
     .insert({ org_id: orgId, title, type, project_id: projectId || null, due_date: due })
     .select("id").single();
@@ -391,6 +392,8 @@ export async function createApprovalItem(form: FormData) {
     await supabase.from("approval_items").update({ status: "withdrawn" }).eq("id", itemId);
     back(path, { error: errorFor(posted.error) });
   }
+  // Tell the client's people, after the answer has gone back.
+  alertAfter({ type: "approvalSent", orgId, itemId, newVersion: false, actorId: userId });
   back(path, { ok: "approvalCreated" });
 }
 
@@ -405,10 +408,16 @@ export async function postApprovalVersion(form: FormData) {
   const note = text(form, "change_note");
   if (!isUuid(itemId) || !content || content.length > 100000 || note.length > 2000) back(path, { error: "invalid" });
   if (!(await can("approvals.request", orgId))) back(path, { error: "notAllowed" });
-  const { supabase } = await session();
+  const { supabase, userId } = await session();
   const { error } = await supabase.rpc("post_approval_version", {
     p_item: itemId, p_content: content, p_file: null, p_change_note: note || null,
   });
   if (error) back(path, { error: errorFor(error) });
+  // Tell the client's people. The company comes from the item itself, never
+  // from the form, so an alert can only go to the item's own company.
+  const { data: item } = await supabase.from("approval_items").select("org_id").eq("id", itemId).maybeSingle();
+  if (item?.org_id) {
+    alertAfter({ type: "approvalSent", orgId: item.org_id as string, itemId, newVersion: true, actorId: userId });
+  }
   back(path, { ok: "versionPosted" });
 }
