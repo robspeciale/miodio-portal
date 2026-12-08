@@ -3,6 +3,9 @@
 // It turns the one-time code in the address into a signed-in session
 // (stored in cookies), then sends the person on:
 //   * invite or password-reset links -> /auth/set-password
+//   * a client who signed in with an emailed link and has no password yet ->
+//     /auth/set-password?from=prompt, which offers (once) to add one and
+//     can be skipped with "Not now"
 //   * everything else -> the person's start page (team or client)
 // A link that has expired or was already used goes back to sign-in with a message.
 //
@@ -77,5 +80,37 @@ export async function GET(request: NextRequest) {
   if (setPassword) return go(SET_PASSWORD);
 
   const { data } = await supabase.auth.getClaims(session.access_token);
-  return go(homeFor({ signedIn: true, ...readPortalClaims(data?.claims) }));
+  const state = { signedIn: true, ...readPortalClaims(data?.claims) };
+  if (await shouldOfferPassword(supabase, session.user.user_metadata, data?.claims)) {
+    return go(`${SET_PASSWORD}?from=prompt`);
+  }
+  return go(homeFor(state));
+}
+
+// How Supabase names an emailed-link sign-in in the token's "amr" list.
+const LINK_METHODS = ["otp", "magiclink", "email/signup"];
+
+// Offer to add a password only when all of these are true:
+//   * this sign-in used an emailed link ("otp" in the token's sign-in methods;
+//     Google sign-ins are left alone, they have no need for one),
+//   * the person is not on the team (team members always set a password
+//     when invited, and go straight on to two-factor) and has no two-factor,
+//   * they have not said "Not now" before (kept in their own account
+//     settings, user_metadata.password_prompt, by skipPasswordPrompt),
+//   * the database says they have no password yet (public.my_password_status).
+async function shouldOfferPassword(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  metadata: Record<string, unknown> | undefined,
+  claims: Record<string, unknown> | undefined,
+): Promise<boolean> {
+  const methods = Array.isArray(claims?.amr) ? (claims.amr as { method?: unknown }[]) : [];
+  if (!methods.some((m) => LINK_METHODS.includes(m?.method as string))) return false;
+  const portal = readPortalClaims(claims);
+  // (Someone with two-factor would have to enter a code first: not worth it
+  // for an optional step.)
+  if (portal.staffRole || portal.hasTwoFactor) return false;
+  if (metadata?.password_prompt === "skipped") return false;
+  const { data: hasPassword, error } = await supabase.rpc("my_password_status");
+  // If the question fails, do not get in the person's way.
+  return !error && hasPassword === false;
 }

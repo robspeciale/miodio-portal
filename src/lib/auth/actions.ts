@@ -155,6 +155,17 @@ export async function setPassword(_prev: FormState, form: FormData): Promise<For
   redirect(homeFor(state));
 }
 
+// "Not now" on the offer to add a password (after an emailed-link sign-in;
+// see src/app/auth/callback/route.ts). Remembered in the person's own account
+// settings so the offer does not come back; they can still add a password
+// from Account > Security at any time.
+export async function skipPasswordPrompt(): Promise<void> {
+  const { supabase, state } = await getAuth();
+  if (!state.signedIn) redirect(SIGN_IN);
+  await supabase.auth.updateUser({ data: { password_prompt: "skipped" } });
+  redirect(homeFor(state));
+}
+
 // ---------------------------------------------------------------------------
 // Two-factor (authenticator app, TOTP)
 // ---------------------------------------------------------------------------

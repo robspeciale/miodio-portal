@@ -9,6 +9,7 @@
 //   * a client who tries /team is sent to their home;
 //   * a client can sign in with an emailed link (read from Mailpit);
 //   * an invite link lands on "set your password", then two-factor setup;
+//   * someone with no password is offered (once) to add one after a link sign-in;
 //   * a signed-in client can set a new password from Account > Security.
 // It also saves screenshots under .shots/ for a visual check.
 //
@@ -362,6 +363,60 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     expect(path(page2)).toBe("/sign-in");
     await page2.getByText(/expired or was already used/).waitFor();
     await again.close();
+  }, 60_000);
+
+  // Someone who signs in with an emailed link and has no password yet is
+  // offered, once, to add one ("Not now" is remembered).
+  async function signInByLink(page: Page, email: string) {
+    await page.goto(`${APP}/sign-in`);
+    await page.getByLabel("Email").fill(email);
+    await page.getByRole("button", { name: "Email me a sign-in link instead" }).click();
+    await page.getByRole("status").waitFor();
+    await page.goto(firstLink(await latestEmailHtml(email)));
+  }
+  async function newUserWithoutPassword(name: string) {
+    const email = `e2e-${name}-${run}@example.test`;
+    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
+    if (error) throw error;
+    userIds.push(data.user.id);
+    return email;
+  }
+
+  it("after a link sign-in, someone with no password may add one", async () => {
+    const email = await newUserWithoutPassword("nopass-add");
+    const context = await newContext();
+    const page = await context.newPage();
+    await signInByLink(page, email);
+    await page.waitForURL("**/auth/set-password?from=prompt");
+    await page.getByRole("heading", { name: "Add a password?" }).waitFor();
+    await page.screenshot({ path: join(SHOTS, "add-password-prompt-dark.png"), fullPage: true });
+    await page.getByLabel("New password").fill(PASSWORD);
+    await page.getByLabel("Type it again").fill(PASSWORD);
+    await page.getByRole("button", { name: "Save password" }).click();
+    await page.waitForURL(`${APP}/home`);
+
+    // The password works, and a later link sign-in no longer asks.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/sign-in");
+    await signInWithPassword(page, email);
+    await page.waitForURL(`${APP}/home`);
+    await context.close();
+  }, 60_000);
+
+  it("'Not now' skips the offer, and it does not come back", async () => {
+    const email = await newUserWithoutPassword("nopass-skip");
+    const context = await newContext();
+    const page = await context.newPage();
+    await signInByLink(page, email);
+    await page.waitForURL("**/auth/set-password?from=prompt");
+    await page.getByRole("button", { name: "Not now" }).click();
+    await page.waitForURL(`${APP}/home`);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/sign-in");
+    await signInByLink(page, email);
+    await page.waitForURL(`${APP}/home`);
+    await context.close();
   }, 60_000);
 
   // Runs last: it changes the client's password, which the tests above use.

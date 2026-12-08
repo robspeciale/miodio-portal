@@ -67,7 +67,11 @@
       "rule": "At least 10 characters, with a lowercase letter, an uppercase letter and a number.",
       "submit": "Save password",
       "codeFirst": "Your account has two-factor turned on. Enter the code from your authenticator app before choosing a new password.",
-      "backToSecurity": "Back to account security"
+      "backToSecurity": "Back to account security",
+      "promptEyebrow": "Optional",
+      "promptTitle": "Add a password?",
+      "promptSubtitle": "Then you can sign in with your email and password, without waiting for an email link. You can also do this later from Account > Security.",
+      "notNow": "Not now"
     },
     "setup2fa": {
       "eyebrow": "Team account setup",
