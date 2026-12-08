@@ -59,3 +59,14 @@ alter table storage.objects enable row level security;
 grant usage on schema storage to anon, authenticated, service_role;
 grant select, insert, update, delete on storage.objects to authenticated, service_role;
 grant select on storage.buckets to authenticated, service_role;
+
+-- Supabase keeps extensions such as pgcrypto in their own "extensions" schema.
+create schema if not exists extensions;
+
+-- Supabase Vault stand-in: secrets readable by the database owner by name.
+-- On Supabase, vault.decrypted_secrets is a view that decrypts on read.
+create schema if not exists vault;
+create table if not exists vault.decrypted_secrets (
+  name             text primary key,
+  decrypted_secret text not null
+);
