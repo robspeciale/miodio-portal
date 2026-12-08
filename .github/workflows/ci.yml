@@ -67,6 +67,12 @@ jobs:
             echo "CALCOM_WEBHOOK_SECRET=e2e-calcom-webhook-secret"
             echo "CALCOM_EVENT_TYPES=9001=clarity_remote,9002=kickoff"
           } > .env.local
+      # Saved logins (tests/e2e/files-vault.test.ts) need a vault key pair.
+      # A fresh TEST-ONLY pair is made for every run and lives only in this
+      # runner's .env.local: it seals nothing real, is never printed, and is
+      # gone when the job ends. Real keys live only in Vercel.
+      - name: Test-only vault keys
+        run: node --experimental-strip-types scripts/vault-keygen.ts | grep -E '^VAULT_(PUBLIC|SECRET)_KEY=' >> .env.local
       - run: npm run build
       - name: Browser tests
         run: |

@@ -225,7 +225,8 @@ async function VaultCard({ orgId, items, opens, rights }: {
                     </p>
                   </div>
                   {/* The secret is never shown to a client: only dots. */}
-                  <span aria-label={t("item.hidden")} className="font-mono tracking-[0.3em] text-ink-3">••••••••</span>
+                  <span aria-hidden="true" className="font-mono tracking-[0.3em] text-ink-3">••••••••</span>
+                  <span className="sr-only">{t("item.hidden")}</span>
                   {rights.canAdd && (
                     <LoginDialog orgId={orgId} item={{ id: item.id, systemName: item.system_name, type: item.type }}
                       trigger={{
