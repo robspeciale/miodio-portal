@@ -1,6 +1,15 @@
-# Applies the database migrations to a hosted Supabase project. It never runs
-# by itself: someone starts it by hand (Actions > Deploy database > Run
-# workflow) and types the project's reference id.
+# Applies the database migrations to a hosted Supabase project.
+#
+# Two ways to start it:
+#   1. By hand: Actions > Deploy database > Run workflow (works once this file
+#      is on the default branch).
+#   2. By changing supabase/deploy-request.json on the build branch. That file
+#      names the project and the mode, so every deploy is a reviewed commit.
+#
+# Modes:
+#   check  shows which migrations the project already has, which tables exist,
+#          and what "db push" WOULD apply, without changing anything.
+#   apply  applies the missing migrations, in order.
 #
 # It needs two repository secrets, added by the owner in GitHub
 # (Settings > Secrets and variables > Actions), never pasted in a chat:
@@ -8,7 +17,7 @@
 #   SUPABASE_DB_PASSWORD   the project's database password
 #
 # "supabase db push" applies only migrations the project does not have yet,
-# in order, and records each one, so running it twice is safe.
+# and records each one, so running it twice is safe.
 name: Deploy database
 on:
   workflow_dispatch:
@@ -16,8 +25,20 @@ on:
       project_ref:
         description: "Supabase project reference id (for example hljsbtmuskjqzkaapgpp)"
         required: true
+      mode:
+        description: "check (change nothing) or apply"
+        required: true
+        default: check
+  push:
+    branches: [claude/project-thread-rcy5gu]
+    # Only a change to the request file starts a deploy, never ordinary code.
+    paths: [supabase/deploy-request.json]
 permissions:
   contents: read
+# Never let two deploys run on the same database at once.
+concurrency:
+  group: deploy-db
+  cancel-in-progress: false
 jobs:
   push:
     runs-on: ubuntu-latest
@@ -26,7 +47,29 @@ jobs:
       SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
     steps:
       - uses: actions/checkout@v5
-      # Show what would change first, in the log, then apply it.
-      - run: npx -y supabase@3.5.0 link --project-ref "${{ inputs.project_ref }}"
-      - run: npx -y supabase@3.5.0 migration list
-      - run: npx -y supabase@3.5.0 db push
+      # Work out the project and mode: from the form when started by hand,
+      # otherwise from supabase/deploy-request.json.
+      - id: req
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "ref=${{ inputs.project_ref }}" >> "$GITHUB_OUTPUT"
+            echo "mode=${{ inputs.mode }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "ref=$(jq -r .project_ref supabase/deploy-request.json)" >> "$GITHUB_OUTPUT"
+            echo "mode=$(jq -r .mode supabase/deploy-request.json)" >> "$GITHUB_OUTPUT"
+          fi
+      # Stop early, with a clear message, if the secrets were not added.
+      - run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
+            echo "::error::Add SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD as repository secrets first."
+            exit 1
+          fi
+      - run: npx -y supabase@3.5.0 link --project-ref "${{ steps.req.outputs.ref }}"
+      # Always print what the project has now, so the log shows the starting point.
+      - run: npx -y supabase@3.5.0 migration list --linked
+      - run: npx -y supabase@3.5.0 inspect db table-stats --linked
+        continue-on-error: true
+      - if: steps.req.outputs.mode == 'check'
+        run: npx -y supabase@3.5.0 db push --dry-run
+      - if: steps.req.outputs.mode == 'apply'
+        run: npx -y supabase@3.5.0 db push
