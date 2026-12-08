@@ -156,10 +156,16 @@ await supa("/config/auth", {
           smtp_pass: RESEND_API_KEY,
           smtp_admin_email: "portal@e.miodiollc.com",
           smtp_sender_name: "MioDio",
+          // Supabase keeps its built-in limit (2 emails an hour for the whole
+          // project) until this is raised. Resend allows far more.
+          rate_limit_email_sent: 100,
         }
       : {}),
   }),
 });
+// Print the limits that are now in force (numbers only, no secrets).
+const auth = (await supa("/config/auth")) as Record<string, unknown>;
+console.log("   Limits:", Object.fromEntries(Object.entries(auth).filter(([k]) => k.startsWith("rate_limit_"))));
 console.log(`5. Turned on the Supabase sign-in settings${RESEND_API_KEY ? " (emails through Resend)" : ""}.`);
 
 // ---- 6. sample accounts and sample work (only once) ------------------------
