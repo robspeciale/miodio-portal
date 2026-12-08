@@ -26,9 +26,10 @@ type Request = {
   vercel_project: string; // Vercel project name or id
   vercel_team: string; // Vercel team id (team_...)
   portal_url: string; // the address the test copy is served at
+  seed_email?: string; // a Gmail address; sample accounts use its "+name" forms
 };
 const req: Request = JSON.parse(readFileSync(process.argv[2], "utf8"));
-const { SUPABASE_ACCESS_TOKEN, VERCEL_TOKEN } = process.env;
+const { SUPABASE_ACCESS_TOKEN, VERCEL_TOKEN, RESEND_API_KEY } = process.env;
 if (!SUPABASE_ACCESS_TOKEN || !VERCEL_TOKEN) throw new Error("Missing a token.");
 
 // Tell GitHub to hide a value if it ever shows up in the log.
@@ -93,6 +94,8 @@ if (!has.has("VAPID_PRIVATE_KEY")) {
   set("VAPID_PRIVATE_KEY", push.privateKey, true);
   set("VAPID_SUBJECT", "mailto:sales@miodiollc.com", false);
 }
+// Optional: the email service key. With it, invites and sign-in links go out.
+if (RESEND_API_KEY) set("RESEND_API_KEY", RESEND_API_KEY, true);
 if (!has.has("CRON_SECRET")) set("CRON_SECRET", randomBytes(32).toString("hex"), true);
 if (!has.has("CALCOM_WEBHOOK_SECRET")) set("CALCOM_WEBHOOK_SECRET", randomBytes(32).toString("hex"), true);
 
@@ -143,7 +146,31 @@ await supa("/config/auth", {
     mfa_totp_verify_enabled: true,
     mailer_subjects_invite: "You're invited to the MioDio portal",
     mailer_templates_invite_content: invite,
+    // Sign-in and invite emails go out through Resend, from the portal's
+    // verified sending domain (Supabase's built-in mail is for testing only).
+    ...(RESEND_API_KEY
+      ? {
+          smtp_host: "smtp.resend.com",
+          smtp_port: "465",
+          smtp_user: "resend",
+          smtp_pass: RESEND_API_KEY,
+          smtp_admin_email: "portal@e.miodiollc.com",
+          smtp_sender_name: "MioDio",
+        }
+      : {}),
   }),
 });
-console.log("5. Turned on the Supabase sign-in settings.");
+console.log(`5. Turned on the Supabase sign-in settings${RESEND_API_KEY ? " (emails through Resend)" : ""}.`);
+
+// ---- 6. sample accounts and sample work (only once) ------------------------
+if (req.seed_email) {
+  // Loaded by file address: Node needs the ".ts" ending, the type checker refuses it.
+  const { seedStaging } = (await import(new URL("./seed-staging.ts", import.meta.url).href)) as typeof import("./seed-staging");
+  await seedStaging({
+    supabaseUrl: `https://${req.supabase_ref}.supabase.co`,
+    secretKey,
+    sql: (query: string) => supa("/database/query", { method: "POST", body: JSON.stringify({ query }) }),
+    seedEmail: req.seed_email,
+  });
+}
 console.log("Done. Redeploy the Vercel project so it picks up the settings.");
