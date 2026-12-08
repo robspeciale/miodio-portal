@@ -449,5 +449,350 @@
       "digestSubject": "Your MioDio daily summary: {count, plural, one {# update} other {# updates}}",
       "digestTitle": "Here is what happened since your last summary"
     }
+  },
+  "team": {
+    "nav": {
+      "label": "Team menu",
+      "dashboard": "Dashboard",
+      "leads": "Leads",
+      "clients": "Clients",
+      "audit": "Audit log",
+      "viewAs": "View as client",
+      "settings": "Settings",
+      "badge": "{count}"
+    },
+    "shell": {
+      "homeLink": "Team dashboard",
+      "tag": "TEAM",
+      "roleLine": "{role, select, superadmin {Superadmin} admin {Admin} other {Manager}} · 2FA on",
+      "portal": "MioDio team portal",
+      "alerts": "Alert settings",
+      "addClient": "Add client"
+    },
+    "notices": {
+      "ok": {
+        "bookingConfirmed": "Booking confirmed. The time is final.",
+        "bookingDeclined": "Booking declined. The time is released.",
+        "noteAdded": "Note added.",
+        "clientCreated": "Client created.",
+        "renamed": "Company name saved.",
+        "managerAssigned": "Manager assigned.",
+        "managerRemoved": "Manager removed.",
+        "archived": "Client archived. Their saved logins will be deleted in 30 days.",
+        "inviteSent": "Invitation sent.",
+        "inviteSavedNoEmail": "Invitation saved, but email is not set up here, so nothing was sent.",
+        "inviteRevoked": "Invitation withdrawn.",
+        "projectCreated": "Project created.",
+        "projectSaved": "Project saved.",
+        "milestoneAdded": "Milestone added.",
+        "milestoneSaved": "Milestone saved.",
+        "updatePosted": "Update posted. The client sees it on their home page.",
+        "approvalCreated": "Sent for approval. The client sees it in their approval inbox.",
+        "versionPosted": "New version posted. The item is waiting on the client again."
+      },
+      "error": {
+        "notAllowed": "You can't do that for this company.",
+        "invalid": "Something in the form is missing or too long. Check it and try again.",
+        "invalidEmail": "Check the email address and role, then try again.",
+        "alreadyIn": "This person is already in.",
+        "notHeld": "This booking is no longer held. Someone may have decided it already.",
+        "inviteEmailFailed": "The invitation was saved, but the email could not be sent. Try sending it again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "dashboard": {
+      "eyebrow": "Dashboard · {date}",
+      "title": "Team dashboard",
+      "summary": "Hi {name}. {approvals, plural, =0 {No approvals are} one {One approval is} other {# approvals are}} waiting on clients, {unread, plural, =0 {no client messages are} one {one client message is} other {# client messages are}} unread and {held, plural, =0 {no Clarity Sessions are} one {one Clarity Session is} other {# Clarity Sessions are}} held.",
+      "stats": {
+        "approvals": "Approvals waiting",
+        "approvalsHint": "{count, plural, =0 {None waiting more than 3 days} one {One waiting more than 3 days} other {# waiting more than 3 days}}",
+        "unread": "Unread client messages",
+        "unreadHint": "Conversations where the client wrote last",
+        "held": "Held sessions",
+        "heldHint": "Send the payment link, then confirm or decline",
+        "newLeads": "New leads this week",
+        "newLeadsHint": "In the last 7 days"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "count": "{count} open",
+        "none": "Nothing needs the team right now.",
+        "heldTitle": "Clarity Session held",
+        "heldMeta": "{when} · {who} ({email})",
+        "held": "Held",
+        "decide": "Decide",
+        "version": "version {version}",
+        "approvalMeta": "{org} · sent {date}",
+        "days": "{count, plural, =0 {Today} one {1 day} other {# days}}",
+        "open": "Open"
+      },
+      "unread": {
+        "title": "Unread client messages",
+        "count": "{count} new",
+        "none": "No unread client messages."
+      },
+      "leads": {
+        "title": "New leads this week",
+        "all": "All leads",
+        "none": "No new leads in the last 7 days.",
+        "noDeal": "No deal yet"
+      },
+      "sources": {
+        "site_chat": "Site chat",
+        "calculator": "Cost calculator",
+        "toolkit": "Toolkit",
+        "newsletter": "Newsletter",
+        "exit_offer": "Exit offer",
+        "referral": "Referral",
+        "new_work_request": "New work request",
+        "manual": "Added by the team"
+      },
+      "activity": {
+        "title": "Recent activity",
+        "none": "Nothing has happened yet.",
+        "approved": "{subject} approved{org, select, none {} other { by {org}}}",
+        "changes_requested": "Changes asked on {subject}{org, select, none {} other { by {org}}}",
+        "clientMessage": "New message in {subject}{org, select, none {} other { from {org}}}",
+        "booking": "New booking by {subject}{org, select, none {} other { for {org}}}"
+      }
+    },
+    "leads": {
+      "eyebrow": "Leads",
+      "title": "Leads",
+      "summary": "{count, plural, =0 {No lead companies yet.} one {One lead company.} other {# lead companies.}} The full pipeline board comes later.",
+      "none": "No leads yet. New lead accounts from the site chat and bookings appear here.",
+      "columns": {
+        "company": "Company",
+        "stage": "Stage",
+        "source": "Source",
+        "booking": "Booking",
+        "owner": "Owner",
+        "lastActivity": "Last activity"
+      },
+      "noDeal": "No deal",
+      "noBooking": "None",
+      "noOwner": "Not assigned"
+    },
+    "booking": {
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "status": {
+        "held": "Held",
+        "confirmed": "Confirmed",
+        "released": "Released",
+        "cancelled": "Cancelled"
+      },
+      "types": {
+        "clarity_remote": "Clarity Session (remote)",
+        "clarity_onsite": "Clarity Session (on site)",
+        "kickoff": "Kickoff call"
+      }
+    },
+    "lead": {
+      "back": "All leads",
+      "eyebrow": "Lead",
+      "since": "Lead since {date}",
+      "openWorkspace": "Open client workspace",
+      "plan": {
+        "title": "Live plan",
+        "none": "No saved plan yet. It appears once the visitor finishes the site chat.",
+        "recommended": "Recommended",
+        "alternatives": "Alternatives",
+        "picked": "Picked",
+        "empty": "None",
+        "updated": "Updated {date}",
+        "budgetRange": "Budget {low} to {high}",
+        "budgetOver": "Budget over {low}",
+        "budgetUpTo": "Budget up to {high}"
+      },
+      "timeline": {
+        "title": "Activity",
+        "noteLabel": "Add a note (team only)",
+        "notePlaceholder": "What was said, what happens next",
+        "addNote": "Add note",
+        "noDeal": "This lead has no deal yet, so notes cannot be added.",
+        "none": "No activity yet.",
+        "kinds": {
+          "note": "Note",
+          "call": "Call",
+          "email": "Email",
+          "stage_change": "Stage change"
+        },
+        "moved": "Moved from {from} to {to}"
+      },
+      "bookings": {
+        "title": "Bookings",
+        "none": "No bookings yet.",
+        "attendee": "{name} ({email})",
+        "host": "Host: {name}",
+        "heldHint": "Held: send the payment link by hand, then confirm or decline."
+      },
+      "deal": {
+        "title": "Deal",
+        "none": "No deal yet.",
+        "stage": "Stage",
+        "source": "Source",
+        "owner": "Owner",
+        "noOwner": "Not assigned",
+        "nextStep": "Next step"
+      }
+    },
+    "clients": {
+      "eyebrow": "Clients",
+      "title": "Clients",
+      "summary": "{count, plural, =0 {No current clients.} one {One current client.} other {# current clients.}}",
+      "none": "No clients yet.",
+      "columns": {
+        "company": "Company",
+        "status": "Status",
+        "managers": "Managed by",
+        "projects": "Projects",
+        "approvals": "Approvals",
+        "since": "Since"
+      },
+      "status": {
+        "client": "Active client",
+        "past": "Archived"
+      },
+      "noManager": "No manager",
+      "new": {
+        "title": "New client",
+        "name": "Company name",
+        "ownerEmail": "Owner's email",
+        "ownerName": "Owner's name (optional)",
+        "manager": "Manager",
+        "noManager": "Assign later",
+        "staffOption": "{name} ({role, select, superadmin {Superadmin} admin {Admin} other {Manager}})",
+        "hint": "The Owner gets an invitation email with a link that works for 7 days.",
+        "submit": "Create client and invite Owner"
+      }
+    },
+    "projectStatus": {
+      "planning": "Planning",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on client",
+      "live": "Live",
+      "done": "Done"
+    },
+    "milestoneStatus": {
+      "upcoming": "Upcoming",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on client",
+      "done": "Done"
+    },
+    "approvalStatus": {
+      "waiting": "Waiting on client",
+      "approved": "Approved",
+      "changes_requested": "Changes requested",
+      "withdrawn": "Withdrawn"
+    },
+    "approvalType": {
+      "design": "Design",
+      "copy": "Copy",
+      "document": "Document",
+      "automation": "Automation",
+      "other": "Other"
+    },
+    "workspace": {
+      "back": "All clients",
+      "since": "Client since {date}",
+      "managedBy": "Managed by {names}",
+      "noManager": "No manager assigned",
+      "viewAs": "View as client",
+      "company": {
+        "title": "Company details",
+        "status": "Status",
+        "lead": "Lead",
+        "since": "Created",
+        "twoFactor": "Two-factor for its people",
+        "required": "Required",
+        "optional": "Optional",
+        "ended": "Work ended",
+        "name": "Company name",
+        "rename": "Save name"
+      },
+      "projects": {
+        "title": "Projects",
+        "new": "New project",
+        "create": "Create project",
+        "none": "No projects yet.",
+        "name": "Project name",
+        "status": "Status",
+        "start": "Start date",
+        "due": "Target date",
+        "summary": "Summary (the client sees this)",
+        "facts": "Start {start} · Target {due} · {done} of {total} steps done",
+        "milestones": "Milestones",
+        "noMilestones": "No milestones yet.",
+        "milestoneTitle": "Milestone title",
+        "milestoneDue": "Milestone date",
+        "milestoneStatus": "Milestone status",
+        "save": "Save",
+        "newMilestone": "New milestone",
+        "addMilestone": "Add milestone",
+        "updateLabel": "Post an update (the client sees this)",
+        "updatePlaceholder": "What changed, what comes next",
+        "postUpdate": "Post update",
+        "updateMeta": "{date}{author, select, none {} other { · {author}}}",
+        "edit": "Edit project details",
+        "saveProject": "Save project"
+      },
+      "approvals": {
+        "title": "Approvals",
+        "waiting": "{count, plural, one {1 waiting} other {# waiting}}",
+        "new": "Send for approval",
+        "itemTitle": "Approval title",
+        "type": "Type",
+        "project": "Project",
+        "noProject": "No project",
+        "due": "Decision needed by",
+        "content": "What the client reviews",
+        "note": "Change note (optional)",
+        "send": "Send to the client",
+        "none": "Nothing has been sent for approval yet.",
+        "version": "version {version}",
+        "dueOn": "due {date}",
+        "newVersion": "Post a new version",
+        "postVersion": "Post version"
+      },
+      "managers": {
+        "title": "Managers",
+        "none": "No manager assigned yet.",
+        "remove": "Remove",
+        "assign": "Assign a team member",
+        "add": "Assign"
+      },
+      "people": {
+        "title": "People",
+        "none": "Nobody has joined yet. Send an invitation below.",
+        "unnamed": "Name not set",
+        "since": "joined {date}"
+      },
+      "invites": {
+        "title": "Invitations",
+        "email": "Email",
+        "role": "Role",
+        "name": "Name (optional)",
+        "send": "Send invitation",
+        "none": "No invitations yet.",
+        "meta": "{role} · sent {date}",
+        "state": {
+          "open": "Open",
+          "expired": "Expired",
+          "accepted": "Accepted",
+          "revoked": "Withdrawn"
+        },
+        "resend": "Send again",
+        "revoke": "Withdraw"
+      },
+      "archive": {
+        "title": "Archive",
+        "body": "Archiving marks the client as past and ends their work today. Their saved logins are deleted 30 days later.",
+        "open": "Archive client",
+        "confirmText": "Archive {name}? This cannot be undone from this screen.",
+        "confirm": "Yes, archive this client"
+      }
+    }
   }
 }
