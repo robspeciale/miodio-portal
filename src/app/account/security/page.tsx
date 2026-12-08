@@ -1,5 +1,5 @@
-// Account security, for everyone signed in: authenticator apps (two-factor)
-// and passkeys. Clients choose; team members must keep at least one app.
+// Account security, for everyone signed in: a password, authenticator apps
+// (two-factor) and passkeys. Clients choose; team members must keep at least one app.
 // People with an app also see their recovery codes (how many are left) and
 // can make a new set, after a fresh code.
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -7,13 +7,13 @@ import Link from "next/link";
 import { guardPage } from "@/lib/auth/session";
 import { homeFor } from "@/lib/auth/route-for";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { Notice } from "@/components/auth/form-bits";
+import { Notice, secondaryButton } from "@/components/auth/form-bits";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AddApp, AddPasskey, RemoveForm } from "./security-controls";
 import { RegenerateForm } from "@/components/recovery/regenerate-form";
 
 // "?done=..." after a change: which message to show.
-const DONE = { app: "appAddDone", "app-removed": "appRemoved", passkey: "passkeyAdded", "passkey-removed": "passkeyRemoved" } as const;
+const DONE = { password: "passwordDone", app: "appAddDone", "app-removed": "appRemoved", passkey: "passkeyAdded", "passkey-removed": "passkeyRemoved" } as const;
 // The same, for the recovery codes messages (namespace "recovery").
 const RECOVERY_DONE = { recovered: "recoveredSecurity", codes: "done" } as const;
 
@@ -55,6 +55,15 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
       <div className="flex flex-col gap-8">
         {notice && <Notice>{t(notice)}</Notice>}
         {recoveryNotice && <Notice>{r(recoveryNotice)}</Notice>}
+
+        {/* Password: for people who signed in by email link or Google and want
+            one, or who want to change theirs. The set-password page asks for
+            a two-factor code first when the account has one. */}
+        <section className="flex flex-col gap-3">
+          <h2 className="font-display text-lg font-semibold">{t("passwordTitle")}</h2>
+          <p className="text-sm text-ink-2">{t("passwordBody")}</p>
+          <Link href="/auth/set-password?from=security" className={`text-center ${secondaryButton}`}>{t("passwordButton")}</Link>
+        </section>
 
         <section className="flex flex-col gap-3">
           <h2 className="font-display text-lg font-semibold">{t("appTitle")}</h2>

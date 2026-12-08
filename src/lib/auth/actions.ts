@@ -149,6 +149,8 @@ export async function setPassword(_prev: FormState, form: FormData): Promise<For
   if (!state.signedIn) redirect(SIGN_IN);
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: toErrorKey(error) };
+  // From Account > Security: back there, with a "saved" note.
+  if (text(form, "from") === "security") redirect("/account/security?done=password");
   // Team members go on to two-factor setup (or the dashboard); clients home.
   redirect(homeFor(state));
 }
@@ -213,6 +215,7 @@ export async function verifyCode(_prev: FormState, form: FormData): Promise<Form
   if (error) return { error: toErrorKey(error) };
   // The set-password page asks for the code first when it has to; go back there.
   if (text(form, "from") === "set-password") redirect(SET_PASSWORD);
+  if (text(form, "from") === "set-password-security") redirect(`${SET_PASSWORD}?from=security`);
   // A team member who came for a fresh code (to reveal a saved login) goes
   // back to the page they came from, if it is a plain team page.
   const home = await homeForToken(data.access_token);

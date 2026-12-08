@@ -1,7 +1,8 @@
 "use client";
 // Asks for the code from the authenticator app (people who already set one up).
 // "from" says where to go afterwards: "set-password" returns to that page;
-// anything else goes to the person's start page. "next" (team only) is a team
+// "set-password-security" returns to it in its "opened from Account >
+// Security" form; anything else goes to the person's start page. "next" (team only) is a team
 // page to return to after a fresh code, such as a saved login's reveal; the
 // server checks it again (safeReturnPath in src/lib/auth/route-for.ts).
 //
@@ -15,7 +16,7 @@ import { ErrorNote, primaryButton } from "./form-bits";
 import { CodeInput } from "./code-input";
 import { RecoveryForm } from "@/components/recovery/recovery-form";
 
-export function VerifyForm({ from, next }: { from?: "set-password"; next?: string }) {
+export function VerifyForm({ from, next }: { from?: "set-password" | "set-password-security"; next?: string }) {
   const t = useTranslations("auth.verify2fa");
   const c = useTranslations("auth.common");
   const e = useTranslations("auth.errors");

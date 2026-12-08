@@ -8,7 +8,8 @@
 //     and a passkey sign-in does not replace that code;
 //   * a client who tries /team is sent to their home;
 //   * a client can sign in with an emailed link (read from Mailpit);
-//   * an invite link lands on "set your password", then two-factor setup.
+//   * an invite link lands on "set your password", then two-factor setup;
+//   * a signed-in client can set a new password from Account > Security.
 // It also saves screenshots under .shots/ for a visual check.
 //
 // Skipped unless E2E_SUPABASE_URL is set. To run it:
@@ -361,5 +362,35 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     expect(path(page2)).toBe("/sign-in");
     await page2.getByText(/expired or was already used/).waitFor();
     await again.close();
+  }, 60_000);
+
+  // Runs last: it changes the client's password, which the tests above use.
+  it("a signed-in client can set a new password from Account > Security", async () => {
+    const NEW_PASSWORD = "E2e-new-password-456";
+    const context = await newContext();
+    const page = await context.newPage();
+    await signInWithPassword(page, clientEmail);
+    await page.waitForURL(`${APP}/home`);
+
+    // The Security page links to "Set your password", marked as opened from there.
+    await page.goto(`${APP}/account/security`);
+    await page.getByRole("link", { name: "Set or change your password" }).click();
+    await page.waitForURL("**/auth/set-password?from=security");
+    await page.getByRole("link", { name: "Back to account security" }).waitFor();
+
+    await page.getByLabel("New password").fill(NEW_PASSWORD);
+    await page.getByLabel("Type it again").fill(NEW_PASSWORD);
+    await page.getByRole("button", { name: "Save password" }).click();
+    await page.waitForURL("**/account/security?done=password");
+    await page.getByText("Your password is saved.").first().waitFor();
+
+    // The new password works for the next sign-in.
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/sign-in");
+    await page.getByLabel("Email").fill(clientEmail);
+    await page.getByLabel("Password", { exact: true }).fill(NEW_PASSWORD);
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await page.waitForURL(`${APP}/home`);
+    await context.close();
   }, 60_000);
 });

@@ -6,7 +6,8 @@ import { useTranslations } from "next-intl";
 import { setPassword, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, inputClass, primaryButton } from "@/components/auth/form-bits";
 
-export function SetPasswordForm() {
+// fromSecurity: opened from Account > Security; saving returns there.
+export function SetPasswordForm({ fromSecurity = false }: { fromSecurity?: boolean }) {
   const t = useTranslations("auth.setPassword");
   const c = useTranslations("auth.common");
   const e = useTranslations("auth.errors");
@@ -17,6 +18,7 @@ export function SetPasswordForm() {
   return (
     <form action={action} className="flex flex-col gap-3">
       {state.error && <ErrorNote>{e(state.error)}</ErrorNote>}
+      {fromSecurity && <input type="hidden" name="from" value="security" />}
       <label htmlFor="password" className="text-sm text-ink-2">{t("newPassword")}</label>
       <input id="password" name="password" type="password" required autoComplete="new-password"
         minLength={10} pattern={pattern} title={t("rule")} aria-describedby="password-rule" className={inputClass} />

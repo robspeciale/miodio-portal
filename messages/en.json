@@ -66,7 +66,8 @@
       "confirmPassword": "Type it again",
       "rule": "At least 10 characters, with a lowercase letter, an uppercase letter and a number.",
       "submit": "Save password",
-      "codeFirst": "Your account has two-factor turned on. Enter the code from your authenticator app before choosing a new password."
+      "codeFirst": "Your account has two-factor turned on. Enter the code from your authenticator app before choosing a new password.",
+      "backToSecurity": "Back to account security"
     },
     "setup2fa": {
       "eyebrow": "Team account setup",
@@ -114,7 +115,11 @@
       "passkeyAdded": "Passkey added. Next time, choose \"Use a passkey\" on the sign-in page.",
       "passkeyRemove": "Remove",
       "passkeyRemoved": "Passkey removed.",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "passwordTitle": "Password",
+      "passwordBody": "Set a password to sign in with your email and password, without waiting for an email link. If you already have one, this replaces it.",
+      "passwordButton": "Set or change your password",
+      "passwordDone": "Your password is saved."
     }
   },
   "client": {
