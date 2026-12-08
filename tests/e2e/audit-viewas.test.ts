@@ -173,7 +173,7 @@ describe.skipIf(!SUPABASE_URL)("view as client, audit log and access page, end t
     await page.getByLabel("Reason").fill(REASON);
     await page.getByRole("button", { name: "Start viewing" }).click();
     // On failure, print where the browser ended up, to read in the CI log.
-    await page.waitForURL(`${APP}/home`).catch(async (e) => {
+    await page.waitForURL(`${APP}/home`).catch(async (e: unknown) => {
       const started = await db.query("select count(*)::int as n from public.impersonation_sessions where org_id = $1", [ids.org]);
       console.log("DIAG view-as start", page.url(), "sessions:", started.rows[0].n,
         (await page.locator("body").innerText()).slice(0, 600));
