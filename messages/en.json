@@ -120,5 +120,22 @@
       "passkeyRemoved": "Passkey removed.",
       "cancel": "Cancel"
     }
+  },
+  "vault": {
+    "errors": {
+      "invalid": "Check the name and the secret. Each is required, and the secret can be up to 4,096 characters.",
+      "reason": "Type a reason of at least 10 characters.",
+      "not_allowed": "You don't have access to do this for this company.",
+      "fresh_two_factor": "Enter a code from your authenticator app first. A reveal needs a code from the last 5 minutes.",
+      "not_configured": "Saved logins aren't available right now. Email the team at sales@miodiollc.com.",
+      "failed": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "log": {
+      "add": "Added",
+      "replace": "Replaced",
+      "reveal": "Opened",
+      "delete": "Deleted",
+      "expired": "Deleted 30 days after work ended"
+    }
   }
 }
