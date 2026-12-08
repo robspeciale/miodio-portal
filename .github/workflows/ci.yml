@@ -67,6 +67,9 @@ jobs:
             echo "CALCOM_WEBHOOK_SECRET=e2e-calcom-webhook-secret"
             echo "CALCOM_EVENT_TYPES=9001=clarity_remote,9002=kickoff"
           } > .env.local
+          # A throwaway push (VAPID) key pair, made fresh for this run, so the
+          # "Turn on phone alerts" button is live (tests/e2e/pwa.test.ts).
+          node --experimental-strip-types scripts/vapid-keygen.ts >> .env.local
       - run: npm run build
       - name: Browser tests
         run: |
