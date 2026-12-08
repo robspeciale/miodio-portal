@@ -1,0 +1,144 @@
+// Proves the page rules in src/lib/auth/route-for.ts without a browser:
+// for each kind of person and each page, where do they end up?
+import { describe, expect, it } from "vitest";
+import { homeFor, routeFor, type AuthState } from "../src/lib/auth/route-for";
+import { readPortalClaims } from "../src/lib/auth/claims";
+
+const signedOut: AuthState = { signedIn: false, staffRole: null, aal: null, hasTwoFactor: false };
+// Clients: without an app; with an app but no code entered yet; with the code entered.
+const client: AuthState = { signedIn: true, staffRole: null, aal: "aal1", hasTwoFactor: false };
+const clientNeedsCode: AuthState = { ...client, hasTwoFactor: true };
+const clientWith2fa: AuthState = { ...client, aal: "aal2", hasTwoFactor: true };
+// Team members in each two-factor situation (superadmin, admin and manager alike).
+const staffNoApp = (role: AuthState["staffRole"] = "superadmin"): AuthState =>
+  ({ signedIn: true, staffRole: role, aal: "aal1", hasTwoFactor: false });
+const staffNeedsCode = (role: AuthState["staffRole"] = "superadmin"): AuthState =>
+  ({ signedIn: true, staffRole: role, aal: "aal1", hasTwoFactor: true });
+const staffDone = (role: AuthState["staffRole"] = "superadmin"): AuthState =>
+  ({ signedIn: true, staffRole: role, aal: "aal2", hasTwoFactor: true });
+
+describe("routeFor", () => {
+  describe("signed-out visitors", () => {
+    it("are sent to sign-in from every private page", () => {
+      for (const p of ["/team", "/team/setup-2fa", "/team/verify-2fa", "/team/x", "/home", "/home/x",
+        "/account", "/account/security", "/auth/set-password"]) {
+        expect(routeFor(p, signedOut), p).toBe("/sign-in");
+      }
+    });
+
+    it("can open sign-in and the sign-in link handler", () => {
+      expect(routeFor("/sign-in", signedOut)).toBeNull();
+      expect(routeFor("/auth/callback", signedOut)).toBeNull();
+    });
+
+    it("are not confused by look-alike paths", () => {
+      expect(routeFor("/teams", signedOut)).toBeNull();
+      expect(routeFor("/homepage", signedOut)).toBeNull();
+    });
+  });
+
+  describe("clients", () => {
+    it("are sent from team pages to their home", () => {
+      for (const p of ["/team", "/team/setup-2fa", "/team/verify-2fa", "/team/x"]) {
+        expect(routeFor(p, client), p).toBe("/home");
+        expect(routeFor(p, clientWith2fa), p).toBe("/home");
+      }
+    });
+
+    it("open their home and account security, with or without two-factor", () => {
+      for (const s of [client, clientWith2fa]) {
+        expect(routeFor("/home", s)).toBeNull();
+        expect(routeFor("/account/security", s)).toBeNull();
+        expect(routeFor("/auth/set-password", s)).toBeNull();
+      }
+    });
+
+    it("go from sign-in to their home", () => {
+      expect(routeFor("/sign-in", client)).toBe("/home");
+      expect(routeFor("/sign-in", clientWith2fa)).toBe("/home");
+    });
+
+    it("who added an app must enter the code before their pages open", () => {
+      for (const p of ["/home", "/account/security", "/sign-in"]) {
+        expect(routeFor(p, clientNeedsCode), p).toBe("/account/verify-2fa");
+      }
+      expect(routeFor("/account/verify-2fa", clientNeedsCode)).toBeNull();
+      expect(routeFor("/team", clientNeedsCode)).toBe("/account/verify-2fa");
+    });
+
+    it("cannot open the code page when there is no code to enter", () => {
+      expect(routeFor("/account/verify-2fa", client)).toBe("/home");
+      expect(routeFor("/account/verify-2fa", clientWith2fa)).toBe("/home");
+    });
+  });
+
+  describe("team members without an authenticator app", () => {
+    it("must set one up before any team page, and cannot skip it", () => {
+      for (const role of ["superadmin", "admin", "manager"] as const) {
+        for (const p of ["/team", "/team/x", "/team/verify-2fa", "/account/verify-2fa", "/home", "/account/security"]) {
+          expect(routeFor(p, staffNoApp(role)), `${role} ${p}`).toBe("/team/setup-2fa");
+        }
+        expect(routeFor("/team/setup-2fa", staffNoApp(role))).toBeNull();
+      }
+    });
+
+    it("go from sign-in straight to setup", () => {
+      expect(routeFor("/sign-in", staffNoApp())).toBe("/team/setup-2fa");
+    });
+
+    it("can still set their password first (invite link)", () => {
+      expect(routeFor("/auth/set-password", staffNoApp())).toBeNull();
+    });
+  });
+
+  describe("team members with an app who have not entered the code yet", () => {
+    it("must enter the code before any team page", () => {
+      for (const role of ["superadmin", "admin", "manager"] as const) {
+        for (const p of ["/team", "/team/x", "/team/setup-2fa", "/account/verify-2fa", "/home", "/account/security"]) {
+          expect(routeFor(p, staffNeedsCode(role)), `${role} ${p}`).toBe("/team/verify-2fa");
+        }
+        expect(routeFor("/team/verify-2fa", staffNeedsCode(role))).toBeNull();
+      }
+    });
+
+    it("go from sign-in to the code page", () => {
+      expect(routeFor("/sign-in", staffNeedsCode())).toBe("/team/verify-2fa");
+    });
+  });
+
+  describe("team members after two-factor", () => {
+    it("open the team dashboard and account security", () => {
+      expect(routeFor("/team", staffDone())).toBeNull();
+      expect(routeFor("/team/anything", staffDone())).toBeNull();
+      expect(routeFor("/account/security", staffDone())).toBeNull();
+    });
+
+    it("are sent from the setup and code pages, the client home and sign-in to the dashboard", () => {
+      for (const p of ["/team/setup-2fa", "/team/verify-2fa", "/account/verify-2fa", "/home", "/sign-in"]) {
+        expect(routeFor(p, staffDone()), p).toBe("/team");
+      }
+    });
+  });
+
+  it("homeFor gives each person's start page", () => {
+    expect(homeFor(client)).toBe("/home");
+    expect(homeFor(clientNeedsCode)).toBe("/account/verify-2fa");
+    expect(homeFor(clientWith2fa)).toBe("/home");
+    expect(homeFor(staffNoApp())).toBe("/team/setup-2fa");
+    expect(homeFor(staffNeedsCode())).toBe("/team/verify-2fa");
+    expect(homeFor(staffDone())).toBe("/team");
+  });
+});
+
+describe("readPortalClaims", () => {
+  it("reads the team role, two-factor status and assurance level from a token", () => {
+    expect(readPortalClaims({ aal: "aal2", portal: { staff_role: "manager", has_2fa: true } }))
+      .toEqual({ staffRole: "manager", hasTwoFactor: true, aal: "aal2" });
+  });
+
+  it("treats anything missing or unexpected as a client without two-factor", () => {
+    expect(readPortalClaims(null)).toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
+    expect(readPortalClaims({ aal: "aal9", portal: { staff_role: "owner", has_2fa: "yes" } }))
+      .toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
+  });
+});
