@@ -15,6 +15,7 @@ import { getAuth } from "@/lib/auth/session";
 import { CLIENT_HOME, SIGN_IN, homeFor } from "@/lib/auth/route-for";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { getCounts, getCurrentOrg } from "@/lib/client/queries";
+import { countUnreadAlerts } from "@/lib/alerts/queries";
 import { ClientShell } from "@/components/client/shell";
 
 export default async function ClientLayout({ children }: { children: ReactNode }) {
@@ -29,10 +30,12 @@ export default async function ClientLayout({ children }: { children: ReactNode }
   // The menu badges: approvals waiting and unread conversations.
   const counts = org ? await getCounts(org.id) : { approvalsWaiting: 0, unreadThreads: 0 };
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  // The bell's number: the person's own unread alerts (none while viewing as).
+  const unreadAlerts = state.viewingAs ? null : await countUnreadAlerts();
 
   return (
     <ClientShell orgName={org?.name ?? null} email={email} theme={theme}
-      badges={{ approvals: counts.approvalsWaiting, messages: counts.unreadThreads }}>
+      badges={{ approvals: counts.approvalsWaiting, messages: counts.unreadThreads }} unreadAlerts={unreadAlerts}>
       {children}
     </ClientShell>
   );

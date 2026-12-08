@@ -32,9 +32,10 @@ export const SET_PASSWORD = "/auth/set-password";
 // Where a superadmin starts and ends "view as client".
 export const VIEW_AS_PAGE = "/team/view-as";
 
-// The client portal's own sections (the bottom tabs on a phone). Each one
-// needs a signed-in client; team members are sent to their dashboard instead.
-export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files"] as const;
+// The client portal's own pages (the bottom tabs on a phone, plus the alerts
+// page behind the bell). Each one needs a signed-in client; team members are
+// sent to their dashboard instead (they have /team/alerts).
+export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files", "/alerts"] as const;
 
 // True when path is `base` itself or a page under it ("/team" and "/team/x", not "/teams").
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);

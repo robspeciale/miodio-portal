@@ -1,7 +1,8 @@
 // The frame around every team page (desktop-dense, as on the mockups):
 //   * a menu on the left: logo with the TEAM tag, the sections, the theme
 //     switcher, and the signed-in person with their role and Sign out;
-//   * a top bar with the section name and, for admins, "Add client".
+//   * a top bar with the section name, the alerts bell and, for admins,
+//     "Add client".
 // It only draws; src/app/(team)/layout.tsx checks who may see it and
 // fetches what it shows.
 import type { ReactNode } from "react";
@@ -14,6 +15,7 @@ import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { TeamNav } from "./nav";
 import { PlusIcon } from "./icons";
+import { AlertBell } from "@/components/alerts/bell";
 
 type Props = {
   name: string;   // the team member's name (or email when no name is set)
@@ -21,10 +23,11 @@ type Props = {
   theme: Theme;
   show: { audit: boolean; viewAs: boolean; addClient: boolean };
   heldSessions: number;
+  unreadAlerts: number;   // the number on the alerts bell
   children: ReactNode;
 };
 
-export async function TeamShell({ name, role, theme, show, heldSessions, children }: Props) {
+export async function TeamShell({ name, role, theme, show, heldSessions, unreadAlerts, children }: Props) {
   const t = await getTranslations("team.shell");
   return (
     <div className="flex min-h-dvh">
@@ -63,6 +66,7 @@ export async function TeamShell({ name, role, theme, show, heldSessions, childre
           <p className="text-sm text-ink-3">{t("portal")}</p>
           <div className="ml-auto flex items-center gap-3">
             <Link href="/account/notifications" className="text-sm text-ink-2 hover:text-ink">{t("alerts")}</Link>
+            <AlertBell href="/team/alerts" unread={unreadAlerts} />
             {show.addClient && (
               <Link href="/team/clients#new-client"
                 className="inline-flex items-center gap-1.5 rounded-xl bg-blue px-3.5 py-2 text-sm font-medium text-white hover:opacity-90">
