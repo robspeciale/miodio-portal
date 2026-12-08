@@ -207,6 +207,10 @@ describe.skipIf(!SUPABASE_URL)("team inbox and team vault, end to end in a brows
     lastStep = timeStep();
     await page.getByLabel("6-digit code").fill(totp(managerSecret, lastStep));
     await page.getByRole("button", { name: "Turn on two-factor" }).click();
+    // Setting up an app now shows the 10 recovery codes once, before the dashboard.
+    await page.waitForURL("**/account/recovery-codes**");
+    await page.getByTestId("recovery-codes").waitFor();
+    await page.getByRole("button", { name: "I've saved my codes" }).click();
     await page.waitForURL(`${APP}/team`);
     await page.close();
   }, 90_000);
