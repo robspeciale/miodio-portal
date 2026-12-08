@@ -47,7 +47,7 @@ export default async function TeamDashboard() {
         <StatTile testId="stat-approvals" label={t("stats.approvals")} value={approvals.length} tone="amber"
           hint={t("stats.approvalsHint", { count: overdue })} />
         <StatTile testId="stat-unread" label={t("stats.unread")} value={unread.length} tone="blue"
-          hint={t("stats.unreadHint")} />
+          hint={t("stats.unreadHint")} href="/team/messages" />
         <StatTile testId="stat-held" label={t("stats.held")} value={held.length} tone="amber"
           hint={t("stats.heldHint")} href="/team/leads" />
         <StatTile testId="stat-leads" label={t("stats.newLeads")} value={newLeads.length}
@@ -86,7 +86,7 @@ export default async function TeamDashboard() {
                   <Row key={m.id} icon={<ChatIcon />} tone="blue"
                     title={<>{m.subject} <span className="text-ink-3">· {m.org?.name ?? ""}</span></>}
                     meta={m.preview} pill={<span className="font-mono text-xs text-ink-3">{stamp(format, m.at)}</span>}
-                    href={orgHref(m.orgId, m.org)} action={t("attention.open")} />
+                    href={`/team/messages/${m.id}`} action={t("attention.open")} />
                 ))}
               </ul>
             )}

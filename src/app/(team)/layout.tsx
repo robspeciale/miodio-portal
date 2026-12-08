@@ -18,6 +18,7 @@ import { SIGN_IN, TEAM_HOME, homeFor } from "@/lib/auth/route-for";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { getMe, listHeldSessions } from "@/lib/team/queries";
 import { countUnreadAlerts } from "@/lib/alerts/queries";
+import { inboxUnreadCount } from "@/lib/team-inbox/queries";
 import { TeamShell } from "@/components/team/shell";
 
 export default async function TeamLayout({ children }: { children: ReactNode }) {
@@ -27,15 +28,18 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
   const home = homeFor(state);
   if (home !== TEAM_HOME) redirect(home);
 
-  // Who this is, which menu entries they get, and the number on "Leads".
-  const [me, audit, viewAs, addClient, held, unreadAlerts] = await Promise.all([
+  // Who this is, which menu entries they get, the numbers on "Leads" and
+  // "Messages", and the number on the alerts bell.
+  const [me, audit, viewAs, addClient, held, unreadAlerts, unreadMessages] = await Promise.all([
     getMe(), can("audit.view"), can("impersonate.view_as"), can("clients.manage"), listHeldSessions(), countUnreadAlerts(),
+    inboxUnreadCount(),
   ]);
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
     <TeamShell name={me?.name ?? email} role={me?.role ?? state.staffRole} theme={theme}
-      show={{ audit, viewAs, addClient }} heldSessions={held.length} unreadAlerts={unreadAlerts}>
+      show={{ audit, viewAs, addClient }} heldSessions={held.length} unreadAlerts={unreadAlerts}
+      unreadMessages={unreadMessages}>
       {children}
     </TeamShell>
   );

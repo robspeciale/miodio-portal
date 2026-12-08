@@ -87,3 +87,38 @@ export async function vaultPermissions(orgId: string) {
   ]);
   return { canAdd: add, canDelete: del, canViewLog: log };
 }
+
+// ---------------------------------------------------------------------------
+// The team's vault page (/team/clients/<company id>/vault)
+// ---------------------------------------------------------------------------
+
+// The company's name, or null when the person may not open the company
+// (the database answers "no such company" and "not yours" the same way).
+export async function getVaultOrg(orgId: string): Promise<{ id: string; name: string } | null> {
+  const { supabase } = await getAuth();
+  const row = must(await supabase.from("organizations").select("id, name").eq("id", orgId).maybeSingle()) as
+    { id: string; name: string } | null;
+  return row;
+}
+
+// Every line of the company's vault access log (add, replace, reveal,
+// delete, and the 30-day clean-up), newest first. Only people with
+// vault.view_log get rows: the database shows nobody else any.
+export type TeamLogEntry = {
+  action: "add" | "replace" | "reveal" | "delete" | "expired";
+  at: string;
+  name: string | null;
+  isStaff: boolean;
+  system: string;
+  reason: string | null;
+};
+export async function teamAccessLog(orgId: string, limit = 100): Promise<TeamLogEntry[]> {
+  const { supabase } = await getAuth();
+  const rows = must(
+    await supabase.from("vault_access_log").select("action, at, actor_name, actor_is_staff, system_name, reason")
+      .eq("org_id", orgId).order("at", { ascending: false }).limit(limit),
+  ) as { action: TeamLogEntry["action"]; at: string; actor_name: string | null; actor_is_staff: boolean | null; system_name: string; reason: string | null }[];
+  return rows.map((r) => ({
+    action: r.action, at: r.at, name: r.actor_name, isStaff: !!r.actor_is_staff, system: r.system_name, reason: r.reason,
+  }));
+}
