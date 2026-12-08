@@ -1,0 +1,32 @@
+# Applies the database migrations to a hosted Supabase project. It never runs
+# by itself: someone starts it by hand (Actions > Deploy database > Run
+# workflow) and types the project's reference id.
+#
+# It needs two repository secrets, added by the owner in GitHub
+# (Settings > Secrets and variables > Actions), never pasted in a chat:
+#   SUPABASE_ACCESS_TOKEN  a personal access token from supabase.com/dashboard/account/tokens
+#   SUPABASE_DB_PASSWORD   the project's database password
+#
+# "supabase db push" applies only migrations the project does not have yet,
+# in order, and records each one, so running it twice is safe.
+name: Deploy database
+on:
+  workflow_dispatch:
+    inputs:
+      project_ref:
+        description: "Supabase project reference id (for example hljsbtmuskjqzkaapgpp)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v5
+      # Show what would change first, in the log, then apply it.
+      - run: npx -y supabase@3.5.0 link --project-ref "${{ inputs.project_ref }}"
+      - run: npx -y supabase@3.5.0 migration list
+      - run: npx -y supabase@3.5.0 db push
