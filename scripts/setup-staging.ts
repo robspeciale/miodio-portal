@@ -156,13 +156,16 @@ await supa("/config/auth", {
           smtp_pass: RESEND_API_KEY,
           smtp_admin_email: "portal@e.miodiollc.com",
           smtp_sender_name: "MioDio",
-          // Supabase keeps its built-in limit (2 emails an hour for the whole
-          // project) until this is raised. Resend allows far more.
-          rate_limit_email_sent: 100,
         }
       : {}),
   }),
 });
+// Supabase keeps its built-in limit (2 emails an hour for the whole project)
+// until it is raised, and only accepts the change once custom email is saved,
+// so it goes in its own request after the one above.
+if (RESEND_API_KEY) {
+  await supa("/config/auth", { method: "PATCH", body: JSON.stringify({ rate_limit_email_sent: 100 }) });
+}
 // Print the limits that are now in force (numbers only, no secrets).
 const auth = (await supa("/config/auth")) as Record<string, unknown>;
 console.log("   Limits:", Object.fromEntries(Object.entries(auth).filter(([k]) => k.startsWith("rate_limit_"))));
