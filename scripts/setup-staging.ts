@@ -144,6 +144,10 @@ await supa("/config/auth", {
     // Authenticator-app codes (required for every team member).
     mfa_totp_enroll_enabled: true,
     mfa_totp_verify_enabled: true,
+    // Anyone may create an account (/sign-up), but only after clicking the
+    // link in the confirmation email (proves the address is theirs).
+    disable_signup: false,
+    mailer_autoconfirm: false,
     mailer_subjects_invite: "You're invited to the MioDio portal",
     mailer_templates_invite_content: invite,
     // Sign-in and invite emails go out through Resend, from the portal's

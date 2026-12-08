@@ -17,7 +17,26 @@
     "or": "or",
     "email": "Email",
     "emailPlaceholder": "you@company.com",
-    "help": "Need help? Email the team at sales@miodiollc.com"
+    "help": "Need help? Email the team at sales@miodiollc.com",
+    "noAccount": "New here?",
+    "createAccount": "Create an account"
+  },
+  "signUp": {
+    "eyebrow": "Create your account",
+    "title": "Get started",
+    "subtitle": "Choose how you want to sign in. You can add more ways later in Account > Security.",
+    "fullName": "Your name",
+    "company": "Company name (optional)",
+    "companyPlaceholder": "Your business",
+    "choose": "How do you want to sign in?",
+    "withPassword": "Email and password",
+    "withLink": "Emailed sign-in links",
+    "withLinkHelp": "No password: each time you sign in, we email you a link.",
+    "submitPassword": "Create account",
+    "submitLink": "Email me a link to finish",
+    "sent": "Check your inbox. We sent a link to {email}. Open it to finish creating your account.",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in"
   },
   "auth": {
     "common": {
@@ -56,6 +75,7 @@
       "samePassword": "That's your current password. Choose a new one.",
       "lastAppRequired": "Team accounts must keep an authenticator app. Add a new one before removing this one.",
       "needsCode": "Enter a code from your authenticator app first, then try again.",
+      "nameRequired": "Enter your name.",
       "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
     },
     "setPassword": {
@@ -645,6 +665,7 @@
         "exit_offer": "Exit offer",
         "referral": "Referral",
         "new_work_request": "New work request",
+        "signup": "Signed up on the portal",
         "manual": "Added by the team"
       },
       "activity": {

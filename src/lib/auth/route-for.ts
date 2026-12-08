@@ -23,6 +23,8 @@ export type AuthState = {
 };
 
 export const SIGN_IN = "/sign-in";
+// Anyone may create an account here (Google, password or emailed links).
+export const SIGN_UP = "/sign-up";
 export const CLIENT_HOME = "/home";
 export const TEAM_HOME = "/team";
 export const SETUP_2FA = "/team/setup-2fa";
@@ -70,8 +72,8 @@ export function routeFor(path: string, state: AuthState): string | null {
 
   const home = homeFor(state);
 
-  // Signed in and on the sign-in page: go to your own start page.
-  if (path === SIGN_IN) return home;
+  // Signed in and on the sign-in or sign-up page: go to your own start page.
+  if (path === SIGN_IN || path === SIGN_UP) return home;
 
   // Setting a password (invite or reset) is allowed for everyone signed in.
   // The page itself asks people with an app for their code first.

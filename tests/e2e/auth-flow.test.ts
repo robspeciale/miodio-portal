@@ -10,6 +10,8 @@
 //   * a client can sign in with an emailed link (read from Mailpit);
 //   * an invite link lands on "set your password", then two-factor setup;
 //   * someone with no password is offered (once) to add one after a link sign-in;
+//   * any visitor can create an account (password or emailed links) and gets
+//     a free lead account after confirming the email;
 //   * a signed-in client can set a new password from Account > Security.
 // It also saves screenshots under .shots/ for a visual check.
 //
@@ -416,6 +418,55 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.waitForURL("**/sign-in");
     await signInByLink(page, email);
     await page.waitForURL(`${APP}/home`);
+    await context.close();
+  }, 60_000);
+
+  // Open sign-up: any visitor creates an account, confirms the email, and
+  // lands in their new free lead account.
+  async function signUp(page: Page, email: string, method: "password" | "link") {
+    await page.goto(`${APP}/sign-in`);
+    await page.getByRole("link", { name: "Create an account" }).click();
+    await page.waitForURL("**/sign-up");
+    await page.getByLabel("Your name").fill("Pat Rivera");
+    await page.getByLabel("Company name (optional)").fill(`Signup Co ${method}`);
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    if (method === "link") await page.getByLabel("Emailed sign-in links").check();
+    else {
+      await page.getByLabel("New password").fill(PASSWORD);
+      await page.getByLabel("Type it again").fill(PASSWORD);
+    }
+    await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
+    await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();
+    await page.getByText(/Open it to finish creating your account/).waitFor();
+    // The account opens only from the link in the email.
+    await page.goto(firstLink(await latestEmailHtml(email)));
+    await page.waitForURL(`${APP}/home`);
+    const { rows } = await db.query("select id from auth.users where email = $1", [email]);
+    userIds.push(rows[0].id);
+    // The free lead account, named as typed.
+    const org = await db.query(
+      `select o.name, o.status, m.role from public.org_members m join public.organizations o on o.id = m.org_id
+        where m.user_id = $1`, [rows[0].id]);
+    expect(org.rows).toEqual([{ name: `Signup Co ${method}`, status: "lead", role: "owner" }]);
+  }
+
+  it("a visitor creates an account with a password, confirms the email, and can sign in", async () => {
+    const email = `e2e-signup-pw-${run}@example.test`;
+    const context = await newContext();
+    const page = await context.newPage();
+    await signUp(page, email, "password");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/sign-in");
+    await signInWithPassword(page, email);
+    await page.waitForURL(`${APP}/home`);
+    await context.close();
+  }, 60_000);
+
+  it("a visitor creates an account with emailed links (no password offer afterwards)", async () => {
+    const email = `e2e-signup-link-${run}@example.test`;
+    const context = await newContext();
+    const page = await context.newPage();
+    await signUp(page, email, "link");
     await context.close();
   }, 60_000);
 

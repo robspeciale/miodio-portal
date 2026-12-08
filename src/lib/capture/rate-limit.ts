@@ -17,6 +17,7 @@ export const LIMITS = {
   calculator: { limit: 10, windowSeconds: 600 }, // 10 saved results per 10 minutes per IP
   plan: { limit: 5, windowSeconds: 600 }, // 5 "email me my plan" per 10 minutes per IP
   plan_email: { limit: 3, windowSeconds: 3600 }, // 3 account emails per hour per address
+  signup: { limit: 5, windowSeconds: 3600 }, // 5 "create account" tries per hour per IP (/sign-up)
 } as const;
 export type Bucket = keyof typeof LIMITS;
 

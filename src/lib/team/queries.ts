@@ -274,7 +274,7 @@ export const getStages = cache(async (): Promise<Stage[]> => {
 });
 
 export type DealSource =
-  | "site_chat" | "calculator" | "toolkit" | "newsletter" | "exit_offer" | "referral" | "new_work_request" | "manual";
+  | "site_chat" | "calculator" | "toolkit" | "newsletter" | "exit_offer" | "referral" | "new_work_request" | "manual" | "signup";
 
 export type Deal = {
   id: string;

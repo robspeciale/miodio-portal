@@ -2,7 +2,9 @@
 // Signed-in visitors never see it: src/proxy.ts sends them to their start page.
 import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth/auth-shell";
+import Link from "next/link";
 import { Notice } from "@/components/auth/form-bits";
+import { SIGN_UP } from "@/lib/auth/route-for";
 import { SignInForm } from "./sign-in-form";
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
@@ -19,6 +21,9 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
     <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")}>
       {recovered && <div className="mb-4"><Notice>{r("recoveredSignIn")}</Notice></div>}
       <SignInForm initialError={linkFailed ? "linkInvalid" : undefined} />
+      <p className="mt-6 text-center text-sm text-ink-2">
+        {t("noAccount")} <Link href={SIGN_UP} className="text-ice hover:underline">{t("createAccount")}</Link>
+      </p>
     </AuthShell>
   );
 }

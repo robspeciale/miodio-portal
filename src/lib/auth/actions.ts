@@ -12,16 +12,22 @@ import { getAuth } from "./session";
 import { readPortalClaims } from "./claims";
 import { homeFor, safeReturnPath, SET_PASSWORD, SIGN_IN, TEAM_HOME, type AuthState } from "./route-for";
 import { isStrongPassword } from "./password";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { clientIpFrom } from "@/lib/supabase/client-ip";
+import { underLimit } from "@/lib/capture/rate-limit";
 
 export type ErrorKey =
   | "emailRequired" | "passwordRequired" | "invalidCredentials" | "tooManyRequests"
   | "googleUnavailable" | "codeFormat" | "codeInvalid" | "weakPassword" | "passwordMismatch"
-  | "samePassword" | "lastAppRequired" | "needsCode" | "generic";
+  | "samePassword" | "lastAppRequired" | "needsCode" | "nameRequired" | "generic";
 
 export type FormState = {
   error?: ErrorKey;
-  notice?: "linkSent" | "resetSent";
+  notice?: "linkSent" | "resetSent" | "signupSent";
   email?: string; // shown back in the notice ("a link is on its way to ...")
+  // The sign-up form's other fields, given back so an error does not empty them.
+  fullName?: string;
+  company?: string;
 };
 
 // ---------------------------------------------------------------------------
@@ -121,6 +127,58 @@ export async function signInWithEmail(_prev: FormState, form: FormData): Promise
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.session) return { error: error ? toErrorKey(error) : "generic", email };
   redirect(await homeForToken(data.session.access_token));
+}
+
+// ---------------------------------------------------------------------------
+// Creating an account (the /sign-up page)
+// ---------------------------------------------------------------------------
+
+// Any visitor may create an account (Rob, December 8, 2026). They pick how
+// to sign in: Google (signInWithGoogle above, which creates the account on
+// first use), a password, or emailed links. Either way they first prove
+// they own the email address: the account opens only from the link in the
+// email. /auth/callback then makes their free lead account
+// (public.signup_create_lead) from the name and company typed here.
+//
+// The answer is the same "check your inbox" whether or not the address
+// already has an account, so this form never tells a stranger who is signed
+// up (plan: "Abuse limits"). Supabase sends nothing new to an existing
+// password account; an existing account asking for a link gets a sign-in link.
+// Limit: 5 tries per hour from one internet address (src/lib/capture/rate-limit.ts).
+export async function signUpWithEmail(_prev: FormState, form: FormData): Promise<FormState> {
+  const intent = text(form, "intent"); // "password" or "link"
+  const email = text(form, "email").toLowerCase();
+  const fullName = text(form, "full_name").slice(0, 120);
+  const company = text(form, "company").slice(0, 200);
+  if (!fullName) return { error: "nameRequired", email, fullName, company };
+  if (!email.includes("@") || email.length > 320) return { error: "emailRequired", email, fullName, company };
+
+  try {
+    const ip = clientIpFrom(await headers());
+    if (!(await underLimit(createAdminClient(), "signup", ip))) return { error: "tooManyRequests", email, fullName, company };
+  } catch {
+    return { error: "generic", email, fullName, company };
+  }
+
+  const { supabase } = await getAuth();
+  const emailRedirectTo = `${await siteOrigin()}/auth/callback`;
+  // Saved on the account; signup_create_lead reads full_name and company.
+  const data: Record<string, string> = { full_name: fullName, company };
+
+  if (intent === "link") {
+    // They chose emailed links: do not offer a password after each sign-in.
+    data.password_prompt = "skipped";
+    const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true, data } });
+    if (error) return { error: toErrorKey(error), email, fullName, company };
+    return { notice: "signupSent", email };
+  }
+
+  const password = String(form.get("password") ?? "");
+  if (!isStrongPassword(password)) return { error: "weakPassword", email, fullName, company };
+  if (password !== String(form.get("confirm") ?? "")) return { error: "passwordMismatch", email, fullName, company };
+  const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo, data } });
+  if (error) return { error: toErrorKey(error), email, fullName, company };
+  return { notice: "signupSent", email };
 }
 
 // After a passkey sign-in in the browser: go to this person's start page.

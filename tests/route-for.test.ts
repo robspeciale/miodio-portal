@@ -27,8 +27,9 @@ describe("routeFor", () => {
       }
     });
 
-    it("can open sign-in and the sign-in link handler", () => {
+    it("can open sign-in, sign-up and the sign-in link handler", () => {
       expect(routeFor("/sign-in", signedOut)).toBeNull();
+      expect(routeFor("/sign-up", signedOut)).toBeNull();
       expect(routeFor("/auth/callback", signedOut)).toBeNull();
     });
 
@@ -63,7 +64,8 @@ describe("routeFor", () => {
       }
     });
 
-    it("go from sign-in to their home", () => {
+    it("go from sign-in (or sign-up) to their home", () => {
+      expect(routeFor("/sign-up", client)).toBe("/home");
       expect(routeFor("/sign-in", client)).toBe("/home");
       expect(routeFor("/sign-in", clientWith2fa)).toBe("/home");
     });

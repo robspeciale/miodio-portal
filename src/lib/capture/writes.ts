@@ -58,14 +58,17 @@ export async function sendAccountLink(
 }
 
 // Called by /auth/callback after a person proved they own their email.
-// Creates the free lead account when a plan or booking is waiting for that
-// address (see capture_finish_lead_signup). Never blocks the sign-in: if
+// Creates the free lead account: linked to a plan or booking waiting for
+// that address (capture_finish_lead_signup), or else from the name and
+// company typed on the sign-up page (signup_create_lead, which tries the
+// first one itself). Team members and people already in a company are left
+// alone. Never blocks the sign-in: if
 // the server is not set up or the call fails, the person still gets in and
 // the next emailed-link sign-in tries again.
 export async function finishLeadSignup(userId: string): Promise<void> {
   if (!process.env.SUPABASE_SECRET_KEY) return;
   try {
-    check(await createAdminClient().rpc("capture_finish_lead_signup", { p_user: userId }));
+    check(await createAdminClient().rpc("signup_create_lead", { p_user: userId }));
   } catch (error) {
     console.error("lead account setup failed", (error as { code?: string })?.code ?? "unknown");
   }
