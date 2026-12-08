@@ -29,3 +29,33 @@ grant select on auth.mfa_factors to supabase_auth_admin;
 -- Like Supabase: new functions in public are callable by the API roles unless a
 -- migration takes that away. (Keeps the tests honest about "who can call this".)
 alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+
+-- Supabase Storage stand-in: just the parts our storage policies use.
+-- On a real Supabase project these exist already; "if not exists" keeps this
+-- harmless if a database already has them.
+create schema if not exists storage;
+create table if not exists storage.buckets (
+  id     text primary key,
+  name   text not null,
+  public boolean default false
+);
+create table if not exists storage.objects (
+  id        uuid primary key default gen_random_uuid(),
+  bucket_id text references storage.buckets (id),
+  name      text,
+  owner     uuid,          -- older owner column (Supabase keeps both)
+  owner_id  text,          -- the uploader's user id, set by the Storage API
+  metadata  jsonb
+);
+-- "a/b/c.pdf" -> {a,b}: the folders a file sits in, like Supabase's helper.
+create or replace function storage.foldername(name text) returns text[]
+language plpgsql immutable as $$
+declare _parts text[];
+begin
+  select string_to_array(name, '/') into _parts;
+  return _parts[1 : array_length(_parts, 1) - 1];
+end $$;
+alter table storage.objects enable row level security;
+grant usage on schema storage to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.objects to authenticated, service_role;
+grant select on storage.buckets to authenticated, service_role;
