@@ -11,8 +11,11 @@ import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { CLIENT_IP_HEADER, clientIpFrom, signClientIp } from "@/lib/supabase/client-ip";
 import { isUuid } from "./queries";
+import { refusalKey } from "@/lib/view-as/session";
 
-export type ApprovalErrorKey = "notAllowed" | "notWaiting" | "commentEmpty" | "tooLong" | "generic";
+// "readOnly": a superadmin viewing as the client tried to change something
+// (the database refuses every change while viewing as).
+export type ApprovalErrorKey = "notAllowed" | "readOnly" | "notWaiting" | "commentEmpty" | "tooLong" | "generic";
 // body (a comment's or note's text) comes back with an error, so it is not lost.
 export type ActionState = {
   error?: ApprovalErrorKey;
@@ -65,7 +68,7 @@ export async function decideApproval(_prev: ActionState, form: FormData): Promis
   if (error) {
     // 42501: not allowed. 23514: the item is no longer waiting (someone
     // else decided first, or the team posted a new version).
-    if (error.code === "42501") return { error: "notAllowed", body: note };
+    if (error.code === "42501") return { error: await refusalKey(), body: note };
     if (error.code === "23514") return { error: "notWaiting", body: note };
     return { error: "generic", body: note };
   }
@@ -126,7 +129,7 @@ export async function addComment(_prev: ActionState, form: FormData): Promise<Ac
     body,
     anchor,
   });
-  if (error) return { error: error.code === "42501" ? "notAllowed" : "generic", body };
+  if (error) return { error: error.code === "42501" ? await refusalKey() : "generic", body };
   refresh();
   return { done: "comment" };
 }

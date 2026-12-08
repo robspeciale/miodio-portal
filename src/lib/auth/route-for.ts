@@ -16,6 +16,10 @@ export type AuthState = {
   aal: "aal1" | "aal2" | null;
   // Does this person have a verified authenticator app? (Also from the token.)
   hasTwoFactor: boolean;
+  // A superadmin is viewing the portal as a client right now (the view-as
+  // cookie is set and the database confirmed the session, see src/proxy.ts).
+  // Optional: absent means "no".
+  viewingAs?: boolean;
 };
 
 export const SIGN_IN = "/sign-in";
@@ -25,6 +29,8 @@ export const SETUP_2FA = "/team/setup-2fa";
 export const VERIFY_2FA = "/team/verify-2fa";
 export const CLIENT_VERIFY_2FA = "/account/verify-2fa";
 export const SET_PASSWORD = "/auth/set-password";
+// Where a superadmin starts and ends "view as client".
+export const VIEW_AS_PAGE = "/team/view-as";
 
 // The client portal's own sections (the bottom tabs on a phone). Each one
 // needs a signed-in client; team members are sent to their dashboard instead.
@@ -47,9 +53,10 @@ function needsSignIn(path: string) {
 //    in this sign-in -> enter it; then the team dashboard.
 //  * Clients: two-factor is optional. Once they add an app, every sign-in
 //    asks for the code before their home opens.
+//  * A superadmin viewing as a client (after two-factor): the client's home.
 export function homeFor(state: AuthState): string {
   if (state.staffRole) {
-    if (state.aal === "aal2") return TEAM_HOME;
+    if (state.aal === "aal2") return state.viewingAs ? CLIENT_HOME : TEAM_HOME;
     return state.hasTwoFactor ? VERIFY_2FA : SETUP_2FA;
   }
   return state.hasTwoFactor && state.aal !== "aal2" ? CLIENT_VERIFY_2FA : CLIENT_HOME;
@@ -76,6 +83,12 @@ export function routeFor(path: string, state: AuthState): string | null {
 
   // Still owe a two-factor step: every other signed-in page waits for it.
   if (home !== TEAM_HOME && home !== CLIENT_HOME) return needsSignIn(path) ? home : null;
+
+  // Viewing as a client: the client's pages open; team pages wait until the
+  // session ends, except the view-as page itself (to end it from there).
+  if (state.staffRole && state.viewingAs) {
+    return under(path, "/team") && !under(path, VIEW_AS_PAGE) ? CLIENT_HOME : null;
+  }
 
   // Team members have no client portal; clients never see team pages.
   if (state.staffRole && inClientArea(path)) return TEAM_HOME;

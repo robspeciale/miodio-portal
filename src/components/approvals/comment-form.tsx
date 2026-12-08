@@ -21,6 +21,7 @@ type Props = {
 
 export function CommentForm({ versionId, parentId, anchor, label, placeholder, onDone, onCancel, autoFocus }: Props) {
   const t = useTranslations("approvals");
+  const v = useTranslations("viewAs"); // "read only while viewing as the client"
   const c = useTranslations("auth.common");
   const [state, action, pending] = useActionState(async (prev: ActionState, form: FormData) => {
     const result = await addComment(prev, form);
@@ -51,7 +52,7 @@ export function CommentForm({ versionId, parentId, anchor, label, placeholder, o
           className={`${inputClass} resize-y text-sm text-ink`}
         />
       </label>
-      {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
+      {state.error && <ErrorNote>{state.error === "readOnly" ? v("readOnly") : t(`errors.${state.error}`)}</ErrorNote>}
       <div className="flex gap-2">
         <button
           type="submit"

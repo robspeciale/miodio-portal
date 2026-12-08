@@ -13,6 +13,7 @@
 import "server-only";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth/session";
+import { getViewAs } from "@/lib/view-as/session";
 
 // ---------------------------------------------------------------------------
 // Shapes of the rows the pages use (column names as in the database,
@@ -84,7 +85,10 @@ const viewer = cache(async () => {
 // The client's organization. A person who belongs to several sees the one
 // they joined first (an organization switcher can come later).
 // Null when they belong to none yet.
+// While a superadmin views as a client, it is the company being viewed.
 export const getCurrentOrg = cache(async (): Promise<Org | null> => {
+  const viewAs = await getViewAs();
+  if (viewAs) return { id: viewAs.orgId, name: viewAs.orgName };
   const { supabase, userId } = await viewer();
   if (!userId) return null;
   const row = must(
@@ -206,9 +210,21 @@ export const getRecentFiles = cache(async (orgId: string, limit = 5): Promise<Fi
 });
 
 // The person's display name, for the greeting (null when not set).
+// While a superadmin views as a client, it is the name of that company's
+// first Owner, so the page reads as the client sees it.
 export const getDisplayName = cache(async (): Promise<string | null> => {
-  const { supabase, userId } = await viewer();
-  if (!userId) return null;
+  const { supabase, userId: me } = await viewer();
+  if (!me) return null;
+  let userId = me;
+  const viewAs = await getViewAs();
+  if (viewAs) {
+    const owner = must(
+      await supabase.from("org_members").select("user_id").eq("org_id", viewAs.orgId)
+        .eq("role", "owner").eq("status", "active").order("created_at", { ascending: true }).limit(1).maybeSingle(),
+    ) as { user_id: string } | null;
+    if (!owner) return null;
+    userId = owner.user_id;
+  }
   const row = must(
     await supabase.from("profiles").select("display_name").eq("user_id", userId).maybeSingle(),
   ) as { display_name: string | null } | null;

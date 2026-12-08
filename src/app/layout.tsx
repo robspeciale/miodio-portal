@@ -4,6 +4,7 @@ import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getTranslations } from "next-intl/server";
 import { themeScript } from "@/lib/theme";
+import { ViewAsBanner } from "@/components/view-as/banner";
 import "./globals.css";
 
 // Page title and description come from the translation files.
@@ -28,7 +29,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh bg-bg text-ink">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {/* While a superadmin views as a client: the read-only banner (else nothing). */}
+          <ViewAsBanner />
+          {children}
+        </NextIntlClientProvider>
       </body>
     </html>
   );

@@ -449,5 +449,197 @@
       "digestSubject": "Your MioDio daily summary: {count, plural, one {# update} other {# updates}}",
       "digestTitle": "Here is what happened since your last summary"
     }
+  },
+  "audit": {
+    "breadcrumb": "Breadcrumb",
+    "crumbTeam": "Team",
+    "crumbAdmin": "Admin",
+    "eyebrow": "Admin · Audit",
+    "title": "Audit log",
+    "subtitle": "Every sensitive action, who did it and why. Nobody can change or delete an entry, and each one is kept 7 years.",
+    "notAllowed": "The audit log is open to admins and superadmins only.",
+    "export": "Export CSV",
+    "listLabel": "Audit entries",
+    "pagesLabel": "More entries",
+    "empty": "No entries match these filters.",
+    "newest": "Back to the newest",
+    "older": "Older entries",
+    "system": "System",
+    "unknownCompany": "Company no longer in the portal",
+    "noIp": "No address",
+    "none": "None",
+    "quick": {
+      "vaultReveals": "Vault reveals",
+      "viewAs": "View-as sessions",
+      "exports": "Exports"
+    },
+    "col": {
+      "when": "When",
+      "who": "Who",
+      "what": "What happened",
+      "ip": "IP address"
+    },
+    "filters": {
+      "person": "Person (email)",
+      "personPlaceholder": "Anyone",
+      "company": "Company",
+      "anyCompany": "All companies",
+      "action": "Action",
+      "actionPlaceholder": "Any action, e.g. vault.reveal",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager",
+      "owner": "Client owner",
+      "member": "Client member",
+      "user": "Signed-in person",
+      "server": "System"
+    },
+    "actions": {
+      "view_as": {
+        "start": "View as client started",
+        "end": "View as client ended",
+        "page": "Page viewed as client"
+      },
+      "vault": {
+        "reveal": "Vault reveal",
+        "save": "Vault login saved",
+        "delete": "Vault login deleted"
+      },
+      "audit": {
+        "export": "Audit log exported"
+      },
+      "approvals": {
+        "decide": "Approval decided"
+      }
+    },
+    "ipSource": {
+      "portal_signed": "Confirmed by the portal",
+      "edge": "Seen at the network edge",
+      "reported": "Reported by the browser",
+      "unknown": "Source unknown"
+    },
+    "ipSourceLong": {
+      "portal_signed": "Confirmed: our own server saw this address and signed it.",
+      "edge": "Very likely real: the address that connected to the database's network edge.",
+      "reported": "Not proof: the browser reported this address and could have typed anything.",
+      "unknown": "Source unknown: recorded before sources were kept, or no address was available."
+    },
+    "detail": {
+      "when": "When",
+      "who": "Who",
+      "action": "Action",
+      "target": "Target",
+      "ip": "IP address",
+      "device": "Device",
+      "entry": "Entry",
+      "locked": "Entry {id}, locked. Nobody can edit or delete it, superadmins included.",
+      "changes": "What changed",
+      "noChanges": "No details were recorded for this entry.",
+      "column": "Column",
+      "before": "Before",
+      "after": "After",
+      "blank": "(none)"
+    },
+    "csv": {
+      "time": "Time (UTC)",
+      "person": "Person",
+      "email": "Email",
+      "role": "Role",
+      "company": "Company",
+      "action": "Action",
+      "summary": "Summary",
+      "target": "Target table",
+      "targetId": "Target id",
+      "ip": "IP address",
+      "ipSource": "IP address source",
+      "device": "Device",
+      "details": "Details"
+    }
+  },
+  "viewAs": {
+    "readOnly": "Read only while viewing as this client. Nothing was changed.",
+    "hidden": "Hidden while viewing as a client. Security settings are never shown in view-as sessions.",
+    "accessLink": "See who on the team accessed your account",
+    "banner": {
+      "label": "View as client",
+      "viewing": "Viewing as {company}",
+      "readOnly": "Read only",
+      "by": "by {name}",
+      "reason": "reason: “{reason}”",
+      "endsIn": "ends in {time}",
+      "logged": "logged and shown to the client",
+      "endNow": "End now"
+    },
+    "page": {
+      "breadcrumb": "Breadcrumb",
+      "crumbTeam": "Team",
+      "eyebrow": "Admin · Support",
+      "title": "View as client",
+      "intro": "See the portal exactly as a client's Owner sees it, to help with a problem. Nothing can be changed while you view.",
+      "endedNotice": "The view-as session has ended.",
+      "expiredNotice": "The view-as session reached its 30 minutes and has ended.",
+      "liveTitle": "You are viewing as {company}.",
+      "liveBody": "The session ends by itself at {time}.",
+      "openPortal": "Open the client's portal",
+      "endNow": "End now",
+      "notAllowed": "Only superadmins can view the portal as a client.",
+      "startTitle": "Start a session",
+      "companyLabel": "Company",
+      "companyPlaceholder": "Choose a company",
+      "companyOption": "{name} ({status, select, client {client} lead {lead} past {past client} other {{status}}})",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "For example: checking how the new invoice displays for them",
+      "reasonHint": "At least 10 characters. The client's Owner will see it.",
+      "rule1": "Read only: the database refuses every change while you view.",
+      "rule2": "The session ends after 30 minutes, or when you choose End now.",
+      "rule3": "Every page you open is logged, and the client's Owner sees the session with your name and reason.",
+      "start": "Start viewing",
+      "starting": "Starting...",
+      "recentTitle": "Recent sessions",
+      "recentNone": "No sessions yet.",
+      "unknownCompany": "Company no longer in the portal",
+      "state": {
+        "live": "Live",
+        "ended": "Ended",
+        "expired": "Expired"
+      },
+      "errors": {
+        "pickCompany": "Choose a company first.",
+        "reasonShort": "Type a reason of at least 10 characters.",
+        "reasonLong": "Keep the reason under 500 characters.",
+        "notAllowed": "Only superadmins who entered their two-factor code can start a session.",
+        "generic": "The session didn't start. Try again."
+      }
+    },
+    "access": {
+      "eyebrow": "Account",
+      "title": "Who accessed your account",
+      "subtitle": "Every time the team opened one of {company}'s saved logins or viewed your portal. Nobody can change or delete these records.",
+      "ownerOnly": "Only your company's Owner can see this page.",
+      "viewsTitle": "The team viewing your portal",
+      "viewsBody": "To help with a problem, a superadmin can see your portal as you do, read only, for up to 30 minutes.",
+      "viewsNone": "The team has not viewed your portal.",
+      "viewLine": "{name} viewed your portal on {time}",
+      "viewEnded": "Ended {time}",
+      "viewLive": "Happening now",
+      "reason": "Reason: “{reason}”",
+      "vaultTitle": "Your saved logins",
+      "vaultBody": "Each time someone added, replaced, opened or deleted one of your saved logins.",
+      "vaultNone": "Nobody has used your saved logins yet.",
+      "someone": "Someone",
+      "vaultAction": {
+        "add": "{name}{who, select, team { (the team)} other {}} added “{login}”",
+        "replace": "{name}{who, select, team { (the team)} other {}} replaced “{login}”",
+        "reveal": "{name}{who, select, team { (the team)} other {}} opened “{login}”",
+        "delete": "{name}{who, select, team { (the team)} other {}} deleted “{login}”",
+        "expired": "“{login}” was deleted 30 days after work ended"
+      }
+    }
   }
 }

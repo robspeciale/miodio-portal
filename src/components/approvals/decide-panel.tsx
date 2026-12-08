@@ -27,6 +27,7 @@ type Props = {
 export function DecidePanel({ itemId, version, waiting, canDecide, canComment, summary, summaryTone, summaryNote }: Props) {
   const t = useTranslations("approvals.decide");
   const e = useTranslations("approvals.errors");
+  const v = useTranslations("viewAs"); // "read only while viewing as the client"
   const c = useTranslations("auth.common");
   const [state, action, pending] = useActionState<ActionState, FormData>(decideApproval, {});
 
@@ -78,7 +79,7 @@ export function DecidePanel({ itemId, version, waiting, canDecide, canComment, s
             className={`${inputClass} resize-y text-sm text-ink`}
           />
         </label>
-        {state.error && <ErrorNote>{e(state.error)}</ErrorNote>}
+        {state.error && <ErrorNote>{state.error === "readOnly" ? v("readOnly") : e(state.error)}</ErrorNote>}
         {/* Two buttons on one form: the one pressed sends its "decision" value. */}
         <button
           type="submit"

@@ -6,9 +6,12 @@ import { refresh } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/approvals/queries";
+import { refusalKey } from "@/lib/view-as/session";
 
 // body comes back with an error, so the typed text is not lost.
-export type ReplyState = { error?: "empty" | "tooLong" | "notAllowed" | "generic"; sent?: number; body?: string };
+// "readOnly": a superadmin viewing as the client tried to reply (the
+// database refuses every change while viewing as).
+export type ReplyState = { error?: "empty" | "tooLong" | "notAllowed" | "readOnly" | "generic"; sent?: number; body?: string };
 
 // Records "I have read this thread up to now" for the signed-in person.
 // One row per person per thread (public.thread_reads): update it if it is
@@ -62,7 +65,7 @@ export async function postMessage(_prev: ReplyState, form: FormData): Promise<Re
   const { error } = await supabase
     .from("messages")
     .insert({ org_id: thread.org_id, thread_id: threadId, body });
-  if (error) return { error: error.code === "42501" ? "notAllowed" : "generic", body };
+  if (error) return { error: error.code === "42501" ? await refusalKey() : "generic", body };
 
   // Your own message counts as read, then show the thread again.
   await markRead(threadId, thread.org_id as string);
