@@ -24,9 +24,9 @@
 // Titles and bodies arrive already written in the reader's words, and must
 // hold no sensitive detail (they can end up in an email or a text).
 import "server-only";
-import { createTranslator } from "next-intl";
-import messages from "../../../messages/en.json";
-import { escapeHtml, sendEmail, type SendResult } from "../email/resend";
+import { sendEmail, type SendResult } from "../email/resend";
+import { alertEmail } from "../email/templates/alert";
+import { digestEmail } from "../email/templates/digest";
 import { sendPush, vapidDetails, type PushMessage, type PushTarget, type VapidDetails } from "../push/send";
 import { effectivePrefs, isDigestHour, planDeliveries, type Kind, type PlannedDelivery, type Prefs } from "./routing";
 import { supabaseStore } from "./store";
@@ -67,11 +67,6 @@ export interface NotifyStore {
   markPushSubscriptionUsed(id: string): Promise<void>;
 }
 
-// The portal's own address, for links in emails (jobs run without a browser
-// request, so it cannot be read from one).
-const portalUrl = () => (process.env.PORTAL_URL || "https://app.miodiollc.com").replace(/\/$/, "");
-const t = createTranslator({ locale: "en", messages, namespace: "notifications.email" });
-
 // Turns a send result into the row update that records it.
 export function resultPatch(result: SendResult, now = new Date()): DeliveryPatch {
   if (result.status === "sent") {
@@ -79,20 +74,6 @@ export function resultPatch(result: SendResult, now = new Date()): DeliveryPatch
   }
   if (result.status === "skipped") return { status: "skipped", detail: `skipped: ${result.reason}` };
   return { status: "failed", provider: "resend", attempts: 1, detail: result.reason };
-}
-
-// One alert as an email: the title, the short text and a button to the page.
-function alertEmail(to: string, p: Payload, notificationId: string) {
-  const url = `${portalUrl()}${p.link ?? "/home"}`;
-  const settings = `${portalUrl()}/account/notifications`;
-  const html = [
-    `<h2>${escapeHtml(p.title)}</h2>`,
-    p.body ? `<p>${escapeHtml(p.body)}</p>` : "",
-    `<p><a href="${escapeHtml(url)}">${escapeHtml(t("open"))}</a></p>`,
-    `<p>${escapeHtml(t("footer"))} <a href="${escapeHtml(settings)}">${escapeHtml(t("settingsLink"))}</a></p>`,
-  ].join("\n");
-  const text = [p.title, p.body ?? "", `${t("open")}: ${url}`, "", `${t("footer")} ${settings}`].join("\n");
-  return { to, subject: p.title, html, text, idempotencyKey: `notification/${notificationId}` };
 }
 
 // Sends one alert to each of the person's devices, removes the devices that
@@ -155,7 +136,9 @@ export async function notify(userId: string, kind: Kind, payload: Payload, store
   for (const row of rows) {
     if (row.status !== "queued") continue;
     if (row.channel === "email" && recipient.email) {
-      const result = await sendEmail(alertEmail(recipient.email, payload, notificationId));
+      const result = await sendEmail(alertEmail({
+        to: recipient.email, title: payload.title, body: payload.body, link: payload.link, notificationId,
+      }));
       await store.updateDelivery(row.id, resultPatch(result));
     } else if (row.channel === "push" && vapid) {
       // The tag lets a later alert about the same event replace this one on the phone.
@@ -173,31 +156,23 @@ export async function sendDailyDigest(userId: string, store: NotifyStore = supab
   const recipient = await store.loadRecipient(userId);
   let patch: DeliveryPatch = { status: "skipped", detail: "skipped: no email address" };
   if (recipient?.email) {
-    const result = await sendEmail({
-      to: recipient.email,
-      subject: t("digestSubject", { count: items.length }),
-      html: [
-        `<h2>${escapeHtml(t("digestTitle"))}</h2>`,
-        "<ul>",
-        ...items.map((i) => `<li><a href="${escapeHtml(portalUrl() + (i.link ?? "/home"))}">${escapeHtml(i.title)}</a>` +
-          (i.body ? `<br>${escapeHtml(i.body)}` : "") + "</li>"),
-        "</ul>",
-        `<p>${escapeHtml(t("footer"))} <a href="${escapeHtml(portalUrl())}/account/notifications">${escapeHtml(t("settingsLink"))}</a></p>`,
-      ].join("\n"),
-      text: [t("digestTitle"), ...items.map((i) => `- ${i.title}: ${portalUrl()}${i.link ?? "/home"}`)].join("\n"),
-      // One digest email per batch, even if the job runs twice.
-      idempotencyKey: `digest/${items[0].deliveryId}`,
-    });
+    const result = await sendEmail(digestEmail(recipient.email, items));
     patch = resultPatch(result);
   }
   for (const item of items) await store.updateDelivery(item.deliveryId, patch);
   return items.length;
 }
 
-// For the job worker, once an hour: sends the digest of everyone whose
-// chosen hour it is now, in their own time zone. Returns how many people.
-export async function sendDueDigests(now = new Date(), store: NotifyStore = supabaseStore()): Promise<number> {
-  const due = (await store.listDigestUsers()).filter((u) => isDigestHour(u.timeZone, u.digestHour, now));
+// For the scheduled job (/api/jobs/digest): sends the digest of everyone
+// whose chosen hour it is now, in their own time zone. Returns how many people.
+// anyHour: send every waiting digest, whatever the hour. Used while the job
+// can run only once a day (Vercel Hobby plan): checking the hour then would
+// skip everyone whose chosen hour is not the job's hour.
+export async function sendDueDigests(
+  now = new Date(), store: NotifyStore = supabaseStore(), options: { anyHour?: boolean } = {},
+): Promise<number> {
+  const due = (await store.listDigestUsers())
+    .filter((u) => options.anyHour || isDigestHour(u.timeZone, u.digestHour, now));
   for (const u of due) await sendDailyDigest(u.userId, store);
   return due.length;
 }
