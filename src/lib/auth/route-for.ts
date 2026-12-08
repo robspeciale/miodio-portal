@@ -26,12 +26,19 @@ export const VERIFY_2FA = "/team/verify-2fa";
 export const CLIENT_VERIFY_2FA = "/account/verify-2fa";
 export const SET_PASSWORD = "/auth/set-password";
 
+// The client portal's own sections (the bottom tabs on a phone). Each one
+// needs a signed-in client; team members are sent to their dashboard instead.
+export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files"] as const;
+
 // True when path is `base` itself or a page under it ("/team" and "/team/x", not "/teams").
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
+// True for any page in the client portal's sections.
+const inClientArea = (path: string) => CLIENT_AREAS.some((base) => under(path, base));
+
 // Pages that need a signed-in person.
 function needsSignIn(path: string) {
-  return under(path, "/team") || under(path, CLIENT_HOME) || under(path, "/account") || path === SET_PASSWORD;
+  return under(path, "/team") || inClientArea(path) || under(path, "/account") || path === SET_PASSWORD;
 }
 
 // The page a signed-in person must be on right now, before anything else.
@@ -70,8 +77,8 @@ export function routeFor(path: string, state: AuthState): string | null {
   // Still owe a two-factor step: every other signed-in page waits for it.
   if (home !== TEAM_HOME && home !== CLIENT_HOME) return needsSignIn(path) ? home : null;
 
-  // Team members have no client home; clients never see team pages.
-  if (state.staffRole && under(path, CLIENT_HOME)) return TEAM_HOME;
+  // Team members have no client portal; clients never see team pages.
+  if (state.staffRole && inClientArea(path)) return TEAM_HOME;
   if (!state.staffRole && under(path, "/team")) return CLIENT_HOME;
   return null;
 }
