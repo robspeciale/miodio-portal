@@ -163,7 +163,7 @@ export async function signUpWithEmail(_prev: FormState, form: FormData): Promise
   const { supabase } = await getAuth();
   const emailRedirectTo = `${await siteOrigin()}/auth/callback`;
   // Saved on the account; signup_create_lead reads full_name and company.
-  const data: Record<string, string> = { full_name: fullName, company };
+  const data: Record<string, string | boolean> = { full_name: fullName, company };
 
   if (intent === "link") {
     // They chose emailed links: do not offer a password after each sign-in.
@@ -176,6 +176,7 @@ export async function signUpWithEmail(_prev: FormState, form: FormData): Promise
   const password = String(form.get("password") ?? "");
   if (!isStrongPassword(password)) return { error: "weakPassword", email, fullName, company };
   if (password !== String(form.get("confirm") ?? "")) return { error: "passwordMismatch", email, fullName, company };
+  data.password_set = true; // chose a password: no offer to add one later
   const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo, data } });
   if (error) return { error: toErrorKey(error), email, fullName, company };
   return { notice: "signupSent", email };
@@ -205,7 +206,9 @@ export async function setPassword(_prev: FormState, form: FormData): Promise<For
 
   const { supabase, state } = await getAuth();
   if (!state.signedIn) redirect(SIGN_IN);
-  const { error } = await supabase.auth.updateUser({ password });
+  // password_set: the person chose a password themselves, so the portal stops
+  // offering to add one (src/app/auth/callback/route.ts).
+  const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } });
   if (error) return { error: toErrorKey(error) };
   // From Account > Security: back there, with a "saved" note.
   if (text(form, "from") === "security") redirect("/account/security?done=password");

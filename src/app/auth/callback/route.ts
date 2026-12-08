@@ -81,7 +81,7 @@ export async function GET(request: NextRequest) {
 
   const { data } = await supabase.auth.getClaims(session.access_token);
   const state = { signedIn: true, ...readPortalClaims(data?.claims) };
-  if (await shouldOfferPassword(supabase, session.user.user_metadata, data?.claims)) {
+  if (shouldOfferPassword(session.user.user_metadata, data?.claims)) {
     return go(`${SET_PASSWORD}?from=prompt`);
   }
   return go(homeFor(state));
@@ -91,26 +91,27 @@ export async function GET(request: NextRequest) {
 const LINK_METHODS = ["otp", "magiclink", "email/signup"];
 
 // Offer to add a password only when all of these are true:
-//   * this sign-in used an emailed link ("otp" in the token's sign-in methods;
-//     Google sign-ins are left alone, they have no need for one),
+//   * this sign-in used an emailed link (Google sign-ins are left alone,
+//     they have no need for one),
 //   * the person is not on the team (team members always set a password
 //     when invited, and go straight on to two-factor) and has no two-factor,
-//   * they have not said "Not now" before (kept in their own account
-//     settings, user_metadata.password_prompt, by skipPasswordPrompt),
-//   * the database says they have no password yet (public.my_password_status).
-async function shouldOfferPassword(
-  supabase: Awaited<ReturnType<typeof createClient>>,
+//   * they have not chosen a password in the portal yet and have not said
+//     "Not now" (both kept in their own account settings, user_metadata:
+//     password_set and password_prompt).
+// Why a flag and not "does the account have a password?": Supabase gives
+// accounts made by the team or the website a long random password nobody
+// knows, so the account always "has" one. The flag means the PERSON chose one
+// (setPassword and signUpWithEmail set it). It is only about this offer, so
+// it is fine that people can change their own settings.
+function shouldOfferPassword(
   metadata: Record<string, unknown> | undefined,
   claims: Record<string, unknown> | undefined,
-): Promise<boolean> {
+): boolean {
   const methods = Array.isArray(claims?.amr) ? (claims.amr as { method?: unknown }[]) : [];
   if (!methods.some((m) => LINK_METHODS.includes(m?.method as string))) return false;
   const portal = readPortalClaims(claims);
   // (Someone with two-factor would have to enter a code first: not worth it
   // for an optional step.)
   if (portal.staffRole || portal.hasTwoFactor) return false;
-  if (metadata?.password_prompt === "skipped") return false;
-  const { data: hasPassword, error } = await supabase.rpc("my_password_status");
-  // If the question fails, do not get in the person's way.
-  return !error && hasPassword === false;
+  return metadata?.password_set !== true && metadata?.password_prompt !== "skipped";
 }

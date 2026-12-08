@@ -1,0 +1,12 @@
+-- =====================================================================
+-- Remove public.my_password_status (added in 20261208002100)
+--
+-- It answered "does this account have a password?" from
+-- auth.users.encrypted_password. That turned out to be the wrong question:
+-- Supabase gives every account made by the team or the website (admin
+-- "create user") a long random password that nobody knows, so those
+-- accounts always "had" one. The portal now keeps its own flag instead,
+-- user_metadata.password_set, set when the person chooses a password
+-- (src/lib/auth/actions.ts). Nothing calls this function any more.
+-- =====================================================================
+drop function public.my_password_status();

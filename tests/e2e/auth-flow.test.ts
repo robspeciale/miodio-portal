@@ -125,6 +125,13 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
   }
   const path = (page: Page) => new URL(page.url()).pathname;
+  // From the client home, "Sign out" sits in the account menu; the Security
+  // page shows it directly.
+  async function signOutViaSecurity(page: Page) {
+    await page.goto(`${APP}/account/security`);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.waitForURL("**/sign-in");
+  }
 
   beforeAll(async () => {
     const require = createRequire(import.meta.url);
@@ -398,8 +405,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.waitForURL(`${APP}/home`);
 
     // The password works, and a later link sign-in no longer asks.
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.waitForURL("**/sign-in");
+    await signOutViaSecurity(page);
     await signInWithPassword(page, email);
     await page.waitForURL(`${APP}/home`);
     await context.close();
@@ -414,8 +420,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByRole("button", { name: "Not now" }).click();
     await page.waitForURL(`${APP}/home`);
 
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.waitForURL("**/sign-in");
+    await signOutViaSecurity(page);
     await signInByLink(page, email);
     await page.waitForURL(`${APP}/home`);
     await context.close();
@@ -455,8 +460,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     const context = await newContext();
     const page = await context.newPage();
     await signUp(page, email, "password");
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.waitForURL("**/sign-in");
+    await signOutViaSecurity(page);
     await signInWithPassword(page, email);
     await page.waitForURL(`${APP}/home`);
     await context.close();
