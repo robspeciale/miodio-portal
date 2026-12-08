@@ -65,6 +65,14 @@ async function freshCode(secret: string, usedStep: number) {
   return { code: totp(secret), step: timeStep() };
 }
 
+// After an authenticator app is set up, the portal shows the person's
+// recovery codes once (src/app/account/recovery-codes); confirm they were saved.
+async function saveRecoveryCodes(page: Page) {
+  await page.waitForURL("**/account/recovery-codes**");
+  await page.getByTestId("recovery-codes").waitFor();
+  await page.getByRole("button", { name: "I've saved my codes" }).click();
+}
+
 // The newest email to an address, from Mailpit's API.
 async function latestEmailHtml(to: string): Promise<string> {
   for (let i = 0; i < 40; i++) {
@@ -193,6 +201,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     lastStep = timeStep();
     await page.getByLabel("6-digit code").fill(totp(staffSecret, lastStep));
     await page.getByRole("button", { name: "Turn on two-factor" }).click();
+    await saveRecoveryCodes(page);
     await page.waitForURL(`${APP}/team`);
     await expect(page.getByRole("heading", { name: "Team dashboard" }).isVisible()).resolves.toBe(true);
 
@@ -285,6 +294,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     let used = timeStep();
     await page.getByLabel("6-digit code").fill(totp(secret, used));
     await page.getByRole("button", { name: "Turn on two-factor" }).click();
+    await saveRecoveryCodes(page);
     await page.waitForURL("**/account/security?done=app");
 
     await page.getByRole("button", { name: "Sign out" }).click();

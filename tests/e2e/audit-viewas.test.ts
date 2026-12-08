@@ -57,6 +57,14 @@ function totp(secret: string, step = timeStep()): string {
   return String((hmac.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 
+// After an authenticator app is set up, the portal shows the person's
+// recovery codes once (src/app/account/recovery-codes); confirm they were saved.
+async function saveRecoveryCodes(page: Page) {
+  await page.waitForURL("**/account/recovery-codes**");
+  await page.getByTestId("recovery-codes").waitFor();
+  await page.getByRole("button", { name: "I've saved my codes" }).click();
+}
+
 describe.skipIf(!SUPABASE_URL)("view as client, audit log and access page, end to end in a browser", () => {
   const run = Date.now();
   // Unique emails and names, so this file never collides with the other browser tests.
@@ -153,6 +161,7 @@ describe.skipIf(!SUPABASE_URL)("view as client, audit log and access page, end t
     const secret = (await secretBox.getAttribute("data-secret"))!;
     await page.getByLabel("6-digit code").fill(totp(secret));
     await page.getByRole("button", { name: "Turn on two-factor" }).click();
+    await saveRecoveryCodes(page);
     await page.waitForURL(`${APP}/team`);
     await page.close();
   }, 60_000);
