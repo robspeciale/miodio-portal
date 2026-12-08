@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SET_PASSWORD } from "@/lib/auth/route-for";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
+import { finishLeadSignup } from "@/lib/capture/writes";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
 const LINK_TYPES: readonly EmailOtpType[] = ["invite", "recovery", "magiclink", "email"];
@@ -69,6 +70,10 @@ export async function GET(request: NextRequest) {
     // If it could not be accepted (withdrawn or expired in the meantime), the
     // person still sets a password; the invitation page explains the rest.
   }
+  // The person just proved they own this email address. If a plan or a
+  // booking from the marketing site is waiting for it, this creates their
+  // free lead account (plan, flow 1). Does nothing for everyone else.
+  await finishLeadSignup(session.user.id);
   if (setPassword) return go(SET_PASSWORD);
 
   const { data } = await supabase.auth.getClaims(session.access_token);

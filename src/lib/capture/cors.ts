@@ -1,0 +1,37 @@
+// Which web pages may call the public capture routes from a browser (CORS).
+//
+// Browsers send an "Origin" header (the site the page came from) with every
+// cross-site request. We answer only the marketing site; anything else gets
+// no CORS permission and a 403. Requests with no Origin at all (a server or
+// a command-line tool) are not browsers: CORS does not apply to them, and
+// Turnstile plus the rate limit still protect the route.
+
+const PRODUCTION_ORIGINS = ["https://miodiollc.com", "https://www.miodiollc.com"];
+// Extra origins for local development and preview builds only.
+const DEVELOPMENT_ORIGINS = ["http://localhost:3000", "http://localhost:3001"];
+
+export function allowedOrigins(nodeEnv = process.env.NODE_ENV): string[] {
+  return nodeEnv === "production" ? PRODUCTION_ORIGINS : [...PRODUCTION_ORIGINS, ...DEVELOPMENT_ORIGINS];
+}
+
+// "allowed": a listed site (answer with CORS headers);
+// "none": no Origin header (not a browser);
+// "forbidden": a browser on some other site.
+export function checkOrigin(origin: string | null, nodeEnv = process.env.NODE_ENV): "allowed" | "none" | "forbidden" {
+  if (origin === null) return "none";
+  return allowedOrigins(nodeEnv).includes(origin) ? "allowed" : "forbidden";
+}
+
+// The headers that tell the browser the marketing site may read our answer.
+// No cookies are involved (no Allow-Credentials): these routes never use a
+// sign-in. "Vary: Origin" keeps caches from mixing answers between sites.
+export function corsHeaders(origin: string | null, nodeEnv = process.env.NODE_ENV): Record<string, string> {
+  const headers: Record<string, string> = { Vary: "Origin" };
+  if (origin && checkOrigin(origin, nodeEnv) === "allowed") {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    headers["Access-Control-Max-Age"] = "600";
+  }
+  return headers;
+}

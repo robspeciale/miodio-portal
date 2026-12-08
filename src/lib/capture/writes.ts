@@ -1,0 +1,87 @@
+// The server's writes for the public capture routes and the Cal.com webhook.
+// Each one calls a narrow database function from migration 20261208001200
+// (or a table right service_role holds), using the secret-key client.
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import type { SubscribeSource } from "./validate";
+
+// Turns a Supabase error into a thrown error that carries only its code
+// (the message can contain the visitor's data, and is never logged).
+function check<T>(result: { data: T; error: { code?: string } | null }): T {
+  if (result.error) throw Object.assign(new Error("Database call failed"), { code: result.error.code });
+  return result.data;
+}
+
+// Newsletter signup with its consent record (wording version, time, IP).
+export async function subscribe(
+  db: SupabaseClient,
+  email: string,
+  source: SubscribeSource,
+  consentVersion: string,
+  ip: string | null,
+): Promise<void> {
+  check(await db.rpc("capture_subscribe", { p_email: email, p_source: source, p_consent_version: consentVersion, p_ip: ip }));
+}
+
+// Puts the visitor's email on their chat. See capture_attach_plan_email.
+export async function attachPlanEmail(
+  db: SupabaseClient,
+  intakeSessionId: string | null,
+  livePlanId: string | null,
+  email: string,
+): Promise<"pending" | "already_linked" | "not_found"> {
+  return check(
+    await db.rpc("capture_attach_plan_email", { p_session: intakeSessionId, p_plan: livePlanId, p_email: email }),
+  ) as "pending" | "already_linked" | "not_found";
+}
+
+// Emails a "set up your account" link through Supabase Auth.
+// Supabase creates the account (not yet confirmed) and sends its invite
+// email, whose link goes to this portal's /auth/callback with a one-time
+// token (supabase/templates/invite.html). When the visitor clicks it, the
+// callback signs them in, asks for a password, and finishLeadSignup()
+// below creates their free lead account.
+// Someone who already has an account gets no email here ("exists"): they
+// sign in as usual, and their waiting plan is linked the next time they
+// sign in through an emailed link or Google.
+export async function sendAccountLink(
+  db: SupabaseClient,
+  email: string,
+  portalOrigin: string,
+): Promise<"sent" | "exists" | "rate_limited"> {
+  const { error } = await db.auth.admin.inviteUserByEmail(email, { redirectTo: `${portalOrigin}/auth/callback` });
+  if (!error) return "sent";
+  if (error.code === "email_exists" || error.status === 422) return "exists";
+  if (error.status === 429) return "rate_limited";
+  throw Object.assign(new Error("Account email failed"), { code: error.code });
+}
+
+// Called by /auth/callback after a person proved they own their email.
+// Creates the free lead account when a plan or booking is waiting for that
+// address (see capture_finish_lead_signup). Never blocks the sign-in: if
+// the server is not set up or the call fails, the person still gets in and
+// the next emailed-link sign-in tries again.
+export async function finishLeadSignup(userId: string): Promise<void> {
+  if (!process.env.SUPABASE_SECRET_KEY) return;
+  try {
+    check(await createAdminClient().rpc("capture_finish_lead_signup", { p_user: userId }));
+  } catch (error) {
+    console.error("lead account setup failed", (error as { code?: string })?.code ?? "unknown");
+  }
+}
+
+// Saves one Cal.com booking event. See capture_record_booking.
+export async function recordBooking(
+  db: SupabaseClient,
+  args: Record<string, string | null>,
+): Promise<{ result: string; booking_id?: string; org_id?: string | null; needs_account: boolean }> {
+  return check(await db.rpc("capture_record_booking", args)) as {
+    result: string;
+    booking_id?: string;
+    org_id?: string | null;
+    needs_account: boolean;
+  };
+}
+
+export { check };

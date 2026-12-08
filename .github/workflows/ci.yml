@@ -60,6 +60,12 @@ jobs:
             echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
             echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
             echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            # Public capture routes (tests/e2e/capture.test.ts). Cloudflare's
+            # published always-pass Turnstile TEST secret, a throwaway Cal.com
+            # webhook secret and two made-up Cal.com event type ids.
+            echo "TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA"
+            echo "CALCOM_WEBHOOK_SECRET=e2e-calcom-webhook-secret"
+            echo "CALCOM_EVENT_TYPES=9001=clarity_remote,9002=kickoff"
           } > .env.local
       - run: npm run build
       - name: Browser tests
