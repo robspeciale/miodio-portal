@@ -202,8 +202,10 @@ describe.skipIf(!SUPABASE_URL)("client portal, end to end in a browser", () => {
     await page.waitForURL(`${APP}/projects/${projectId}`);
 
     await page.getByRole("heading", { level: 1, name: projectName }).waitFor();
+    // The timeline is drawn twice (across the card on wide screens, down it on
+    // phones) and only one copy shows, so look for a VISIBLE match.
     for (const text of ["Kickoff", "Build bots", "All bots live", "Kickoff done. We have your logins.", "Brand guide.pdf"]) {
-      await expect(page.getByText(text, { exact: true }).first().isVisible(), text).resolves.toBe(true);
+      await expect(page.getByText(text, { exact: true }).filter({ visible: true }).first().isVisible(), text).resolves.toBe(true);
     }
     await expect(page.getByText("1 of 3", { exact: true }).isVisible()).resolves.toBe(true);
     await context.close();
