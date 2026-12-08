@@ -1,0 +1,108 @@
+// One conversation (mockup 05, without the AI assistant): the messages, oldest
+// first, and a reply box. Staff-only internal notes are never shown here: the
+// database does not send them to clients, and the query asks only for
+// messages that are not notes.
+//
+// Layout: on a phone, the thread fills the screen with a link back to the
+// list. On a wide screen the list sits on the left.
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { guardPage } from "@/lib/auth/session";
+import { authorLabel } from "@/lib/approvals/queries";
+import { getThread, listThreads, type Message } from "@/lib/messages/queries";
+import { ThreadList } from "@/components/messages/thread-list";
+import { ReplyForm } from "@/components/messages/reply-form";
+import { MarkRead } from "@/components/messages/mark-read";
+
+export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
+  const { id } = await params;
+  const { claims } = await guardPage(`/messages/${id}`);
+  const me = (claims?.sub as string | undefined) ?? null;
+  const t = await getTranslations("messages");
+  const format = await getFormatter();
+  const [thread, threads] = await Promise.all([getThread(id), listThreads()]);
+
+  const back = (
+    <Link href="/messages" className="text-sm text-ice hover:underline lg:hidden">
+      <span aria-hidden="true">← </span>{t("backToList")}
+    </Link>
+  );
+
+  if (!thread) {
+    return (
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-4 px-4 py-6 sm:px-6">
+        {back}
+        <p className="rounded-2xl border border-hair bg-surface p-6 text-ink-2">{t("notFound")}</p>
+      </main>
+    );
+  }
+
+  // "You", a colleague's name, "The team", "Assistant" or "MioDio".
+  function who(m: Message) {
+    if (m.kind === "assistant" || m.kind === "system") return t(`who.${m.kind}`);
+    if (m.kind === "staff") return t("who.team");
+    const label = authorLabel(thread!.authors, m.authorId);
+    if (label.kind === "member") return label.name ?? t("who.member");
+    return t(label.kind === "self" ? "who.self" : "who.member");
+  }
+  const when = (iso: string) =>
+    format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+  return (
+    <main className="mx-auto grid w-full max-w-[1400px] gap-5 px-4 py-6 sm:px-6 lg:grid-cols-[340px_minmax(0,1fr)] lg:py-8">
+      <div className="hidden lg:block">
+        <ThreadList threads={threads} me={me} activeId={thread.id} />
+      </div>
+
+      <section aria-labelledby="thread-heading" className="flex min-w-0 flex-col gap-5">
+        {back}
+        <header className="flex flex-wrap items-center gap-3 border-b border-hair pb-4">
+          <h1 id="thread-heading" className="font-display text-xl font-semibold tracking-tight sm:text-2xl">
+            {thread.subject}
+          </h1>
+          {thread.status === "closed" && (
+            <span className="rounded-full border border-hair px-2.5 py-0.5 text-sm text-ink-3">{t("closed")}</span>
+          )}
+        </header>
+
+        {thread.messages.length === 0 && <p className="text-ink-3">{t("noMessages")}</p>}
+        <ol className="flex flex-col gap-5">
+          {thread.messages.map((m) => {
+            // Automatic notices sit in the middle, as a quiet line.
+            if (m.kind === "system") {
+              return (
+                <li key={m.id} data-testid="message" className="self-center rounded-full border border-hair px-4 py-1.5 text-center text-sm text-ink-2">
+                  {m.body} · <span className="text-ink-3">{when(m.createdAt)}</span>
+                </li>
+              );
+            }
+            // The person's own messages on the right, everyone else's on the left.
+            const mine = m.kind === "client" && m.authorId === me;
+            return (
+              <li key={m.id} data-testid="message" className={`flex max-w-[85%] flex-col gap-1 sm:max-w-[75%] ${mine ? "items-end self-end" : "self-start"}`}>
+                <span className="text-sm">
+                  <span className="font-medium">{who(m)}</span>{" "}
+                  <span className="text-ink-3">{when(m.createdAt)}</span>
+                </span>
+                <p
+                  className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${
+                    mine ? "border-blue/40 bg-blue/15" : "border-hair bg-surface"
+                  }`}
+                >
+                  {m.body}
+                </p>
+              </li>
+            );
+          })}
+        </ol>
+
+        {thread.canPost ? (
+          <ReplyForm threadId={thread.id} />
+        ) : (
+          <p className="rounded-2xl border border-hair bg-surface p-4 text-sm text-ink-2">{t("readOnly")}</p>
+        )}
+        <MarkRead threadId={thread.id} latest={thread.messages.at(-1)?.createdAt ?? null} />
+      </section>
+    </main>
+  );
+}

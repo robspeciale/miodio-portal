@@ -22,7 +22,7 @@ describe("routeFor", () => {
     it("are sent to sign-in from every private page", () => {
       for (const p of ["/team", "/team/setup-2fa", "/team/verify-2fa", "/team/x", "/home", "/home/x",
         "/account", "/account/security", "/auth/set-password", "/projects", "/projects/abc",
-        "/approvals", "/messages", "/files"]) {
+        "/approvals", "/approvals/x", "/messages", "/messages/x", "/files"]) {
         expect(routeFor(p, signedOut), p).toBe("/sign-in");
       }
     });
@@ -69,7 +69,7 @@ describe("routeFor", () => {
     });
 
     it("who added an app must enter the code before their pages open", () => {
-      for (const p of ["/home", "/account/security", "/sign-in"]) {
+      for (const p of ["/home", "/account/security", "/sign-in", "/approvals", "/messages/x"]) {
         expect(routeFor(p, clientNeedsCode), p).toBe("/account/verify-2fa");
       }
       expect(routeFor("/account/verify-2fa", clientNeedsCode)).toBeNull();

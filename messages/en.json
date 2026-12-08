@@ -215,5 +215,116 @@
       "body": "This project does not exist, or it is not part of your account.",
       "back": "Back to projects"
     }
+  },
+  "approvals": {
+    "eyebrow": "Approval inbox",
+    "title": "Nothing goes out until you approve it",
+    "waitingHeading": "Waiting on you",
+    "decidedHeading": "Decided",
+    "emptyWaiting": "Nothing is waiting for you right now.",
+    "empty": "Nothing to approve yet. When the team sends you something to review, it shows up here.",
+    "due": "Due {date}",
+    "comments": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
+    "versionBadge": "V{n}",
+    "decidedLine": "{date} · version {n}",
+    "status": {
+      "waiting": "Waiting on you",
+      "approved": "Approved",
+      "changes_requested": "Changes requested",
+      "withdrawn": "Withdrawn"
+    },
+    "type": {
+      "design": "Design",
+      "copy": "Copy",
+      "document": "Document",
+      "automation": "Automation",
+      "other": "Other"
+    },
+    "backToList": "All approvals",
+    "versionsLabel": "Versions",
+    "versionTab": "v{n} · {date}",
+    "current": "current",
+    "posted": "Version {n}, posted {date}",
+    "changeNote": "What changed: {note}",
+    "fileVersion": "This version is a file: {name}. You can open it from your files.",
+    "olderVersion": "You're looking at version {n}. The current version is {current}, and decisions apply to it.",
+    "notFound": "This item isn't available. It may have been removed, or you may not have access to it.",
+    "comment": {
+      "heading": "Comments",
+      "open": "{count} open",
+      "none": "No comments yet.",
+      "onVersion": "on version {n}",
+      "resolved": "Resolved",
+      "reply": "Reply",
+      "replyPlaceholder": "Reply to this comment",
+      "addLabel": "Add a comment",
+      "addPlaceholder": "Write a comment for the team",
+      "post": "Post comment",
+      "selectHint": "Select words in the text to comment on them.",
+      "pinnedLabel": "Comment on \"{quote}\"",
+      "pinnedPlaceholder": "What should change here?",
+      "cancel": "Cancel",
+      "quote": "On \"{quote}\""
+    },
+    "who": {
+      "self": "You",
+      "member": "Your colleague",
+      "team": "The team"
+    },
+    "decide": {
+      "heading": "Your decision",
+      "approve": "Approve version {n}",
+      "requestChanges": "Request changes",
+      "noteLabel": "Note for the team (optional)",
+      "notePlaceholder": "Anything the team should know",
+      "evidence": "Saved with your name, the time, your device and this exact version. A decision can't be changed afterwards.",
+      "readOnly": "You can read and comment on this item, but approving needs approval rights. Ask your account owner.",
+      "readOnlyNoComment": "You can read this item, but approving needs approval rights. Ask your account owner.",
+      "approvedBy": "Approved by {who} on {date}, version {n}",
+      "changesBy": "Changes requested by {who} on {date}, version {n}",
+      "someone": "your company",
+      "withdrawn": "The team withdrew this item. Nothing is needed from you.",
+      "historyHeading": "Earlier decisions",
+      "doneApproved": "Approved. The team has been told.",
+      "doneChanges": "Your request is with the team. They'll post a new version for you to review."
+    },
+    "errors": {
+      "notAllowed": "You don't have permission to do that here.",
+      "notWaiting": "This item isn't waiting for a decision any more. Reload the page to see the latest.",
+      "commentEmpty": "Write a comment first.",
+      "tooLong": "That's too long. Please shorten it.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    }
+  },
+  "messages": {
+    "eyebrow": "Messages",
+    "title": "Talk to the team",
+    "listHeading": "Conversations",
+    "empty": "No conversations yet. The team will start one here when your project begins.",
+    "unread": "Unread",
+    "closed": "Closed",
+    "noMessages": "No messages yet.",
+    "preview": "{who}: {body}",
+    "backToList": "All messages",
+    "who": {
+      "self": "You",
+      "member": "Your colleague",
+      "team": "The team",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "replyLabel": "Write a message",
+    "replyPlaceholder": "Write a message...",
+    "send": "Send",
+    "sending": "Sending...",
+    "replyHint": "The team usually replies within a business day.",
+    "readOnly": "You can read this conversation, but you can't reply here.",
+    "notFound": "This conversation isn't available. It may have been removed, or you may not have access to it.",
+    "errors": {
+      "empty": "Write a message first.",
+      "tooLong": "That message is too long. Please shorten it.",
+      "notAllowed": "You don't have permission to post here.",
+      "generic": "Your message wasn't sent. Try again, or email the team at sales@miodiollc.com."
+    }
   }
 }
