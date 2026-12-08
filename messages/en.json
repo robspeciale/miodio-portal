@@ -83,7 +83,8 @@
       "eyebrow": "Two-factor",
       "title": "Enter your code",
       "subtitle": "Open your authenticator app and enter the 6-digit code for MioDio.",
-      "submit": "Continue"
+      "submit": "Continue",
+      "freshSubtitle": "This step needs a fresh code. Enter the 6-digit code from your authenticator app, and you'll go straight back."
     },
     "team": {
       "eyebrow": "Team",
@@ -342,6 +343,71 @@
       "reveal": "Opened",
       "delete": "Deleted",
       "expired": "Deleted 30 days after work ended"
+    },
+    "title": "Vault",
+    "sealed": "Sealed · AES-256 + ML-KEM",
+    "accessLogLink": "Access log",
+    "intro": "Logins the team needs to connect your tools. Nobody can read one without a stated reason and a fresh two-factor check, and you see every time one is opened.",
+    "none": "No saved logins yet.",
+    "footer": "You can replace or delete a login at any time. For your safety the portal never shows a saved password back, not even to you. Saved logins are deleted 30 days after your work with us ends.",
+    "item": {
+      "hint": "{type} · {hint}",
+      "hidden": "Saved secret, hidden",
+      "replace": "Replace",
+      "lastReplaced": "Last replaced {date}",
+      "opened": "<strong>{name}</strong> opened {date}",
+      "someone": "Someone on the team",
+      "reason": "“{reason}”",
+      "neverOpened": "Never opened",
+      "delete": "Delete",
+      "deleteLabel": "Delete the saved login for {name}",
+      "deleteAsk": "Delete {name}?",
+      "deleteConfirm": "Delete",
+      "cancel": "Keep"
+    },
+    "form": {
+      "addTitle": "Add a login",
+      "replaceTitle": "Replace {name}",
+      "intro": "The team uses this to connect your tools. It's sealed as soon as it reaches our server.",
+      "systemName": "System name",
+      "systemNamePlaceholder": "For example: Office inbox",
+      "type": "Kind",
+      "types": {
+        "login": "Login",
+        "api_key": "API key",
+        "other": "Other"
+      },
+      "username": "Username or email (optional)",
+      "usernamePlaceholder": "name@company.com",
+      "secret": "Password or key",
+      "sealNote": "After you save, the portal shows only a masked hint of the username. Nobody can read the password without a reason and a fresh two-factor check.",
+      "replaceNote": "Type the username again if there is one: the new password replaces the old one, and the old one can no longer be opened by the portal.",
+      "cancel": "Cancel",
+      "addSubmit": "Save login",
+      "replaceSubmit": "Replace login"
+    },
+    "accessLog": {
+      "title": "Who opened your saved logins",
+      "intro": "Every time the team opens a saved login, and every time a MioDio admin views the portal as you.",
+      "none": "Nobody has opened your saved logins or viewed your portal as you.",
+      "opened": "<strong>{name}</strong> opened {system}",
+      "viewedAs": "<strong>{name}</strong> viewed your portal as you",
+      "someone": "Someone on the team",
+      "reason": "“{reason}”"
+    },
+    "reveal": {
+      "button": "Reveal",
+      "buttonLabel": "Reveal the saved login for {name}",
+      "reasonLabel": "Why do you need {name}? The client sees this reason, your name and the time.",
+      "reasonPlaceholder": "For example: connecting the inbox to the reply bot",
+      "submit": "Reveal",
+      "working": "Checking...",
+      "cancel": "Cancel",
+      "username": "Username:",
+      "secret": "Secret:",
+      "hidesIn": "Hidden again in {seconds, plural, one {# second} other {# seconds}}.",
+      "hide": "Hide now",
+      "enterCode": "Enter a fresh code"
     }
   },
   "invitations": {
@@ -793,6 +859,50 @@
         "confirmText": "Archive {name}? This cannot be undone from this screen.",
         "confirm": "Yes, archive this client"
       }
+    }
+  },
+  "files": {
+    "eyebrow": "Files and vault",
+    "title": "Share files and logins safely",
+    "noOrg": "Your account isn't linked to a company yet. Email the team at sales@miodiollc.com and they'll set it up.",
+    "uploadButton": "Upload files",
+    "addLogin": "Add a login",
+    "projectFiles": "Project files",
+    "none": "No files yet. Add one above to share it with the team.",
+    "noProject": "Not linked to a project",
+    "columns": {
+      "name": "Name",
+      "addedBy": "Added by",
+      "size": "Size",
+      "date": "Date"
+    },
+    "meta": "{who} · {size} · {date}",
+    "addedByTeam": "The MioDio team",
+    "addedBySomeone": "Someone at your company",
+    "download": "Download {name}",
+    "total": "{count, plural, one {# file} other {# files}} · {size}",
+    "private": "Private to your company and the MioDio team",
+    "upload": {
+      "drop": "Drop files here, or browse. Up to 50 MB each. Only your company and the MioDio team can open them.",
+      "projectLabel": "Add to project",
+      "noProject": "No project",
+      "uploading": "Uploading {name}...",
+      "done": "{name} is uploaded.",
+      "failed": "{name} wasn't uploaded. {reason}"
+    },
+    "delete": {
+      "label": "Delete {name}",
+      "confirm": "Delete",
+      "cancel": "Keep"
+    },
+    "errors": {
+      "notAllowed": "You don't have access to do this for this company.",
+      "tooBig": "Files can be up to 50 MB.",
+      "badType": "This kind of file isn't accepted. Try a PDF, an image, an Office file, a CSV, a ZIP, a video or an audio file.",
+      "empty": "The file is empty.",
+      "notFound": "The file couldn't be found. Try again.",
+      "inUse": "This file is part of an approval, so it can't be deleted.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
     }
   }
 }

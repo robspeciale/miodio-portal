@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import type { AuthError } from "@supabase/supabase-js";
 import { getAuth } from "./session";
 import { readPortalClaims } from "./claims";
-import { homeFor, SET_PASSWORD, SIGN_IN, TEAM_HOME, type AuthState } from "./route-for";
+import { homeFor, safeReturnPath, SET_PASSWORD, SIGN_IN, TEAM_HOME, type AuthState } from "./route-for";
 import { isStrongPassword } from "./password";
 
 export type ErrorKey =
@@ -210,7 +210,12 @@ export async function verifyCode(_prev: FormState, form: FormData): Promise<Form
   const { data, error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
   if (error) return { error: toErrorKey(error) };
   // The set-password page asks for the code first when it has to; go back there.
-  redirect(text(form, "from") === "set-password" ? SET_PASSWORD : await homeForToken(data.access_token));
+  if (text(form, "from") === "set-password") redirect(SET_PASSWORD);
+  // A team member who came for a fresh code (to reveal a saved login) goes
+  // back to the page they came from, if it is a plain team page.
+  const home = await homeForToken(data.access_token);
+  const next = safeReturnPath(text(form, "next"));
+  redirect(next && home === TEAM_HOME ? next : home);
 }
 
 // Removes an authenticator app (account security page).

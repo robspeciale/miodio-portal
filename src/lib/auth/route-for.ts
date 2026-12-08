@@ -69,6 +69,11 @@ export function routeFor(path: string, state: AuthState): string | null {
   // The page itself asks people with an app for their code first.
   if (path === SET_PASSWORD) return null;
 
+  // A team member who already passed two-factor may enter a code again:
+  // revealing a saved login needs a code from the last 5 minutes, and the
+  // reveal button sends them here and back (see safeReturnPath below).
+  if (path === VERIFY_2FA && state.staffRole && state.aal === "aal2" && state.hasTwoFactor) return null;
+
   // The two-factor pages open only while they are the right step.
   if (path === SETUP_2FA || path === VERIFY_2FA || path === CLIENT_VERIFY_2FA) {
     return path === home ? null : home;
@@ -81,4 +86,13 @@ export function routeFor(path: string, state: AuthState): string | null {
   if (state.staffRole && inClientArea(path)) return TEAM_HOME;
   if (!state.staffRole && under(path, "/team")) return CLIENT_HOME;
   return null;
+}
+
+// Where the team's code page may send someone back to after a fresh code
+// ("?next=" on /team/verify-2fa). Only plain team pages are accepted, so the
+// link can never send a person to another website or an odd address.
+// Returns the path, or null when it is not acceptable.
+export function safeReturnPath(next: unknown): string | null {
+  if (typeof next !== "string" || next.length > 300) return null;
+  return /^\/team(\/[A-Za-z0-9._~-]+)+$/.test(next) && !next.includes("/..") ? next : null;
 }
