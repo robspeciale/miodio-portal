@@ -25,7 +25,7 @@ export async function ThreadList({ threads, me, activeId }: { threads: ThreadLis
       : t(`who.${last.kind === "client" ? "member" : last.kind === "staff" ? "team" : last.kind}`);
 
   return (
-    <nav aria-label={t("listHeading")} className="flex flex-col gap-1">
+    <nav aria-label={t("listHeading")} className="rounded-2xl border border-hair bg-surface p-2">
       <ul className="flex flex-col gap-1">
         {threads.map((thread) => {
           const active = thread.id === activeId;
