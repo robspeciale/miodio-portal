@@ -255,6 +255,12 @@ describe.skipIf(!ADMIN_URL)("permission and audit core", () => {
     expect(rows).toEqual([]);
   });
 
+  it("nobody can write an audit entry directly or reach private helpers while signed out", async () => {
+    const forge = "select private.write_audit('fake', null, null, null, 'forged entry', '{}'::jsonb)";
+    expect(await as("super1", "aal2", (q) => fails(q(forge)))).toMatch(/permission denied/);
+    expect(await as("anon", "aal1", (q) => fails(q("select private.is_staff()")))).toMatch(/permission denied/);
+  });
+
   it("every table in public has row-level security on", async () => {
     const { rows } = await h.db.query(
       `select relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
