@@ -2,15 +2,22 @@
 // Signed-in visitors never see it: src/proxy.ts sends them to their start page.
 import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { Notice } from "@/components/auth/form-bits";
 import { SignInForm } from "./sign-in-form";
 
 export default async function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   const t = await getTranslations("signIn");
   // /auth/callback sends people here with ?error=link when a link has expired.
-  const linkFailed = (await searchParams).error === "link";
+  const params = await searchParams;
+  const linkFailed = params.error === "link";
+  // A recovery code removed the person's authenticator app and Supabase
+  // signed them out (src/lib/recovery/actions.ts): say what happened.
+  const recovered = params.recovered === "1";
+  const r = await getTranslations("recovery");
 
   return (
     <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")}>
+      {recovered && <div className="mb-4"><Notice>{r("recoveredSignIn")}</Notice></div>}
       <SignInForm initialError={linkFailed ? "linkInvalid" : undefined} />
     </AuthShell>
   );
