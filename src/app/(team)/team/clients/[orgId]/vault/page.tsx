@@ -73,22 +73,23 @@ export default async function TeamVaultPage({ params }: PageProps<"/team/clients
                       <p className="truncate font-medium">{item.system_name}</p>
                       <p className="truncate text-sm text-ink-3">
                         {types(item.type)}{item.username_hint ? ` · ${item.username_hint}` : ""}
-                        {" · "}{t("lastReplaced", { date: stamp(format, item.last_replaced_at) })}
                       </p>
+                      <p className="text-sm text-ink-3">{t("lastReplaced", { date: stamp(format, item.last_replaced_at) })}</p>
                       {mayViewLog && (
-                        <p className="mt-1 text-sm text-ink-3">
+                        <p className="text-sm text-ink-3">
                           {opened
                             ? t.rich("opened", { name: opened.actor_name ?? t("someone"), date: stamp(format, opened.at), strong })
                             : t("neverOpened")}
                           {opened?.reason && <> · {t("reason", { reason: opened.reason })}</>}
                         </p>
                       )}
+                      {/* Reveal: asks for a reason, then shows the login for 30 seconds. */}
+                      {mayReveal && (
+                        <div className="mt-3 max-w-lg">
+                          <RevealButton itemId={item.id} systemName={item.system_name} returnTo={here} />
+                        </div>
+                      )}
                     </div>
-                    {mayReveal && (
-                      <div className="w-80 shrink-0">
-                        <RevealButton itemId={item.id} systemName={item.system_name} returnTo={here} />
-                      </div>
-                    )}
                   </li>
                 );
               })}

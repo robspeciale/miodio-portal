@@ -12,12 +12,16 @@ import { guardPage } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/team/queries";
 import { readNotices } from "@/lib/team/notices";
 import { initials, shortDate } from "@/lib/client/format";
-import { Notices, Pill, buttonSecondary } from "@/components/team/parts";
+import { Notices, Pill } from "@/components/team/parts";
 import {
   ApprovalsPanel, ArchivePanel, CompanyPanel, InvitationsPanel, ManagersPanel, PeoplePanel, ProjectsPanel,
 } from "@/components/team/workspace";
 import { ChatIcon, ViewAsIcon } from "@/components/team/icons";
 import { BackIcon } from "@/components/client/icons";
+
+// The quiet buttons next to "View as client" (Messages, Vault, Message).
+const headerLink =
+  "inline-flex items-center gap-2 rounded-xl border border-hair bg-surface px-4 py-2 text-sm font-medium hover:border-ink-3";
 
 export default async function WorkspacePage({ params, searchParams }: PageProps<"/team/clients/[orgId]">) {
   const { orgId } = await params;
@@ -56,10 +60,9 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
         </div>
         {/* This client's conversations, a new one, and their saved logins
             (src/app/(team)/team/messages and ./vault). */}
-        <Link href={`/team/messages?org=${ws.org.id}`} className={buttonSecondary}>{m("messages")}</Link>
-        <Link href={`/team/clients/${ws.org.id}/vault`} className={buttonSecondary}>{m("vault")}</Link>
-        <Link href={`/team/messages/new?org=${ws.org.id}`}
-          className="inline-flex items-center gap-2 rounded-xl border border-hair bg-surface px-4 py-2 text-sm font-medium hover:border-ink-3">
+        <Link href={`/team/messages?org=${ws.org.id}`} className={headerLink}>{m("messages")}</Link>
+        <Link href={`/team/clients/${ws.org.id}/vault`} className={headerLink}>{m("vault")}</Link>
+        <Link href={`/team/messages/new?org=${ws.org.id}`} className={headerLink}>
           <ChatIcon />
           {m("message")}
         </Link>

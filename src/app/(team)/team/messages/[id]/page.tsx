@@ -78,7 +78,7 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
           // Internal notes: full width, amber and dashed, with the "Team only" tag.
           if (m.internal) {
             return (
-              <li key={m.id} data-testid="internal-note" className="rounded-2xl border border-dashed border-amber/50 bg-amber/5 px-4 py-3">
+              <li key={m.id} data-testid="internal-note" className="rounded-2xl border border-dashed border-amber/50 bg-amber/10 px-4 py-3">
                 <p className="mb-1.5 flex flex-wrap items-center gap-2 text-sm">
                   <span className="rounded-md border border-amber/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-amber">
                     {t("internalTag")}
