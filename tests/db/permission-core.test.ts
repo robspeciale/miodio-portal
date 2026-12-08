@@ -44,6 +44,7 @@ async function as<T>(
   aal: "aal1" | "aal2",
   fn: (q: (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>) => Promise<T>,
   setup?: string,
+  headers?: Record<string, string>,
 ): Promise<T> {
   await db.query("begin");
   try {
@@ -52,6 +53,8 @@ async function as<T>(
     await db.query(`set local role ${role}`);
     const claims = user in U ? { sub: U[user as keyof typeof U], aal, role } : { role };
     await db.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(claims)]);
+    // Request headers, as Supabase's API passes them to the database.
+    await db.query("select set_config('request.headers', $1, true)", [JSON.stringify(headers ?? {})]);
     return await fn(async (sql, params) => (await db.query(sql, params)).rows);
   } finally {
     await db.query("rollback");
@@ -277,6 +280,81 @@ describe.skipIf(!ADMIN_URL)("permission and audit core", () => {
       expect(await as("super1", "aal2", (q) => fails(q(call)))).toMatch(/permission denied/);
       expect(await as("server", "aal1", (q) => fails(q(call)))).toBe(false);
     });
+  });
+
+  describe("view as client", () => {
+    // Starts a session as super1 in a committed state, so later requests can use it.
+    async function startSession(org: string, reason = "Client asked for help with an invoice") {
+      return as("super1", "aal2", async (q) => {
+        const id = (await q("select public.start_view_as($1, $2) as id", [org, reason]))[0].id as string;
+        await q("reset role");
+        await q("commit");
+        await q("begin");
+        return id;
+      });
+    }
+    const viewing = (id: string, aal: "aal1" | "aal2" = "aal2") => ({ setup: undefined, headers: { "x-view-as": id }, aal });
+
+    it("only a superadmin can start one, with a real reason", async () => {
+      expect(await as("admin", "aal2", (q) => fails(q(`select public.start_view_as('${ORG.A}', 'Helping with an invoice')`)))).toMatch(/Not allowed/);
+      expect(await as("super1", "aal1", (q) => fails(q(`select public.start_view_as('${ORG.A}', 'Helping with an invoice')`)))).toMatch(/Not allowed/);
+      expect(await as("super1", "aal2", (q) => fails(q(`select public.start_view_as('${ORG.A}', 'help')`)))).toMatch(/check/);
+    });
+
+    it("shows only that client, as its Owner sees it", async () => {
+      const id = await startSession(ORG.A);
+      const v = viewing(id);
+      const seen = await as("super1", v.aal, async (q) => orgIds(await q("select id from public.organizations")), v.setup, v.headers);
+      expect(seen).toEqual([ORG.A]);
+      const staffRows = await as("super1", v.aal, (q) => q("select * from public.staff_members"), v.setup, v.headers);
+      expect(staffRows).toEqual([]); // the client's view has no team list
+      const canSeeBilling = await as("super1", v.aal, async (q) => (await q(`select public.can('billing.view', '${ORG.A}') as ok`))[0].ok, v.setup, v.headers);
+      expect(canSeeBilling).toBe(true);
+    });
+
+    it("cannot change anything while viewing", async () => {
+      const id = await startSession(ORG.A);
+      const v = viewing(id);
+      const update = await as("super1", v.aal, (q) => q(`update public.organizations set name = 'x' where id = '${ORG.A}' returning id`), v.setup, v.headers);
+      expect(update).toEqual([]);
+      const insert = `insert into public.org_members (org_id, user_id, role) values ('${ORG.A}', '${U.lead}', 'member')`;
+      expect(await as("super1", v.aal, (q) => fails(q(insert)), v.setup, v.headers)).toMatch(/row-level security/);
+    });
+
+    it("a made-up, borrowed, ended or expired session does nothing", async () => {
+      const id = await startSession(ORG.A);
+      const asOrgs = (user: keyof typeof U, headers: Record<string, string>, setup?: string) =>
+        as(user, "aal2", async (q) => orgIds(await q("select id from public.organizations")), setup, headers);
+      // Someone else's session id: super2 still sees as themselves (all companies).
+      expect(await asOrgs("super2", { "x-view-as": id })).toEqual([ORG.A, ORG.B, ORG.L].sort());
+      // A made-up id: no effect.
+      expect(await asOrgs("super1", { "x-view-as": "00000000-0000-4000-8000-000000000000" })).toEqual([ORG.A, ORG.B, ORG.L].sort());
+      // Expired: no effect.
+      const expire = `update public.impersonation_sessions set expires_at = now() - interval '1 minute' where id = '${id}'`;
+      expect(await asOrgs("super1", { "x-view-as": id }, expire)).toEqual([ORG.A, ORG.B, ORG.L].sort());
+      // Without two-factor: nothing at all.
+      expect(await as("super1", "aal1", async (q) => orgIds(await q("select id from public.organizations")), undefined, { "x-view-as": id })).toEqual([]);
+    });
+
+    it("the client's Owner can see that it happened, and it is in the audit log", async () => {
+      await startSession(ORG.B, "Checking a billing question for the client");
+      const ownerSees = await as("ownerB", "aal1", (q) => q("select superadmin_name, reason from public.impersonation_sessions"));
+      expect(ownerSees).toEqual([{ superadmin_name: "Super One", reason: "Checking a billing question for the client" }]);
+      expect(await as("ownerA", "aal1", (q) => q(`select * from public.impersonation_sessions where org_id = '${ORG.B}'`))).toEqual([]);
+      const logged = (await db.query(`select count(*)::int as n from public.audit_log where action = 'view_as.start' and org_id = '${ORG.B}'`)).rows[0].n;
+      expect(logged).toBe(1);
+    });
+  });
+
+  it("every table has both safety locks: two-factor for staff and read-only while viewing as", async () => {
+    const { rows } = await db.query(
+      `select c.relname from pg_class c join pg_namespace n on n.oid = c.relnamespace
+        where n.nspname = 'public' and c.relkind = 'r'
+          and (not exists (select 1 from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+                            and p.policyname like '%staff need two-factor')
+               or (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname
+                    and p.policyname like '%read-only while viewing as%') < 3)`);
+    expect(rows).toEqual([]);
   });
 
   it("every table in public has row-level security on", async () => {
