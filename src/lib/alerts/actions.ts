@@ -7,7 +7,7 @@
 //
 // The page to come back to is chosen here from a fixed pair ("/alerts" for
 // clients, "/team/alerts" for the team), never taken from the form.
-import { refresh } from "next/cache";
+import { refresh, revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAuth } from "../auth/session";
 import { isUuid } from "../approvals/queries";
@@ -37,6 +37,9 @@ export async function openAlert(form: FormData) {
   const link = (data as { link: string | null } | null)?.link;
   // Even if marking read fails (viewing as a client), still open the page.
   await markRead(id);
+  // The bell lives in the shared layout, which a move between pages keeps
+  // as it was: this makes the next page draw the layout (and its count) again.
+  revalidatePath("/", "layout");
   redirect(link && /^\/([^/\\]|$)/.test(link) ? link : back);
 }
 

@@ -111,6 +111,10 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     return list.locator("li").evaluateAll((items: Element[]) => items.map((li) => li.getAttribute("data-code") ?? ""));
   }
   async function tryRecoveryCode(p: Page, code: string) {
+    // Wait until the previous try has finished (the button reads "Use recovery
+    // code" again): React clears the form when a try finishes, which would
+    // wipe a code typed while the last one was still being checked.
+    await p.getByRole("button", { name: "Use recovery code" }).and(p.locator(":enabled")).waitFor();
     await p.getByLabel("Recovery code").fill(code);
     await p.getByRole("button", { name: "Use recovery code" }).click();
   }

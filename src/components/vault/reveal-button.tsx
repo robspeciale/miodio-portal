@@ -38,6 +38,15 @@ export function RevealButton({ itemId, systemName, returnTo }: Props) {
   const [result, setResult] = useState<RevealResult | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
 
+  // Next.js keeps a page you leave alive in the background, so coming back
+  // would show the old form, error or even a revealed value. When the page is
+  // hidden (or closed), forget everything and start closed next time.
+  useEffect(() => () => {
+    setOpen(false);
+    setResult(null);
+    setSecondsLeft(0);
+  }, []);
+
   // Counts down while a value is shown, then forgets it.
   useEffect(() => {
     if (secondsLeft <= 0) return;
