@@ -21,7 +21,8 @@ describe("routeFor", () => {
   describe("signed-out visitors", () => {
     it("are sent to sign-in from every private page", () => {
       for (const p of ["/team", "/team/setup-2fa", "/team/verify-2fa", "/team/x", "/home", "/home/x",
-        "/account", "/account/security", "/auth/set-password"]) {
+        "/account", "/account/security", "/auth/set-password", "/projects", "/projects/abc",
+        "/approvals", "/messages", "/files"]) {
         expect(routeFor(p, signedOut), p).toBe("/sign-in");
       }
     });
@@ -34,6 +35,7 @@ describe("routeFor", () => {
     it("are not confused by look-alike paths", () => {
       expect(routeFor("/teams", signedOut)).toBeNull();
       expect(routeFor("/homepage", signedOut)).toBeNull();
+      expect(routeFor("/projectsx", signedOut)).toBeNull();
     });
   });
 
@@ -50,6 +52,14 @@ describe("routeFor", () => {
         expect(routeFor("/home", s)).toBeNull();
         expect(routeFor("/account/security", s)).toBeNull();
         expect(routeFor("/auth/set-password", s)).toBeNull();
+      }
+    });
+
+    it("open every section of the client portal", () => {
+      for (const p of ["/projects", "/projects/abc", "/approvals", "/messages", "/files"]) {
+        expect(routeFor(p, client), p).toBeNull();
+        expect(routeFor(p, clientWith2fa), p).toBeNull();
+        expect(routeFor(p, clientNeedsCode), p).toBe("/account/verify-2fa");
       }
     });
 
@@ -114,7 +124,8 @@ describe("routeFor", () => {
     });
 
     it("are sent from the setup and code pages, the client home and sign-in to the dashboard", () => {
-      for (const p of ["/team/setup-2fa", "/team/verify-2fa", "/account/verify-2fa", "/home", "/sign-in"]) {
+      for (const p of ["/team/setup-2fa", "/team/verify-2fa", "/account/verify-2fa", "/home", "/sign-in",
+        "/projects", "/projects/abc", "/approvals", "/messages", "/files"]) {
         expect(routeFor(p, staffDone()), p).toBe("/team");
       }
     });

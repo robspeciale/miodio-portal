@@ -90,11 +90,6 @@
       "title": "Team dashboard",
       "body": "You're signed in with two-factor. The team tools arrive here next."
     },
-    "home": {
-      "eyebrow": "Your portal",
-      "title": "Welcome, {email}",
-      "body": "Your projects, approvals and messages will appear here."
-    },
     "security": {
       "eyebrow": "Account",
       "title": "Account security",
@@ -119,6 +114,106 @@
       "passkeyRemove": "Remove",
       "passkeyRemoved": "Passkey removed.",
       "cancel": "Cancel"
+    }
+  },
+  "client": {
+    "nav": {
+      "label": "Main",
+      "home": "Home",
+      "projects": "Projects",
+      "approvals": "Approvals",
+      "messages": "Messages",
+      "files": "Files",
+      "badge": "{count}"
+    },
+    "shell": {
+      "clientLabel": "Client",
+      "noOrg": "Your portal",
+      "homeLink": "MioDio home",
+      "accountMenu": "Account menu",
+      "security": "Security",
+      "loading": "Loading"
+    },
+    "status": {
+      "planning": "Planning",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on you",
+      "live": "Live",
+      "done": "Done",
+      "upcoming": "Upcoming"
+    },
+    "milestone": {
+      "due": "Due {date}",
+      "doneOn": "Done {date}",
+      "waitingOnYou": "Waiting on you",
+      "noDate": "No date yet",
+      "none": "The steps will appear here once the team plans the project.",
+      "progress": "{done} of {total} steps done"
+    },
+    "updates": {
+      "meta": "{date} · The team",
+      "metaWithProject": "{date} · {project}",
+      "none": "No updates yet."
+    },
+    "files": {
+      "meta": "{size} · added {date}",
+      "none": "No files yet."
+    },
+    "home": {
+      "eyebrow": "Home · {date}",
+      "greeting": "Welcome, {name}",
+      "summary": "{count, plural, =0 {Nothing is waiting for your approval.} one {One item is waiting for your approval.} other {# items are waiting for your approval.}}",
+      "noOrgSummary": "Your projects, approvals and messages will appear here.",
+      "noOrg": "Your account is not linked to a company yet. Write to sales@miodiollc.com and the team will set it up.",
+      "needsYou": "Needs you",
+      "openCount": "{count} open",
+      "approvalInbox": "Approval inbox",
+      "approvalsRow": "{count, plural, one {# approval waiting} other {# approvals waiting}}",
+      "approvalsHint": "Approve or ask for changes",
+      "projectWaitingHint": "This project is waiting on you",
+      "review": "Review",
+      "open": "Open",
+      "allClear": "You are all caught up. Nothing needs you right now.",
+      "openProject": "Open project",
+      "latestUpdate": "Latest update",
+      "posted": "Posted",
+      "projects": "Projects",
+      "allProjects": "All projects",
+      "noProjects": "No projects yet. Your first project will appear here once the team sets it up.",
+      "noActiveProjects": "No project is in progress right now.",
+      "otherProjects": "Other projects",
+      "messages": "Messages",
+      "newCount": "{count} new",
+      "messagesBody": "{count, plural, =0 {No unread messages.} one {You have one unread conversation with the team.} other {You have # unread conversations with the team.}}",
+      "latestUpdates": "Latest updates",
+      "recentFiles": "Recent files",
+      "allFiles": "All files"
+    },
+    "projects": {
+      "eyebrow": "Projects",
+      "title": "Your projects",
+      "subtitle": "Your work with the team, all in one place.",
+      "empty": "No projects yet. Your first project will appear here once the team sets it up.",
+      "noOrg": "Your account is not linked to a company yet. Write to sales@miodiollc.com and the team will set it up.",
+      "started": "Started {date}",
+      "target": "Target {date}"
+    },
+    "project": {
+      "back": "All projects",
+      "eyebrow": "Project",
+      "start": "Start",
+      "target": "Target",
+      "steps": "Steps",
+      "stepsValue": "{done} of {total}",
+      "notSet": "Not set",
+      "milestones": "Milestones",
+      "updates": "Updates",
+      "files": "Files"
+    },
+    "notFound": {
+      "title": "Project not found",
+      "body": "This project does not exist, or it is not part of your account.",
+      "back": "Back to projects"
     }
   }
 }
