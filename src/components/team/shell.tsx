@@ -21,10 +21,11 @@ type Props = {
   theme: Theme;
   show: { audit: boolean; viewAs: boolean; addClient: boolean };
   heldSessions: number;
+  unreadMessages?: number; // the number on "Messages" in the menu
   children: ReactNode;
 };
 
-export async function TeamShell({ name, role, theme, show, heldSessions, children }: Props) {
+export async function TeamShell({ name, role, theme, show, heldSessions, unreadMessages, children }: Props) {
   const t = await getTranslations("team.shell");
   return (
     <div className="flex min-h-dvh">
@@ -35,7 +36,7 @@ export async function TeamShell({ name, role, theme, show, heldSessions, childre
             {t("tag")}
           </span>
         </Link>
-        <TeamNav show={show} heldSessions={heldSessions} />
+        <TeamNav show={show} heldSessions={heldSessions} unreadMessages={unreadMessages} />
 
         <div className="mt-auto flex flex-col gap-3">
           <ThemeSwitcher initial={theme} />

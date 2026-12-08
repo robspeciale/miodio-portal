@@ -408,6 +408,29 @@
       "hidesIn": "Hidden again in {seconds, plural, one {# second} other {# seconds}}.",
       "hide": "Hide now",
       "enterCode": "Enter a fresh code"
+    },
+    "team": {
+      "eyebrow": "Vault",
+      "title": "Saved logins",
+      "back": "Back to the workspace",
+      "intro": "Labels only. Opening a login needs a reason and a code from your authenticator app entered in the last 5 minutes. The client sees your name, the reason and the time.",
+      "sealed": "{count, plural, one {# login sealed} other {# logins sealed}}",
+      "none": "This client has no saved logins yet.",
+      "noReveal": "You can see the labels. Opening a login is for the client's managers and admins.",
+      "lastReplaced": "Last replaced {date}",
+      "opened": "<strong>{name}</strong> opened it {date}",
+      "neverOpened": "Never opened",
+      "someone": "Someone",
+      "reason": "“{reason}”",
+      "log": {
+        "title": "Access log",
+        "intro": "Every add, replace, opening and delete for this client, newest first. The client's Owner sees the openings too.",
+        "none": "Nothing has happened to this client's saved logins yet.",
+        "entry": "<strong>{name}</strong> {action, select, add {added} replace {replaced} reveal {opened} delete {deleted} other {changed}} {system}",
+        "expired": "{system} was deleted 30 days after work ended",
+        "team": "Team",
+        "client": "Client"
+      }
     }
   },
   "invitations": {
@@ -525,7 +548,8 @@
       "audit": "Audit log",
       "viewAs": "View as client",
       "settings": "Settings",
-      "badge": "{count}"
+      "badge": "{count}",
+      "messages": "Messages"
     },
     "shell": {
       "homeLink": "Team dashboard",
@@ -1129,6 +1153,94 @@
         "delete": "{name}{who, select, team { (the team)} other {}} deleted “{login}”",
         "expired": "“{login}” was deleted 30 days after work ended"
       }
+    }
+  },
+  "teamInbox": {
+    "eyebrow": "Messages",
+    "title": "Team inbox",
+    "summary": "{count, plural, =0 {Nothing new for you.} one {One conversation has something new for you.} other {# conversations have something new for you.}}",
+    "newThread": "New conversation",
+    "filters": {
+      "label": "Filter conversations",
+      "client": "Client",
+      "allClients": "All clients",
+      "needsReply": "Needs reply only",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "empty": "No conversations yet. Start one with a client from here or from their workspace.",
+    "emptyFiltered": "No conversations match these filters.",
+    "list": {
+      "label": "Conversations",
+      "unread": "Unread",
+      "needsReply": "Needs reply",
+      "closed": "Closed",
+      "preview": "{who}: {body}",
+      "noMessages": "No messages yet.",
+      "noClient": "Unknown company"
+    },
+    "who": {
+      "client": "Client",
+      "staff": "Team",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "thread": {
+      "back": "All conversations",
+      "workspace": "Client workspace",
+      "notFound": "This conversation isn't available. It may have been removed, or it belongs to a client you don't work with.",
+      "noMessages": "No messages yet.",
+      "closed": "Closed",
+      "internalTag": "Team only · clients never see this",
+      "shownAs": "The client sees this from “The team”",
+      "someoneOnTeam": "Someone on the team",
+      "client": "Client",
+      "you": "You",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "composer": {
+      "modeLabel": "What are you writing?",
+      "reply": "Reply to client",
+      "note": "Internal note",
+      "replyLabel": "Write a reply to the client",
+      "noteLabel": "Write an internal note",
+      "replyPlaceholder": "Write a reply. The client sees it from “The team”.",
+      "notePlaceholder": "Write a note for the team. The client never sees it.",
+      "replyHint": "Shown to the client as “The team”.",
+      "noteHint": "Only the team sees internal notes.",
+      "send": "Send reply",
+      "addNote": "Add note",
+      "sending": "Sending...",
+      "readOnly": "You can read this conversation, but you can't write in it."
+    },
+    "errors": {
+      "empty": "Write a message first.",
+      "tooLong": "That message is too long. Please shorten it.",
+      "notAllowed": "You can't do that for this company.",
+      "generic": "That didn't work. Please try again.",
+      "noClient": "Choose a client.",
+      "noSubject": "Write a subject.",
+      "subjectTooLong": "That subject is too long. Keep it under 200 characters."
+    },
+    "new": {
+      "title": "New conversation",
+      "intro": "Start a conversation with a client. They see it in their Messages, from “The team”.",
+      "client": "Client",
+      "chooseClient": "Choose a client",
+      "subject": "Subject",
+      "subjectPlaceholder": "For example: Kickoff call",
+      "body": "First message",
+      "bodyPlaceholder": "Write the first message...",
+      "submit": "Start conversation",
+      "sending": "Starting...",
+      "cancel": "Cancel",
+      "noClients": "You don't work with any client yet."
+    },
+    "workspace": {
+      "message": "Message",
+      "messages": "Messages",
+      "vault": "Vault"
     }
   }
 }

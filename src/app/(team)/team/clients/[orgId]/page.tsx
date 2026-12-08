@@ -12,11 +12,11 @@ import { guardPage } from "@/lib/auth/session";
 import { getWorkspace } from "@/lib/team/queries";
 import { readNotices } from "@/lib/team/notices";
 import { initials, shortDate } from "@/lib/client/format";
-import { Notices, Pill } from "@/components/team/parts";
+import { Notices, Pill, buttonSecondary } from "@/components/team/parts";
 import {
   ApprovalsPanel, ArchivePanel, CompanyPanel, InvitationsPanel, ManagersPanel, PeoplePanel, ProjectsPanel,
 } from "@/components/team/workspace";
-import { ViewAsIcon } from "@/components/team/icons";
+import { ChatIcon, ViewAsIcon } from "@/components/team/icons";
 import { BackIcon } from "@/components/client/icons";
 
 export default async function WorkspacePage({ params, searchParams }: PageProps<"/team/clients/[orgId]">) {
@@ -28,6 +28,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
 
   const t = await getTranslations("team.workspace");
   const c = await getTranslations("team.clients.status");
+  const m = await getTranslations("teamInbox.workspace");
   const format = await getFormatter();
   const managed = ws.managers.map((m) => m.name).join(", ");
 
@@ -53,6 +54,15 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
             <span>{managed ? t("managedBy", { names: managed }) : t("noManager")}</span>
           </p>
         </div>
+        {/* This client's conversations, a new one, and their saved logins
+            (src/app/(team)/team/messages and ./vault). */}
+        <Link href={`/team/messages?org=${ws.org.id}`} className={buttonSecondary}>{m("messages")}</Link>
+        <Link href={`/team/clients/${ws.org.id}/vault`} className={buttonSecondary}>{m("vault")}</Link>
+        <Link href={`/team/messages/new?org=${ws.org.id}`}
+          className="inline-flex items-center gap-2 rounded-xl border border-hair bg-surface px-4 py-2 text-sm font-medium hover:border-ink-3">
+          <ChatIcon />
+          {m("message")}
+        </Link>
         {/* Starts a read-only, logged view-as session (its own page). */}
         {ws.may.viewAs && (
           <Link href={`/team/view-as?org=${ws.org.id}`}

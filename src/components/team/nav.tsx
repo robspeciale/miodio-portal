@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuditIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -14,6 +14,7 @@ const ITEMS = [
   { href: "/team", key: "dashboard", Icon: DashboardIcon, exact: true },
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
+  { href: "/team/messages", key: "messages", Icon: ChatIcon },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
@@ -24,9 +25,12 @@ type Props = {
   show: { audit: boolean; viewAs: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
+  // The small number on Messages: conversations with something new for
+  // this person (src/lib/team-inbox/queries.ts). Optional, 0 when absent.
+  unreadMessages?: number;
 };
 
-export function TeamNav({ show, heldSessions }: Props) {
+export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const t = useTranslations("team.nav");
   const pathname = usePathname();
 
@@ -36,7 +40,7 @@ export function TeamNav({ show, heldSessions }: Props) {
         {ITEMS.filter((item) => !("needs" in item) || show[item.needs]).map((item) => {
           const { href, key, Icon } = item;
           const open = "exact" in item ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-          const badge = key === "leads" ? heldSessions : 0;
+          const badge = key === "leads" ? heldSessions : key === "messages" ? unreadMessages : 0;
           return (
             <li key={href}>
               <Link
