@@ -96,6 +96,7 @@ describe("page rules while viewing as a client", () => {
 const jar = new Map<string, string>();
 const made: { global?: { headers?: Record<string, string> } }[] = [];
 vi.mock("server-only", () => ({}));
+vi.mock("next/cache", () => ({ io: async () => {} }));
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: (name: string) => (jar.has(name) ? { name, value: jar.get(name) } : undefined),

@@ -3,6 +3,7 @@
 import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { VIEW_AS_COOKIE, parseViewAsCookie } from "./cookie";
 
@@ -20,7 +21,12 @@ export type ViewAs = {
 // within its time? Used to turn a refused write into the friendly "read only
 // while viewing" message (the database has already refused it).
 export async function hasViewAsCookie(): Promise<boolean> {
-  return parseViewAsCookie((await cookies()).get(VIEW_AS_COOKIE)?.value, Date.now()) !== null;
+  const value = (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  if (!value) return false;
+  // Reading the clock while rendering needs this "request-time work" mark
+  // (Cache Components). Only reached while the cookie is set.
+  await io();
+  return parseViewAsCookie(value, Date.now()) !== null;
 }
 
 // The live session, as the database sees it (public.view_as_current,

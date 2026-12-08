@@ -3,6 +3,7 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { io } from "next/cache";
 import { authCookieOptions } from "./cookie-options";
 import { VIEW_AS_COOKIE, viewAsHeaders } from "../view-as/cookie";
 
@@ -14,9 +15,11 @@ import { VIEW_AS_COOKIE, viewAsHeaders } from "../view-as/cookie";
 // such as starting or ending a view-as session.
 export async function createClient({ viewAs = true }: { viewAs?: boolean } = {}) {
   const cookieStore = await cookies();
-  // Reading the clock here is fine: cookies() above already marks this as
-  // per-request work.
-  const extraHeaders = viewAs ? viewAsHeaders(cookieStore.get(VIEW_AS_COOKIE)?.value, Date.now()) : {};
+  const viewAsValue = viewAs ? cookieStore.get(VIEW_AS_COOKIE)?.value : undefined;
+  // Reading the clock while rendering needs this "request-time work" mark
+  // (Cache Components). Only reached while the cookie is set.
+  if (viewAsValue) await io();
+  const extraHeaders = viewAsValue ? viewAsHeaders(viewAsValue, Date.now()) : {};
   return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
