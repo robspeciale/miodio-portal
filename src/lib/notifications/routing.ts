@@ -43,15 +43,19 @@ export type PlannedDelivery = {
 };
 
 // Why a text or push was not sent: Twilio waits for the carrier registration
-// (A2P 10DLC) and push arrives with the phone app.
+// (A2P 10DLC); push needs the VAPID keys (src/lib/push/send.ts).
 export const NOT_SET_UP = "not sent yet: channel not set up";
+// Push is set up, but the person has not turned on phone alerts on any device.
+export const NO_DEVICE = "skipped: no device with phone alerts on";
 
 // Decides, for one person and one event, whether it shows in the portal and
 // which sends to record. Nothing is sent here.
 export function planDeliveries(
   kind: Kind,
   saved: Partial<Prefs> | null | undefined,
-  recipient: { hasEmail: boolean },
+  // pushDevices: how many devices have phone alerts on, or undefined when
+  // push is not set up on the server (no VAPID keys).
+  recipient: { hasEmail: boolean; pushDevices?: number },
 ): { inApp: boolean; deliveries: PlannedDelivery[] } {
   const p = effectivePrefs(kind, saved);
   const deliveries: PlannedDelivery[] = [];
@@ -61,7 +65,11 @@ export function planDeliveries(
     else deliveries.push({ channel: "email", status: "queued", detail: null });
   }
   if (p.sms) deliveries.push({ channel: "sms", status: "not_sent", detail: NOT_SET_UP });
-  if (p.push) deliveries.push({ channel: "push", status: "not_sent", detail: NOT_SET_UP });
+  if (p.push) {
+    if (recipient.pushDevices === undefined) deliveries.push({ channel: "push", status: "not_sent", detail: NOT_SET_UP });
+    else if (recipient.pushDevices === 0) deliveries.push({ channel: "push", status: "skipped", detail: NO_DEVICE });
+    else deliveries.push({ channel: "push", status: "queued", detail: null });
+  }
   return { inApp: p.in_app, deliveries };
 }
 

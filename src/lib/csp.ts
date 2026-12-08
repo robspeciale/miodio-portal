@@ -8,6 +8,10 @@ export function buildCsp(nonce: string, isDev: boolean, supabaseUrl = ""): strin
     `style-src 'self' 'nonce-${nonce}'`,
     "img-src 'self' blob: data:",
     "font-src 'self'",
+    // The phone app's background worker (public/sw.js), from our own site only.
+    // Needed because 'strict-dynamic' above makes browsers ignore 'self' for
+    // scripts, which would otherwise block registering the worker.
+    "worker-src 'self'",
     // The browser may talk only to us and to our Supabase project.
     `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}` : ""}`,
     "object-src 'none'",

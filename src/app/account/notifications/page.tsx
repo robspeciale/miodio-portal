@@ -1,7 +1,8 @@
 // Settings > Alerts: each person chooses how they hear about each kind of
 // event (in the portal, by email, text or push), whether emails come right
 // away or in one daily digest, and quiet hours for texts.
-// Matches the "Alerts" card of mockup 12-settings.png.
+// Matches the "Alerts" card of mockup 12-settings.png. Below it, the "Phone
+// app" control turns push alerts on for this device (mockup 13-phone-app.png).
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
@@ -9,6 +10,7 @@ import { homeFor } from "@/lib/auth/route-for";
 import { getMyAlertSettings } from "@/lib/notifications/queries";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Notice } from "@/components/auth/form-bits";
+import { PhoneAlerts } from "@/components/pwa/phone-alerts";
 import { AlertSettingsForm } from "./alert-settings-form";
 
 export default async function NotificationSettingsPage() {
@@ -29,6 +31,8 @@ export default async function NotificationSettingsPage() {
       <div className="flex flex-col gap-6">
         {settings.loadFailed && <Notice>{t("loadFailed")}</Notice>}
         <AlertSettingsForm settings={settings} hours={hours} />
+        {/* Reminds people to pick the Push switches if none is on yet. */}
+        <PhoneAlerts anyPushOn={Object.values(settings.prefs).some((p) => p.push)} />
         <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
       </div>
     </AuthShell>

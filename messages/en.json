@@ -493,7 +493,7 @@
       "quietFrom": "From",
       "quietTo": "To",
       "timeZone": "Times are in your time zone: {zone}.",
-      "comingSoon": "Texts start once our text service is approved, and push alerts arrive with the phone app. Your choices are saved for then.",
+      "comingSoon": "Texts start once our text service is approved. Your choices are saved for then.",
       "save": "Save alert settings",
       "saved": "Your alert settings are saved.",
       "loadFailed": "We couldn't load your saved settings, so the defaults are shown.",
@@ -903,6 +903,40 @@
       "notFound": "The file couldn't be found. Try again.",
       "inUse": "This file is part of an approval, so it can't be deleted.",
       "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    }
+  },
+  "pwa": {
+    "manifest": {
+      "name": "MioDio Portal",
+      "shortName": "MioDio",
+      "description": "Your projects, approvals and messages with the MioDio team."
+    },
+    "offline": {
+      "eyebrow": "Offline",
+      "title": "You're offline",
+      "body": "This page needs a connection. Check your signal or Wi-Fi, then try again.",
+      "retry": "Try again"
+    },
+    "phone": {
+      "title": "Phone app",
+      "intro": "Get alerts on this phone or computer, even when the portal is closed.",
+      "checking": "Checking this device...",
+      "on": "Phone alerts are on for this device.",
+      "off": "Phone alerts are off for this device.",
+      "turnOn": "Turn on phone alerts",
+      "turnOff": "Turn off phone alerts",
+      "working": "Working...",
+      "choosePush": "Now choose which alerts reach your phone with the Push switches above, then save.",
+      "notConfigured": "Phone alerts are not set up yet. The team is working on it.",
+      "unsupported": "This browser can't show phone alerts. Chrome, Edge, Firefox and Safari can.",
+      "blocked": "Alerts are blocked for this site. Allow notifications in your browser settings, then reload this page.",
+      "notAllowed": "Alerts were not allowed, so nothing changed.",
+      "saveFailed": "We couldn't turn on phone alerts. Please try again.",
+      "removeFailed": "We couldn't turn off phone alerts. Please try again.",
+      "iosTitle": "Add to Home Screen first",
+      "iosStep1": "On iPhone and iPad, alerts work only in the app on your Home Screen. In Safari, tap the Share button.",
+      "iosStep2": "Choose Add to Home Screen, then Add.",
+      "iosStep3": "Open MioDio from your Home Screen and turn on phone alerts here."
     }
   }
 }
