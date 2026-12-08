@@ -358,7 +358,8 @@ describe.skipIf(!ADMIN_URL)("vault and run logging", () => {
       }
       // The Owner may edit their company (org.settings) but not the end date.
       expect(await as("ownerA", "aal1", (q) => fails(q(`update public.organizations set work_ended_at = now() where id = '${ORG.A}'`))))
-        .toMatch(/Only the archive action/);
+        // Blocked by the column grant (migration 001300), or by the trigger before it.
+        .toMatch(/Only the archive action|permission denied/);
       expect(await as("ownerA", "aal1", (q) => fails(q(`update public.organizations set name = 'Client A Ltd' where id = '${ORG.A}'`))))
         .toBe(false);
     });
