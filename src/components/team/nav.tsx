@@ -1,0 +1,65 @@
+"use client";
+// The team menu on the left. It runs in the browser only to know which page
+// is open (to highlight it). Which entries show is decided on the server
+// (src/app/(team)/layout.tsx), from the person's permissions.
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { AuditIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+
+// The entries. Audit log and View as client are built in their own pages
+// (another part of the portal); Settings opens the person's own account
+// settings until the team settings page exists.
+const ITEMS = [
+  { href: "/team", key: "dashboard", Icon: DashboardIcon, exact: true },
+  { href: "/team/leads", key: "leads", Icon: LeadsIcon },
+  { href: "/team/clients", key: "clients", Icon: ClientsIcon },
+  { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
+  { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
+  { href: "/account/security", key: "settings", Icon: SettingsIcon },
+] as const;
+
+type Props = {
+  // Entries that only some roles get (audit.view, impersonate.view_as).
+  show: { audit: boolean; viewAs: boolean };
+  // The small number on Leads: held Clarity Sessions waiting for a decision.
+  heldSessions: number;
+};
+
+export function TeamNav({ show, heldSessions }: Props) {
+  const t = useTranslations("team.nav");
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label={t("label")}>
+      <ul className="flex flex-col gap-0.5">
+        {ITEMS.filter((item) => !("needs" in item) || show[item.needs]).map((item) => {
+          const { href, key, Icon } = item;
+          const open = "exact" in item ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+          const badge = key === "leads" ? heldSessions : 0;
+          return (
+            <li key={href}>
+              <Link
+                href={href}
+                aria-current={open ? "page" : undefined}
+                className={`relative flex items-center gap-3 rounded-xl border px-3 py-2 text-sm transition-colors ${
+                  open ? "border-hair bg-surface-2 text-ink" : "border-transparent text-ink-2 hover:bg-surface hover:text-ink"
+                }`}
+              >
+                {/* The thin blue bar on the left edge marks the open page. */}
+                {open && <span aria-hidden="true" className="absolute -left-4 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
+                <Icon />
+                <span className="flex-1">{t(key)}</span>
+                {badge > 0 && (
+                  <span className="min-w-5 rounded-full border border-amber/30 bg-amber/10 px-1.5 text-center font-mono text-xs leading-5 text-amber">
+                    {t("badge", { count: badge })}
+                  </span>
+                )}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
