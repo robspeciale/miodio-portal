@@ -176,7 +176,7 @@ describe.skipIf(!SUPABASE_URL)("view as client, audit log and access page, end t
     await page.waitForURL(`${APP}/home`).catch(async (e: unknown) => {
       const started = await db.query("select count(*)::int as n from public.impersonation_sessions where org_id = $1", [ids.org]);
       console.log("DIAG view-as start", page.url(), "sessions:", started.rows[0].n,
-        (await page.locator("body").innerText()).slice(0, 600));
+        (await page.locator("main").innerText()).slice(-900));
       throw e;
     });
 

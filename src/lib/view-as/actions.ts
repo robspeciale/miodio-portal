@@ -46,6 +46,9 @@ export async function startViewAs(_prev: StartState, form: FormData): Promise<St
   const supabase = await createClient({ viewAs: false });
   const { data: sessionId, error } = await supabase.rpc("start_view_as", { p_org: org, p_reason: reason });
   if (error || typeof sessionId !== "string") {
+    // For the server log: the database's error code and message only (no
+    // reason text, no personal details).
+    console.error("start_view_as failed:", error?.code, error?.message);
     return { error: error?.code === "42501" ? "notAllowed" : "generic", org, reason };
   }
   // The end time comes from the database (30 minutes after the start), so

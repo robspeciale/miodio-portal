@@ -2,7 +2,7 @@
 // The "start viewing as a client" form: pick a company, type a reason
 // (10 to 500 characters), start. Runs the startViewAs server action, which
 // opens the client's home on success.
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import { useTranslations } from "next-intl";
 import { startViewAs, type StartState } from "@/lib/view-as/actions";
 import { ErrorNote, inputClass } from "@/components/auth/form-bits";
@@ -14,7 +14,16 @@ export function StartForm({ companies }: { companies: Company[] }) {
   const [state, action, pending] = useActionState<StartState, FormData>(startViewAs, {});
 
   return (
-    <form action={action} className="flex flex-col gap-5 rounded-2xl border border-hair bg-surface p-6">
+    // Submitted by hand instead of <form action>: React clears a form after an
+    // action runs, which would drop the chosen company when the server sends
+    // back an error (for example a reason that is too short).
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+      className="flex flex-col gap-5 rounded-2xl border border-hair bg-surface p-6">
       <h2 className="font-display text-lg font-semibold">{t("startTitle")}</h2>
       <label className="flex flex-col gap-2">
         <span className="text-sm font-medium">{t("companyLabel")}</span>
