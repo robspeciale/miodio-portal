@@ -10,8 +10,13 @@
 //                  with no RESEND_API_KEY it is recorded "skipped: no key".
 //        text   -> recorded "not sent yet: channel not set up" (Twilio waits
 //                  for the carrier registration).
-//        push   -> the same (push arrives with the phone app).
-//   4. Records each email's result (sent with Resend's id, failed, skipped).
+//        push   -> sent now to every device where the person turned on phone
+//                  alerts (src/lib/push/send.ts); with no VAPID keys it is
+//                  recorded "not sent yet: channel not set up", and with no
+//                  device "skipped: no device with phone alerts on".
+//   4. Records each email's and push's result (sent, failed, skipped).
+//      Devices that are no longer subscribed (the push service answers 404
+//      or 410) are removed, so they are not tried again.
 //
 // Server only: it uses the server secret key, because people cannot create
 // alerts for each other ("Insert: Server"). The CALLER must already have
@@ -22,7 +27,8 @@ import "server-only";
 import { createTranslator } from "next-intl";
 import messages from "../../../messages/en.json";
 import { escapeHtml, sendEmail, type SendResult } from "../email/resend";
-import { isDigestHour, planDeliveries, type Kind, type PlannedDelivery, type Prefs } from "./routing";
+import { sendPush, vapidDetails, type PushMessage, type PushTarget, type VapidDetails } from "../push/send";
+import { effectivePrefs, isDigestHour, planDeliveries, type Kind, type PlannedDelivery, type Prefs } from "./routing";
 import { supabaseStore } from "./store";
 
 export type Payload = {
@@ -38,7 +44,7 @@ export type Recipient = { email: string | null; prefs: Partial<Record<Kind, Part
 export type DeliveryPatch = {
   status: "sent" | "failed" | "skipped";
   detail?: string | null;
-  provider?: "resend";
+  provider?: "resend" | "web_push";
   provider_message_id?: string | null;
   attempts?: number;
   sent_at?: string | null;
@@ -55,6 +61,10 @@ export interface NotifyStore {
   updateDelivery(id: string, patch: DeliveryPatch): Promise<void>;
   listDigestItems(userId: string): Promise<DigestItem[]>;
   listDigestUsers(): Promise<{ userId: string; timeZone: string; digestHour: number }[]>;
+  // The person's devices with phone alerts on (push_subscriptions).
+  listPushSubscriptions(userId: string): Promise<PushTarget[]>;
+  removePushSubscription(id: string): Promise<void>;
+  markPushSubscriptionUsed(id: string): Promise<void>;
 }
 
 // The portal's own address, for links in emails (jobs run without a browser
@@ -85,11 +95,49 @@ function alertEmail(to: string, p: Payload, notificationId: string) {
   return { to, subject: p.title, html, text, idempotencyKey: `notification/${notificationId}` };
 }
 
+// Sends one alert to each of the person's devices, removes the devices that
+// are gone, and returns the row update that records how it went.
+export async function pushToDevices(
+  devices: PushTarget[], message: PushMessage, vapid: VapidDetails, store: NotifyStore, now = new Date(),
+): Promise<DeliveryPatch> {
+  const results = await Promise.all(devices.map((d) => sendPush(d, message, vapid)));
+  let sent = 0;
+  let gone = 0;
+  let reason = "";
+  for (const [i, result] of results.entries()) {
+    if (result.status === "sent") {
+      sent++;
+      await store.markPushSubscriptionUsed(devices[i].id);
+    } else if (result.status === "gone") {
+      gone++;
+      await store.removePushSubscription(devices[i].id);
+    } else {
+      reason ||= result.reason;
+    }
+  }
+  const removed = gone ? `; ${gone} no longer subscribed, removed` : "";
+  if (sent > 0) {
+    return {
+      status: "sent", provider: "web_push", attempts: 1, sent_at: now.toISOString(),
+      detail: sent === devices.length ? null : `sent to ${sent} of ${devices.length} devices${removed}`,
+    };
+  }
+  if (gone === devices.length) return { status: "skipped", detail: "skipped: device no longer subscribed, removed" };
+  return { status: "failed", provider: "web_push", attempts: 1, detail: `${reason}${removed}` };
+}
+
 export async function notify(userId: string, kind: Kind, payload: Payload, store: NotifyStore = supabaseStore()): Promise<string | null> {
   const recipient = await store.loadRecipient(userId);
   if (!recipient) return null; // no such person (account removed)
 
-  const plan = planDeliveries(kind, recipient.prefs[kind], { hasEmail: !!recipient.email });
+  // Push: only look up the person's devices when they want push for this
+  // kind and the server has its VAPID keys.
+  const vapid = effectivePrefs(kind, recipient.prefs[kind]).push ? vapidDetails() : null;
+  const devices = vapid ? await store.listPushSubscriptions(userId) : [];
+  const plan = planDeliveries(kind, recipient.prefs[kind], {
+    hasEmail: !!recipient.email,
+    pushDevices: vapid ? devices.length : undefined,
+  });
   // Every channel switched off: nothing to show or send.
   if (!plan.inApp && plan.deliveries.length === 0) return null;
 
@@ -103,11 +151,17 @@ export async function notify(userId: string, kind: Kind, payload: Payload, store
   const rows = await store.insertDeliveries(
     plan.deliveries.map((d) => ({ ...d, notification_id: notificationId, user_id: userId, org_id: orgId })),
   );
-  // Send the emails that go out right away, and record each result.
+  // Send the emails and push alerts that go out right away, and record each result.
   for (const row of rows) {
-    if (row.channel !== "email" || row.status !== "queued" || !recipient.email) continue;
-    const result = await sendEmail(alertEmail(recipient.email, payload, notificationId));
-    await store.updateDelivery(row.id, resultPatch(result));
+    if (row.status !== "queued") continue;
+    if (row.channel === "email" && recipient.email) {
+      const result = await sendEmail(alertEmail(recipient.email, payload, notificationId));
+      await store.updateDelivery(row.id, resultPatch(result));
+    } else if (row.channel === "push" && vapid) {
+      // The tag lets a later alert about the same event replace this one on the phone.
+      const message = { title: payload.title, body: payload.body, link: payload.link ?? "/home", tag: notificationId };
+      await store.updateDelivery(row.id, await pushToDevices(devices, message, vapid, store));
+    }
   }
   return notificationId;
 }

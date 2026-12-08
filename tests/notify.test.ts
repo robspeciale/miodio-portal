@@ -1,7 +1,9 @@
 // The notification rules: who hears about what, and how (routing.ts), and
 // notify() itself with a pretend database and a pretend Resend.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { effectivePrefs, isDigestHour, NOT_SET_UP, planDeliveries } from "../src/lib/notifications/routing";
+import { createECDH, randomBytes } from "node:crypto";
+import { generateVAPIDKeys } from "web-push";
+import { effectivePrefs, isDigestHour, NO_DEVICE, NOT_SET_UP, planDeliveries } from "../src/lib/notifications/routing";
 
 vi.mock("server-only", () => ({}));
 const { notify, sendDailyDigest, sendDueDigests, resultPatch } = await import("../src/lib/notifications/notify");
@@ -23,6 +25,19 @@ describe("planDeliveries (routing)", () => {
       { channel: "push", status: "not_sent", detail: NOT_SET_UP },
     ]);
     expect(NOT_SET_UP).toBe("not sent yet: channel not set up");
+  });
+
+  it("push: queued when devices have phone alerts on, skipped when none, not set up without keys", () => {
+    const push = (pushDevices?: number) =>
+      planDeliveries("approvals", { email: false, push: true }, { hasEmail: true, pushDevices }).deliveries;
+    expect(push(undefined)).toEqual([{ channel: "push", status: "not_sent", detail: NOT_SET_UP }]);
+    expect(push(0)).toEqual([{ channel: "push", status: "skipped", detail: NO_DEVICE }]);
+    expect(push(2)).toEqual([{ channel: "push", status: "queued", detail: null }]);
+  });
+
+  it("push switched off: no push is planned, whatever devices exist", () => {
+    expect(planDeliveries("messages", { push: false }, { hasEmail: false, pushDevices: 3 }).deliveries
+      .some((d) => d.channel === "push")).toBe(false);
   });
 
   it("daily digest: the email waits for the digest", () => {
@@ -61,9 +76,11 @@ describe("planDeliveries (routing)", () => {
 });
 
 // A pretend database that keeps rows in memory.
-function memoryStore(recipient: Awaited<ReturnType<Store["loadRecipient"]>>) {
+type Device = { id: string; endpoint: string; p256dh: string; auth: string; last_used_at?: string };
+function memoryStore(recipient: Awaited<ReturnType<Store["loadRecipient"]>>, devices: Device[] = []) {
   const notifications: Record<string, unknown>[] = [];
   const deliveries: (Record<string, unknown> & { id: string })[] = [];
+  const pushLookups: string[] = [];
   const store: Store = {
     loadRecipient: async () => recipient,
     insertNotification: async (row) => { notifications.push(row); return `n${notifications.length}`; },
@@ -76,8 +93,18 @@ function memoryStore(recipient: Awaited<ReturnType<Store["loadRecipient"]>>) {
     listDigestItems: async () => deliveries.filter((d) => d.status === "waiting_digest")
       .map((d) => ({ deliveryId: d.id, title: "Project update", body: null, link: "/projects" })),
     listDigestUsers: async () => [{ userId: "u1", timeZone: "UTC", digestHour: 8 }],
+    listPushSubscriptions: async (userId) => { pushLookups.push(userId); return devices.map((d) => ({ ...d })); },
+    removePushSubscription: async (id) => { devices.splice(devices.findIndex((d) => d.id === id), 1); },
+    markPushSubscriptionUsed: async (id) => { devices.find((d) => d.id === id)!.last_used_at = "now"; },
   };
-  return { store, notifications, deliveries };
+  return { store, notifications, deliveries, devices, pushLookups };
+}
+
+// A pretend phone with real device keys (so the alert can really be encrypted).
+function phone(id: string, endpoint: string): Device {
+  const ecdh = createECDH("prime256v1");
+  ecdh.generateKeys();
+  return { id, endpoint, p256dh: ecdh.getPublicKey().toString("base64url"), auth: randomBytes(16).toString("base64url") };
 }
 
 describe("notify()", () => {
@@ -165,5 +192,88 @@ describe("notify()", () => {
 
   it("resultPatch records failures with the reason", () => {
     expect(resultPatch({ status: "failed", reason: "500 server" })).toEqual({ status: "failed", provider: "resend", attempts: 1, detail: "500 server" });
+  });
+});
+
+describe("notify() and push alerts", () => {
+  const saved = { ...process.env };
+  const keys = generateVAPIDKeys();
+  // The pretend push service: devices whose address ends in "/gone" are no
+  // longer subscribed, "/busy" refuses, every other one accepts.
+  let fetchMock: ReturnType<typeof vi.fn<typeof fetch>>;
+  beforeEach(() => {
+    delete process.env.RESEND_API_KEY; // emails are skipped here; only push is looked at
+    process.env.VAPID_PUBLIC_KEY = keys.publicKey;
+    process.env.VAPID_PRIVATE_KEY = keys.privateKey;
+    process.env.VAPID_SUBJECT = "mailto:sales@miodiollc.com";
+    fetchMock = vi.fn<typeof fetch>(async (url) => {
+      const u = String(url);
+      return new Response(null, { status: u.endsWith("/gone") ? 410 : u.endsWith("/busy") ? 429 : 201 });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    process.env = { ...saved };
+  });
+  const pushRow = (deliveries: Record<string, unknown>[]) => deliveries.find((d) => d.channel === "push");
+
+  it("sends to every device with phone alerts on and records it as sent", async () => {
+    const { store, deliveries, devices } = memoryStore({ email: null, prefs: { approvals: { push: true } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/a"), phone("s2", "https://web.push.apple.com/b")]);
+    await notify("u1", "approvals", { title: "Logo is waiting for you", link: "/approvals/7" }, store);
+    expect(fetchMock.mock.calls.map((c) => String(c[0])).sort())
+      .toEqual(["https://fcm.googleapis.com/fcm/send/a", "https://web.push.apple.com/b"]);
+    expect(pushRow(deliveries)).toMatchObject({ status: "sent", provider: "web_push", attempts: 1, detail: null });
+    expect(devices.every((d) => d.last_used_at === "now")).toBe(true);
+  });
+
+  it("a device that is no longer subscribed (410) is removed; the others still get it", async () => {
+    const { store, deliveries, devices } = memoryStore({ email: null, prefs: { messages: { push: true } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/a"), phone("s2", "https://fcm.googleapis.com/fcm/send/gone")]);
+    await notify("u1", "messages", { title: "New message from the team" }, store);
+    expect(devices.map((d) => d.id)).toEqual(["s1"]);
+    expect(pushRow(deliveries)).toMatchObject({ status: "sent", detail: "sent to 1 of 2 devices; 1 no longer subscribed, removed" });
+  });
+
+  it("every device gone: recorded as skipped, and the devices are removed", async () => {
+    const { store, deliveries, devices } = memoryStore({ email: null, prefs: { messages: { push: true } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/gone")]);
+    await notify("u1", "messages", { title: "New message from the team" }, store);
+    expect(devices).toEqual([]);
+    expect(pushRow(deliveries)).toMatchObject({ status: "skipped", detail: "skipped: device no longer subscribed, removed" });
+  });
+
+  it("the push service refuses: recorded as failed with the reason; the device is kept", async () => {
+    const { store, deliveries, devices } = memoryStore({ email: null, prefs: { messages: { push: true } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/busy")]);
+    await notify("u1", "messages", { title: "New message from the team" }, store);
+    expect(devices).toHaveLength(1);
+    expect(pushRow(deliveries)).toMatchObject({ status: "failed", provider: "web_push", detail: "push service answered 429" });
+  });
+
+  it("push chosen but no device turned on: skipped, nothing sent", async () => {
+    const { store, deliveries } = memoryStore({ email: null, prefs: { messages: { push: true } } });
+    await notify("u1", "messages", { title: "New message from the team" }, store);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pushRow(deliveries)).toMatchObject({ status: "skipped", detail: NO_DEVICE });
+  });
+
+  it("no VAPID keys: push is recorded as not set up, and devices are not even looked up", async () => {
+    delete process.env.VAPID_PRIVATE_KEY;
+    const { store, deliveries, pushLookups } = memoryStore({ email: null, prefs: { messages: { push: true } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/a")]);
+    await notify("u1", "messages", { title: "New message from the team" }, store);
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(pushLookups).toEqual([]);
+    expect(pushRow(deliveries)).toMatchObject({ status: "not_sent", detail: NOT_SET_UP });
+  });
+
+  it("push switched off for this kind: no device lookup, no push", async () => {
+    const { store, deliveries, pushLookups } = memoryStore({ email: null, prefs: { billing: { push: false } } },
+      [phone("s1", "https://fcm.googleapis.com/fcm/send/a")]);
+    await notify("u1", "billing", { title: "Invoice ready" }, store);
+    expect(pushLookups).toEqual([]);
+    expect(pushRow(deliveries)).toBeUndefined();
   });
 });

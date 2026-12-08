@@ -64,5 +64,21 @@ export function supabaseStore(): NotifyStore {
         digestHour: byUser.get(id)?.digest_hour ?? 8,
       }));
     },
+
+    async listPushSubscriptions(userId) {
+      return check(await db.from("push_subscriptions")
+        .select("id, endpoint, p256dh, auth").eq("user_id", userId));
+    },
+
+    async removePushSubscription(id) {
+      const { error } = await db.from("push_subscriptions").delete().eq("id", id);
+      if (error) throw new Error(`notifications: ${error.message}`);
+    },
+
+    async markPushSubscriptionUsed(id) {
+      const { error } = await db.from("push_subscriptions")
+        .update({ last_used_at: new Date().toISOString() }).eq("id", id);
+      if (error) throw new Error(`notifications: ${error.message}`);
+    },
   };
 }
