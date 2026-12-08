@@ -282,13 +282,16 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Invite email: its link goes straight to the portal's /auth/callback with a
+      // one-time token, so the server can sign the person in and send them to
+      // "set your password". (The default link only works in browser-side code.)
+      // On the real project, paste the same template in Authentication > Emails > Invite user.
+      "template": {
+        "invite": {
+          "subject": "You're invited to the MioDio portal",
+          "content_path": "./supabase/templates/invite.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
@@ -335,18 +338,16 @@
     //   "inactivity_timeout": "8h"
     // },
 
-    // This hook runs before a new user is created and allows developers to reject the request based on the incoming user object.
-    // "hook": {
-    //   "before_user_created": {
-    //     "enabled": true,
-    //     "uri": "pg-functions://postgres/auth/before-user-created-hook"
-    //   },
-    //   // This hook runs before a token is issued and allows you to add additional claims based on the authentication method used.
-    //   "custom_access_token": {
-    //     "enabled": true,
-    //     "uri": "pg-functions://<database>/<schema>/<hook_name>"
-    //   }
-    // },
+    // Runs before every sign-in token is issued and adds the "portal" claim
+    // (is this person on the team, and in which role). The function lives in
+    // supabase/migrations/20261208000300_auth_claims.sql.
+    // On the real project, switch it on in Authentication > Hooks.
+    "hook": {
+      "custom_access_token": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/custom_access_token_hook"
+      }
+    },
 
     // Multi-factor-authentication is available to Supabase Pro plan.
     "mfa": {

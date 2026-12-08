@@ -1,0 +1,7 @@
+<!-- Invite email for new team members and clients.
+     The link carries a one-time token to the portal's /auth/callback, which signs
+     the person in and sends them to "set your password". -->
+<h2>You're invited to the MioDio portal</h2>
+<p>The MioDio team has set up an account for you.</p>
+<p><a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite">Accept the invite and set your password</a></p>
+<p>This link works once. Questions? Email the team at sales@miodiollc.com.</p>
