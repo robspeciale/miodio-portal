@@ -263,7 +263,9 @@ describe.skipIf(!SUPABASE_URL)("team screens, end to end in a browser", () => {
     await form.getByLabel("Company name").fill(newClientName);
     await form.getByLabel("Owner's email").fill(newOwnerEmail);
     await form.getByLabel("Owner's name (optional)").fill("Nina Owner");
-    await form.getByLabel("Manager", { exact: true }).selectOption(userIds.manager);
+    // A select wrapped in its label is named "Manager" plus the chosen option,
+    // so find it by its field name.
+    await form.locator("select[name=manager]").selectOption(userIds.manager);
     await form.getByRole("button", { name: "Create client and invite Owner" }).click();
     await page.waitForURL(/\/team\/clients\/[0-9a-f-]{36}/);
     await page.getByText("Client created.").waitFor();
