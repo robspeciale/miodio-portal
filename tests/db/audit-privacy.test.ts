@@ -184,6 +184,11 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "bookings.booking_type", "bookings.cal_booking_uid", "bookings.cal_event_type_id", "bookings.status",
         "bookings.stripe_checkout_session_id", "settings.key", "settings.value", "settings.description",
         "impersonation_sessions.reason",   // the staff member's own justification, kept on purpose
+        // 20261208000900 invitations and notifications: fixed lists and provider ids
+        "invitations.sent_via", "notifications.kind", "notification_preferences.kind",
+        "notification_deliveries.channel", "notification_deliveries.status", "notification_deliveries.provider",
+        "notification_deliveries.provider_message_id", "sms_consents.event", "sms_consents.source",
+        "sms_consents.wording_version", "user_settings.language", "user_settings.theme",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

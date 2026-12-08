@@ -5,7 +5,8 @@ create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin bypassrls;   -- the secret key skips RLS, like Supabase
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+-- email_confirmed_at: set once the person proved they read that inbox.
+create table auth.users (id uuid primary key, email text, email_confirmed_at timestamptz);
 -- The sign-in token's claims, as Supabase's API sets them per request.
 create function auth.jwt() returns jsonb language sql stable as
   $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
