@@ -184,6 +184,11 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "bookings.booking_type", "bookings.cal_booking_uid", "bookings.cal_event_type_id", "bookings.status",
         "bookings.stripe_checkout_session_id", "settings.key", "settings.value", "settings.description",
         "impersonation_sessions.reason",   // the staff member's own justification, kept on purpose
+        // 20261208000800 vault and run logging: fixed lists, and the run id an automation
+        // sends (letters, digits and . _ : - only). A reveal reason is the team member's
+        // own justification, kept on purpose like a view-as reason.
+        "vault_items.type", "vault_access_log.action", "vault_access_log.reason",
+        "automations.status", "automation_runs.result", "automation_runs.external_id",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
