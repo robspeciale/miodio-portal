@@ -1,7 +1,7 @@
 // Proves the page rules in src/lib/auth/route-for.ts without a browser:
 // for each kind of person and each page, where do they end up?
 import { describe, expect, it } from "vitest";
-import { homeFor, routeFor, type AuthState } from "../src/lib/auth/route-for";
+import { homeFor, routeFor, safeReturnPath, type AuthState } from "../src/lib/auth/route-for";
 import { readPortalClaims } from "../src/lib/auth/claims";
 
 const signedOut: AuthState = { signedIn: false, staffRole: null, aal: null, hasTwoFactor: false };
@@ -124,9 +124,15 @@ describe("routeFor", () => {
     });
 
     it("are sent from the setup and code pages, the client home and sign-in to the dashboard", () => {
-      for (const p of ["/team/setup-2fa", "/team/verify-2fa", "/account/verify-2fa", "/home", "/sign-in",
+      for (const p of ["/team/setup-2fa", "/account/verify-2fa", "/home", "/sign-in",
         "/projects", "/projects/abc", "/approvals", "/messages", "/files"]) {
         expect(routeFor(p, staffDone()), p).toBe("/team");
+      }
+    });
+
+    it("may open the code page again, for a fresh code before revealing a saved login", () => {
+      for (const role of ["superadmin", "admin", "manager"] as const) {
+        expect(routeFor("/team/verify-2fa", staffDone(role)), role).toBeNull();
       }
     });
   });
@@ -151,5 +157,18 @@ describe("readPortalClaims", () => {
     expect(readPortalClaims(null)).toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
     expect(readPortalClaims({ aal: "aal9", portal: { staff_role: "owner", has_2fa: "yes" } }))
       .toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
+  });
+});
+
+describe("safeReturnPath (where the code page may send someone back to)", () => {
+  it("accepts plain team pages", () => {
+    expect(safeReturnPath("/team/clients/a0000000-0000-4000-8000-00000000000a/vault"))
+      .toBe("/team/clients/a0000000-0000-4000-8000-00000000000a/vault");
+  });
+  it("refuses anything else", () => {
+    for (const bad of [undefined, 42, "", "/team", "/home", "https://evil.example/team/x", "//evil.example/team/x",
+      "/team/../home", "/team/x?y=1", "/team/x#y", "/team\\x", "/team//x", `/team/${"a".repeat(400)}`]) {
+      expect(safeReturnPath(bad), String(bad)).toBeNull();
+    }
   });
 });
