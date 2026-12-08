@@ -9,6 +9,7 @@ import { ErrorNote } from "@/components/auth/form-bits";
 
 export function ReplyForm({ threadId }: { threadId: string }) {
   const t = useTranslations("messages");
+  const v = useTranslations("viewAs"); // "read only while viewing as the client"
   const [state, action, pending] = useActionState<ReplyState, FormData>(postMessage, {});
 
   return (
@@ -26,7 +27,7 @@ export function ReplyForm({ threadId }: { threadId: string }) {
           className="w-full resize-y bg-transparent text-ink placeholder:text-ink-3 focus:outline-none"
         />
       </label>
-      {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
+      {state.error && <ErrorNote>{state.error === "readOnly" ? v("readOnly") : t(`errors.${state.error}`)}</ErrorNote>}
       <div className="flex items-center justify-between gap-3">
         <p className="text-xs text-ink-3">{t("replyHint")}</p>
         <button

@@ -4,12 +4,17 @@
 // 3) Sends people to the right page: signed-out visitors to sign-in, clients
 //    away from team pages, and team members through two-factor first.
 //    The rules live in src/lib/auth/route-for.ts.
+// 4) "View as client": while a superadmin's view-as cookie is set, asks the
+//    database whether that session is still live. If it is, the superadmin
+//    is shown the client's pages; if not (ended, expired, someone else's),
+//    the cookie is removed so nothing keeps sending a dead session id.
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { buildCsp } from "@/lib/csp";
 import { authCookieOptions } from "@/lib/supabase/cookie-options";
 import { routeFor, type AuthState } from "@/lib/auth/route-for";
 import { readPortalClaims } from "@/lib/auth/claims";
+import { VIEW_AS_COOKIE, viewAsHeaders } from "@/lib/view-as/cookie";
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -25,8 +30,12 @@ export async function proxy(request: NextRequest) {
 
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (supabaseUrl && key) {
+    // The view-as session id, when the cookie is set and not past its time.
+    const viewAsCookie = request.cookies.get(VIEW_AS_COOKIE)?.value;
+    const viewAs = viewAsHeaders(viewAsCookie, Date.now());
     const supabase = createServerClient(supabaseUrl, key, {
       cookieOptions: authCookieOptions,
+      global: { headers: viewAs },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(list, headers) {
@@ -43,6 +52,31 @@ export async function proxy(request: NextRequest) {
     // Who this is (team role, two-factor) comes from the signed token itself,
     // so no database call is needed here.
     const state: AuthState = { signedIn: !!data?.claims, ...readPortalClaims(data?.claims) };
+
+    // View as client: only a superadmin after two-factor, and only while the
+    // database still accepts the session (one small query, made only while
+    // the cookie is there).
+    if (viewAsCookie) {
+      let live = false;
+      if (Object.keys(viewAs).length && state.staffRole === "superadmin" && state.aal === "aal2") {
+        const { data: rows, error } = await supabase.rpc("view_as_current");
+        live = !error && Array.isArray(rows) && rows.length === 1;
+      }
+      state.viewingAs = live;
+      if (!live) {
+        // Remove the dead cookie from this request (so the page does not send
+        // it on) and from the browser.
+        request.cookies.delete(VIEW_AS_COOKIE);
+        requestHeaders.set("cookie", request.cookies.toString());
+        const next = NextResponse.next({ request: { headers: requestHeaders } });
+        response.cookies.getAll().forEach((c) => next.cookies.set(c));
+        response.headers.forEach((v, k) => {
+          if (["cache-control", "expires", "pragma"].includes(k)) next.headers.set(k, v);
+        });
+        next.cookies.delete(VIEW_AS_COOKIE);
+        response = next;
+      }
+    }
 
     const target = routeFor(request.nextUrl.pathname, state);
     if (target) {

@@ -16,6 +16,17 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   const { supabase, state } = await guardPage("/account/security");
   const t = await getTranslations("auth.security");
   const c = await getTranslations("auth.common");
+  const v = await getTranslations("viewAs");
+
+  // Viewing as a client: security settings are hidden (the plan's view-as
+  // rules). These would be the superadmin's own, not the client's.
+  if (state.viewingAs) {
+    return (
+      <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={v("hidden")} wide>
+        <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
+      </AuthShell>
+    );
+  }
   const format = await getFormatter();
   const date = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
 
@@ -68,6 +79,11 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
           </ul>
           <AddPasskey />
         </section>
+
+        {/* Clients: who on the team opened their saved logins or viewed their portal. */}
+        {!team && (
+          <Link href="/account/access" className="text-sm text-ice hover:underline">{v("accessLink")}</Link>
+        )}
 
         <div className="flex items-center justify-between">
           <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>

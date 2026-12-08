@@ -6,6 +6,7 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { themeScript } from "@/lib/theme";
 import { APP_THEME } from "@/lib/pwa/colors";
 import { RegisterServiceWorker } from "@/components/pwa/register-service-worker";
+import { ViewAsBanner } from "@/components/view-as/banner";
 import "./globals.css";
 
 // Page title and description come from the translation files.
@@ -44,7 +45,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh bg-bg text-ink">
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider>
+          {/* While a superadmin views as a client: the read-only banner (else nothing). */}
+          <ViewAsBanner />
+          {children}
+        </NextIntlClientProvider>
         {/* Turns on the phone app's background worker (push alerts, offline page). */}
         <RegisterServiceWorker />
       </body>
