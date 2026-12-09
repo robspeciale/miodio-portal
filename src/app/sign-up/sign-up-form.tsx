@@ -2,94 +2,152 @@
 // The sign-up choices: Google, or email with either a password or emailed
 // sign-in links. Both run as server actions (src/lib/auth/actions.ts).
 // Passkeys need an account first; people add one later in Account > Security.
+//
+// Layout: Google button first; then a two-way switch ("Password" or "Email
+// link") that decides what the form asks for; name and company share a row;
+// the password has a show/hide eye and a live checklist of the rule.
 import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { signInWithGoogle, signUpWithEmail, type FormState } from "@/lib/auth/actions";
-import { ErrorNote, Notice, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
-import { GoogleIcon, MailIcon, SignInIcon } from "@/components/auth/icons";
+import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
+import { EyeIcon, GoogleIcon, MailIcon } from "@/components/auth/icons";
+
+// The password rule, one check per line of the checklist.
+const RULES = [
+  { key: "ruleLength", test: (p: string) => p.length >= 10 },
+  { key: "ruleUpper", test: (p: string) => /[A-Z]/.test(p) },
+  { key: "ruleLower", test: (p: string) => /[a-z]/.test(p) },
+  { key: "ruleNumber", test: (p: string) => /\d/.test(p) },
+] as const;
+
+const label = "mb-1.5 block text-sm font-medium text-ink-2";
 
 export function SignUpForm() {
   const t = useTranslations("signUp");
   const s = useTranslations("signIn");
-  const p = useTranslations("auth.setPassword");
   const e = useTranslations("auth.errors");
   const c = useTranslations("auth.common");
 
   const [google, googleAction, googlePending] = useActionState(signInWithGoogle, {} as FormState);
   const [state, action, pending] = useActionState(signUpWithEmail, {} as FormState);
-  // Which way to sign in: "password" (default) or "link".
   const [method, setMethod] = useState<"password" | "link">("password");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const busy = googlePending || pending;
   const error = state.error ?? google.error;
   // Browser-side copy of the password rule, so mistakes show before sending.
   const pattern = "(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,}";
 
-  // Sent: only the "check your inbox" note is left to show.
+  // Sent: a clear "check your inbox" panel replaces the form.
   if (state.notice === "signupSent") {
-    return <Notice>{t("sent", { email: state.email ?? "" })}</Notice>;
+    return (
+      <div className="rounded-2xl border border-blue/30 bg-blue/5 p-6 text-center">
+        <span className="mx-auto grid size-12 place-items-center rounded-full bg-blue/15 text-ice"><MailIcon /></span>
+        <h2 className="mt-4 font-display text-xl font-semibold">{t("sentTitle")}</h2>
+        <p className="mt-2 text-sm text-ink-2" role="status">{t("sent", { email: state.email ?? "" })}</p>
+      </div>
+    );
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       {error && <ErrorNote>{e(error)}</ErrorNote>}
 
       <form action={googleAction}>
-        <button type="submit" disabled={busy} className={secondaryButton}>
+        <button type="submit" disabled={busy} className={`${secondaryButton} h-12`}>
           <GoogleIcon />
           {s("google")}
         </button>
       </form>
 
-      <div className="my-3 flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-3">
+      <div className="flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-3">
         <span className="h-px flex-1 bg-hair" />
-        {s("or")}
+        {t("orEmail")}
         <span className="h-px flex-1 bg-hair" />
       </div>
 
-      <form action={action} className="flex flex-col gap-3">
+      <form action={action} className="flex flex-col gap-4">
         <input type="hidden" name="intent" value={method} />
-        <label htmlFor="full_name" className="text-sm text-ink-2">{t("fullName")}</label>
-        <input id="full_name" name="full_name" required maxLength={120} autoComplete="name"
-          defaultValue={state.fullName} className={inputClass} />
 
-        <label htmlFor="company" className="mt-1 text-sm text-ink-2">{t("company")}</label>
-        <input id="company" name="company" maxLength={200} autoComplete="organization"
-          defaultValue={state.company} placeholder={t("companyPlaceholder")} className={inputClass} />
-
-        <label htmlFor="email" className="mt-1 text-sm text-ink-2">{s("email")}</label>
-        <input id="email" name="email" type="email" required autoComplete="email"
-          defaultValue={state.email} placeholder={s("emailPlaceholder")} className={inputClass} />
-
-        {/* The two email choices, as radio buttons. */}
-        <fieldset className="mt-2 flex flex-col gap-2">
-          <legend className="mb-2 text-sm text-ink-2">{t("choose")}</legend>
-          {(["password", "link"] as const).map((m) => (
-            <label key={m} className="flex cursor-pointer items-start gap-3 rounded-lg border border-hair px-3 py-2 text-sm has-[:checked]:border-blue">
-              <input type="radio" name="method" value={m} checked={method === m}
-                onChange={() => setMethod(m)} className="mt-1 accent-[var(--color-blue)]" />
-              <span>
-                {m === "password" ? t("withPassword") : t("withLink")}
-                {m === "link" && <span className="block text-xs text-ink-3">{t("withLinkHelp")}</span>}
-              </span>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label htmlFor="full_name" className={label}>{t("fullName")}</label>
+            <input id="full_name" name="full_name" required maxLength={120} autoComplete="name"
+              defaultValue={state.fullName} placeholder={t("fullNamePlaceholder")} className={inputClass} />
+          </div>
+          <div>
+            <label htmlFor="company" className={label}>
+              {t("companyShort")} <span className="font-normal text-ink-3">{t("optional")}</span>
             </label>
-          ))}
+            <input id="company" name="company" maxLength={200} autoComplete="organization"
+              defaultValue={state.company} placeholder={t("companyPlaceholder")} className={inputClass} />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="email" className={label}>{t("workEmail")}</label>
+          <input id="email" name="email" type="email" required autoComplete="email"
+            defaultValue={state.email} placeholder={s("emailPlaceholder")} className={inputClass} />
+        </div>
+
+        {/* How to sign in: a two-way switch. Real radio buttons underneath,
+            so it works with a keyboard and screen readers. */}
+        <fieldset>
+          <legend className={label}>{t("choose")}</legend>
+          <div className="grid grid-cols-2 gap-1 rounded-xl border border-hair bg-surface-2 p-1">
+            {(["password", "link"] as const).map((m) => (
+              <label key={m}
+                className="cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium text-ink-2 transition-colors has-[:checked]:bg-blue has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue">
+                <input type="radio" name="method" value={m} checked={method === m}
+                  onChange={() => setMethod(m)} className="sr-only" />
+                {m === "password" ? t("tabPassword") : t("tabLink")}
+              </label>
+            ))}
+          </div>
         </fieldset>
 
-        {method === "password" && (
-          <>
-            <label htmlFor="password" className="mt-1 text-sm text-ink-2">{p("newPassword")}</label>
-            <input id="password" name="password" type="password" required autoComplete="new-password"
-              minLength={10} pattern={pattern} title={p("rule")} aria-describedby="password-rule" className={inputClass} />
-            <p id="password-rule" className="text-xs text-ink-3">{p("rule")}</p>
-            <label htmlFor="confirm" className="mt-1 text-sm text-ink-2">{p("confirmPassword")}</label>
-            <input id="confirm" name="confirm" type="password" required autoComplete="new-password" className={inputClass} />
-          </>
+        {method === "password" ? (
+          <div>
+            <label htmlFor="password" className={label}>{t("createPassword")}</label>
+            <div className="relative">
+              <input id="password" name="password" type={showPassword ? "text" : "password"} required
+                autoComplete="new-password" minLength={10} pattern={pattern} title={t("ruleTitle")}
+                value={password} onChange={(ev) => setPassword(ev.target.value)}
+                aria-describedby="password-rules" className={`${inputClass} pr-12`} />
+              <button type="button" onClick={() => setShowPassword((v) => !v)}
+                aria-label={showPassword ? t("hidePassword") : t("showPassword")}
+                className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-3 hover:text-ink">
+                <EyeIcon off={showPassword} />
+              </button>
+            </div>
+            {/* The rule as a live checklist: each line turns green when met. */}
+            <ul id="password-rules" className="mt-2.5 grid grid-cols-2 gap-x-4 gap-y-1.5 text-xs">
+              {RULES.map((r) => {
+                const ok = r.test(password);
+                return (
+                  <li key={r.key} className={`flex items-center gap-2 ${ok ? "text-mint" : "text-ink-3"}`}>
+                    <span aria-hidden="true" className={`size-1.5 rounded-full ${ok ? "bg-mint" : "bg-ink-3/60"}`} />
+                    {t(r.key)}
+                  </li>
+                );
+              })}
+            </ul>
+            {/* Typing it once with the eye is enough; the server still checks the rule. */}
+            <input type="hidden" name="confirm" value={password} />
+          </div>
+        ) : (
+          <p className="rounded-xl border border-hair bg-surface px-4 py-3 text-sm text-ink-2">{t("withLinkHelp")}</p>
         )}
 
-        <button type="submit" disabled={busy} className={`mt-3 ${primaryButton}`}>
-          {method === "password" ? <SignInIcon /> : <MailIcon />}
+        <button type="submit" disabled={busy} className={`${primaryButton} mt-1 h-12`}>
           {pending ? c("working") : method === "password" ? t("submitPassword") : t("submitLink")}
         </button>
+
+        <p className="text-center text-xs text-ink-3">
+          {t.rich("legal", {
+            privacy: (chunks) => <a href="https://miodiollc.com/privacy" className="text-ink-2 underline underline-offset-2 hover:text-ink">{chunks}</a>,
+          })}
+        </p>
       </form>
     </div>
   );
