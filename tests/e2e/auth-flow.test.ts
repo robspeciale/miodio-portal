@@ -144,7 +144,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // A superadmin and a client. The team role is written straight into the
     // database, because the local stack has no REST API (PostgREST) running.
     for (const email of [staffEmail, clientEmail]) {
-      const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+      // password_set: as if they chose this password in the portal, so no
+      // "Add a password?" offer appears after an emailed-link sign-in.
+      const { data, error } = await admin.auth.admin.createUser({
+        email, password: PASSWORD, email_confirm: true, user_metadata: { password_set: true },
+      });
       if (error) throw error;
       userIds.push(data.user.id);
     }
@@ -420,8 +424,13 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByRole("button", { name: "Not now" }).click();
     await page.waitForURL(`${APP}/home`);
 
+    // The next emailed-link sign-in goes straight home. (The link is made
+    // directly here: Supabase refuses a second sign-in email to the same
+    // address within a minute.)
     await signOutViaSecurity(page);
-    await signInByLink(page, email);
+    const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+    if (error) throw error;
+    await page.goto(`${APP}/auth/callback?token_hash=${data.properties.hashed_token}&type=magiclink`);
     await page.waitForURL(`${APP}/home`);
     await context.close();
   }, 60_000);
