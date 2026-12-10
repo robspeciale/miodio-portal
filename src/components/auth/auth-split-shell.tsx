@@ -1,6 +1,6 @@
 // A two-panel frame for the sign-up page.
-//   * Left (desktop only): the brand panel. Deep navy with the moving blue
-//     fibers (FiberPanel), a short headline and three reasons to join. It is
+//   * Left (desktop only): the brand panel. Deep navy with the website's red
+//     scene 01 fibers (FiberPanel), a short headline and three reasons to join. It is
 //     dark in both themes, like the website.
 //   * Right: logo, theme switcher, and the form on a glass card.
 // On phones the brand panel is hidden and the form fills the screen.
@@ -24,8 +24,6 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* Brand panel (desktop) */}
       <aside className="relative hidden overflow-hidden bg-[#050b1a] text-[#f4f7fc] lg:flex lg:flex-col lg:p-12">
-        {/* Navy glow behind the fibers */}
-        <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_75%_30%,rgba(10,132,255,0.24),transparent_70%)]" />
         <FiberPanel />
         {/* Darkens the top edge (behind the logo) and the bottom (behind the text) */}
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050b1a] to-transparent" />
