@@ -442,13 +442,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByRole("link", { name: "Create an account" }).click();
     await page.waitForURL("**/sign-up");
     await page.getByLabel("Your name").fill("Pat Rivera");
-    await page.getByLabel("Company name (optional)").fill(`Signup Co ${method}`);
+    await page.getByLabel("Company (optional)").fill(`Signup Co ${method}`);
     await page.getByLabel("Email", { exact: true }).fill(email);
-    if (method === "link") await page.getByLabel("Emailed sign-in links").check();
-    else {
-      await page.getByLabel("New password").fill(PASSWORD);
-      await page.getByLabel("Type it again").fill(PASSWORD);
-    }
+    // The "Password / Email link" switch (radio buttons drawn as two tabs).
+    if (method === "link") await page.getByText("Email link", { exact: true }).click();
+    else await page.getByLabel("Create a password").fill(PASSWORD);
     await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
     await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();
     await page.getByText(/Open it to finish creating your account/).waitFor();

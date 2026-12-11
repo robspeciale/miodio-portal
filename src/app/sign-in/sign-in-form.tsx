@@ -7,7 +7,10 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { goHome, signInWithEmail, signInWithGoogle, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, Notice, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
-import { FingerprintIcon, GoogleIcon, MailIcon, SignInIcon } from "@/components/auth/icons";
+import { EyeIcon, FingerprintIcon, GoogleIcon, MailIcon, SignInIcon } from "@/components/auth/icons";
+
+// Field labels, the same as on the sign-up form.
+const label = "text-sm font-medium text-ink-2";
 
 // initialError: a problem passed in the address, such as an expired link.
 export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
@@ -20,6 +23,8 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
   const [email, emailAction, emailPending] = useActionState(signInWithEmail, {} as FormState);
   const [passkeyError, setPasskeyError] = useState<"passkeyFailed" | "passkeyCancelled" | "passkeyUnsupported" | null>(null);
   const [passkeyPending, setPasskeyPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false); // the eye button shows the typed password
+  const u = useTranslations("signUp");
 
   // Passkey: the browser shows its own prompt (Face ID, fingerprint, security key).
   async function usePasskey() {
@@ -41,18 +46,18 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
   const busy = googlePending || emailPending || passkeyPending;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {error && <ErrorNote>{e(error)}</ErrorNote>}
       {email.notice && <Notice>{a(email.notice, { email: email.email ?? "" })}</Notice>}
 
       <form action={googleAction}>
-        <button type="submit" disabled={busy} className={secondaryButton}>
+        <button type="submit" disabled={busy} className={`${secondaryButton} h-12`}>
           <GoogleIcon />
           {t("google")}
         </button>
       </form>
 
-      <button type="button" onClick={usePasskey} disabled={busy} className={secondaryButton}>
+      <button type="button" onClick={usePasskey} disabled={busy} className={`${secondaryButton} h-12`}>
         <FingerprintIcon />
         {a("passkey")}
         <span className="rounded border border-blue/50 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ice">
@@ -60,7 +65,7 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
         </span>
       </button>
 
-      <div className="my-3 flex items-center gap-3 font-mono text-xs uppercase tracking-widest text-ink-3">
+      <div className="my-1 flex items-center gap-3 font-mono text-[11px] uppercase tracking-[0.2em] text-ink-3">
         <span className="h-px flex-1 bg-hair" />
         {t("or")}
         <span className="h-px flex-1 bg-hair" />
@@ -70,16 +75,23 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
           "Sign in" comes first in the page's order, so pressing Enter signs in;
           the grid places "Forgot password?" next to the Password label. */}
       <form action={emailAction} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3">
-        <label htmlFor="email" className="col-span-2 text-sm text-ink-2">{t("email")}</label>
+        <label htmlFor="email" className={`col-span-2 ${label}`}>{t("email")}</label>
         <input id="email" name="email" type="email" required autoComplete="username webauthn"
           defaultValue={email.email} placeholder={t("emailPlaceholder")} className={`col-span-2 ${inputClass}`} />
 
-        <label htmlFor="password" className="row-start-3 mt-1 text-sm text-ink-2">{a("passwordLabel")}</label>
-        <input id="password" name="password" type="password" autoComplete="current-password"
-          className={`col-span-2 row-start-4 ${inputClass}`} />
+        <label htmlFor="password" className={`row-start-3 mt-1 ${label}`}>{a("passwordLabel")}</label>
+        <div className="relative col-span-2 row-start-4">
+          <input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password"
+            className={`${inputClass} pr-12`} />
+          <button type="button" onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? u("hidePassword") : u("showPassword")}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center text-ink-3 hover:text-ink">
+            <EyeIcon off={showPassword} />
+          </button>
+        </div>
 
         <button type="submit" name="intent" value="password" disabled={busy}
-          className={`col-span-2 row-start-5 mt-3 ${primaryButton}`}>
+          className={`col-span-2 row-start-5 mt-2 h-12 ${primaryButton}`}>
           <SignInIcon />
           {emailPending ? c("working") : a("submit")}
         </button>

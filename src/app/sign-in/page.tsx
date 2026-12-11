@@ -1,7 +1,7 @@
 // Sign-in screen: Google, passkey, or email (password, emailed link, reset).
 // Signed-in visitors never see it: src/proxy.ts sends them to their start page.
 import { getTranslations } from "next-intl/server";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AuthSplitShell } from "@/components/auth/auth-split-shell";
 import Link from "next/link";
 import { Notice } from "@/components/auth/form-bits";
 import { SIGN_UP } from "@/lib/auth/route-for";
@@ -18,12 +18,19 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
   const r = await getTranslations("recovery");
 
   return (
-    <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")}>
+    // The same two-panel look as the sign-up page (Rob, December 11, 2026).
+    <AuthSplitShell
+      eyebrow={t("eyebrow")}
+      title={t("title")}
+      subtitle={t("subtitle")}
+      footer={
+        <p className="text-center text-sm text-ink-2">
+          {t("noAccount")} <Link href={SIGN_UP} className="font-medium text-ice hover:underline">{t("createAccount")}</Link>
+        </p>
+      }
+    >
       {recovered && <div className="mb-4"><Notice>{r("recoveredSignIn")}</Notice></div>}
       <SignInForm initialError={linkFailed ? "linkInvalid" : undefined} />
-      <p className="mt-6 text-center text-sm text-ink-2">
-        {t("noAccount")} <Link href={SIGN_UP} className="text-ice hover:underline">{t("createAccount")}</Link>
-      </p>
-    </AuthShell>
+    </AuthSplitShell>
   );
 }
