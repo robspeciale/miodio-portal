@@ -100,7 +100,12 @@ export class FiberScene {
 
   constructor(canvas: HTMLCanvasElement) {
     // Renderer: film-like tone mapping, as on the site.
-    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false });
+    this.renderer = new THREE.WebGLRenderer({
+      canvas, antialias: true, powerPreference: "high-performance", alpha: false,
+      // Keep each finished frame readable, so the liquid glass on the form can
+      // copy the moving fibers that sit behind it (see auth-glass.tsx).
+      preserveDrawingBuffer: true,
+    });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.0;

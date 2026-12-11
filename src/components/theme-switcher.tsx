@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { THEMES, saveThemeCookie, type Theme } from "@/lib/theme";
+import { AuthGlass } from "@/components/auth/auth-glass";
 
 // Turns a saved choice into the theme actually shown ("system" follows the device).
 function resolve(theme: Theme): "dark" | "light" {
@@ -12,7 +13,9 @@ function resolve(theme: Theme): "dark" | "light" {
 }
 
 // "initial" is the saved choice, read from the cookie on the server.
-export function ThemeSwitcher({ initial }: { initial: Theme }) {
+// "glass": the picked button becomes blue liquid glass (used on the sign-in
+// and sign-up pages, where every button is glass; see auth-glass.tsx).
+export function ThemeSwitcher({ initial, glass = false }: { initial: Theme; glass?: boolean }) {
   const t = useTranslations("theme");
   const [theme, setTheme] = useState<Theme>(initial);
 
@@ -40,10 +43,12 @@ export function ThemeSwitcher({ initial }: { initial: Theme }) {
           role="radio"
           aria-checked={theme === name}
           onClick={() => choose(name)}
+          data-glass-host={glass && theme === name ? "" : undefined}
           className={`rounded-full px-3 py-1 font-mono text-xs transition-colors ${
             theme === name ? "bg-blue text-white" : "text-ink-2 hover:text-ink"
           }`}
         >
+          {glass && theme === name && <AuthGlass kind="primary" />}
           {t(name)}
         </button>
       ))}

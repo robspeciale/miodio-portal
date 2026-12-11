@@ -10,6 +10,7 @@ import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 import { signInWithGoogle, signUpWithEmail, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
+import { AuthGlass } from "@/components/auth/auth-glass";
 import { EyeIcon, GoogleIcon, MailIcon } from "@/components/auth/icons";
 
 // The password rule, one check per line of the checklist.
@@ -54,7 +55,9 @@ export function SignUpForm() {
       {error && <ErrorNote>{e(error)}</ErrorNote>}
 
       <form action={googleAction}>
-        <button type="submit" disabled={busy} className={`${secondaryButton} h-12`}>
+        {/* data-glass-host + AuthGlass: liquid glass behind the button (see auth-glass.tsx) */}
+        <button type="submit" disabled={busy} data-glass-host="" className={`${secondaryButton} h-12`}>
+          <AuthGlass kind="button" />
           <GoogleIcon />
           {s("google")}
         </button>
@@ -72,32 +75,45 @@ export function SignUpForm() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="full_name" className={label}>{t("fullName")}</label>
-            <input id="full_name" name="full_name" required maxLength={120} autoComplete="name"
-              defaultValue={state.fullName} placeholder={t("fullNamePlaceholder")} className={inputClass} />
+            <div data-glass-host="" className="glass-field rounded-xl">
+              <AuthGlass kind="field" />
+              <input id="full_name" name="full_name" required maxLength={120} autoComplete="name"
+                defaultValue={state.fullName} placeholder={t("fullNamePlaceholder")} className={inputClass} />
+            </div>
           </div>
           <div>
             <label htmlFor="company" className={label}>
               {t("companyShort")} <span className="font-normal text-ink-3">{t("optional")}</span>
             </label>
-            <input id="company" name="company" maxLength={200} autoComplete="organization"
-              defaultValue={state.company} placeholder={t("companyPlaceholder")} className={inputClass} />
+            <div data-glass-host="" className="glass-field rounded-xl">
+              <AuthGlass kind="field" />
+              <input id="company" name="company" maxLength={200} autoComplete="organization"
+                defaultValue={state.company} placeholder={t("companyPlaceholder")} className={inputClass} />
+            </div>
           </div>
         </div>
 
         <div>
           <label htmlFor="email" className={label}>{t("workEmail")}</label>
-          <input id="email" name="email" type="email" required autoComplete="email"
-            defaultValue={state.email} placeholder={s("emailPlaceholder")} className={inputClass} />
+          {/* Each field sits in a glass box ("glass-field": the input itself turns see-through once the glass shows) */}
+          <div data-glass-host="" className="glass-field rounded-xl">
+            <AuthGlass kind="field" />
+            <input id="email" name="email" type="email" required autoComplete="email"
+              defaultValue={state.email} placeholder={s("emailPlaceholder")} className={inputClass} />
+          </div>
         </div>
 
         {/* How to sign in: a two-way switch. Real radio buttons underneath,
             so it works with a keyboard and screen readers. */}
         <fieldset>
           <legend className={label}>{t("choose")}</legend>
-          <div className="grid grid-cols-2 gap-1 rounded-xl border border-hair bg-surface-2 p-1">
+          {/* The switch's box is field glass; the picked side is blue glass (like the website's picked buttons). */}
+          <div data-glass-host="" className="grid grid-cols-2 gap-1 rounded-xl border border-hair bg-surface-2 p-1">
+            <AuthGlass kind="field" />
             {(["password", "link"] as const).map((m) => (
-              <label key={m}
+              <label key={m} data-glass-host=""
                 className="cursor-pointer rounded-lg px-3 py-2 text-center text-sm font-medium text-ink-2 transition-colors has-[:checked]:bg-blue has-[:checked]:text-white has-[:focus-visible]:outline has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-blue">
+                {method === m && <AuthGlass kind="primary" />}
                 <input type="radio" name="method" value={m} checked={method === m}
                   onChange={() => setMethod(m)} className="sr-only" />
                 {m === "password" ? t("tabPassword") : t("tabLink")}
@@ -109,7 +125,8 @@ export function SignUpForm() {
         {method === "password" ? (
           <div>
             <label htmlFor="password" className={label}>{t("createPassword")}</label>
-            <div className="relative">
+            <div data-glass-host="" className="glass-field relative rounded-xl">
+              <AuthGlass kind="field" />
               <input id="password" name="password" type={showPassword ? "text" : "password"} required
                 autoComplete="new-password" minLength={10} pattern={pattern} title={t("ruleTitle")}
                 value={password} onChange={(ev) => setPassword(ev.target.value)}
@@ -139,7 +156,8 @@ export function SignUpForm() {
           <p className="rounded-xl border border-hair bg-surface px-4 py-3 text-sm text-ink-2">{t("withLinkHelp")}</p>
         )}
 
-        <button type="submit" disabled={busy} className={`${primaryButton} mt-1 h-12`}>
+        <button type="submit" disabled={busy} data-glass-host="" className={`${primaryButton} mt-1 h-12`}>
+          <AuthGlass kind="primary" />
           {pending ? c("working") : method === "password" ? t("submitPassword") : t("submitLink")}
         </button>
 

@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
 import { goHome, signInWithEmail, signInWithGoogle, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, Notice, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
+import { AuthGlass } from "@/components/auth/auth-glass";
 import { EyeIcon, FingerprintIcon, GoogleIcon, MailIcon, SignInIcon } from "@/components/auth/icons";
 
 // Field labels, the same as on the sign-up form.
@@ -51,13 +52,16 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
       {email.notice && <Notice>{a(email.notice, { email: email.email ?? "" })}</Notice>}
 
       <form action={googleAction}>
-        <button type="submit" disabled={busy} className={`${secondaryButton} h-12`}>
+        {/* data-glass-host + AuthGlass: liquid glass behind the button (see auth-glass.tsx) */}
+        <button type="submit" disabled={busy} data-glass-host="" className={`${secondaryButton} h-12`}>
+          <AuthGlass kind="button" />
           <GoogleIcon />
           {t("google")}
         </button>
       </form>
 
-      <button type="button" onClick={usePasskey} disabled={busy} className={`${secondaryButton} h-12`}>
+      <button type="button" onClick={usePasskey} disabled={busy} data-glass-host="" className={`${secondaryButton} h-12`}>
+        <AuthGlass kind="button" />
         <FingerprintIcon />
         {a("passkey")}
         <span className="rounded border border-blue/50 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-widest text-ice">
@@ -76,11 +80,16 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
           the grid places "Forgot password?" next to the Password label. */}
       <form action={emailAction} className="grid grid-cols-[1fr_auto] items-center gap-x-3 gap-y-3">
         <label htmlFor="email" className={`col-span-2 ${label}`}>{t("email")}</label>
-        <input id="email" name="email" type="email" required autoComplete="username webauthn"
-          defaultValue={email.email} placeholder={t("emailPlaceholder")} className={`col-span-2 ${inputClass}`} />
+        {/* The field sits in a glass box ("glass-field": the input itself turns see-through once the glass shows) */}
+        <div data-glass-host="" className="glass-field col-span-2 rounded-xl">
+          <AuthGlass kind="field" />
+          <input id="email" name="email" type="email" required autoComplete="username webauthn"
+            defaultValue={email.email} placeholder={t("emailPlaceholder")} className={inputClass} />
+        </div>
 
         <label htmlFor="password" className={`row-start-3 mt-1 ${label}`}>{a("passwordLabel")}</label>
-        <div className="relative col-span-2 row-start-4">
+        <div data-glass-host="" className="glass-field relative col-span-2 row-start-4 rounded-xl">
+          <AuthGlass kind="field" />
           <input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password"
             className={`${inputClass} pr-12`} />
           <button type="button" onClick={() => setShowPassword((v) => !v)}
@@ -90,8 +99,9 @@ export function SignInForm({ initialError }: { initialError?: "linkInvalid" }) {
           </button>
         </div>
 
-        <button type="submit" name="intent" value="password" disabled={busy}
+        <button type="submit" name="intent" value="password" disabled={busy} data-glass-host=""
           className={`col-span-2 row-start-5 mt-2 h-12 ${primaryButton}`}>
+          <AuthGlass kind="primary" />
           <SignInIcon />
           {emailPending ? c("working") : a("submit")}
         </button>

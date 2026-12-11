@@ -115,3 +115,15 @@ html {
 [data-theme="light"] .cursor-ring.hover::before { border-color: rgba(10, 132, 255, 0.85); }
 [data-theme="light"] .cursor-ring i { border-top-color: #0a84ff; }
 [data-theme="light"] .cursor-ripple { border-color: rgba(10, 132, 255, 0.9); box-shadow: 0 0 10px rgba(10, 132, 255, 0.4); }
+
+/* Liquid glass text fields on the sign-in and sign-up pages (auth-glass.tsx).
+   Once the glass is drawn (data-glass-ready), the glass is the field's box, so
+   the input itself turns see-through, and the focus ring moves to the glass box. */
+.glass-field[data-glass-ready] input {
+  background: transparent;
+  border-color: transparent;
+}
+.glass-field[data-glass-ready]:has(input:focus) {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+}

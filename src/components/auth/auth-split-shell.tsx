@@ -1,9 +1,11 @@
-// A two-panel frame for the sign-up page.
-//   * Left (desktop only): the brand panel. Deep navy with the website's red
-//     scene 01 fibers (FiberPanel), a short headline and three reasons to join. It is
-//     dark in both themes, like the website.
-//   * Right: logo, theme switcher, and the form on a glass card.
-// On phones the brand panel is hidden and the form fills the screen.
+// A two-panel frame for the sign-in and sign-up pages.
+//   * Behind everything (desktop only): the website's red scene 01 fibers
+//     (FiberPanel), filling the whole window, so they also flow behind the form.
+//   * Left (desktop only): the brand panel. A short headline and three reasons
+//     to join, over the fibers. It is dark in both themes, like the website.
+//   * Right: logo, theme switcher and the form, on a liquid glass panel that is
+//     only very slightly see-through (the fibers show, the form stays easy to read).
+// On phones the fibers and brand panel are hidden and the form fills the screen.
 import type { ReactNode } from "react";
 import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
@@ -12,6 +14,7 @@ import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { FiberPanel } from "./fiber-panel";
 import { SiteCursor } from "./site-cursor";
+import { AuthGlass } from "./auth-glass";
 
 type Props = { eyebrow: string; title: string; subtitle?: string; children: ReactNode; footer?: ReactNode };
 
@@ -25,12 +28,17 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
       {/* The website's mouse pointer (dot, lens ring and light tail), on computers with a mouse */}
       <SiteCursor />
-      {/* Brand panel (desktop) */}
-      <aside className="relative hidden overflow-hidden bg-[#050b1a] text-[#f4f7fc] lg:flex lg:flex-col lg:p-12">
+      {/* The fibers fill the whole window behind both sides (desktop) */}
+      <div aria-hidden="true" className="fixed inset-0 hidden bg-[#050b1a] lg:block">
         <FiberPanel />
-        {/* Darkens the top edge (behind the logo) and the bottom (behind the text) */}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050b1a] to-transparent" />
-        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#050b1a] via-[#050b1a]/95 to-transparent" />
+      </div>
+
+      {/* Brand panel (desktop) */}
+      <aside className="relative hidden overflow-hidden text-[#f4f7fc] lg:flex lg:flex-col lg:p-12">
+        {/* Darkens the top edge (behind the logo) and the bottom (behind the text).
+            The mask fades each shade out toward the form, so there is no hard edge. */}
+        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050b1a] to-transparent [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
+        <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#050b1a] via-[#050b1a]/95 to-transparent [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
 
         <div className="relative [&_b]:text-[#0a84ff]"><Logo /></div>
 
@@ -55,22 +63,28 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
         <p className="relative text-sm text-[#6b7487]">{t("help")}</p>
       </aside>
 
-      {/* Form side */}
-      <div className="flex flex-col px-6 py-6 sm:px-10 lg:px-16">
-        <header className="flex items-center justify-between">
-          <span className="lg:invisible"><Logo /></span>
-          <ThemeSwitcher initial={theme} />
-        </header>
+      {/* Form side. On desktop it is a glass panel floating over the fibers
+          (28px corners: the website's glass needs round corners to look right).
+          Before the glass is ready, or where it can't run, the CSS look below
+          (90% solid page colour with a light blur) stands in for it. */}
+      <div className="relative flex flex-col lg:p-4">
+        <div data-glass-host="" className="flex flex-1 flex-col px-6 py-6 sm:px-10 lg:rounded-[28px] lg:border lg:border-hair lg:bg-bg/90 lg:px-16 lg:backdrop-blur-sm">
+          <AuthGlass kind="panel" />
+          <header className="flex items-center justify-between">
+            <span className="lg:invisible"><Logo /></span>
+            <ThemeSwitcher initial={theme} glass />
+          </header>
 
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-4">
-          <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>
-          <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-          {subtitle && <p className="mt-2 text-ink-2">{subtitle}</p>}
-          <div className="mt-7">{children}</div>
-          {footer && <div className="mt-6">{footer}</div>}
+          <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-4">
+            <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>
+            <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
+            {subtitle && <p className="mt-2 text-ink-2">{subtitle}</p>}
+            <div className="mt-7">{children}</div>
+            {footer && <div className="mt-6">{footer}</div>}
+          </div>
+
+          <p className="text-center text-sm text-ink-3 lg:hidden">{t("help")}</p>
         </div>
-
-        <p className="text-center text-sm text-ink-3 lg:hidden">{t("help")}</p>
       </div>
     </main>
   );
