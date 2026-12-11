@@ -56,6 +56,12 @@ export class FiberScene {
   private grain: ShaderPass;
   private width = 0;
   private height = 0;
+  /**
+   * True when the computer has no real graphics card and draws 3D with the
+   * main processor instead ("software rendering"). Moving fibers would make
+   * the whole page slow there, so the panel shows one still frame instead.
+   */
+  readonly software: boolean;
 
   constructor(canvas: HTMLCanvasElement) {
     // Renderer: film-like tone mapping, as on the site.
@@ -65,6 +71,11 @@ export class FiberScene {
     this.renderer.toneMappingExposure = 1.0;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene.background = new THREE.Color("#040a1c"); // deep navy (Rob's palette)
+    // Ask the browser which graphics device it uses (not every browser says).
+    const gl = this.renderer.getContext();
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const device = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
+    this.software = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(device);
 
     this.camera.position.set(0, 0, CAM_Z);
     this.atmosphere = this.buildAtmosphere();

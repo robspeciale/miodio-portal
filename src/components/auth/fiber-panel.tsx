@@ -10,7 +10,9 @@
 // Kind to the visitor's computer:
 //   * it only runs when the panel is showing (the panel is hidden on phones);
 //   * it pauses while the tab is hidden;
-//   * people who asked their device for less motion get one still frame.
+//   * people who asked their device for less motion, and computers with no
+//     real graphics card (where moving 3D would slow the whole page), get one
+//     still frame.
 import { useEffect, useRef } from "react";
 
 export function FiberPanel() {
@@ -46,7 +48,7 @@ export function FiberPanel() {
       };
       const play = () => {
         cancelAnimationFrame(frame);
-        if (still) scene.render(12); // one still frame
+        if (still || scene.software) scene.render(12); // one still frame
         else if (!document.hidden && canvas.clientWidth > 0) frame = requestAnimationFrame(loop);
       };
       play();
