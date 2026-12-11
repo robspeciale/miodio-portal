@@ -76,3 +76,42 @@ html {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+
+/* ---------- The website's mouse pointer (src/components/auth/site-cursor.tsx) ----------
+   Copied from the website's globals.css. Only switched on for mice and trackpads
+   (the script adds .custom-cursor to <html>). */
+.custom-cursor, .custom-cursor * { cursor: none !important; }
+.cursor-tail { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 9998; pointer-events: none; }
+.cursor-dot, .cursor-ring { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none; opacity: 0; will-change: transform; }
+/* The bright core: exactly at the mouse position */
+.cursor-dot::before {
+  content: ""; position: absolute; width: 6px; height: 6px; left: -3px; top: -3px; border-radius: 50%;
+  background: #f2f8ff; box-shadow: 0 0 6px 1px rgba(124, 196, 255, 0.9), 0 0 16px 3px rgba(10, 132, 255, 0.55);
+}
+/* The lens ring: a thin circle with a slowly turning bright arc, like the filter dials */
+.cursor-ring::before, .cursor-ring i {
+  content: ""; position: absolute; width: 30px; height: 30px; left: -15px; top: -15px; border-radius: 50%;
+  transition: width 0.35s var(--cursor-ease), height 0.35s var(--cursor-ease), left 0.35s var(--cursor-ease), top 0.35s var(--cursor-ease), border-color 0.35s, transform 0.18s var(--cursor-ease);
+}
+.cursor-ring::before { border: 1px solid rgba(124, 196, 255, 0.45); box-shadow: 0 0 12px rgba(10, 132, 255, 0.25), inset 0 0 8px rgba(10, 132, 255, 0.15); }
+.cursor-ring i { border: 1.5px solid transparent; border-top-color: rgba(220, 238, 255, 0.95); animation: cursor-spin 2.4s linear infinite; }
+@keyframes cursor-spin { to { rotate: 360deg; } }
+/* Over something clickable: the ring opens wider and brightens */
+.cursor-ring.hover::before, .cursor-ring.hover i { width: 46px; height: 46px; left: -23px; top: -23px; }
+.cursor-ring.hover::before { border-color: rgba(124, 196, 255, 0.85); }
+/* Pressing: the ring squeezes in */
+.cursor-ring.press::before, .cursor-ring.press i { transform: scale(0.72); }
+/* The click ripple: a ring of light that expands and fades */
+.cursor-ripple {
+  position: fixed; z-index: 9997; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; pointer-events: none;
+  border: 1.5px solid rgba(160, 210, 255, 0.95); box-shadow: 0 0 14px rgba(10, 132, 255, 0.8), inset 0 0 8px rgba(10, 132, 255, 0.5);
+  animation: cursor-ripple 0.65s var(--cursor-ease) forwards;
+}
+@keyframes cursor-ripple { to { transform: scale(7); opacity: 0; border-width: 0.5px; } }
+:root { --cursor-ease: cubic-bezier(0.22, 1, 0.36, 1); }
+/* (Portal) The light theme: the same pointer in solid blue, with a thin white edge so it also shows on the dark panel. */
+[data-theme="light"] .cursor-dot::before { background: #0a84ff; box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 0 8px 1px rgba(10, 132, 255, 0.5); }
+[data-theme="light"] .cursor-ring::before { border-color: rgba(10, 132, 255, 0.5); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35); }
+[data-theme="light"] .cursor-ring.hover::before { border-color: rgba(10, 132, 255, 0.85); }
+[data-theme="light"] .cursor-ring i { border-top-color: #0a84ff; }
+[data-theme="light"] .cursor-ripple { border-color: rgba(10, 132, 255, 0.9); box-shadow: 0 0 10px rgba(10, 132, 255, 0.4); }

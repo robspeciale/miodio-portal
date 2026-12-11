@@ -11,6 +11,7 @@ import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { FiberPanel } from "./fiber-panel";
+import { SiteCursor } from "./site-cursor";
 
 type Props = { eyebrow: string; title: string; subtitle?: string; children: ReactNode; footer?: ReactNode };
 
@@ -22,6 +23,8 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      {/* The website's mouse pointer (dot, lens ring and light tail), on computers with a mouse */}
+      <SiteCursor />
       {/* Brand panel (desktop) */}
       <aside className="relative hidden overflow-hidden bg-[#050b1a] text-[#f4f7fc] lg:flex lg:flex-col lg:p-12">
         <FiberPanel />
