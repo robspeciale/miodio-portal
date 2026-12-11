@@ -14,7 +14,10 @@
 // The camera stands as far from the threads as on the site, so the threads
 // have the same size, spacing and brightness; the narrower panel simply shows
 // less of them from left to right.
-// Left out: the cursor physics, the task icons and the later scenes.
+// The threads react to the cursor exactly as on the website: "fingers through
+// hair" (strand-physics.ts, copied from the site). A thread the cursor's dot
+// touches catches on it, bends as it is dragged, slips off and sways back.
+// Left out: the task icons and the later scenes.
 //
 // It uses three.js (a library for drawing 3D with the graphics card). All the
 // motion happens in the vertex shader (a small program the graphics card runs
@@ -26,6 +29,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { HAIR, STRAND_GLSL, StrandContacts, applyContactParams, feelUniforms } from "./strand-physics";
 
 // The website's camera lens, its distance from the threads, and its scene 01
 // settings ("pose 0: Too much").
@@ -37,6 +41,21 @@ const DUST_R = 30;
 // Where the band of threads sits, as a share of the panel's height from the
 // top (upper part: the headline and the three points sit below it).
 const BAND_AT = 0.27;
+
+// The part of the site's pointer code (POINTER_GLSL in engine.ts) that the
+// hair physics needs: the canvas size, an overall strength, and a helper that
+// turns a push in screen pixels into a 3D offset at a point's depth.
+const POINTER_GLSL = /* glsl */ `
+  uniform vec2 uRes;
+  uniform float uPtrAmp;
+  float gPushLen;
+  vec3 ptrWorld(vec4 clip, vec2 push){
+    if (clip.w <= 0.0) return vec3(0.0);
+    vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+    vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+    return (right * push.x + up * push.y) * (2.0 * clip.w / (uRes.y * projectionMatrix[1][1]));
+  }
+`;
 
 const QUAD_VERT = /* glsl */ `
   varying vec2 vUv;
@@ -54,6 +73,22 @@ export class FiberScene {
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private dust: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private grain: ShaderPass;
+  // --- the cursor ("fingers through hair") ---
+  private seeds: number[][] = []; // each thread's four random numbers (the same ones its shader gets)
+  private contacts!: StrandContacts; // what the cursor is doing to each thread
+  private feelU = feelUniforms();
+  private pointer = { x: 0, y: 0, on: false }; // the cursor, px from the panel's center (y up)
+  private last = { x: 0, y: 0, ok: false }; // where it was one frame ago
+  private nearU!: Float32Array; // per thread: the spot nearest the cursor last frame (0..1), to start the search from
+  private time = 0; // the scene clock (seconds), the same one the shaders get
+  private feelT0 = 0; // when the hair physics' own clock last restarted
+  private psm = new THREE.Matrix4(); // camera projection x view (scratch)
+  private v3 = new THREE.Vector3(); // scratch
+  private scrX = 0;
+  private scrY = 0;
+  private scrW = 1;
+  private readonly right = new THREE.Vector3(1, 0, 0); // the camera's right and up (it never turns)
+  private readonly up = new THREE.Vector3(0, 1, 0);
   private width = 0;
   private height = 0;
   /**
@@ -123,6 +158,7 @@ export class FiberScene {
     const u = this.threads.material.uniforms;
     u.uHalfW.value = halfH * aspect;
     u.uY.value = (1 - 2 * BAND_AT) * halfH; // the band's height on screen
+    u.uRes.value.set(width, height);
     this.renderer.setSize(width, height, false);
     this.composer.setSize(width, height);
     this.bloom.resolution.set(width / 2, height / 2);
@@ -131,14 +167,180 @@ export class FiberScene {
   /** Draw one frame at time t (seconds). */
   render(t: number) {
     if (!this.width) return;
+    const dt = Math.min(0.1, Math.max(0, t - this.time));
+    this.time = t;
     this.threads.material.uniforms.uTime.value = t;
+    this.stepHair(dt);
     this.stars.material.uniforms.uTime.value = t;
     this.dust.material.uniforms.uTime.value = t;
     this.grain.uniforms.t.value = t % 100;
     this.composer.render();
   }
 
+  /** The cursor moved: x, y in px from the panel's top-left corner. */
+  setPointer(x: number, y: number) {
+    this.pointer.x = x - this.width / 2;
+    this.pointer.y = this.height / 2 - y;
+    this.pointer.on = true;
+  }
+
+  /** The cursor left the panel (or the window): every thread it holds lets go softly. */
+  clearPointer() {
+    this.pointer.on = false;
+  }
+
+  /**
+   * Once per frame (the site's stepFeel, hair only): measure every thread
+   * against the cursor, then let StrandContacts decide which are caught,
+   * dragged, slipping off or swinging back.
+   */
+  private stepHair(dt: number) {
+    const sc = this.contacts;
+    // The physics' own clock restarts now and then while nothing moves (shaders count time with
+    // about 7 digits, so a clock that never restarts gets coarse after many minutes).
+    if (this.time - this.feelT0 > 600 && sc.heldCount === 0 && this.time - this.feelT0 > sc.busyUntil + 1) {
+      this.feelT0 = this.time;
+      sc.reset();
+    }
+    const now = this.time - this.feelT0;
+    this.feelU.uPtrTime.value = now;
+    const { x: cx, y: cy, on } = this.pointer;
+    const had = this.last.ok && on;
+    const move = had ? Math.hypot(cx - this.last.x, cy - this.last.y) : 0;
+    applyContactParams(this.feelU, HAIR);
+    this.measure(on, cx, cy);
+    sc.step(now, dt, move, this.height, this.right, this.up, HAIR, on);
+    this.last.x = cx;
+    this.last.y = cy;
+    this.last.ok = on;
+  }
+
+  /** Where a thread rests at u (0..1 along it) when the cursor leaves it alone. The same math as its shader. */
+  private threadRest(seed: number[], u: number, out: THREE.Vector3) {
+    const tu = this.threads.material.uniforms;
+    const t = this.time;
+    const W = Math.max(13, tu.uHalfW.value * 1.3);
+    const xl = -W + 2 * W * u;
+    const ph = seed[0] * 6.283;
+    const ph2 = seed[1] * 6.283;
+    const amp = tu.uChaos.value * 0.8;
+    const y = tu.uY.value + (seed[0] - 0.5) * 3.8 + (Math.sin(xl * 0.55 + ph + t * 0.25) * 1.25 + Math.sin(xl * 1.3 + ph2 - t * 0.4) * 0.5) * amp;
+    const z = (seed[1] - 0.5) * 6.0 + Math.cos(xl * 0.45 + ph2 + t * 0.2) * 1.4 * amp;
+    return out.set(xl, y, z);
+  }
+
+  /** The same resting point on screen: px from the center (y up) into scrX / scrY, depth into scrW. */
+  private threadScreen(seed: number[], u: number) {
+    const p = this.threadRest(seed, u, this.v3);
+    const m = this.psm.elements;
+    const w = m[3] * p.x + m[7] * p.y + m[11] * p.z + m[15];
+    this.scrW = w;
+    this.scrX = ((m[0] * p.x + m[4] * p.y + m[8] * p.z + m[12]) / w) * this.width * 0.5;
+    this.scrY = ((m[1] * p.x + m[5] * p.y + m[9] * p.z + m[13]) / w) * this.height * 0.5;
+  }
+
+  /**
+   * The site's threadContacts(): measure every thread against the cursor (cx, cy in px from the
+   * center, y up) and hand the answers to StrandContacts.
+   *   A free thread   : find its point straight above or below the cursor (threads run left to
+   *                     right, so there is one), then how far the thread passes from the cursor.
+   *   A hooked thread : measure at the spot where it is hooked.
+   */
+  private measure(on: boolean, cx: number, cy: number) {
+    const sc = this.contacts;
+    if (!on) {
+      sc.d.fill(NaN);
+      return;
+    }
+    this.camera.updateMatrixWorld();
+    this.psm.multiplyMatrices(this.camera.projectionMatrix, this.camera.matrixWorldInverse);
+    const W = Math.max(13, this.threads.material.uniforms.uHalfW.value * 1.3);
+    const toWorld = 2 / (this.height * this.camera.projectionMatrix.elements[5]); // x depth = world units per px
+    const DU = 0.0012; // a small step along the thread, to see which way it runs
+    sc.lo = -W + 1;
+    sc.hi = W - 1;
+    for (let i = 0; i < sc.n; i++) {
+      const seed = this.seeds[i];
+      if (sc.held[i]) {
+        const u = (sc.hookedSpot(i) + W) / (2 * W);
+        this.threadScreen(seed, u);
+        const x0 = this.scrX;
+        const y0 = this.scrY;
+        const w0 = this.scrW;
+        this.threadScreen(seed, u + DU);
+        const tx = this.scrX - x0;
+        const ty = this.scrY - y0;
+        const L = Math.hypot(tx, ty) || 1e-6;
+        sc.nx[i] = -ty / L;
+        sc.ny[i] = tx / L;
+        sc.ex[i] = cx - x0;
+        sc.ey[i] = cy - y0;
+        sc.pxq[i] = L / (DU * 2 * W);
+        sc.d[i] = 0;
+        sc.tw[i] = w0 * toWorld;
+        continue;
+      }
+      // Newton's method: slide u until the thread is straight above / below the cursor.
+      let u = this.nearU[i];
+      let x0 = 0;
+      let y0 = 0;
+      let w0 = 1;
+      let tx = 1;
+      let ty = 0;
+      let found = false;
+      for (let it = 0; it < 4; it++) {
+        this.threadScreen(seed, u);
+        x0 = this.scrX;
+        y0 = this.scrY;
+        w0 = this.scrW;
+        this.threadScreen(seed, u + DU);
+        tx = this.scrX - x0;
+        ty = this.scrY - y0;
+        const err = cx - x0;
+        if (Math.abs(err) < 0.6) {
+          found = true;
+          break;
+        }
+        if (tx < 1e-4) break;
+        u = Math.min(1.05, Math.max(-0.05, u + Math.max(-0.3, Math.min(0.3, (err / tx) * DU))));
+      }
+      this.nearU[i] = Math.min(1, Math.max(0, u));
+      if (!found) {
+        sc.d[i] = NaN;
+        continue;
+      }
+      // Walk along the thread to its point nearest the cursor (twice, so a curve is followed).
+      for (let it = 0; it < 2; it++) {
+        const L = Math.hypot(tx, ty) || 1e-6;
+        const along = ((cx - x0) * tx + (cy - y0) * ty) / L;
+        u += Math.max(-0.03, Math.min(0.03, (along / L) * DU));
+        this.threadScreen(seed, u);
+        x0 = this.scrX;
+        y0 = this.scrY;
+        w0 = this.scrW;
+        this.threadScreen(seed, u + DU);
+        tx = this.scrX - x0;
+        ty = this.scrY - y0;
+      }
+      const L = Math.hypot(tx, ty) || 1e-6;
+      const ux = tx / L;
+      const uy = ty / L;
+      const rx = cx - x0;
+      const ry = cy - y0;
+      if (Math.abs(rx * ux + ry * uy) > 6 || u < 0.02 || u > 0.98) {
+        sc.d[i] = NaN;
+        continue;
+      }
+      sc.nx[i] = -uy;
+      sc.ny[i] = ux;
+      sc.d[i] = -(rx * sc.nx[i] + ry * sc.ny[i]); // how far the thread passes from the cursor, sideways
+      sc.q[i] = -W + 2 * W * u;
+      sc.tw[i] = w0 * toWorld;
+    }
+  }
+
   dispose() {
+    this.contacts.dispose();
     for (const o of [this.threads, this.stars, this.sky, this.dust, this.atmosphere] as THREE.Mesh[]) {
       o.geometry.dispose();
       (o.material as THREE.Material).dispose();
@@ -353,12 +555,15 @@ export class FiberScene {
     const count = LINES * SEGS * 2;
     const aU = new Float32Array(count);
     const aSeed = new Float32Array(count * 4);
+    const aLine = new Float32Array(count); // which thread this point belongs to (its column in the cursor record)
     let ui = 0;
     let si = 0;
     for (let l = 0; l < LINES; l++) {
       const seed = [Math.random(), Math.random(), Math.random(), (l % 14) + Math.random() * 0.5];
+      this.seeds.push(seed); // remembered so the CPU can find each thread under the cursor
       for (let s = 0; s < SEGS; s++) {
         for (const k of [0, 1]) {
+          aLine[ui] = l;
           aU[ui++] = (s + k) / SEGS;
           aSeed.set(seed, si);
           si += 4;
@@ -369,7 +574,13 @@ export class FiberScene {
     geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(count * 3), 3));
     geo.setAttribute("aU", new THREE.BufferAttribute(aU, 1));
     geo.setAttribute("aSeed", new THREE.BufferAttribute(aSeed, 4));
+    geo.setAttribute("aLine", new THREE.BufferAttribute(aLine, 1));
     geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4);
+    // The cursor's record for every thread (fingers through hair).
+    this.contacts = new StrandContacts(LINES, Float32Array.from(this.seeds, (sd) => sd[2]));
+    this.nearU = new Float32Array(LINES).fill(0.5);
+    this.feelU.uFeel.value = 1; // 1 = strands the cursor touches (hair)
+    applyContactParams(this.feelU, HAIR);
 
     const mat = new THREE.ShaderMaterial({
       depthWrite: false,
@@ -380,15 +591,26 @@ export class FiberScene {
         uY: { value: 0 },
         uChaos: { value: POSE.chaos },
         uBright: { value: POSE.bright },
+        uRes: { value: new THREE.Vector2(1, 1) },
+        uPtrAmp: { value: 1 },
+        ...this.feelU, // the hair physics' shared settings (strand-physics.ts)
+        uStrandTex: { value: this.contacts.tex },
+        uStrandDim: { value: this.contacts.dim },
+        uWarp: { value: new THREE.Vector2(0.82, 1.1) }, // the site's values
       },
       vertexShader: /* glsl */ `
-        attribute float aU; attribute vec4 aSeed;
+        attribute float aU; attribute vec4 aSeed; attribute float aLine;
         uniform float uTime, uHalfW, uY, uChaos, uBright;
+        ${POINTER_GLSL}
+        ${STRAND_GLSL}
         varying vec3 vColor; varying float vU, vHero, vA; varying vec4 vS;
         void main(){
           float u = aU;
           float W = max(13.0, uHalfW * 1.3);
           float xl = mix(-W, W, u);               // x across the view
+          // A thread hooked on the cursor gathers its points at the bend, so the bend is drawn smoothly.
+          xl = strandWarp(aLine, xl);
+          u = (xl + W) / (2.0 * W);
           float t = uTime;
           float ph = aSeed.x * 6.283, ph2 = aSeed.y * 6.283;
           float amp = uChaos * 0.8;               // how wild the waves are (scene 01: a dense tangle)
@@ -398,8 +620,12 @@ export class FiberScene {
           vColor = mix(vec3(1.0, 0.07, 0.05), vec3(1.0, 0.32, 0.08), aSeed.z) * mix(0.75, 1.25, aSeed.y);
           vU = u; vS = aSeed;
           vHero = step(0.43, fract(aSeed.w)); // about 1 in 7 threads is a brighter "hero" strand
-          vA = uBright;
-          gl_Position = projectionMatrix * viewMatrix * vec4(xl, y, z, 1.0);
+          // Fingers through hair: each thread bends from its own record of what the cursor did to it.
+          vec3 wp = vec3(xl, y, z);
+          vec4 clip = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+          wp += feelOffset(clip, 0.0, aLine, xl, aSeed.z);
+          vA = uBright * (1.0 + gPushLen * 1.4);  // a strand the cursor stirs glows a little brighter (as on the site)
+          gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
         }`,
       fragmentShader: /* glsl */ `
         uniform float uTime;

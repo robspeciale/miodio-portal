@@ -3,6 +3,9 @@
 // fibers from the website's opening scene ("01 The Chaos"), drawn by the
 // same 3D code the site uses (see fiber-scene.ts).
 //
+// The threads react to the cursor like the website's: run the mouse through
+// them and they catch, bend and slip off like strands of hair.
+//
 // How it works: a <canvas> fills the panel. Once the page has loaded, we
 // load the 3D drawing code (three.js is big, so it is only fetched here, not
 // with the rest of the page), then redraw the fibers about 60 times a second.
@@ -63,9 +66,26 @@ export function FiberPanel() {
       });
       watcher.observe(canvas);
 
+      // The cursor. The words on the panel sit on top of the canvas, so we
+      // listen on the whole window and keep only positions over the canvas.
+      const onMove = (ev: PointerEvent) => {
+        const r = canvas.getBoundingClientRect();
+        const x = ev.clientX - r.left;
+        const y = ev.clientY - r.top;
+        if (x >= 0 && y >= 0 && x <= r.width && y <= r.height) scene.setPointer(x, y);
+        else scene.clearPointer();
+      };
+      const onLeave = () => scene.clearPointer(); // the mouse left the window, or the window lost focus
+      window.addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("pointerleave", onLeave);
+      window.addEventListener("blur", onLeave);
+
       cleanup = () => {
         cancelAnimationFrame(frame);
         watcher.disconnect();
+        window.removeEventListener("pointermove", onMove);
+        document.documentElement.removeEventListener("pointerleave", onLeave);
+        window.removeEventListener("blur", onLeave);
         document.removeEventListener("visibilitychange", play);
         scene.dispose();
       };
