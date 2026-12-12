@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
+import { HelpIcon } from "@/components/client/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -21,6 +22,9 @@ const ITEMS = [
   // Quotes and agreements (labels in agreements.nav, see below).
   { href: "/team/quotes", key: "quotes", Icon: QuotesIcon },
   { href: "/team/templates", key: "templates", Icon: TemplatesIcon, needs: "templates" },
+  // Content > Help: the help center editor. Same right as templates
+  // (content.manage), so it shares that switch. Label in help.team.nav.
+  { href: "/team/content/help", key: "help", Icon: HelpIcon, needs: "templates" },
   { href: "/team/ai", key: "ai", Icon: AiIcon, needs: "ai" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
@@ -44,8 +48,9 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   // The quote and template entries keep their words in the agreements namespace,
   // and Billing's in the billing namespace.
   const a = useTranslations("agreements.nav");
+  const th = useTranslations("help.team");
   const label = (key: string) =>
-    key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key) : t(key);
+    key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key) : key === "help" ? th("nav") : t(key);
   const pathname = usePathname();
 
   return (

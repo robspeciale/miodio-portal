@@ -197,8 +197,9 @@ describe.skipIf(!ADMIN_URL)("AI assistant", () => {
   });
 
   it("the assistant's instructions, version 1, are in ai_prompts", async () => {
+    // Version 2 (the help center, migration 20261212108000) is tested in tests/db/help.test.ts.
     const rows = await as("super1", "aal2", (q) =>
-      q("select version, body from public.ai_prompts where key = 'assistant.instructions'"));
+      q("select version, body from public.ai_prompts where key = 'assistant.instructions' and version = 1"));
     expect(rows).toHaveLength(1);
     expect(rows[0].version).toBe(1);
     expect(rows[0].body).toContain("[[HANDOFF:");

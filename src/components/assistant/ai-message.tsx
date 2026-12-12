@@ -21,11 +21,13 @@ export function AiBadge() {
 // the fixed line shown instead of an answer with a price).
 export function AiSources({ sources }: { sources: AiSource[] | null }) {
   const t = useTranslations("assistant.message");
+  // Help center pages keep their words in the "help" namespace.
+  const th = useTranslations("help");
   if (!sources?.length) return null;
   return (
     <p className="text-xs text-ink-3">
       {t("used")}{" "}
-      {sources.map((s) => t(`source.${s.kind}`, { count: s.count })).join(" · ")}
+      {sources.map((s) => (s.kind === "help" ? th("source", { count: s.count }) : t(`source.${s.kind}`, { count: s.count }))).join(" · ")}
     </p>
   );
 }

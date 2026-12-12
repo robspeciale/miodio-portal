@@ -17,7 +17,7 @@ import {
   answerInThread, parseHandoff, toModelMessages,
   type AssistantDeps, type AssistantStore, type HistoryMessage, type ThreadRow,
 } from "../src/lib/assistant/answer";
-import { contextText, sourcesOf, type AssistantContext } from "../src/lib/assistant/context";
+import { HELP_CHARS, contextText, helpSnippet, sourcesOf, type AssistantContext, type ContextHelp } from "../src/lib/assistant/context";
 import { assistantAfter, shouldAnswer } from "../src/lib/assistant/schedule";
 import { supabaseAssistantStore } from "../src/lib/assistant/store";
 import { QUOTED_PRICE_FALLBACK } from "../src/lib/ai/price-guard";
@@ -41,6 +41,7 @@ function fakeStore(opts: {
   thread?: ThreadRow | null;
   history?: HistoryMessage[];
   offAfterAnswer?: boolean;      // a team reply arrives while the AI thinks
+  help?: ContextHelp[] | "fail"; // what the help search finds (default: nothing)
 } = {}) {
   let thread: ThreadRow | null = opts.thread === undefined
     ? { id: THREAD, org_id: ORG_A, assistant_on: true, assignee_id: "manager-1" }
@@ -48,6 +49,7 @@ function fakeStore(opts: {
   let loads = 0;
   const log = {
     contextOrgs: [] as string[],
+    helpSearches: [] as { words: string; language: string }[],
     posted: [] as Parameters<AssistantStore["postMessage"]>[0][],
     handoffs: [] as Parameters<AssistantStore["addHandoff"]>[0][],
     paused: [] as string[],
@@ -67,6 +69,11 @@ function fakeStore(opts: {
     async loadContext(orgId) {
       log.contextOrgs.push(orgId);
       return CONTEXT;
+    },
+    async searchHelp(words, language) {
+      log.helpSearches.push({ words, language });
+      if (opts.help === "fail") throw Object.assign(new Error("db"), { code: "XX000" });
+      return opts.help ?? [];
     },
     loadInstructions: async () => "FIXED INSTRUCTIONS",
     listedPriceCents: async () => [50000],          // $500, a listed price
@@ -271,7 +278,13 @@ describe("who starts the assistant", () => {
 // A pretend Supabase client that records every query's filters.
 function recordingDb() {
   const queries: { table: string; calls: [string, unknown[]][] }[] = [];
+  const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
+  let rpcRows: unknown[] = [];
   const db = {
+    rpc(fn: string, args: Record<string, unknown>) {
+      rpcs.push({ fn, args });
+      return Promise.resolve({ data: rpcRows, error: null });
+    },
     from(table: string) {
       const q = { table, calls: [] as [string, unknown[]][] };
       queries.push(q);
@@ -291,7 +304,7 @@ function recordingDb() {
       return chain;
     },
   };
-  return { db, queries };
+  return { db, queries, rpcs, setRpcRows: (rows: unknown[]) => { rpcRows = rows; } };
 }
 
 describe("the real store", () => {
@@ -318,5 +331,72 @@ describe("the real store", () => {
     expect(queries[0].table).toBe("messages");
     expect(queries[0].calls).toContainEqual(["eq", ["is_internal_note", false]]);
     expect(queries[0].calls).toContainEqual(["eq", ["thread_id", THREAD]]);
+  });
+});
+
+describe("help center pages in the context", () => {
+  const PAGE: ContextHelp = { title: "How to pay an invoice", body: "Open **Billing**, then choose *Pay this invoice*." };
+
+  it("searches with the client's latest message, in their language, and uses what it finds", async () => {
+    const { store, log } = fakeStore({
+      help: [PAGE],
+      history: [
+        { kind: "client", body: "Hello", is_internal_note: false },
+        { kind: "staff", body: "Hi from the team", is_internal_note: false },
+        { kind: "client", body: "How do I pay my invoice?", is_internal_note: false },
+      ],
+    });
+    const ai = fakeAi("Open Billing, then choose Pay this invoice.");
+    expect(await answerInThread({ ...input, language: "en" }, deps(store, ai).d)).toBe("answered");
+    expect(log.helpSearches).toEqual([{ words: "How do I pay my invoice?", language: "en" }]);
+    // The page's title and its words (without Markdown marks) reach the model.
+    expect(ai.calls[0].instructions).toContain("Help center pages");
+    expect(ai.calls[0].instructions).toContain("How to pay an invoice: Open Billing, then choose Pay this invoice.");
+    // "What I used" lists it.
+    expect(log.posted[0].ai_sources).toContainEqual({ kind: "help", count: 1 });
+  });
+
+  it("uses English when the language is not known", async () => {
+    const { store, log } = fakeStore();
+    await answerInThread(input, deps(store, fakeAi("Soon.")).d);
+    expect(log.helpSearches[0].language).toBe("en");
+  });
+
+  it("no match: no help section and no help line in 'What I used'", async () => {
+    const { store, log } = fakeStore({ help: [] });
+    const ai = fakeAi("Soon.");
+    await answerInThread(input, deps(store, ai).d);
+    expect(ai.calls[0].instructions).not.toContain("Help center pages");
+    expect(log.posted[0].ai_sources?.map((s) => s.kind)).not.toContain("help");
+  });
+
+  it("a failed help search does not stop the answer", async () => {
+    const { store, log } = fakeStore({ help: "fail" });
+    expect(await answerInThread(input, deps(store, fakeAi("Soon.")).d)).toBe("answered");
+    expect(log.posted[0].ai_sources?.map((s) => s.kind)).not.toContain("help");
+  });
+
+  it("keeps each page short: words only, cut at a word", () => {
+    const long = `## Heading\n\n${"word ".repeat(400)}`;
+    const snippet = helpSnippet(long);
+    expect(snippet.length).toBeLessThanOrEqual(HELP_CHARS + 4);
+    expect(snippet.endsWith(" ...")).toBe(true);
+    expect(snippet).not.toContain("#");
+    const text = contextText({ ...CONTEXT, help: [{ title: "Long", body: long }] });
+    expect(text.length).toBeLessThan(contextText(CONTEXT).length + HELP_CHARS + 200);
+  });
+
+  it("the real store asks for published client and public pages only, and keeps real matches", async () => {
+    const { db, rpcs, setRpcRows } = recordingDb();
+    setRpcRows([
+      { title: "Pay an invoice", body: "x", rank: 0.6 },
+      { title: "Unrelated", body: "y", rank: 0 },
+    ]);
+    const found = await supabaseAssistantStore(db as never).searchHelp("pay invoice", "en");
+    expect(rpcs).toEqual([{
+      fn: "search_help_articles",
+      args: { p_query: "pay invoice", p_language: "en", p_audiences: ["client", "public"], p_limit: 3 },
+    }]);
+    expect(found).toEqual([{ title: "Pay an invoice", body: "x" }]);
   });
 });

@@ -17,6 +17,7 @@
 // retries, comes with stage 3's worker.
 import "server-only";
 import { after } from "next/server";
+import { cookies } from "next/headers";
 import { can } from "../auth/permissions";
 import { createAdminClient } from "../supabase/admin";
 import { notify } from "../notifications/notify";
@@ -45,6 +46,19 @@ async function accessOf(orgId: string): Promise<Access> {
   return { projects, approvals, invoices };
 }
 
+// The writer's portal language (the "locale" cookie, see src/i18n/request.ts),
+// used to pick help pages in that language. English when unknown. (Any
+// two-letter code is passed on: a language with no help pages simply finds
+// none.)
+async function languageOf(): Promise<string> {
+  try {
+    const saved = (await cookies()).get("locale")?.value;
+    return saved && /^[a-z]{2}$/.test(saved) ? saved : "en";
+  } catch {
+    return "en";
+  }
+}
+
 // Schedules the answer. Returns true when it was scheduled. Never throws
 // and never delays the action.
 export function assistantAfter(trigger: AssistantTrigger): boolean {
@@ -54,10 +68,10 @@ export function assistantAfter(trigger: AssistantTrigger): boolean {
       try {
         // The writer's rights are read here, after the response, with the
         // same sign-in cookies (allowed inside after() in a server action).
-        const access = await accessOf(trigger.orgId);
+        const [access, language] = await Promise.all([accessOf(trigger.orgId), languageOf()]);
         const store = supabaseAssistantStore(createAdminClient());
         await answerInThread(
-          { threadId: trigger.threadId, messageId: trigger.messageId, orgId: trigger.orgId, access },
+          { threadId: trigger.threadId, messageId: trigger.messageId, orgId: trigger.orgId, access, language },
           { store, runAiJob: (input) => runAiJob(input), notify },
         );
       } catch {
