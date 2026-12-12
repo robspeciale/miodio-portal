@@ -1,0 +1,175 @@
+// The Intake Chat's answer format: what the model is told to write, and how
+// the portal reads it back.
+//
+// The model writes its reply to the visitor as plain text, then ONE fenced
+// JSON block with the structured part (recommendations, budget, and two
+// flags). This file:
+//   * builds the fixed instructions (the editable fit rules from ai_prompts,
+//     then the offer catalog, then the answer format), always in the same
+//     order so providers can cache them between replies;
+//   * splits an answer into the visible reply and the JSON block;
+//   * checks the JSON strictly: unknown offer keys are dropped, the budget is
+//     turned into whole cents, and nothing else gets through;
+//   * runs the price guard over everything the visitor will see.
+// Pure (no database, no network), so it is easy to test: tests/intake-chat.test.ts.
+import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
+
+// One active offer from the catalog (public.offers), as the chat needs it.
+export type OfferInfo = {
+  key: string;
+  name: string;
+  description: string | null;
+  pricing: "listed" | "quoted";
+  // The price a buyer pays today (the founding price while set); null for quoted offers.
+  priceCents: number | null;
+  // Every listed figure of this offer (list and founding), for the price guard.
+  allowedCents: number[];
+};
+
+// One line of a Live plan, in the shape live_plans has always stored.
+export type PlanItem = { offer: string; reason: string };
+
+// The structured part of one chat answer, after checking.
+export type ChatData = {
+  recommendations: PlanItem[] | null; // null: the answer did not (re)state them
+  alternatives: PlanItem[] | null;
+  budget: { lowCents: number; highCents: number | null } | null;
+  askBudget: boolean;
+  offerBooking: boolean;
+};
+
+const MAX_ITEMS = 4; // at most 4 recommendations (and 4 alternatives) per plan
+const MAX_REASON = 300; // characters in one reason
+const MAX_BUDGET_DOLLARS = 10_000_000; // ten million: far above any real budget
+
+// "$2,500" for 250000 cents; "$2,500.50" when there are cents.
+export function money(cents: number): string {
+  const opts = cents % 100 === 0 ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 2 };
+  return `$${(cents / 100).toLocaleString("en-US", opts)}`;
+}
+
+// The part of the instructions that lists the offers. Listed offers carry
+// their price; quoted ones say plainly that the team quotes them. This is
+// the ONLY place the model learns any price (Build spec, "No AI price for
+// quoted offers": AI features receive prices only for listed offers).
+export function catalogText(offers: OfferInfo[]): string {
+  const lines = offers.map((o) => {
+    const price = o.pricing === "listed" && o.priceCents !== null
+      ? `Listed price: ${money(o.priceCents)}.`
+      : "Quoted by the team after a Clarity Session: never give a price.";
+    return `- ${o.key}: ${o.name}. ${o.description ?? ""} ${price}`.replace(/\s+/g, " ").trim();
+  });
+  return ["OFFER CATALOG (use these keys in the JSON block)", ...lines].join("\n");
+}
+
+// The exact answer format. Kept in code, not in the editable instruction, so
+// a wording change by a superadmin can never break how the portal reads it.
+export const CHAT_FORMAT = `ANSWER FORMAT (required for every reply)
+First write your reply to the visitor as plain text. Then end with exactly one fenced JSON block, like this:
+\`\`\`json
+{"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false}
+\`\`\`
+Rules for the JSON block:
+- "recommendations" and "alternatives": include them only in a reply that recommends, and then give the full current list (at most 4 each). Leave them out otherwise.
+- Use only keys from the offer catalog. Never put a price or any amount in a reason.
+- "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
+- "askBudget": true when this reply asks for the budget comfort range.
+- "offerBooking": true when this reply offers to book a Clarity Session.
+- The JSON block is never shown to the visitor.`;
+
+// The full fixed instructions for the Intake Chat.
+export function chatInstructions(fitRules: string, offers: OfferInfo[]): string {
+  return `${fitRules.trim()}\n\n${catalogText(offers)}\n\n${CHAT_FORMAT}`;
+}
+
+// Splits an answer into the visible reply and the parsed JSON block (the
+// LAST fenced block in the answer). json is null when there is no block or
+// it is not valid JSON; the reply is then the whole text.
+export function splitAnswer(text: string): { reply: string; json: unknown } {
+  const blocks = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
+  const last = blocks.at(-1);
+  if (!last || last.index === undefined) return { reply: text.trim(), json: null };
+  const reply = (text.slice(0, last.index) + text.slice(last.index + last[0].length)).trim();
+  try {
+    return { reply, json: JSON.parse(last[1]) };
+  } catch {
+    return { reply, json: null };
+  }
+}
+
+const isObject = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+
+// A list of {offer, reason}: only active catalog keys, each once, at most 4.
+// Anything else is dropped quietly (the visitor still gets the reply).
+export function readPlanItems(value: unknown, offerKeys: Set<string>): PlanItem[] | null {
+  if (!Array.isArray(value)) return null;
+  const seen = new Set<string>();
+  const items: PlanItem[] = [];
+  for (const v of value) {
+    if (!isObject(v) || typeof v.offer !== "string" || !offerKeys.has(v.offer) || seen.has(v.offer)) continue;
+    seen.add(v.offer);
+    const reason = typeof v.reason === "string" ? v.reason.replace(/\s+/g, " ").trim().slice(0, MAX_REASON) : "";
+    items.push({ offer: v.offer, reason });
+    if (items.length === MAX_ITEMS) break;
+  }
+  return items;
+}
+
+// The budget comfort range, from whole dollars to whole cents. Null when
+// missing or not a sensible range.
+export function readBudget(value: unknown): ChatData["budget"] {
+  if (!isObject(value)) return null;
+  const dollars = (v: unknown) =>
+    typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= MAX_BUDGET_DOLLARS ? Math.round(v) : null;
+  const low = dollars(value.low);
+  const high = value.high === null || value.high === undefined ? null : dollars(value.high);
+  if (low === null || (value.high !== null && value.high !== undefined && high === null)) return null;
+  if (high !== null && high <= low) return null;
+  return { lowCents: low * 100, highCents: high === null ? null : high * 100 };
+}
+
+// The whole structured part. A missing or broken block gives "nothing new".
+export function readChatData(json: unknown, offers: OfferInfo[]): ChatData {
+  const keys = new Set(offers.map((o) => o.key));
+  const v = isObject(json) ? json : {};
+  return {
+    recommendations: readPlanItems(v.recommendations, keys),
+    alternatives: readPlanItems(v.alternatives, keys),
+    budget: readBudget(v.budget),
+    askBudget: v.askBudget === true,
+    offerBooking: v.offerBooking === true,
+  };
+}
+
+// Everything the visitor will see from one answer: the reply and every reason.
+export function visibleText(reply: string, data: ChatData): string {
+  const reasons = [...(data.recommendations ?? []), ...(data.alternatives ?? [])].map((i) => i.reason);
+  return [reply, ...reasons].join("\n");
+}
+
+// Every listed figure in the catalog: the only prices the AI may state.
+export function listedCents(offers: OfferInfo[]): number[] {
+  return offers.flatMap((o) => (o.pricing === "listed" ? o.allowedCents : []));
+}
+
+// The price guard over one answer (src/lib/ai/price-guard.ts).
+export function priceCheck(reply: string, data: ChatData, offers: OfferInfo[], personText: string): PriceCheck {
+  return checkPrices(visibleText(reply, data), listedCents(offers), personText);
+}
+
+// The last safety step on the plan, run on every answer that is kept:
+//   * a QUOTED offer's reason never carries any dollar amount at all (not
+//     even a listed one, which would read as its price);
+//   * a listed offer's reason must pass the price guard.
+// A reason that fails is emptied; the offer itself stays on the plan.
+export function cleanReasons(items: PlanItem[] | null, offers: OfferInfo[], personText: string): PlanItem[] | null {
+  if (!items) return null;
+  const byKey = new Map(offers.map((o) => [o.key, o]));
+  return items.map((item) => {
+    const offer = byKey.get(item.offer);
+    const bad = offer?.pricing === "quoted"
+      ? findAmounts(item.reason).length > 0
+      : !checkPrices(item.reason, listedCents(offers), personText).ok;
+    return bad ? { offer: item.offer, reason: "" } : item;
+  });
+}

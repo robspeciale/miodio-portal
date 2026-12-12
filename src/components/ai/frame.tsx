@@ -1,5 +1,5 @@
 // The frame of every AI page (/team/ai/...): the title, the tabs, and the
-// message after a change. Superadmins (llm.manage) get all five tabs;
+// message after a change. Superadmins (llm.manage) get all six tabs;
 // readers with ops.view get only Spending and Cost log, read-only.
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -7,13 +7,14 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/team/parts";
 import type { AiErrorKey, AiOkKey } from "@/lib/ai/notices";
 
-export type AiTab = "providers" | "models" | "assignments" | "spending" | "costs";
+export type AiTab = "providers" | "models" | "assignments" | "spending" | "costs" | "prompts";
 const TABS: { key: AiTab; manageOnly: boolean }[] = [
   { key: "spending", manageOnly: false },
   { key: "costs", manageOnly: false },
   { key: "providers", manageOnly: true },
   { key: "models", manageOnly: true },
   { key: "assignments", manageOnly: true },
+  { key: "prompts", manageOnly: true }, // the Intake Chat's instructions (words in "intake.prompts")
 ];
 
 export async function AiFrame({ tab, manage, notices, children }: {
@@ -23,15 +24,18 @@ export async function AiFrame({ tab, manage, notices, children }: {
   children: ReactNode;
 }) {
   const t = await getTranslations("ai");
+  const ti = await getTranslations("intake.prompts");
+  // The Instructions tab keeps its words in the intake namespace.
+  const label = (key: AiTab) => (key === "prompts" ? ti("tab") : t(`tabs.${key}`));
   return (
     <>
-      <PageHeader eyebrow={t("eyebrow")} title={t(`tabs.${tab}`)} summary={t(`summaries.${tab}`)} />
+      <PageHeader eyebrow={t("eyebrow")} title={label(tab)} summary={tab === "prompts" ? ti("summary") : t(`summaries.${tab}`)} />
       <nav aria-label={t("tabsLabel")} className="mb-5 flex flex-wrap gap-2">
         {TABS.filter((x) => manage || !x.manageOnly).map((x) => (
           <Link key={x.key} href={`/team/ai/${x.key}`} aria-current={x.key === tab ? "page" : undefined}
             className={`rounded-full border px-3 py-1.5 text-sm ${
               x.key === tab ? "border-blue/50 bg-blue/10 text-blue" : "border-hair text-ink-2 hover:text-ink"}`}>
-            {t(`tabs.${x.key}`)}
+            {label(x.key)}
           </Link>
         ))}
       </nav>

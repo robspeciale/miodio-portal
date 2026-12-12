@@ -28,7 +28,8 @@ export type ErrorCode =
   | "invalid_request"
   | "rate_limited"
   | "verification_failed"
-  | "not_found" // only /api/capture/plan: no such chat or plan
+  | "not_found" // /api/capture/plan and /api/intake/chat: no such chat or plan
+  | "unauthorized" // only /api/intake/chat: no valid (anonymous) sign-in token
   | "server_error";
 
 export type CaptureContext = {

@@ -2134,5 +2134,79 @@
         "body": "Projected month total {projected}, cap {cap}."
       }
     }
+  },
+  "intake": {
+    "brief": {
+      "title": "Brief for the session host",
+      "version": "Version {version}",
+      "none": "No brief yet. It is written once the visitor confirms their email or books a Clarity Session.",
+      "writtenBy": "Written by {model} · {prompt} · {date}",
+      "template": "Filled from the template (the AI was paused) · {date}",
+      "recommended": "Recommended",
+      "alternatives": "Alternatives",
+      "painPoints": "Pain points, in their words",
+      "tools": "Tools they use",
+      "questions": "Questions to ask",
+      "budget": "Budget",
+      "budgetRange": "{low} to {high}",
+      "budgetOver": "Over {low}",
+      "contact": "Contact",
+      "chat": "Chat",
+      "modes": {
+        "ai": "AI chat",
+        "scripted": "Scripted chat"
+      },
+      "unknown": "Not given",
+      "aiRead": "The AI's read",
+      "notes": {
+        "title": "Team notes",
+        "label": "Add a note",
+        "placeholder": "What you learned, what to ask, anything the host should know",
+        "add": "Add note",
+        "none": "No notes yet."
+      },
+      "notices": {
+        "noteAdded": "Note added.",
+        "notAllowed": "You cannot add notes to this lead.",
+        "invalid": "The note is empty or too long.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "prompts": {
+      "tab": "Instructions",
+      "summary": "The Intake Chat's rules in plain English. Each save is a new version and is recorded in the audit log.",
+      "version": "Version {version}",
+      "save": "Save as a new version",
+      "history": "All versions ({count})",
+      "none": "No versions yet.",
+      "fitRules": {
+        "title": "Site chat: fit rules",
+        "hint": "How the chat recommends MioDio Command Center, AI Fibers and Custom Software, when it asks for a budget, and how it words things. The answer format the portal reads is added automatically."
+      },
+      "brief": {
+        "title": "Brief for the session host",
+        "hint": "How the AI writes the private brief for the Clarity Session host. Recommendations, budget and contact details come from the chat's saved data."
+      },
+      "notices": {
+        "promptSaved": "Saved as a new version.",
+        "notAllowed": "Only a superadmin can change these instructions.",
+        "invalid": "The instruction cannot be empty.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "briefTemplate": {
+      "questions": {
+        "goal": "What would make the next three months a success for you?",
+        "tools": "Which tools and spreadsheets do you rely on most, and where do they fall short?",
+        "time": "Which tasks take the most time each week, and who does them?",
+        "decide": "Who else is involved in deciding, and what budget feels comfortable?"
+      }
+    },
+    "alerts": {
+      "briefReady": {
+        "title": "A brief is ready for your Clarity Session lead",
+        "body": "Open the lead to read the brief and add your notes."
+      }
+    }
   }
 }

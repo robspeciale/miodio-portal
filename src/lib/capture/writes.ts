@@ -5,6 +5,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { SubscribeSource } from "./validate";
+import { scheduleBriefForOrg } from "../intake/brief";
 
 // Turns a Supabase error into a thrown error that carries only its code
 // (the message can contain the visitor's data, and is never logged).
@@ -68,7 +69,10 @@ export async function sendAccountLink(
 export async function finishLeadSignup(userId: string): Promise<void> {
   if (!process.env.SUPABASE_SECRET_KEY) return;
   try {
-    check(await createAdminClient().rpc("signup_create_lead", { p_user: userId }));
+    const orgId = check(await createAdminClient().rpc("signup_create_lead", { p_user: userId })) as string | null;
+    // A chat became a lead account: write the session host's brief after
+    // the response (nothing happens when the company has no chat).
+    if (orgId) scheduleBriefForOrg(orgId);
   } catch (error) {
     console.error("lead account setup failed", (error as { code?: string })?.code ?? "unknown");
   }

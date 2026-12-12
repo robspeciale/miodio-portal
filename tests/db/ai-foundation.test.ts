@@ -126,7 +126,8 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
     });
 
     it("prompts: the team reads, llm.manage adds a version, nobody edits one", async () => {
-      const add = "insert into public.ai_prompts (key, version, body) values ('intake_chat.fit_rules', 1, 'Be kind.') returning id";
+      // (Version 1 of intake_chat.fit_rules is seeded by 20261212105000_intake_chat.sql.)
+      const add = "insert into public.ai_prompts (key, version, body) values ('intake_chat.fit_rules', 99, 'Be kind.') returning id";
       expect(await h.as("admin", "aal2", (q) => fails(q(add)))).toMatch(/row-level security/);
       expect(await h.as("super1", "aal2", async (q) => {
         await q(add);
