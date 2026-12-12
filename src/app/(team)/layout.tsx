@@ -30,15 +30,15 @@ export default async function TeamLayout({ children }: { children: ReactNode }) 
 
   // Who this is, which menu entries they get, the numbers on "Leads" and
   // "Messages", and the number on the alerts bell.
-  const [me, audit, viewAs, addClient, held, unreadAlerts, unreadMessages] = await Promise.all([
+  const [me, audit, viewAs, addClient, held, unreadAlerts, unreadMessages, llm, ops] = await Promise.all([
     getMe(), can("audit.view"), can("impersonate.view_as"), can("clients.manage"), listHeldSessions(), countUnreadAlerts(),
-    inboxUnreadCount(),
+    inboxUnreadCount(), can("llm.manage"), can("ops.view"),
   ]);
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
     <TeamShell name={me?.name ?? email} role={me?.role ?? state.staffRole} theme={theme}
-      show={{ audit, viewAs, addClient }} heldSessions={held.length} unreadAlerts={unreadAlerts}
+      show={{ audit, viewAs, addClient, ai: llm || ops }} heldSessions={held.length} unreadAlerts={unreadAlerts}
       unreadMessages={unreadMessages}>
       {children}
     </TeamShell>

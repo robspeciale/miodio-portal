@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -15,14 +15,16 @@ const ITEMS = [
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
+  { href: "/team/ai", key: "ai", Icon: AiIcon, needs: "ai" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
 ] as const;
 
 type Props = {
-  // Entries that only some roles get (audit.view, impersonate.view_as).
-  show: { audit: boolean; viewAs: boolean };
+  // Entries that only some roles get (audit.view, impersonate.view_as,
+  // llm.manage or ops.view for the AI pages).
+  show: { audit: boolean; viewAs: boolean; ai: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for

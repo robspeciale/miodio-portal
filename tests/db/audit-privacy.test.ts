@@ -198,6 +198,11 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
         "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
         "organizations.stripe_customer_id",
+        // 20261212102000 AI foundation: fixed lists, model names and ids, and the
+        // alert points. (ai_prompts.body is hidden by the name rule.)
+        "ai_cap_events.event", "ai_conversations.job", "ai_conversations.outcome", "ai_monthly_spend.events",
+        "ai_prompts.key", "ai_settings.alert_percents", "ai_usage.job", "llm_assignments.job",
+        "llm_models.api_model_id", "llm_models.name", "llm_models.provider",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

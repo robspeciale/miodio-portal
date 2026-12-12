@@ -599,6 +599,7 @@
       "leads": "Leads",
       "clients": "Clients",
       "audit": "Audit log",
+      "ai": "AI",
       "viewAs": "View as client",
       "settings": "Settings",
       "badge": "{count}",
@@ -1423,6 +1424,199 @@
       "message": "Message",
       "messages": "Messages",
       "vault": "Vault"
+    }
+  },
+  "ai": {
+    "eyebrow": "AI",
+    "title": "AI",
+    "tabsLabel": "AI pages",
+    "notAllowed": "You don't have access to the AI pages.",
+    "tabs": {
+      "spending": "Spending",
+      "costs": "Cost log",
+      "providers": "Providers",
+      "models": "Models",
+      "assignments": "Assignments"
+    },
+    "summaries": {
+      "spending": "This month's AI spending against the cap, and the rules that keep it there.",
+      "costs": "Every AI call, with its tokens and what it cost at the prices of the day.",
+      "providers": "The AI companies the portal may call. Each key is tested, then sealed like a vault secret.",
+      "models": "Prices per million tokens. A change affects only calls made after it.",
+      "assignments": "Which model answers each AI job, and which one steps in when it fails."
+    },
+    "notices": {
+      "ok": {
+        "keyAdded": "Key tested and saved.",
+        "keyReplaced": "Key tested and replaced.",
+        "keyRemoved": "Key removed.",
+        "pricesSaved": "Prices saved.",
+        "assignmentSaved": "Assignment saved.",
+        "settingsSaved": "Spending settings saved."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Something in the form isn't right. Check the values and try again.",
+        "keyFailed": "The test call with this key didn't work, so it wasn't saved. Check the key and the provider's account.",
+        "notConfigured": "The server isn't set up to seal keys yet (vault keys or the server key are missing).",
+        "generic": "That didn't work. Please try again."
+      }
+    },
+    "providers": {
+      "names": {
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI (GPT)",
+        "google": "Google (Gemini)"
+      },
+      "connected": "Key saved",
+      "noKey": "No key",
+      "noKeyHint": "No key yet. Models from this company can't answer until one is added.",
+      "key": "Key",
+      "masked": "•••• {last4}",
+      "tested": "Tested",
+      "addedBy": "Added by",
+      "unknown": "Unknown",
+      "add": "Add a key",
+      "replace": "Replace the key",
+      "pasteKey": "Paste the API key",
+      "testNote": "The portal makes one tiny real call with the key (a fraction of a cent), then seals it. The key is never shown again.",
+      "testAndSave": "Test and save",
+      "remove": "Remove the key",
+      "removeNote": "Jobs on this company's models switch to their backup model."
+    },
+    "models": {
+      "providers": {
+        "anthropic": "Anthropic",
+        "openai": "OpenAI",
+        "google": "Google"
+      },
+      "model": "Model",
+      "input": "Input $/M",
+      "output": "Output $/M",
+      "cached": "Cached $/M",
+      "checked": "Prices checked",
+      "active": "In use",
+      "inputLabel": "Input price per million tokens for {name}",
+      "outputLabel": "Output price per million tokens for {name}",
+      "cachedLabel": "Cached input price per million tokens for {name}",
+      "checkedLabel": "Day the prices of {name} were checked",
+      "activeLabel": "{name} may be used",
+      "save": "Save",
+      "note": "Prices are US dollars per million tokens. Cached input is input the provider reuses from an earlier request. Past calls keep the prices they were costed at."
+    },
+    "assignments": {
+      "job": "Job",
+      "model": "Model",
+      "backup": "Backup",
+      "keepOwn": "When saver is on",
+      "keepOwnShort": "Keep own model",
+      "fallback": "Fallback ({name})",
+      "none": "none",
+      "modelLabel": "Model for {job}",
+      "backupLabel": "Backup model for {job}",
+      "save": "Save",
+      "note": "The backup answers when the model fails twice in a row. Near the cap the saver model takes over new conversations, unless the job keeps its own model.",
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "session_brief": "Session briefs",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interviews",
+        "quote_draft": "Quote drafts",
+        "background": "Small background jobs"
+      },
+      "hints": {
+        "intake_chat": "The site chat with visitors",
+        "session_brief": "The brief for the session host",
+        "assistant": "Answers in client threads",
+        "new_work_interview": "Interviews a client about new work",
+        "quote_draft": "Drafts quotes for the team to review",
+        "background": "Tagging, short summaries, sorting"
+      }
+    },
+    "spending": {
+      "thisMonth": "{month}",
+      "ofCap": "of {cap}",
+      "barLabel": "Share of the monthly cap used",
+      "status": {
+        "normal": "Normal",
+        "saver": "Saver on",
+        "paused": "AI paused"
+      },
+      "used": "Cap used",
+      "projected": "Projected month total",
+      "calls": "AI calls",
+      "projectionNote": "The projection divides the spending so far by the share of the month gone by. Months are calendar months in UTC.",
+      "eventsTitle": "This month",
+      "noEvents": "No alerts this month.",
+      "events": {
+        "alert": "{percent}% alert sent",
+        "saver_on": "Saver switched on",
+        "paused": "AI paused",
+        "resumed": "AI resumed",
+        "projected_over": "Projected past the cap"
+      },
+      "settingsTitle": "Spending settings",
+      "cap": "Monthly cap (USD)",
+      "alerts": "Alert points (% of the cap)",
+      "saverPercent": "Saver takes over at (% of the cap)",
+      "limit": "Limit per conversation (USD)",
+      "defaultModel": "Fallback model",
+      "backupModel": "Fallback backup model",
+      "saverModel": "Saver model",
+      "none": "None",
+      "pauseNote": "At 100% of the cap the AI pauses: no call is made, and each feature shows its friendly fallback.",
+      "save": "Save settings"
+    },
+    "costs": {
+      "month": "Month",
+      "job": "Job",
+      "model": "Model",
+      "anyJob": "Any job",
+      "anyModel": "Any model",
+      "apply": "Show",
+      "clear": "Clear",
+      "totalsTitle": "Totals per model",
+      "callsTitle": "Calls",
+      "none": "No AI calls for this choice.",
+      "unknownModel": "Unknown model",
+      "backup": "Backup",
+      "saver": "Saver",
+      "ms": "{ms} ms",
+      "onlyNewest": "Showing the newest {count} calls. The totals above cover the whole month.",
+      "col": {
+        "when": "When",
+        "job": "Job",
+        "model": "Model",
+        "calls": "Calls",
+        "input": "Input",
+        "cached": "Cached",
+        "output": "Output",
+        "firstReply": "First reply",
+        "cost": "Cost"
+      },
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "session_brief": "Session brief",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interview",
+        "quote_draft": "Quote draft",
+        "background": "Background job",
+        "key_test": "Key test"
+      }
+    },
+    "alerts": {
+      "threshold": {
+        "title": "AI spending passed {percent}% of the monthly cap",
+        "body": "{spend} spent of {cap} this month."
+      },
+      "paused": {
+        "title": "AI paused: the monthly cap is reached",
+        "body": "{spend} spent of {cap}. AI features show their fallback until the cap is raised or the month ends."
+      },
+      "projected": {
+        "title": "AI spending is on pace to pass the monthly cap",
+        "body": "Projected month total {projected}, cap {cap}."
+      }
     }
   }
 }

@@ -11,6 +11,9 @@
     "typecheck": "next typegen && tsc --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^4.0.120",
+    "@ai-sdk/google": "^4.0.139",
+    "@ai-sdk/openai": "^4.0.134",
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
     "@fontsource-variable/sora": "^5.3.1",
@@ -19,6 +22,7 @@
     "@noble/post-quantum": "^0.7.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "ai": "^7.1.5",
     "next": "16.5.1",
     "next-intl": "^4.16.4",
     "react": "19.3.1",
