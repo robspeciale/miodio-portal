@@ -216,6 +216,11 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "contracts.sha256", "contracts.status", "signatures.method", "signatures.consent_version",
         "signatures.contract_sha256", "signatures.ip_source", "signature_events.event",
         "signature_events.consent_version", "signature_events.ip_source",
+        // 20261212102000 AI foundation: fixed lists, model names and ids, and the
+        // alert points. (ai_prompts.body is hidden by the name rule.)
+        "ai_cap_events.event", "ai_conversations.job", "ai_conversations.outcome", "ai_monthly_spend.events",
+        "ai_prompts.key", "ai_settings.alert_percents", "ai_usage.job", "llm_assignments.job",
+        "llm_models.api_model_id", "llm_models.name", "llm_models.provider",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

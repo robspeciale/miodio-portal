@@ -1,0 +1,326 @@
+// runAiJob(): the one door every AI feature goes through (Build spec, flow 11).
+//
+//   import { runAiJob } from "@/lib/ai/run";
+//   const answer = await runAiJob({ job: "assistant", conversationId, orgId, instructions, messages });
+//   if ("paused" in answer) { ...show the friendly fallback (handoff, scripted chat)... }
+//   else { ...use answer.text... }
+//
+// What it does, in order:
+//   1. Reads the settings and this month's running total (one row).
+//   2. At 100% of the cap: records "paused" (once a month), alerts the
+//      superadmins, and returns { paused: true, reason: "cap" }. No call.
+//   3. Continues the conversation, or starts one (ai_conversations). When the
+//      conversation has already cost the per-conversation limit, returns
+//      { paused: true, reason: "conversation_limit" }. No call.
+//   4. Picks the model: the one saved on the conversation, else the job's
+//      model or the fallback, else the saver from the saver point
+//      (src/lib/ai/picking.ts). The choice is saved on the conversation.
+//   5. Calls the model. A timeout, rate limit or provider error is retried
+//      once; then the backup model answers, marked as the backup.
+//   6. Writes an ai_usage row with the tokens, time to first reply and the
+//      cost at the model's prices now (src/lib/ai/cost.ts). A trigger adds it
+//      to the month and the conversation.
+//   7. Records any cap event now reached (alert points, saver on, paused),
+//      each once a month, and alerts the superadmins by email and push.
+//
+// The fixed instructions lead every request, so providers can cache them.
+// Nothing here throws for an AI problem: the caller gets either the answer
+// or { paused: true, reason }, so nobody ever sees an error.
+import "server-only";
+import { costMicroUsd, centsToMicro, type ModelPrices, type TokenCounts } from "./cost";
+import { alertsSuperadmins, eventsDue, isPaused, isSaverOn, monthOf, projectMonth, projectedOver, type CapSettings } from "./cap";
+import { pickModel, type Assignment, type PickSettings } from "./picking";
+import { ModelCallError, type AiMessage, type CallModel, type ModelAnswer } from "./providers";
+import { spendAlert } from "./alerts";
+import { realAiDeps } from "./store";
+import type { AiJob, AiProvider, UsageJob } from "./jobs";
+
+// ---------------------------------------------------------------------
+// What runAiJob needs from the outside world. The real ones are in
+// ./store.ts; the tests pass pretend ones.
+// ---------------------------------------------------------------------
+export type ModelRow = ModelPrices & { id: string; provider: AiProvider; api_model_id: string; name: string; active: boolean };
+export type SettingsRow = CapSettings & PickSettings & { conversation_limit_cents: number };
+export type MonthRow = { cost_micro_usd: number; events: string[] };
+export type ConversationRow = { id: string; job: AiJob; model_id: string; saver: boolean; cost_micro_usd: number };
+export type UsageRow = TokenCounts & {
+  job: UsageJob;
+  conversation_id: string | null;
+  model_id: string;
+  first_reply_ms: number | null;
+  is_backup: boolean;
+  is_saver: boolean;
+  input_micro_usd: number;
+  output_micro_usd: number;
+  cached_micro_usd: number;
+  cost_micro_usd: number;
+};
+
+export interface AiStore {
+  loadSettings(): Promise<SettingsRow>;
+  loadAssignment(job: AiJob): Promise<Assignment | null>;
+  loadModel(id: string): Promise<ModelRow | null>;
+  loadMonth(month: string): Promise<MonthRow | null>;
+  loadConversation(id: string): Promise<ConversationRow | null>;
+  createConversation(row: {
+    job: AiJob; model_id: string; saver: boolean;
+    org_id: string | null; intake_session_id: string | null; thread_id: string | null;
+  }): Promise<string>;
+  insertUsage(row: UsageRow): Promise<void>;
+  // True the first time this month (public.ai_record_cap_event).
+  recordCapEvent(month: string, event: string, spendMicro: number, capCents: number, projectedMicro?: number): Promise<boolean>;
+  alertRecipients(): Promise<string[]>;
+  // The provider's opened key, or null when there is none (src/lib/ai/keys.ts).
+  providerKey(provider: AiProvider): Promise<string | null>;
+}
+
+export type AiDeps = {
+  store: AiStore;
+  callModel: CallModel;
+  // Sends one alert to one person (notify() from src/lib/notifications).
+  notify: (userId: string, alert: { title: string; body: string; link: string }) => Promise<unknown>;
+  now?: () => Date;
+};
+
+// ---------------------------------------------------------------------
+// The request and the two possible answers
+// ---------------------------------------------------------------------
+export type RunAiJobInput = {
+  job: AiJob;
+  conversationId?: string;          // continue this conversation (else a new one starts)
+  orgId?: string | null;            // the client company it is for, if any
+  intakeSessionId?: string | null;  // the site chat it belongs to, if any
+  threadId?: string | null;         // the client thread it belongs to, if any
+  instructions: string;             // the fixed instructions (they lead every request)
+  messages: AiMessage[];
+  maxOutputTokens?: number;
+  timeoutMs?: number;
+};
+
+// Why no answer came. The caller shows its friendly fallback for each:
+//   cap                 the monthly cap is reached (the AI is paused)
+//   conversation_limit  this conversation reached its cost limit
+//   unavailable         the model and its backup both failed, or no key
+export type PauseReason = "cap" | "conversation_limit" | "unavailable";
+
+export type RunAiJobResult =
+  | {
+      ok: true;
+      text: string;
+      conversationId: string;
+      modelId: string;
+      modelName: string;
+      isBackup: boolean;
+      isSaver: boolean;
+      tokens: TokenCounts;
+      costMicroUsd: number;
+      firstReplyMs: number | null;
+    }
+  | { paused: true; reason: PauseReason; conversationId?: string };
+
+// ---------------------------------------------------------------------
+// Steps
+// ---------------------------------------------------------------------
+
+// Records the events now due and alerts the superadmins for the ones that
+// fired for the first time this month. Never throws.
+async function recordEvents(deps: AiDeps, month: string, events: string[], spendMicro: number, capCents: number,
+  projectedMicro?: number): Promise<string[]> {
+  const fired: string[] = [];
+  for (const event of events) {
+    try {
+      if (!(await deps.store.recordCapEvent(month, event, spendMicro, capCents, projectedMicro))) continue;
+      fired.push(event);
+      if (!alertsSuperadmins(event)) continue;
+      const alert = spendAlert(event, { spendMicro, capCents, projectedMicro });
+      for (const userId of await deps.store.alertRecipients()) {
+        try {
+          await deps.notify(userId, alert);
+        } catch {
+          console.error("ai alert failed", event);
+        }
+      }
+    } catch {
+      console.error("ai cap event failed", event);
+    }
+  }
+  return fired;
+}
+
+// Calls one model, retrying once when the failure may pass (timeout, rate
+// limit, provider error). Returns the answer, or null.
+async function callWithRetry(deps: AiDeps, model: ModelRow, input: RunAiJobInput): Promise<ModelAnswer | null> {
+  if (!model.active) return null;
+  const apiKey = await deps.store.providerKey(model.provider);
+  if (!apiKey) return null;   // no key for this company: go straight to the backup
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      return await deps.callModel({
+        provider: model.provider, apiModelId: model.api_model_id, apiKey,
+        instructions: input.instructions, messages: input.messages,
+        maxOutputTokens: input.maxOutputTokens, timeoutMs: input.timeoutMs,
+      });
+    } catch (error) {
+      const kind = error instanceof ModelCallError ? error.kind : "provider";
+      // Only the problem kind is logged: never the prompt, the reply or the key.
+      console.error("ai call failed", model.api_model_id, kind, `attempt ${attempt}`);
+      if (kind === "rejected") return null;   // the same request would be refused again
+    }
+  }
+  return null;
+}
+
+// The price snapshot and cost for one call, as an ai_usage row.
+export function usageRow(job: UsageJob, conversationId: string | null, model: ModelRow, answer: ModelAnswer,
+  flags: { isBackup: boolean; isSaver: boolean }): UsageRow {
+  return {
+    job, conversation_id: conversationId, model_id: model.id,
+    ...answer.tokens,
+    first_reply_ms: answer.firstReplyMs,
+    is_backup: flags.isBackup, is_saver: flags.isSaver,
+    input_micro_usd: model.input_micro_usd, output_micro_usd: model.output_micro_usd,
+    cached_micro_usd: model.cached_micro_usd,
+    cost_micro_usd: costMicroUsd(answer.tokens, model),
+  };
+}
+
+// deps: left out in the app (the real database, providers and alerts);
+// the tests pass pretend ones. A database problem (or a server without its
+// secret key) answers "unavailable" too, so the caller's fallback shows.
+export async function runAiJob(input: RunAiJobInput, deps?: AiDeps): Promise<RunAiJobResult> {
+  try {
+    return await runSteps(input, deps ?? realAiDeps());
+  } catch {
+    console.error("ai job failed", input.job);
+    return { paused: true, reason: "unavailable", conversationId: input.conversationId };
+  }
+}
+
+async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobResult> {
+  const { store } = deps;
+  const now = (deps.now ?? (() => new Date()))();
+  const month = monthOf(now);
+
+  // 1. Settings and the month's running total: one row each.
+  const [settings, monthRow] = await Promise.all([store.loadSettings(), store.loadMonth(month)]);
+  const spend = monthRow?.cost_micro_usd ?? 0;
+  const fired = monthRow?.events ?? [];
+
+  // 2. The cap. At 100% no call is made.
+  if (isPaused(spend, settings)) {
+    await recordEvents(deps, month, eventsDue(spend, settings, fired), spend, settings.monthly_cap_cents);
+    return { paused: true, reason: "cap", conversationId: input.conversationId };
+  }
+  // Paused earlier this month and below the cap again (the cap was raised).
+  if (fired.includes("paused") && !fired.includes("resumed")) {
+    await recordEvents(deps, month, ["resumed"], spend, settings.monthly_cap_cents);
+  }
+
+  // 3. The conversation, and its own limit.
+  const saved = input.conversationId ? await store.loadConversation(input.conversationId) : null;
+  if (input.conversationId && (!saved || saved.job !== input.job)) {
+    // An unknown id, or one from another job: start nothing, answer nothing.
+    return { paused: true, reason: "unavailable" };
+  }
+  if (saved && saved.cost_micro_usd >= centsToMicro(settings.conversation_limit_cents)) {
+    return { paused: true, reason: "conversation_limit", conversationId: saved.id };
+  }
+
+  // 4. The model.
+  const pick = pickModel({
+    assignment: await store.loadAssignment(input.job),
+    settings,
+    saverOn: isSaverOn(spend, settings),
+    saved,
+  });
+  const conversationId = saved?.id ?? await store.createConversation({
+    job: input.job, model_id: pick.modelId, saver: pick.saver,
+    org_id: input.orgId ?? null, intake_session_id: input.intakeSessionId ?? null, thread_id: input.threadId ?? null,
+  });
+
+  // 5. The call: the main model (with one retry), then the backup.
+  let model = await store.loadModel(pick.modelId);
+  let isBackup = false;
+  let answer = model ? await callWithRetry(deps, model, input) : null;
+  if (!answer && pick.backupModelId) {
+    model = await store.loadModel(pick.backupModelId);
+    isBackup = true;
+    answer = model ? await callWithRetry(deps, model, input) : null;
+  }
+  if (!answer || !model) return { paused: true, reason: "unavailable", conversationId };
+
+  // 6. The cost log. (The saver flag says the saver model answered: not
+  //    when the backup stood in for it.)
+  const row = usageRow(input.job, conversationId, model, answer, { isBackup, isSaver: pick.saver && !isBackup });
+  try {
+    await store.insertUsage(row);
+  } catch {
+    // The answer stands; the missing row is logged so the gap can be found.
+    console.error("ai usage row failed", input.job);
+  }
+
+  // 7. Cap events reached by this call.
+  const after = spend + row.cost_micro_usd;
+  await recordEvents(deps, month, eventsDue(after, settings, fired), after, settings.monthly_cap_cents);
+
+  return {
+    ok: true, text: answer.text, conversationId, modelId: model.id, modelName: model.name,
+    isBackup, isSaver: row.is_saver, tokens: answer.tokens, costMicroUsd: row.cost_micro_usd,
+    firstReplyMs: answer.firstReplyMs,
+  };
+}
+
+// ---------------------------------------------------------------------
+// The daily projection (GET /api/jobs/ai-projection)
+// ---------------------------------------------------------------------
+
+// Projects the month's total from the pace so far and, when it points past
+// the cap, records "projected_over" and alerts the superadmins, once a
+// month. Returns the projection in micro-dollars and whether it alerted.
+export async function checkProjection(deps: AiDeps = realAiDeps()): Promise<{ projectedMicro: number; alerted: boolean }> {
+  const now = (deps.now ?? (() => new Date()))();
+  const month = monthOf(now);
+  const [settings, monthRow] = await Promise.all([deps.store.loadSettings(), deps.store.loadMonth(month)]);
+  const spend = monthRow?.cost_micro_usd ?? 0;
+  const projectedMicro = projectMonth(spend, now);
+  if (!projectedOver(spend, settings, now) || (monthRow?.events ?? []).includes("projected_over")) {
+    return { projectedMicro, alerted: false };
+  }
+  const fired = await recordEvents(deps, month, ["projected_over"], spend, settings.monthly_cap_cents, projectedMicro);
+  return { projectedMicro, alerted: fired.length > 0 };
+}
+
+// ---------------------------------------------------------------------
+// The key test: one tiny real call before a new key is saved
+// ---------------------------------------------------------------------
+
+// Uses the provider's cheapest active model (by output price). The call is
+// logged in the cost log as "key_test", with no conversation. It is not
+// held back by the cap: a key must be testable to set the AI up at all.
+export async function testProviderKey(
+  deps: Pick<AiDeps, "callModel"> & { store: Pick<AiStore, "insertUsage">; models: ModelRow[] },
+  provider: AiProvider,
+  apiKey: string,
+): Promise<boolean> {
+  const model = deps.models
+    .filter((m) => m.provider === provider && m.active)
+    .sort((a, b) => a.output_micro_usd - b.output_micro_usd)[0];
+  if (!model) return false;
+  try {
+    const answer = await deps.callModel({
+      provider, apiModelId: model.api_model_id, apiKey,
+      instructions: "This is a connection test. Reply with the single word OK.",
+      messages: [{ role: "user", content: "Test" }],
+      maxOutputTokens: 16, timeoutMs: 20_000,
+    });
+    try {
+      await deps.store.insertUsage(usageRow("key_test", null, model, answer, { isBackup: false, isSaver: false }));
+    } catch {
+      console.error("ai usage row failed", "key_test");
+    }
+    return true;
+  } catch (error) {
+    console.error("ai key test failed", provider, error instanceof ModelCallError ? error.kind : "error");
+    return false;
+  }
+}

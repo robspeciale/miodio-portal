@@ -22,7 +22,7 @@ const bundle: Bundle = {
   clientCompany: "Acme Co",
   hasPdf: false,
   depositPercent: 50,
-  lines: [{ offerId: "o1", description: "GrokBot Command Center Full", quantity: 1, unitPriceCents: 500000 }],
+  lines: [{ offerId: "o1", description: "GrokBot Command Center Full", amountCents: 500000 }],
   signature: {
     typedName: "Ann Owner", method: "typed", drawnPng: null, signedAt: "2026-12-12T15:00:00Z",
     email: "ann@example.test", consentVersion: "esign-2026-12-12",

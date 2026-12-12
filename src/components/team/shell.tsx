@@ -21,7 +21,7 @@ type Props = {
   name: string;   // the team member's name (or email when no name is set)
   role: "superadmin" | "admin" | "manager" | null;
   theme: Theme;
-  show: { audit: boolean; viewAs: boolean; addClient: boolean; templates?: boolean };
+  show: { audit: boolean; viewAs: boolean; addClient: boolean; templates?: boolean; ai: boolean };
   heldSessions: number;
   unreadAlerts: number;   // the number on the alerts bell
   unreadMessages?: number; // the number on "Messages" in the menu

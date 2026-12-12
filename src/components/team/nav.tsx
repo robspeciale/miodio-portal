@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
+import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
 
 // The entries. Audit log and View as client are built in their own pages
@@ -21,14 +21,16 @@ const ITEMS = [
   // Quotes and agreements (labels in agreements.nav, see below).
   { href: "/team/quotes", key: "quotes", Icon: QuotesIcon },
   { href: "/team/templates", key: "templates", Icon: TemplatesIcon, needs: "templates" },
+  { href: "/team/ai", key: "ai", Icon: AiIcon, needs: "ai" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
 ] as const;
 
 type Props = {
-  // Entries that only some roles get (audit.view, impersonate.view_as).
-  show: { audit: boolean; viewAs: boolean; templates?: boolean };
+  // Entries that only some roles get (audit.view, impersonate.view_as,
+  // content.manage for templates, llm.manage or ops.view for the AI pages).
+  show: { audit: boolean; viewAs: boolean; templates?: boolean; ai: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for

@@ -52,7 +52,8 @@ function codeFor(error: RpcError): VaultErrorCode {
 const registered = new Set<string>();
 
 // Makes sure the database knows the public key we are about to seal with.
-async function ensureKeyRegistered(admin: RpcClient, publicKey: string, fingerprint: string) {
+// Also used when sealing AI provider keys (src/lib/ai/keys.ts).
+export async function ensureKeyRegistered(admin: RpcClient, publicKey: string, fingerprint: string) {
   if (registered.has(fingerprint)) return true;
   const { data, error } = await admin.rpc("vault_register_key", { p_public_key: publicKey });
   if (error || data !== fingerprint) return false;
