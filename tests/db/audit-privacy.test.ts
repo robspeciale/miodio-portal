@@ -198,6 +198,17 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
         "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
         "organizations.stripe_customer_id",
+        // 20261212100100 billing tables: fixed lists, the USD currency code, Stripe ids and
+        // the invoice number Stripe prints. Free text (descriptions, notes, failure reasons,
+        // invoice links, card last4) is in private.audit_redacted_columns instead.
+        "invoices.stripe_invoice_id", "invoices.stripe_customer_id", "invoices.number", "invoices.kind",
+        "invoices.status", "invoices.currency", "invoice_items.stripe_line_id",
+        "payments.kind", "payments.status", "payments.method", "payments.currency",
+        "payments.stripe_payment_intent_id", "payments.stripe_charge_id", "payments.stripe_refund_id",
+        "payments.stripe_dispute_id", "payments.stripe_event_id",
+        "subscriptions.stripe_subscription_id", "subscriptions.stripe_price_id", "subscriptions.status",
+        "payment_methods.stripe_payment_method_id", "payment_methods.type", "payment_methods.brand",
+        "credits.kind", "credits.currency", "credits.status",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
