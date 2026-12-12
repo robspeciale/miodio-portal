@@ -1,6 +1,6 @@
 # Sets up the hosted TEST COPY (staging) of the portal: the Vercel project's
 # settings and the Supabase project's sign-in settings. It runs when
-# supabase/staging-setup.json changes on the build branch, so every run is a
+# supabase/staging-setup.json changes on main or the build branch, so every run is a
 # reviewed commit.
 #
 # Why a workflow: the keys it makes (vault keys, push keys, the IP-signing key)
@@ -16,7 +16,7 @@
 name: Set up staging
 on:
   push:
-    branches: [claude/project-thread-rcy5gu]
+    branches: [main, claude/project-thread-rcy5gu]
     paths: [supabase/staging-setup.json]
 permissions:
   contents: read

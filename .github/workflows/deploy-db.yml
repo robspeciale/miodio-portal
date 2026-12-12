@@ -3,7 +3,7 @@
 # Two ways to start it:
 #   1. By hand: Actions > Deploy database > Run workflow (works once this file
 #      is on the default branch).
-#   2. By changing supabase/deploy-request.json on the build branch. That file
+#   2. By changing supabase/deploy-request.json on main or the build branch. That file
 #      names the project and the mode, so every deploy is a reviewed commit.
 #
 # Modes:
@@ -30,7 +30,7 @@ on:
         required: true
         default: check
   push:
-    branches: [claude/project-thread-rcy5gu]
+    branches: [main, claude/project-thread-rcy5gu]
     # Only a change to the request file starts a deploy, never ordinary code.
     paths: [supabase/deploy-request.json]
 permissions:
