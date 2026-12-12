@@ -2268,5 +2268,74 @@
         "body": "Open the lead to read the brief and add your notes."
       }
     }
+  },
+  "valueReport": {
+    "email": {
+      "subject": "Your {month} value report for {company}",
+      "heading": "Your {month} value report",
+      "intro": "Here is what your automations did for {company} in {month}.",
+      "tasks": "Tasks done",
+      "hours": "Hours saved",
+      "value": "Value",
+      "automation": "Automation",
+      "compareUp": "Up {percent}% from {month}, when they saved {hours} hours worth {value}.",
+      "compareDown": "Down {percent}% from {month}, when they saved {hours} hours worth {value}.",
+      "compareSame": "About the same as {month}, when they saved {hours} hours worth {value}.",
+      "compareNone": "There is nothing to compare with in {month}.",
+      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal under Settings > Alerts.",
+      "open": "Open the portal"
+    },
+    "alert": {
+      "title": "Your {month} value report is ready",
+      "body": "What your automations saved {company} in {month}. Sent to your email."
+    },
+    "settings": {
+      "title": "Hourly rate for your value report",
+      "body": "Each month we email what your automations saved, valued at this rate. It is {rate} now.",
+      "label": "Hourly rate (USD)",
+      "save": "Save rate",
+      "result": {
+        "saved": "Hourly rate saved.",
+        "invalid": "Enter an amount between $0 and $10,000, like 75 or 82.50.",
+        "notAllowed": "Only your company's Owner can change the hourly rate.",
+        "failed": "The rate could not be saved. Please try again."
+      }
+    },
+    "team": {
+      "link": "Value report",
+      "back": "Back to the client",
+      "eyebrow": "Value report",
+      "title": "{month} value report",
+      "intro": "Worked out now from the logged runs: exactly what the email says if you send it now.",
+      "sentPill": "Sent",
+      "notSentPill": "Not sent",
+      "preview": "Preview",
+      "noRuns": "No runs were logged this month, so there is no report to send.",
+      "monthTitle": "Month",
+      "month": "Report month",
+      "show": "Show",
+      "sendTitle": "Email",
+      "sentLine": "Last sent {date} to {people, plural, one {# person} other {# people}}. Sent {count, plural, one {once} other {# times}} in all.",
+      "notSentLine": "Not sent yet. The monthly job sends it on the 1st when the month had runs.",
+      "send": "Send report",
+      "sendAgain": "Send again",
+      "sentResult": {
+        "sent": "Report sent to the client's people who see results.",
+        "noRuns": "Nothing sent: no runs were logged that month.",
+        "failed": "The report could not be sent. Please try again.",
+        "notAllowed": "You can't send this client's report.",
+        "invalid": "That month is not valid."
+      },
+      "rateTitle": "Hourly rate",
+      "rateLine": "Time saved is valued at {rate} an hour.",
+      "rateLabel": "Hourly rate (USD)",
+      "rateSave": "Save",
+      "rateResult": {
+        "saved": "Hourly rate saved.",
+        "invalid": "Enter an amount between $0 and $10,000, like 75 or 82.50.",
+        "notAllowed": "You can't change this client's hourly rate.",
+        "failed": "The rate could not be saved. Please try again."
+      }
+    }
   }
 }
