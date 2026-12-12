@@ -292,7 +292,8 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     expect(link).toContain("/auth/v1/verify");
     await page.goto(link);
     await page.waitForURL(`${APP}/home`);
-    await expect(page.getByRole("heading", { name: `Welcome, ${clientEmail}` }).isVisible()).resolves.toBe(true);
+    // waitFor (not isVisible) so a slow first paint does not fail the test.
+    await page.getByRole("heading", { name: `Welcome, ${clientEmail}` }).waitFor();
     await context.close();
   }, 30_000);
 
@@ -450,8 +451,12 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
     await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();
     await page.getByText(/Open it to finish creating your account/).waitFor();
-    // The account opens only from the link in the email.
-    await page.goto(firstLink(await latestEmailHtml(email)));
+    // The account opens only from the link in the email. The branded confirm
+    // template links to the site address (SiteURL); point it at the app under test.
+    const link = new URL(firstLink(await latestEmailHtml(email)));
+    expect(link.pathname).toBe("/auth/callback");
+    expect(link.searchParams.get("type")).toBe("email");
+    await page.goto(`${APP}${link.pathname}${link.search}`);
     await page.waitForURL(`${APP}/home`);
     const { rows } = await db.query("select id from auth.users where email = $1", [email]);
     userIds.push(rows[0].id);
