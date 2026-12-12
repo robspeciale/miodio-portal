@@ -2459,5 +2459,75 @@
         "deadline": "Deadline"
       }
     }
+  },
+  "help": {
+    "nav": "Help",
+    "source": "{count, plural, one {1 help page} other {# help pages}}",
+    "client": {
+      "eyebrow": "Help center",
+      "title": "How can we help?",
+      "summary": "Short guides to the portal. The AI Assistant in Messages answers from these same pages.",
+      "searchLabel": "Search the help center",
+      "searchPlaceholder": "For example: pay an invoice",
+      "search": "Search",
+      "allPages": "All help pages",
+      "resultsFor": "Results for “{query}”",
+      "noResults": "No help page matches those words. Try other words, or ask the team in Messages.",
+      "none": "No help pages yet.",
+      "stillStuck": "Still stuck? <link>Write to the team in Messages</link>.",
+      "back": "All help pages",
+      "updated": "Updated {date}",
+      "notFound": "This help page isn't available. It may have been moved or unpublished."
+    },
+    "team": {
+      "nav": "Help articles",
+      "eyebrow": "Content",
+      "title": "Help center",
+      "summary": "The pages clients and leads read under Help, and that the AI Assistant answers from. Public pages also show on the website.",
+      "notAllowed": "Editing the help center needs the content permission (admins and superadmins).",
+      "notFound": "This help page doesn't exist, or you can't edit it.",
+      "none": "No help pages yet.",
+      "newPage": "New help page",
+      "titleLabel": "Title",
+      "slug": "Address name (slug)",
+      "audience": "Who can read it",
+      "language": "Language",
+      "body": "Text (Markdown)",
+      "audienceName": {
+        "public": "Everyone",
+        "lead": "Leads",
+        "client": "Clients"
+      },
+      "audienceHint": "Everyone: also signed-out visitors and the website. Leads: people whose company is still a lead. Clients: client companies. New pages start as drafts.",
+      "create": "Create draft",
+      "starter": "Starter: review",
+      "starterNote": "starter page written with the portal; read it and correct anything, then save",
+      "published": "Published",
+      "draft": "Draft",
+      "markdownHint": "Use ## for a heading, - for a list, 1. for steps, **bold**, *italic* and [words](https://link). Avoid dollar amounts: the AI Assistant may quote this page.",
+      "save": "Save",
+      "preview": "Preview",
+      "untitled": "Untitled",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "delete": "Delete page",
+      "publishNote": "Published pages show under Help for their audience at once. Save your edits before publishing.",
+      "back": "All help pages"
+    },
+    "notices": {
+      "ok": {
+        "created": "Draft created. Write the page, then publish it.",
+        "saved": "Saved.",
+        "published": "Published.",
+        "unpublished": "Unpublished. Readers no longer see this page.",
+        "deleted": "Page deleted."
+      },
+      "error": {
+        "notAllowed": "You can't change help pages.",
+        "invalid": "Check the fields: the address name may use lowercase letters, digits and dashes, and the title is required.",
+        "slugTaken": "Another page in this language already uses that address name.",
+        "generic": "Something went wrong. Try again."
+      }
+    }
   }
 }

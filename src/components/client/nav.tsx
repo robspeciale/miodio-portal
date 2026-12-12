@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AgreementsIcon, ApprovalsIcon, FilesIcon, HomeIcon, MessagesIcon, ProjectsIcon } from "./icons";
+import { AgreementsIcon, ApprovalsIcon, FilesIcon, HelpIcon, HomeIcon, MessagesIcon, ProjectsIcon } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 
@@ -23,6 +23,8 @@ const ITEMS = [
   { href: "/agreements", key: "agreements", Icon: AgreementsIcon },
   // Request new work (its label lives in newWork.nav).
   { href: "/new-work", key: "newWork", Icon: NewWorkIcon },
+  // The help center (its label lives in help.nav).
+  { href: "/help", key: "help", Icon: HelpIcon },
 ] as const;
 
 type Props = {
@@ -37,8 +39,11 @@ export function ClientNav({ variant, badges }: Props) {
   const tb = useTranslations("billing");
   const a = useTranslations("agreements.nav");
   const nw = useTranslations("newWork");
+  const th = useTranslations("help");
+  // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
-    key === "billing" ? tb("nav") : key === "agreements" ? a(key) : key === "newWork" ? nw("nav") : t(key as "home");
+    key === "billing" ? tb("nav") : key === "agreements" ? a(key) : key === "newWork" ? nw("nav")
+      : key === "help" ? th("nav") : t(key as "home");
   const pathname = usePathname();
   const isOpen = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const badgeFor = (key: string) => (key === "approvals" ? badges.approvals : key === "messages" ? badges.messages : 0);

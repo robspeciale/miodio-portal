@@ -9,6 +9,12 @@
 //
 // Money is in whole cents everywhere in the portal; here it is written out
 // as "$1,500.00" for the model.
+//
+// Besides the company's own data, the context holds a few help center pages
+// (the ones that best match the client's latest message, read by the store
+// with full-text search). They are general "how the portal works" pages,
+// the same for every client, and only a trimmed part of each is given.
+import { plainText } from "../help/markdown";
 
 export type ContextProject = {
   id: string;
@@ -33,6 +39,9 @@ export type ContextInvoice = {
   due_date: string | null;
 };
 
+// One help center page, as the store found it (its text is Markdown).
+export type ContextHelp = { title: string; body: string };
+
 // Everything the store read for one company. A section the client may not
 // see (for example invoices, without billing.view) is left as null.
 export type AssistantContext = {
@@ -41,17 +50,30 @@ export type AssistantContext = {
   milestones: ContextMilestone[] | null;
   approvals: ContextApproval[] | null;
   invoices: ContextInvoice[] | null;
+  // Help pages matching the client's latest message (none found: empty or
+  // left out). Added by answerInThread, not by loadContext.
+  help?: ContextHelp[] | null;
 };
 
 // One line of "What I used", stored on the reply (messages.ai_sources).
 // Only a fixed kind and a count: no titles or amounts, so nothing private
 // is copied a second time.
-export type SourceKind = "projects" | "milestones" | "approvals" | "invoices";
+export type SourceKind = "projects" | "milestones" | "approvals" | "invoices" | "help";
 export type AiSource = { kind: SourceKind; count: number };
 
 // "$1,500.00"
 export const dollars = (cents: number) =>
   `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+// How much of each help page the model gets: its words without Markdown
+// marks, cut at a word to keep the context (and its cost) small.
+export const HELP_CHARS = 700;
+export function helpSnippet(body: string, max = HELP_CHARS): string {
+  const flat = plainText(body).replace(/\s+/g, " ").trim();
+  if (flat.length <= max) return flat;
+  const cut = flat.slice(0, max);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), max / 2)).trimEnd()} ...`;
+}
 
 // "in_progress" -> "in progress"
 const words = (s: string) => s.replace(/_/g, " ");
@@ -93,8 +115,15 @@ export function contextText(ctx: AssistantContext): string {
     }
   }
 
-  // The help center is not built yet (stage 2, a later piece). When it is,
-  // its articles go here as one more section.
+  // Help center pages: general pages about how the portal works (not about
+  // this client), found by full-text search on the client's latest message.
+  // (When AI embeddings come, a similarity search would pick these instead;
+  // see migration 20261212108000_help_center.sql.)
+  if (ctx.help?.length) {
+    lines.push("", "Help center pages (general, the same for every client):");
+    for (const h of ctx.help) lines.push(`- ${h.title}: ${helpSnippet(h.body)}`);
+  }
+
   return lines.join("\n");
 }
 
@@ -109,6 +138,7 @@ export function sourcesOf(ctx: AssistantContext): AiSource[] {
   add("milestones", ctx.milestones);
   add("approvals", ctx.approvals);
   add("invoices", ctx.invoices);
+  add("help", ctx.help ?? null);
   return out;
 }
 

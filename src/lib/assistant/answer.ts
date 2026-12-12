@@ -10,7 +10,9 @@
 //   2. Reads the conversation so far (never the team's internal notes) and
 //      the context for THE THREAD'S OWN COMPANY: projects, milestones, open
 //      approvals, invoices (src/lib/assistant/store.ts). The company id is
-//      the thread row's, never something the client typed.
+//      the thread row's, never something the client typed. Plus the few
+//      published help center pages (client or public, in the client's
+//      language) that best match the client's latest message.
 //   3. Asks the model through runAiJob (job "assistant", one AI
 //      conversation per thread). When runAiJob says the AI is paused (the
 //      monthly cap, this conversation's cost limit, or no model available),
@@ -41,7 +43,7 @@ import type { RunAiJobInput, RunAiJobResult } from "../ai/run";
 import type { AiMessage } from "../ai/providers";
 import type { Kind } from "../notifications/routing";
 import type { Payload } from "../notifications/notify";
-import { contextText, invoiceCents, sourcesOf, type AiSource, type AssistantContext } from "./context";
+import { contextText, invoiceCents, sourcesOf, type AiSource, type AssistantContext, type ContextHelp } from "./context";
 
 const t = createTranslator({ locale: "en", messages, namespace: "assistant.server" });
 
@@ -65,6 +67,9 @@ export interface AssistantStore {
   // The newest messages of the thread, oldest first, WITHOUT internal notes.
   loadHistory(threadId: string): Promise<HistoryMessage[]>;
   loadContext(orgId: string, access: Access): Promise<AssistantContext>;
+  // The published help pages (audience client or public, in this language)
+  // that best match the words, best first, at most a few.
+  searchHelp(words: string, language: string): Promise<ContextHelp[]>;
   // The newest version of ai_prompts "assistant.instructions".
   loadInstructions(): Promise<string>;
   // Every listed catalog price in force (list and founding), in cents.
@@ -96,6 +101,7 @@ export type AnswerInput = {
   messageId: string | null; // the client's message being answered
   orgId: string;            // the company of the thread, as the server read it
   access: Access;
+  language?: string;        // the writer's portal language ("en" when absent)
 };
 
 // What happened, for the tests and the log.
@@ -193,6 +199,17 @@ export async function answerInThread(input: AnswerInput, deps: AssistantDeps): P
     ]);
     ctx = context;
     conversationId = existing;
+    // Help pages for the client's latest message. Optional: if the search
+    // fails, the assistant still answers from the company's own data.
+    const latest = [...history].reverse().find((m) => m.kind === "client" && !m.is_internal_note);
+    if (latest) {
+      try {
+        context.help = await store.searchHelp(latest.body, input.language ?? "en");
+      } catch (e) {
+        logError("help", e);
+        context.help = null;
+      }
+    }
     const chat = toModelMessages(history.slice(-HISTORY));
     if (!chat.length || chat.at(-1)!.role !== "user") return "skipped";   // nothing to answer
     // Everything the client typed: amounts in it may be repeated back.

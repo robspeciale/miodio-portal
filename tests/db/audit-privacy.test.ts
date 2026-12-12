@@ -233,6 +233,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261212106000 new work: fixed lists. (The interview and the draft scope are
         // in private.audit_redacted_columns.)
         "new_work_requests.status", "new_work_requests.mode",
+        // 20261212108000 help center: public help page names, titles, a language code and
+        // a fixed audience list. (The page text and its search index are hidden.)
+        "help_articles.slug", "help_articles.language", "help_articles.audience", "help_articles.title",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
