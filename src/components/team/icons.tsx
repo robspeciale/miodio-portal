@@ -44,3 +44,10 @@ export const CalendarIcon = () => (
 export const CheckIcon = () => (
   <Icon size={18}><circle cx="12" cy="12" r="8.5" /><path d="m8.5 12.2 2.4 2.4 4.6-5" /></Icon>
 );
+// Quotes (a page with a dollar line) and contract templates (a page with lines).
+export const QuotesIcon = () => (
+  <Icon><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M12 9v8" /><path d="M14 10.5c-.5-.6-1.2-.9-2-.9-1.1 0-2 .6-2 1.5s.9 1.3 2 1.5 2 .6 2 1.5-.9 1.5-2 1.5c-.8 0-1.6-.3-2-.9" /></Icon>
+);
+export const TemplatesIcon = () => (
+  <Icon><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M9 11h6M9 14h6M9 17h4" /></Icon>
+);

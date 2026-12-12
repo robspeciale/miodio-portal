@@ -6,7 +6,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ApprovalsIcon, FilesIcon, HomeIcon, MessagesIcon, ProjectsIcon } from "./icons";
+import { AgreementsIcon, ApprovalsIcon, FilesIcon, HomeIcon, MessagesIcon, ProjectsIcon } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
 
 // The five sections. /approvals, /messages and /files are built separately.
@@ -18,6 +18,8 @@ const ITEMS = [
   { href: "/files", key: "files", Icon: FilesIcon },
   // Billing's label lives in its own "billing" message namespace.
   { href: "/billing", key: "billing", Icon: BillingIcon },
+  // Quotes and agreements (its label lives in agreements.nav).
+  { href: "/agreements", key: "agreements", Icon: AgreementsIcon },
 ] as const;
 
 type Props = {
@@ -28,8 +30,11 @@ type Props = {
 
 export function ClientNav({ variant, badges }: Props) {
   const t = useTranslations("client.nav");
+  // Billing and Agreements keep their labels in their own namespaces.
   const tb = useTranslations("billing");
-  const label = (key: string) => (key === "billing" ? tb("nav") : t(key as "home"));
+  const a = useTranslations("agreements.nav");
+  const label = (key: string) =>
+    key === "billing" ? tb("nav") : key === "agreements" ? a(key) : t(key as "home");
   const pathname = usePathname();
   const isOpen = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const badgeFor = (key: string) => (key === "approvals" ? badges.approvals : key === "messages" ? badges.messages : 0);

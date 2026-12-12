@@ -201,6 +201,9 @@ export interface BillingStore {
   expiredHolds(now: Date): Promise<BookingRow[]>;
 
   invoiceByStripeId(stripeInvoiceId: string): Promise<InvoiceRow | null>;
+  // The deposit invoice already made for a quote that is still open or paid
+  // (not void), so asking twice never bills the client twice.
+  depositInvoiceForQuote(quoteId: string): Promise<(InvoiceRow & { id: string }) | null>;
   invoice(invoiceId: string): Promise<InvoiceRow | null>;
   // Inserts or updates by stripe_invoice_id. Returns the row's id.
   upsertInvoice(row: InvoiceRow): Promise<string>;
@@ -324,6 +327,10 @@ export function supabaseStore(db: SupabaseClient): BillingStore {
 
     async invoiceByStripeId(id) {
       return must(await db.from("invoices").select("*").eq("stripe_invoice_id", id).maybeSingle()) as InvoiceRow | null;
+    },
+    async depositInvoiceForQuote(quoteId) {
+      return must(await db.from("invoices").select("*").eq("quote_id", quoteId).eq("kind", "deposit")
+        .neq("status", "void").order("created_at", { ascending: false }).limit(1).maybeSingle()) as (InvoiceRow & { id: string }) | null;
     },
     async invoice(id) {
       return must(await db.from("invoices").select("*").eq("id", id).maybeSingle()) as InvoiceRow | null;

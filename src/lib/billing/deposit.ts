@@ -59,6 +59,13 @@ export async function createDepositInvoiceWith(deps: BillingDeps, input: Deposit
       || !Number.isInteger(input.depositPercent) || input.depositPercent < 1 || input.depositPercent > 100) {
     throw new BillingError("badInput");
   }
+  // Asked before for this quote (a retry, or the team's "Finish signing
+  // steps" button)? Hand back the invoice that already exists instead of
+  // billing the client a second time.
+  const existing = await deps.store.depositInvoiceForQuote(input.quoteId);
+  if (existing) {
+    return { invoiceId: existing.id, stripeInvoiceId: existing.stripe_invoice_id, totalCents: existing.total_cents };
+  }
   const lines = input.lines.map((l) => ({
     offerId: l.offerId,
     description: `Deposit (${input.depositPercent}%): ${l.description}`.slice(0, 500),

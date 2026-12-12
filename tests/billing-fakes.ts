@@ -191,6 +191,9 @@ export function memoryStore(seed: { settings?: Partial<BillingSettings> } = {}) 
     async expiredHolds(now) {
       return db.bookings.filter((b) => b.status === "held" && b.hold_expires_at && new Date(b.hold_expires_at) <= now);
     },
+    async depositInvoiceForQuote(q) {
+      return copy((db.invoices.find((i) => i.quote_id === q && i.kind === "deposit" && i.status !== "void") ?? null) as never);
+    },
     async invoiceByStripeId(s) { return copy(db.invoices.find((i) => i.stripe_invoice_id === s) ?? null); },
     async invoice(i) { return copy(db.invoices.find((x) => x.id === i) ?? null); },
     async upsertInvoice(row) {

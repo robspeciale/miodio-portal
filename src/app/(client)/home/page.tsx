@@ -13,6 +13,7 @@ import {
   Card, CountPill, FileList, MilestoneTimeline, MoreLink, StatusPill, StepProgress, UpdatesFeed,
 } from "@/components/client/parts";
 import { ApprovalsIcon, ArrowIcon, ProjectsIcon } from "@/components/client/icons";
+import { BuyOnlineEntry } from "@/components/agreements/buy-online-entry";
 
 // Which project leads the page: one waiting on the client first, then one
 // being built, then any other that is not finished.
@@ -69,6 +70,8 @@ export default async function HomePage() {
   return (
     <>
       {header(t("summary", { count: counts.approvalsWaiting }))}
+      {/* "Start GrokBot Command Center online" for the Owner while the company has no project yet. */}
+      {projects.length === 0 && <BuyOnlineEntry orgId={org.id} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">

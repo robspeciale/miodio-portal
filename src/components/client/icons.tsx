@@ -35,3 +35,7 @@ export const ArrowIcon = () => (
 export const BackIcon = () => (
   <Icon size={16}><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></Icon>
 );
+// Quotes and agreements: a page with a signature line.
+export const AgreementsIcon = () => (
+  <Icon><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M9 11h6M9 14h4" /><path d="m9 18 1.5-1.5L12 18l1.5-1.5L15 18" /></Icon>
+);
