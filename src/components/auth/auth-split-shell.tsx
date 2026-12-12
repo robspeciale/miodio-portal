@@ -63,13 +63,20 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
         <p className="relative text-sm text-[#6b7487]">{t("help")}</p>
       </aside>
 
-      {/* Form side. On desktop it is a glass panel floating over the fibers
-          (28px corners: the website's glass needs round corners to look right).
-          Before the glass is ready, or where it can't run, the CSS look below
-          (90% solid page colour with a light blur) stands in for it. */}
-      <div className="relative flex flex-col lg:p-4">
-        <div data-glass-host="" className="flex flex-1 flex-col px-6 py-6 sm:px-10 lg:rounded-[28px] lg:border lg:border-hair lg:bg-bg/90 lg:px-16 lg:backdrop-blur-sm">
+      {/* Form side: the whole right half. On desktop it sits on glass that is
+          only very slightly see-through, so the fibers flow faintly behind it.
+          The glass sheet is made a little bigger than this half (it reaches
+          past the top, right and bottom, which are clipped off), so its
+          rounded glass edge, which bends the fibers like a lens, shows only
+          along the LEFT side, where the form meets the fibers. Before the
+          glass is ready, or where it can't run, the CSS look (90% solid page
+          colour with a light blur) stands in for it. */}
+      <div className="relative flex flex-col lg:overflow-hidden">
+        <div data-glass-host="" aria-hidden="true"
+          className="absolute hidden lg:-bottom-16 lg:-right-16 lg:-top-16 lg:left-0 lg:block lg:rounded-[28px] lg:bg-bg/90 lg:backdrop-blur-sm">
           <AuthGlass kind="panel" />
+        </div>
+        <div className="relative flex flex-1 flex-col px-6 py-6 sm:px-10 lg:px-16">
           <header className="flex items-center justify-between">
             <span className="lg:invisible"><Logo /></span>
             <ThemeSwitcher initial={theme} glass />

@@ -79,14 +79,15 @@ const FIELD_LIGHT: GlassOptics = { ...FIELD_DARK, tintColor: "#ffffff", borderCo
 /**
  * How solid each kind of glass is (0 = see-through, 1 = solid colour).
  * The panel is only very slightly see-through (Rob: the fibers should show,
- * but the form must never get drowned out). Fields stay mostly solid so the
- * typed text reads well; main buttons stay solid enough for the white label.
+ * but the form must never get drowned out). Rob (Dec 12) found the buttons
+ * and fields too see-through, so they are mostly solid now: the glass shows
+ * in the rim, the light and the press, with only a hint of the fibers.
  */
 const TINT: Record<GlassKind, Record<Mode, number>> = {
   panel: { dark: 0.86, light: 0.86 },
-  button: { dark: 0.45, light: 0.6 },
-  primary: { dark: 0.5, light: 0.8 },
-  field: { dark: 0.72, light: 0.82 },
+  button: { dark: 0.78, light: 0.86 },
+  primary: { dark: 0.85, light: 0.92 },
+  field: { dark: 0.9, light: 0.93 },
 };
 
 const OPTICS: Record<GlassKind, Record<Mode, GlassOptics>> = {
