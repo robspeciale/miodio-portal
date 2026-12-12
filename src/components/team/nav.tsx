@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+import { BillingIcon } from "@/components/billing/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -15,6 +16,8 @@ const ITEMS = [
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
+  // Billing's label lives in its own "billing" message namespace.
+  { href: "/team/billing", key: "billing", Icon: BillingIcon },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
@@ -32,6 +35,7 @@ type Props = {
 
 export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const t = useTranslations("team.nav");
+  const tb = useTranslations("billing");
   const pathname = usePathname();
 
   return (
@@ -53,7 +57,7 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
                 {/* The thin blue bar on the left edge marks the open page. */}
                 {open && <span aria-hidden="true" className="absolute -left-4 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
                 <Icon />
-                <span className="flex-1">{t(key)}</span>
+                <span className="flex-1">{key === "billing" ? tb("nav") : t(key)}</span>
                 {badge > 0 && (
                   <span className="min-w-5 rounded-full border border-amber/30 bg-amber/10 px-1.5 text-center font-mono text-xs leading-5 text-amber">
                     {t("badge", { count: badge })}

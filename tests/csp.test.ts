@@ -23,4 +23,10 @@ describe("buildCsp", () => {
     expect(csp).toContain("worker-src 'self'");
     expect(csp).not.toMatch(/worker-src[^;]*(blob:|\*|https:)/);
   });
+
+  it("allows Stripe's payment fields, and nothing else from outside, in frames", () => {
+    expect(csp).toContain("frame-src https://js.stripe.com https://hooks.stripe.com");
+    expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.stripe\.com/);
+    expect(csp).not.toMatch(/frame-src[^;]*\*/);
+  });
 });

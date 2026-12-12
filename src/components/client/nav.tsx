@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ApprovalsIcon, FilesIcon, HomeIcon, MessagesIcon, ProjectsIcon } from "./icons";
+import { BillingIcon } from "@/components/billing/icons";
 
 // The five sections. /approvals, /messages and /files are built separately.
 const ITEMS = [
@@ -15,6 +16,8 @@ const ITEMS = [
   { href: "/approvals", key: "approvals", Icon: ApprovalsIcon },
   { href: "/messages", key: "messages", Icon: MessagesIcon },
   { href: "/files", key: "files", Icon: FilesIcon },
+  // Billing's label lives in its own "billing" message namespace.
+  { href: "/billing", key: "billing", Icon: BillingIcon },
 ] as const;
 
 type Props = {
@@ -25,6 +28,8 @@ type Props = {
 
 export function ClientNav({ variant, badges }: Props) {
   const t = useTranslations("client.nav");
+  const tb = useTranslations("billing");
+  const label = (key: string) => (key === "billing" ? tb("nav") : t(key as "home"));
   const pathname = usePathname();
   const isOpen = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const badgeFor = (key: string) => (key === "approvals" ? badges.approvals : key === "messages" ? badges.messages : 0);
@@ -48,7 +53,7 @@ export function ClientNav({ variant, badges }: Props) {
                   {/* The thin blue bar on the left edge marks the open page. */}
                   {open && <span aria-hidden="true" className="absolute -left-5 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
                   <Icon />
-                  <span className="flex-1">{t(key)}</span>
+                  <span className="flex-1">{label(key)}</span>
                   {badge > 0 && (
                     <span className="min-w-5 rounded-full bg-blue px-1.5 text-center font-mono text-xs leading-5 text-white">
                       {t("badge", { count: badge })}
@@ -85,7 +90,7 @@ export function ClientNav({ variant, badges }: Props) {
                     </span>
                   )}
                 </span>
-                {t(key)}
+                {label(key)}
               </Link>
             </li>
           );

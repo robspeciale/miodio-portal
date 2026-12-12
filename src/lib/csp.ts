@@ -4,16 +4,24 @@
 export function buildCsp(nonce: string, isDev: boolean, supabaseUrl = ""): string {
   return [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
+    // js.stripe.com: Stripe's Payment Element on the Billing pages. Modern
+    // browsers follow 'strict-dynamic' (our nonce'd code loads Stripe.js);
+    // the host is listed for browsers that do not support it.
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""} https://js.stripe.com`,
     `style-src 'self' 'nonce-${nonce}'`,
-    "img-src 'self' blob: data:",
+    "img-src 'self' blob: data: https://*.stripe.com",
     "font-src 'self'",
     // The phone app's background worker (public/sw.js), from our own site only.
     // Needed because 'strict-dynamic' above makes browsers ignore 'self' for
     // scripts, which would otherwise block registering the worker.
     "worker-src 'self'",
-    // The browser may talk only to us and to our Supabase project.
-    `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}` : ""}`,
+    // The browser may talk only to us, to our Supabase project, and to
+    // Stripe's API (the Payment Element sends card and bank details straight
+    // to Stripe; our servers never see them).
+    `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}` : ""} https://api.stripe.com`,
+    // Stripe's card and bank fields, and its 3-D Secure and bank-login
+    // windows, live in frames from these two Stripe addresses only.
+    "frame-src https://js.stripe.com https://hooks.stripe.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

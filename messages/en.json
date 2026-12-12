@@ -1424,5 +1424,290 @@
       "messages": "Messages",
       "vault": "Vault"
     }
+  },
+  "billing": {
+    "nav": "Billing",
+    "done": "Done.",
+    "notSetUp": {
+      "title": "Billing is not set up yet",
+      "body": "Invoices and payments will show here once the team connects Stripe. Nothing is wrong with your account."
+    },
+    "client": {
+      "eyebrow": "Billing",
+      "title": "Billing",
+      "noOrg": "Your account is not linked to a company yet, so there is nothing to bill.",
+      "noAccess": "You do not have access to billing for this company. Ask your company's Owner."
+    },
+    "banner": {
+      "title": "A care plan payment did not go through",
+      "body": "Stripe will try again automatically. Check your saved payment method so your plan keeps running.",
+      "pastDue": "The automatic retries did not go through either. Your plan stays on: please pay the open invoice or update your payment method, and the team will be in touch.",
+      "action": "Manage payment methods"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "empty": "No invoices yet."
+    },
+    "status": {
+      "draft": "Draft",
+      "open": "Open",
+      "paid": "Paid",
+      "uncollectible": "Uncollectible",
+      "void": "Void",
+      "processing": "Payment on its way"
+    },
+    "kind": {
+      "clarity_session": "Clarity Session",
+      "deposit": "Deposit",
+      "milestone": "Milestone",
+      "care_plan": "Care plan",
+      "one_off": "Invoice"
+    },
+    "invoice": {
+      "back": "Billing",
+      "eyebrow": "Invoice",
+      "title": "Invoice {number}",
+      "line": "Description",
+      "qty": "Qty",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "credit": "Credit applied",
+      "tax": "Sales tax",
+      "total": "Total",
+      "paid": "Paid",
+      "amountDue": "Amount due",
+      "dueOn": "Due {date}",
+      "paidOn": "Paid {date}",
+      "pdf": "Download PDF",
+      "processing": "Your bank transfer is on its way. It takes a few business days to clear; nothing more to do.",
+      "payments": "Payment history",
+      "noPayments": "No payments yet."
+    },
+    "pay": {
+      "title": "Pay this invoice",
+      "button": "Pay {amount}",
+      "loading": "Preparing...",
+      "submit": "Pay now",
+      "submitting": "Paying...",
+      "bankFirstNote": "For invoices of $1,000 or more, bank transfer is listed first: its fee is much lower. Card works too.",
+      "ownerOnly": "Only the company's Owner can pay invoices.",
+      "success": "Thank you. Your payment is being processed; this page updates in a moment.",
+      "failed": "The payment did not go through. Nothing was charged."
+    },
+    "paymentKind": {
+      "payment": "Payment",
+      "offline": "Payment recorded by the team",
+      "refund": "Refund",
+      "dispute": "Dispute"
+    },
+    "paymentStatus": {
+      "processing": "On its way",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "pending": "Pending",
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "method": {
+      "card": "Card",
+      "us_bank_account": "Bank transfer",
+      "offline": "Offline",
+      "other": "Other"
+    },
+    "plan": {
+      "title": "Care plan",
+      "none": "No care plan yet.",
+      "renews": "Renews {date}",
+      "trialEnds": "Free month ends {date}",
+      "endsAt": "Ends {date}",
+      "choose": "Choose a plan",
+      "change": "Change plan",
+      "changeNote": "Changes take effect at the next renewal.",
+      "cancel": "Cancel at next renewal",
+      "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
+      "resume": "Keep my plan"
+    },
+    "planStatus": {
+      "incomplete": "Waiting for first payment",
+      "incomplete_expired": "Not started",
+      "trialing": "Free month",
+      "active": "Active",
+      "past_due": "Payment overdue",
+      "canceled": "Cancelled",
+      "unpaid": "Unpaid",
+      "paused": "Paused"
+    },
+    "methods": {
+      "title": "Payment methods",
+      "empty": "No saved payment methods.",
+      "add": "Add a card or bank account",
+      "remove": "Remove",
+      "removeConfirm": "Remove this payment method?",
+      "card": "{brand} card ending {last4}",
+      "bank": "{bank} account ending {last4}",
+      "expires": "Expires {month}/{year}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved. It will show here in a moment.",
+      "ownerOnly": "Only the company's Owner can add or remove payment methods."
+    },
+    "credits": {
+      "title": "Credits",
+      "clarity_session": "Clarity Session credit",
+      "referral": "Referral reward",
+      "goodwill": "Credit from the team",
+      "left": "{amount} left",
+      "ends": "use by {date}",
+      "note": "Credits come off your next invoice automatically."
+    },
+    "address": {
+      "title": "Billing address",
+      "missing": "Add your company's billing address before your first payment.",
+      "line1": "Street address",
+      "line2": "Apartment, suite (optional)",
+      "city": "City",
+      "state": "State (2 letters)",
+      "postal": "ZIP code",
+      "save": "Save address",
+      "saved": "Address saved."
+    },
+    "errors": {
+      "notConfigured": "Billing is not set up yet.",
+      "notAllowed": "You are not allowed to do this.",
+      "needsAddress": "Add the company's billing address first.",
+      "badAddress": "Check the address: use a US street address, a 2-letter state and a ZIP code.",
+      "notFound": "Not found.",
+      "notPayable": "This cannot be paid or changed right now.",
+      "noPrice": "This offer has no price in Stripe yet.",
+      "taxNotActive": "Stripe Tax is not active yet. Finish its setup in Stripe first.",
+      "taxNotConfirmed": "Tick the box to confirm the state registrations are added in Stripe.",
+      "badInput": "Check the fields and try again.",
+      "stripe": "Stripe did not answer as expected. Try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "team": {
+      "eyebrow": "Money",
+      "title": "Billing",
+      "settingsLink": "Billing settings",
+      "filterLabel": "Filter invoices",
+      "all": "All",
+      "send": "Send",
+      "void": "Void",
+      "voidConfirm": "Void this invoice? The client can no longer pay it.",
+      "offline": "Record offline payment",
+      "offlineNote": "Reference (check number, wire id)",
+      "record": "Record payment",
+      "new": {
+        "title": "New invoice",
+        "client": "Client",
+        "chooseClient": "Choose a client",
+        "line": "Line {n}",
+        "offer": "Offer (optional)",
+        "noOffer": "No offer",
+        "lineDescription": "Description",
+        "amount": "Amount (USD)",
+        "description": "Note on the invoice (optional)",
+        "applyCredit": "Take an open credit off first",
+        "create": "Create draft",
+        "created": "Draft created. Send it when ready."
+      },
+      "payments": {
+        "title": "Payments",
+        "empty": "No payments yet.",
+        "refund": "Refund",
+        "refundNote": "Refunds are never automatic. Check the refund terms in force first.",
+        "refundAmount": "Amount in USD (empty = full refund)",
+        "refundReason": "Reason",
+        "refundConfirm": "Issue refund",
+        "refundAreYouSure": "Send this refund through Stripe? It cannot be undone."
+      },
+      "onsite": {
+        "title": "On-site session requests",
+        "empty": "No requests waiting.",
+        "travel": "Add the on-site travel line",
+        "approve": "Approve and send payment link",
+        "sent": "Approved. The visitor has 24 hours to pay:"
+      },
+      "carePlan": {
+        "title": "Start a care plan",
+        "offer": "Plan",
+        "trialDays": "Free days first (0 for none)",
+        "start": "Start plan",
+        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
+      }
+    },
+    "settings": {
+      "eyebrow": "Superadmin",
+      "title": "Billing settings",
+      "back": "Billing",
+      "noAccess": "Only superadmins can change billing settings.",
+      "tax": {
+        "title": "Sales tax",
+        "off": "Sales tax is OFF. No Stripe request asks for tax.",
+        "on": "Sales tax is ON. Stripe Tax adds tax where MioDio is registered.",
+        "stripeStatus": "Stripe Tax status: {status}",
+        "statusUnknown": "unknown",
+        "confirm": "I confirm the state registrations are added in Stripe Tax.",
+        "turnOn": "Turn sales tax on",
+        "turnOff": "Turn sales tax off",
+        "note": "Which services are taxable, and where to register, is the accountant's call."
+      },
+      "offers": {
+        "title": "Offer catalog",
+        "note": "Saving copies the offer to Stripe. A new price makes a new Stripe price; care plans already running keep theirs.",
+        "listPrice": "Price (USD)",
+        "foundingPrice": "Founding price (optional)",
+        "taxCode": "Stripe tax code (optional)",
+        "active": "Active",
+        "save": "Save and sync to Stripe",
+        "quoted": "Priced per client: no price here.",
+        "perMonth": "per month",
+        "synced": "In Stripe",
+        "notSynced": "Not in Stripe yet"
+      }
+    },
+    "alerts": {
+      "paymentFailed": {
+        "title": "A care plan payment did not go through",
+        "body": "Stripe will try again. Open Billing to check your payment method."
+      },
+      "planPastDue": {
+        "title": "Task: a care plan is past due",
+        "body": "The last automatic retry failed. Please contact the client. Nothing was switched off."
+      },
+      "confirmFailed": {
+        "title": "A paid Clarity Session needs confirming",
+        "body": "The visitor paid, but Cal.com did not confirm the booking. Please confirm it by hand."
+      }
+    },
+    "email": {
+      "released": {
+        "subject": "Your Clarity Session time was released",
+        "body": "The time you picked was held for you but not paid in time, so it is free again. Nothing was charged. Pick a new time whenever you like.",
+        "button": "Pick a time"
+      },
+      "onsite": {
+        "subject": "Your on-site Clarity Session is approved",
+        "body": "Pay within 24 hours to confirm your time. After that the time is released.",
+        "button": "Pay and confirm"
+      }
+    },
+    "payPage": {
+      "eyebrow": "Clarity Session",
+      "portal": "Go to the portal",
+      "done": {
+        "title": "Payment received",
+        "body": "Your Clarity Session is confirmed. Your receipt and calendar invite are on their way by email."
+      },
+      "cancelled": {
+        "title": "Payment not finished",
+        "body": "Nothing was charged. Your time stays held until the hold ends; use the same link to pay."
+      },
+      "unavailable": {
+        "title": "This link cannot be paid",
+        "body": "The session may already be paid, released, or still waiting for approval. Write to sales@miodiollc.com if you need help."
+      }
+    }
   }
 }
