@@ -10,6 +10,7 @@ import { AgreementsIcon, ApprovalsIcon, FilesIcon, HelpIcon, HomeIcon, MessagesI
 import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ToolkitIcon } from "@/components/toolkit/icons";
+import { ReferIcon } from "@/components/referrals/icons";
 
 // The five sections. /approvals, /messages and /files are built separately.
 const ITEMS = [
@@ -28,6 +29,8 @@ const ITEMS = [
   { href: "/help", key: "help", Icon: HelpIcon },
   // The free toolkit (its label lives in toolkit.nav).
   { href: "/toolkit", key: "toolkit", Icon: ToolkitIcon },
+  // Refer and earn (its label lives in referrals.nav).
+  { href: "/refer", key: "refer", Icon: ReferIcon },
 ] as const;
 
 type Props = {
@@ -44,10 +47,11 @@ export function ClientNav({ variant, badges }: Props) {
   const nw = useTranslations("newWork");
   const th = useTranslations("help");
   const tk = useTranslations("toolkit.nav");
+  const r = useTranslations("referrals");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
     key === "billing" ? tb("nav") : key === "agreements" ? a(key) : key === "newWork" ? nw("nav")
-      : key === "help" ? th("nav") : key === "toolkit" ? tk("toolkit") : t(key as "home");
+      : key === "help" ? th("nav") : key === "toolkit" ? tk("toolkit") : key === "refer" ? r("nav") : t(key as "home");
   const pathname = usePathname();
   const isOpen = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const badgeFor = (key: string) => (key === "approvals" ? badges.approvals : key === "messages" ? badges.messages : 0);

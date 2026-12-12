@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ConsentShown, SubscribeSource } from "./validate";
 import { scheduleBriefForOrg } from "../intake/brief";
+import { attributeReferral } from "../referrals/attribute";
 
 // Turns a Supabase error into a thrown error that carries only its code
 // (the message can contain the visitor's data, and is never logged).
@@ -71,13 +72,17 @@ export async function sendAccountLink(
 // alone. Never blocks the sign-in: if
 // the server is not set up or the call fails, the person still gets in and
 // the next emailed-link sign-in tries again.
-export async function finishLeadSignup(userId: string): Promise<void> {
+// refCode: the portal's referral cookie (src/lib/referrals/code.ts), if any.
+export async function finishLeadSignup(userId: string, refCode: string | null = null): Promise<void> {
   if (!process.env.SUPABASE_SECRET_KEY) return;
   try {
-    const orgId = check(await createAdminClient().rpc("signup_create_lead", { p_user: userId })) as string | null;
+    const db = createAdminClient();
+    const orgId = check(await db.rpc("signup_create_lead", { p_user: userId })) as string | null;
     // A chat became a lead account: write the session host's brief after
     // the response (nothing happens when the company has no chat).
     if (orgId) scheduleBriefForOrg(orgId);
+    // A NEW lead account: link it to whoever referred it (flow 8, step 2).
+    if (orgId) await attributeReferral(db, orgId, userId, refCode);
   } catch (error) {
     console.error("lead account setup failed", (error as { code?: string })?.code ?? "unknown");
   }

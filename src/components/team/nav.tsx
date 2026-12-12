@@ -9,6 +9,7 @@ import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, Quo
 import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ContentIcon } from "@/components/toolkit/icons";
+import { ReferIcon } from "@/components/referrals/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -29,6 +30,8 @@ const ITEMS = [
   // templates (content.manage), so it shares that flag.
   { href: "/team/content", key: "content", Icon: ContentIcon, needs: "templates" },
   { href: "/team/ai", key: "ai", Icon: AiIcon, needs: "ai" },
+  // Referrals (label in referrals.teamNav): affiliates.manage or rewards.manage.
+  { href: "/team/affiliates", key: "affiliates", Icon: ReferIcon, needs: "affiliates" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
@@ -37,7 +40,7 @@ const ITEMS = [
 type Props = {
   // Entries that only some roles get (audit.view, impersonate.view_as,
   // content.manage for templates, llm.manage or ops.view for the AI pages).
-  show: { audit: boolean; viewAs: boolean; templates?: boolean; ai: boolean };
+  show: { audit: boolean; viewAs: boolean; templates?: boolean; ai: boolean; affiliates?: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for
@@ -53,16 +56,17 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const a = useTranslations("agreements.nav");
   const nw = useTranslations("newWork");
   const tk = useTranslations("toolkit.nav");
+  const r = useTranslations("referrals");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
-    key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key) : key === "newWork" ? nw("nav")
-      : key === "content" ? tk("content") : t(key);
+    key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
+      : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
   const pathname = usePathname();
 
   return (
     <nav aria-label={t("label")}>
       <ul className="flex flex-col gap-0.5">
-        {ITEMS.filter((item) => !("needs" in item) || show[item.needs]).map((item) => {
+        {ITEMS.filter((item) => !("needs" in item) || show[item.needs as keyof typeof show]).map((item) => {
           const { href, key, Icon } = item;
           const open = "exact" in item ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           const badge = key === "leads" ? heldSessions : key === "messages" ? unreadMessages : 0;

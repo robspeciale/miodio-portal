@@ -90,6 +90,10 @@ async function invoicePaid(deps: BillingDeps, inv: Stripe.Invoice): Promise<void
   const sub = idOf(inv.parent?.subscription_details?.subscription ?? null);
   if (sub) await deps.store.updateSubscription(sub, { payment_failed_at: null, retries_exhausted_at: null });
   if (row?.kind === "deposit" && row.org_id) await deps.store.markOrgClient(row.org_id);
+  // Referral rewards for this payment, line by line (flow 8, step 5). A
+  // failure here fails the event, so Stripe delivers it again (safe: a line
+  // that already earned is skipped).
+  await deps.referrals?.invoicePaid(invoiceId);
 }
 
 // A payment of an invoice failed. For a care plan: banner + Owner alert;
@@ -181,6 +185,8 @@ async function refund(deps: BillingDeps, r: Stripe.Refund, eventId: string): Pro
     stripe_payment_intent_id: pi, stripe_charge_id: idOf(r.charge), stripe_refund_id: r.id, stripe_dispute_id: null,
     stripe_event_id: eventId, recorded_by: null,
   });
+  // A refund in full takes back the invoice's referral rewards (flow 8, step 12).
+  if (status === "succeeded" && original.invoice_id) await deps.referrals?.refunded(original.invoice_id);
 }
 
 // The client's bank disputed a payment (opened, then won or lost).
@@ -195,6 +201,8 @@ async function dispute(deps: BillingDeps, d: Stripe.Dispute, eventId: string): P
     stripe_payment_intent_id: pi, stripe_charge_id: idOf(d.charge), stripe_refund_id: null, stripe_dispute_id: d.id,
     stripe_event_id: eventId, recorded_by: null,
   });
+  // A lost dispute takes back the invoice's referral rewards too.
+  if (status === "lost" && original.invoice_id) await deps.referrals?.disputeLost(original.invoice_id);
 }
 
 // ---------------------------------------------------------------------
