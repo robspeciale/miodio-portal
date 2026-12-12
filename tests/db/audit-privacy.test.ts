@@ -194,6 +194,10 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "notification_deliveries.channel", "notification_deliveries.status", "notification_deliveries.provider",
         "notification_deliveries.provider_message_id", "sms_consents.event", "sms_consents.source",
         "sms_consents.wording_version", "user_settings.language", "user_settings.theme",
+        // 20261212100000 stage 2 billing foundation: the public catalog and Stripe ids
+        "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
+        "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
+        "organizations.stripe_customer_id",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
