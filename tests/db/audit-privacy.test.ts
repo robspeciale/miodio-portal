@@ -227,6 +227,13 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261212105000 intake chat: the chat's mode is a fixed list ('ai' or 'scripted').
         // (lead_brief_notes.body is in private.audit_redacted_columns.)
         "intake_sessions.chat_mode",
+        // 20261212109000 referrals: fixed lists and the public referral codes. (Names, emails,
+        // notes, decline reasons, brand names, first names and pages are in
+        // private.audit_redacted_columns.)
+        "referrers.type", "referrers.status", "referrers.reward_form", "referral_codes.code",
+        "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
+        "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
+        "reward_earnings.status", "reward_earnings.form", "reward_earnings.reversal_reason",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
