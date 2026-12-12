@@ -91,6 +91,8 @@ export async function decideBooking(form: FormData) {
   const { error } = await supabase.rpc("decide_held_booking", { p_booking: bookingId, p_decision: decision });
   // 23514 here means the booking was no longer held (someone else decided first).
   if (error) back(path, { error: error.code === "23514" ? "notHeld" : errorFor(error) });
+  // A confirmed session: its host now hears that the lead's brief is ready.
+  if (decision === "confirm" && isUuid(orgId)) alertAfter({ type: "leadBrief", orgId });
   back(path, { ok: decision === "confirm" ? "bookingConfirmed" : "bookingDeclined" });
 }
 

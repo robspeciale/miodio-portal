@@ -23,14 +23,16 @@ export function checkOrigin(origin: string | null, nodeEnv = process.env.NODE_EN
 }
 
 // The headers that tell the browser the marketing site may read our answer.
-// No cookies are involved (no Allow-Credentials): these routes never use a
-// sign-in. "Vary: Origin" keeps caches from mixing answers between sites.
+// No cookies are involved (no Allow-Credentials): the Intake Chat's sign-in
+// token travels in the Authorization header, never in a cookie.
+// "Vary: Origin" keeps caches from mixing answers between sites.
 export function corsHeaders(origin: string | null, nodeEnv = process.env.NODE_ENV): Record<string, string> {
   const headers: Record<string, string> = { Vary: "Origin" };
   if (origin && checkOrigin(origin, nodeEnv) === "allowed") {
     headers["Access-Control-Allow-Origin"] = origin;
     headers["Access-Control-Allow-Methods"] = "POST, OPTIONS";
-    headers["Access-Control-Allow-Headers"] = "Content-Type";
+    // Authorization: the Intake Chat sends the visitor's anonymous sign-in token.
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
     headers["Access-Control-Max-Age"] = "600";
   }
   return headers;

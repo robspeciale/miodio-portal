@@ -105,6 +105,8 @@ async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<bool
   const result = await confirmWithRetry(deps.calcom, booking.cal_booking_uid);
   if (result.ok) {
     await deps.store.updateBooking(booking.id, { status: "confirmed" });
+    // The session is confirmed: its host now hears that the brief is ready.
+    if (booking.org_id) deps.alert({ type: "leadBrief", orgId: booking.org_id });
     return true;
   }
   console.error("clarity confirm failed", result.code);

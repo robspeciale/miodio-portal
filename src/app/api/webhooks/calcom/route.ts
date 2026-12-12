@@ -30,6 +30,7 @@ import { parseCalWebhook, SIGNATURE_HEADER, verifyCalSignature } from "@/lib/cap
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recordBooking, sendAccountLink } from "@/lib/capture/writes";
 import { alertAfter } from "@/lib/alerts/dispatch";
+import { scheduleBriefForOrg } from "@/lib/intake/brief";
 
 const answer = (status: number, body: object) => Response.json(body, { status });
 
@@ -71,6 +72,9 @@ export async function POST(request: Request) {
     if (saved.result === "created" && saved.booking_id
         && (b.bookingType === "clarity_remote" || b.bookingType === "clarity_onsite")) {
       alertAfter({ type: "bookingHeld", bookingId: saved.booking_id, orgId: saved.org_id ?? null });
+      // A lead who already has an account booked: a fresh brief for the
+      // host, after the response (src/lib/intake/brief.ts).
+      if (saved.org_id) scheduleBriefForOrg(saved.org_id);
     }
     if (saved.needs_account && b.attendeeEmail) {
       // The booking is already saved, so a failed email must not make Cal.com
