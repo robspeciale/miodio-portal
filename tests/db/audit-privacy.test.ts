@@ -230,6 +230,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261212110000 value reports: the zone a report's month was counted in, such as
         // America/New_York (a company's, not a person's). by_automation is redacted.
         "value_reports.time_zone",
+        // 20261212106000 new work: fixed lists. (The interview and the draft scope are
+        // in private.audit_redacted_columns.)
+        "new_work_requests.status", "new_work_requests.mode",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
