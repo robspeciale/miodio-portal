@@ -12,7 +12,7 @@ describe("offer catalog", () => {
   it("a signed-out visitor sees only active offers, and no inactive care plan", async () => {
     const rows = await h.as("anon", "aal1", (q) => q("select key from public.offers order by sort_order"));
     const keys = rows.map((r) => r.key);
-    expect(keys).toContain("gcc_starter");
+    expect(keys).toContain("mcc_starter");
     expect(keys).not.toContain("care_plan"); // starts inactive until Rob sets its price
   });
 
@@ -31,16 +31,16 @@ describe("offer catalog", () => {
 
   it("only a superadmin (with two-factor) changes a price", async () => {
     const admin = await h.as("admin", "aal2", (q) =>
-      q("update public.offers set list_price_cents = 1 where key = 'gcc_full' returning id"));
+      q("update public.offers set list_price_cents = 1 where key = 'mcc_full' returning id"));
     expect(admin).toHaveLength(0);
     const owner = await h.as("ownerA", "aal1", (q) =>
-      q("update public.offers set list_price_cents = 1 where key = 'gcc_full' returning id"));
+      q("update public.offers set list_price_cents = 1 where key = 'mcc_full' returning id"));
     expect(owner).toHaveLength(0);
     const superNo2fa = await h.as("super1", "aal1", (q) =>
-      q("update public.offers set list_price_cents = 1 where key = 'gcc_full' returning id"));
+      q("update public.offers set list_price_cents = 1 where key = 'mcc_full' returning id"));
     expect(superNo2fa).toHaveLength(0);
     const sup = await h.as("super1", "aal2", (q) =>
-      q("update public.offers set list_price_cents = 1 where key = 'gcc_full' returning id"));
+      q("update public.offers set list_price_cents = 1 where key = 'mcc_full' returning id"));
     expect(sup).toHaveLength(1);
   });
 });

@@ -1,7 +1,7 @@
 // Quotes and agreements (/agreements): the company's quotes once the team
 // has sent them, the agreements to sign or already signed, and, for the
 // Owner, the offers that can be started online without a call
-// (GrokBot Command Center Starter and Full).
+// (MioDio Command Center Starter and Full).
 //
 // The database decides what comes back (only sent quotes reach a client);
 // the page only hides buttons a person cannot use.

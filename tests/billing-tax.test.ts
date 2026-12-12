@@ -20,7 +20,7 @@ import { syncOffer } from "../src/lib/billing/offers";
 import { startSetup } from "../src/lib/billing/payment-methods";
 import { automaticTax, canTurnOnSalesTax, checkoutTax, customerTax, sumTaxes } from "../src/lib/billing/tax";
 import {
-  ADDRESS, BOOKING_ID, OFFER_CARE, OFFER_GCC, OFFER_TRAVEL, ORG_A, ORG_LEAD, fakeDeps,
+  ADDRESS, BOOKING_ID, OFFER_CARE, OFFER_MCC, OFFER_TRAVEL, ORG_A, ORG_LEAD, fakeDeps,
 } from "./billing-fakes";
 
 const QUOTE = "9a000000-0000-4000-8000-000000000001";
@@ -33,12 +33,12 @@ async function runEverything(taxOn: boolean) {
   db.credits.push({ id: "c1000000-0000-4000-8000-000000000001", org_id: ORG_A, booking_id: null, kind: "goodwill", amount_cents: 10_000, ends_at: null });
   db.bookings.push({ ...db.bookings[0], id: ONSITE, booking_type: "clarity_onsite", cal_booking_uid: "calUid2" });
 
-  await syncOffer(deps, OFFER_GCC);
+  await syncOffer(deps, OFFER_MCC);
   await ensureCustomer(deps, ORG_A);
   await saveBillingAddress(deps, ORG_A, ADDRESS);
   const draft = await createInvoice(deps, {
     orgId: ORG_A, kind: "one_off", applyCredit: true, lines: [
-      { offerId: OFFER_GCC, description: "Build", amountCents: 300_000 },
+      { offerId: OFFER_MCC, description: "Build", amountCents: 300_000 },
       { offerId: OFFER_TRAVEL, description: "Travel", amountCents: 25_000 },
       { offerId: null, description: "Extra hour", amountCents: 15_000 },
     ],
@@ -50,7 +50,7 @@ async function runEverything(taxOn: boolean) {
   await voidInvoice(deps, other.invoiceId);
   await createDepositInvoiceWith(deps, {
     orgId: ORG_LEAD, quoteId: QUOTE, depositPercent: 50,
-    lines: [{ offerId: OFFER_GCC, description: "Growth package", amountCents: 300_000 }],
+    lines: [{ offerId: OFFER_MCC, description: "Growth package", amountCents: 300_000 }],
   });
   await startClarityCheckout(deps, BOOKING_ID, "https://app.example.test");
   await approveOnsite(deps, ONSITE, true, "u1", "https://app.example.test");

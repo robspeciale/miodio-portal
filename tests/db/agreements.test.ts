@@ -13,7 +13,7 @@ const h = createHarness("portal_test_agreements_core");
 const as = h.as;
 
 const id = (n: number) => `ae000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const QA = id(1);   // an accepted quote of client A (one GCC Full line)
+const QA = id(1);   // an accepted quote of client A (one MCC Full line)
 const CA = id(2);   // its contract, waiting for a signature
 const QB = id(3);   // a sent quote of client B
 const KEY = "test-key-0123456789abcdef0123456789abcdef";
@@ -29,7 +29,7 @@ const seed = `
            ('${QB}', '${ORG.B}', 'sent', 'Quote B', 'services_general', now(), null);
   alter table public.quote_items disable trigger quote_item_guard;
   insert into public.quote_items (org_id, quote_id, offer_id, pricing, unit_price_cents)
-    select '${ORG.A}', '${QA}', id, 'listed', 500000 from public.offers where key = 'gcc_full';
+    select '${ORG.A}', '${QA}', id, 'listed', 500000 from public.offers where key = 'mcc_full';
   alter table public.quote_items enable trigger quote_item_guard;
   alter table public.quotes enable trigger quote_guard;
   insert into public.contracts (id, org_id, quote_id, template_id, template_key, template_version, title, body, sha256)
@@ -49,11 +49,11 @@ async function refused(q: Query, sql: string): Promise<string | false> {
 }
 
 // A draft quote of client A with one quoted line (AI Fibers, no price) and
-// one listed line (GCC Starter), made by the assigned manager.
+// one listed line (MCC Starter), made by the assigned manager.
 async function draftQuote(q: Query): Promise<string> {
   const [row] = await q(`insert into public.quotes (org_id, title) values ('${ORG.A}', 'New work') returning id`);
   await q(`insert into public.quote_items (org_id, quote_id, offer_id, position)
-           select '${ORG.A}', '${row.id}', id, sort_order from public.offers where key in ('ai_fibers', 'gcc_starter')`);
+           select '${ORG.A}', '${row.id}', id, sort_order from public.offers where key in ('ai_fibers', 'mcc_starter')`);
   return row.id as string;
 }
 
@@ -75,27 +75,27 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
     it("both starting agreements are active and marked as drafts for the attorney", async () => {
       const rows = await as("admin", "aal2", (q) =>
         q("select key, title from public.contract_templates where status = 'active' order by key"));
-      expect(rows.map((r) => r.key)).toEqual(["gcc_standard", "services_general"]);
+      expect(rows.map((r) => r.key)).toEqual(["mcc_standard", "services_general"]);
       for (const r of rows) expect(r.title).toMatch(/DRAFT/);
     });
 
     it("only content.manage adds a version; it starts as a numbered draft", async () => {
       const added = await as("admin", "aal2", (q) =>
-        q("insert into public.contract_templates (key, title, body) values ('gcc_standard', 'v2', 'Hi {{client_company}}') returning version, status"));
+        q("insert into public.contract_templates (key, title, body) values ('mcc_standard', 'v2', 'Hi {{client_company}}') returning version, status"));
       expect(added).toEqual([{ version: 2, status: "draft" }]);
       const manager = await as("manager1", "aal2", (q) =>
-        fails(q("insert into public.contract_templates (key, title, body) values ('gcc_standard', 'v2', 'x')")));
+        fails(q("insert into public.contract_templates (key, title, body) values ('mcc_standard', 'v2', 'x')")));
       expect(manager).toMatch(/row-level security/);
     });
 
     it("a version in use is never edited; activating a new one retires it", async () => {
       const err = await as("super1", "aal2", (q) =>
-        fails(q("update public.contract_templates set body = 'changed' where key = 'gcc_standard' and status = 'active'")));
+        fails(q("update public.contract_templates set body = 'changed' where key = 'mcc_standard' and status = 'active'")));
       expect(err).toMatch(/new version/);
       const states = await as("super1", "aal2", async (q) => {
-        await q("insert into public.contract_templates (key, title, body) values ('gcc_standard', 'v2', 'New')");
-        await q("update public.contract_templates set status = 'active' where key = 'gcc_standard' and version = 2");
-        return q("select version, status from public.contract_templates where key = 'gcc_standard' order by version");
+        await q("insert into public.contract_templates (key, title, body) values ('mcc_standard', 'v2', 'New')");
+        await q("update public.contract_templates set status = 'active' where key = 'mcc_standard' and version = 2");
+        return q("select version, status from public.contract_templates where key = 'mcc_standard' order by version");
       });
       expect(states).toEqual([{ version: 1, status: "retired" }, { version: 2, status: "active" }]);
     });
@@ -107,7 +107,7 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
         const qid = await draftQuote(q);
         return q(`select status, total_cents from public.quotes where id = '${qid}'`);
       });
-      // The listed GCC Starter line took the catalog price; AI Fibers has none yet.
+      // The listed MCC Starter line took the catalog price; AI Fibers has none yet.
       expect(ok).toEqual([{ status: "draft", total_cents: "250000" }]);
       expect(await as("manager2", "aal2", (q) => fails(draftQuote(q)))).toMatch(/row-level security/);
       expect(await as("ownerA", "aal1", (q) => fails(draftQuote(q)))).toMatch(/row-level security/);
@@ -315,8 +315,8 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
     });
   });
 
-  describe("buying GrokBot Command Center online", () => {
-    const buy = (org: string, offer = "gcc_starter") => `select public.start_online_purchase('${org}', '${offer}') as id`;
+  describe("buying MioDio Command Center online", () => {
+    const buy = (org: string, offer = "mcc_starter") => `select public.start_online_purchase('${org}', '${offer}') as id`;
 
     it("the lead's Owner gets an accepted quote at the price in force, once", async () => {
       const out = await as("lead", "aal1", async (q) => {
@@ -327,7 +327,7 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
         return { same: first === second, quote, lines };
       });
       expect(out.same).toBe(true);
-      expect(out.quote).toEqual([{ status: "accepted", source: "buy_online", total_cents: "250000", deposit_percent: 50, contract_template_key: "gcc_standard" }]);
+      expect(out.quote).toEqual([{ status: "accepted", source: "buy_online", total_cents: "250000", deposit_percent: 50, contract_template_key: "mcc_standard" }]);
       expect(out.lines).toEqual([{ unit_price_cents: 250000, pricing: "listed" }]);
     });
 

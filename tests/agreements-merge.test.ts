@@ -14,10 +14,10 @@ const { prepareContract } = await import("../src/lib/agreements/build");
 
 const quote = {
   id: "1a2b3c4d-0000-4000-8000-000000000001",
-  title: "GrokBot Command Center Full",
+  title: "MioDio Command Center Full",
   scope: "Set up the full command center.",
   depositPercent: 50,
-  lines: [{ name: "GrokBot Command Center Full", description: null, quantity: 1, unitPriceCents: 500000 }],
+  lines: [{ name: "MioDio Command Center Full", description: null, quantity: 1, unitPriceCents: 500000 }],
 };
 const today = new Date("2026-12-12T15:00:00Z");
 
@@ -59,7 +59,7 @@ describe("merging", () => {
       deposit_percent: "50",
       deposit_amount: "$2,500.00",
       balance_amount: "$2,500.00",
-      line_items: "- GrokBot Command Center Full: 1 x $5,000.00 = $5,000.00",
+      line_items: "- MioDio Command Center Full: 1 x $5,000.00 = $5,000.00",
     });
     expect(quoteReference(quote.id)).toBe("Q-1A2B3C4D");
   });

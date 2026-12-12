@@ -24,7 +24,7 @@ Stage 2 choices are listed in three files, one row per choice. All are
   the bank-transfer (ACH) mandate wording, failed payments, offline payments,
   invoice terms.
 - [docs/review/agreements.md](review/agreements.md): the two DRAFT contract
-  templates (GrokBot Command Center standard agreement, general services
+  templates (MioDio Command Center standard agreement, general services
   agreement), the e-signature consent disclosure (ESIGN/UETA), what a
   signature records, governing law (Florida), the company's legal name.
 - [docs/review/ai.md](review/ai.md): what client data the AI may read,

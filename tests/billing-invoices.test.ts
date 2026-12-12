@@ -10,7 +10,7 @@ import { syncOffer } from "../src/lib/billing/offers";
 import { ensureCustomer, parseAddress } from "../src/lib/billing/customers";
 import { allocateCredit, bankTransferFirst, creditRemaining, depositAmount, formatCents, parseDollars, paymentMethodOrder } from "../src/lib/billing/money";
 import { BillingError } from "../src/lib/billing/deps";
-import { OFFER_CARE, OFFER_GCC, OFFER_TRAVEL, ORG_A, ORG_LEAD, fakeDeps } from "./billing-fakes";
+import { OFFER_CARE, OFFER_MCC, OFFER_TRAVEL, ORG_A, ORG_LEAD, fakeDeps } from "./billing-fakes";
 
 const QUOTE = "9a000000-0000-4000-8000-000000000001";
 const CREDIT = "c1000000-0000-4000-8000-000000000001";
@@ -73,19 +73,19 @@ describe("Stripe customers", () => {
 describe("offer sync", () => {
   it("creates the product and a tax-exclusive price, and keeps them when nothing changed", async () => {
     const w = fakeDeps();
-    const first = await syncOffer(w.deps, OFFER_GCC);
+    const first = await syncOffer(w.deps, OFFER_MCC);
     expect(first.priceId).toMatch(/^price_/);
     const price = w.stripe.requests.find((r) => r.path === "/v1/prices")!;
     expect(price.body).toMatchObject({ unit_amount: "300000", currency: "usd", tax_behavior: "exclusive" });
-    await syncOffer(w.deps, OFFER_GCC);
+    await syncOffer(w.deps, OFFER_MCC);
     expect(w.stripe.requests.filter((r) => r.path === "/v1/prices" && r.method === "POST")).toHaveLength(1);
   });
 
   it("a price change makes a NEW Stripe price and switches the old one off", async () => {
     const w = fakeDeps();
-    const first = await syncOffer(w.deps, OFFER_GCC);
-    w.db.offers.find((o) => o.id === OFFER_GCC)!.founding_price_cents = 250_000;
-    const second = await syncOffer(w.deps, OFFER_GCC);
+    const first = await syncOffer(w.deps, OFFER_MCC);
+    w.db.offers.find((o) => o.id === OFFER_MCC)!.founding_price_cents = 250_000;
+    const second = await syncOffer(w.deps, OFFER_MCC);
     expect(second.priceId).not.toBe(first.priceId);
     expect(second.productId).toBe(first.productId);
     expect(w.stripe.prices.get(first.priceId!)!.active).toBe(false);
@@ -97,9 +97,9 @@ describe("offer sync", () => {
     const w = fakeDeps();
     await syncOffer(w.deps, OFFER_CARE);
     expect(w.stripe.requests.find((r) => r.path === "/v1/prices")!.body["recurring[interval]"]).toBe("month");
-    const gcc = w.db.offers.find((o) => o.id === OFFER_GCC)!;
-    Object.assign(gcc, { pricing: "quoted", list_price_cents: null });
-    expect((await syncOffer(w.deps, OFFER_GCC)).priceId).toBeNull();
+    const mcc = w.db.offers.find((o) => o.id === OFFER_MCC)!;
+    Object.assign(mcc, { pricing: "quoted", list_price_cents: null });
+    expect((await syncOffer(w.deps, OFFER_MCC)).priceId).toBeNull();
   });
 });
 
@@ -121,12 +121,12 @@ describe("invoices", () => {
     await createInvoice(w.deps, {
       orgId: ORG_A, kind: "deposit", applyCredit: true, lines: [
         { offerId: OFFER_TRAVEL, description: "Travel", amountCents: 25_000 },
-        { offerId: OFFER_GCC, description: "Build", amountCents: 150_000 },
+        { offerId: OFFER_MCC, description: "Build", amountCents: 150_000 },
       ],
     });
     const coupon = w.stripe.requests.find((r) => r.path === "/v1/coupons")!;
-    const gccProduct = w.db.offers.find((o) => o.id === OFFER_GCC)!.stripe_product_id;
-    expect(coupon.body).toMatchObject({ amount_off: "49700", duration: "once", "applies_to[products][0]": gccProduct });
+    const mccProduct = w.db.offers.find((o) => o.id === OFFER_MCC)!.stripe_product_id;
+    expect(coupon.body).toMatchObject({ amount_off: "49700", duration: "once", "applies_to[products][0]": mccProduct });
     expect(coupon.body["applies_to[products][1]"]).toBeUndefined();
     const lines = w.stripe.requests.filter((r) => r.path === "/v1/invoiceitems");
     expect(lines.map((l) => l.body["metadata[credit_applied_cents]"])).toEqual(["0", "49700"]);
@@ -168,7 +168,7 @@ describe("createDepositInvoice", () => {
     w.db.credits.push({ id: CREDIT, org_id: ORG_LEAD, booking_id: null, kind: "clarity_session", amount_cents: 49_700, ends_at: null });
     const r = await createDepositInvoiceWith(w.deps, {
       orgId: ORG_LEAD, quoteId: QUOTE, depositPercent: 50,
-      lines: [{ offerId: OFFER_GCC, description: "Growth package", amountCents: 300_000 }, { offerId: null, description: "Setup", amountCents: 10_001 }],
+      lines: [{ offerId: OFFER_MCC, description: "Growth package", amountCents: 300_000 }, { offerId: null, description: "Setup", amountCents: 10_001 }],
     });
     const lines = w.stripe.requests.filter((x) => x.path === "/v1/invoiceitems");
     expect(lines.map((l) => l.body.description)).toEqual(["Deposit (50%): Growth package", "Deposit (50%): Setup"]);

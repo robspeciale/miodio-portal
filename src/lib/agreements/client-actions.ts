@@ -1,6 +1,6 @@
 "use server";
 // Server actions for the client's quote and agreement screens: accept or
-// decline a quote, buy a GrokBot Command Center plan online, record that the
+// decline a quote, buy a MioDio Command Center plan online, record that the
 // agreement was opened, and sign it.
 //
 // They run on our server with the person's own sign-in cookies, so the
@@ -85,7 +85,7 @@ export async function answerQuote(_prev: ClientActionState, form: FormData): Pro
 }
 
 // ---------------------------------------------------------------------------
-// Buy online (GrokBot Command Center Starter or Full)
+// Buy online (MioDio Command Center Starter or Full)
 // ---------------------------------------------------------------------------
 export async function buyOnline(_prev: ClientActionState, form: FormData): Promise<ClientActionState> {
   const offerKey = text(form, "offer");

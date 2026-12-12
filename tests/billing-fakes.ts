@@ -17,7 +17,7 @@ import type { CalcomResult } from "../src/lib/billing/calcom-api";
 
 export const ORG_A = "a0000000-0000-4000-8000-00000000000a";
 export const ORG_LEAD = "c0000000-0000-4000-8000-00000000000c";
-export const OFFER_GCC = "0f000000-0000-4000-8000-000000000001";
+export const OFFER_MCC = "0f000000-0000-4000-8000-000000000001";
 export const OFFER_TRAVEL = "0f000000-0000-4000-8000-000000000002";
 export const OFFER_REMOTE = "0f000000-0000-4000-8000-000000000003";
 export const OFFER_ONSITE = "0f000000-0000-4000-8000-000000000004";
@@ -276,7 +276,7 @@ export function fakeDeps(opts: { taxOn?: boolean; calcom?: (uid: string) => Calc
     { id: ORG_LEAD, name: "Lead Co", status: "lead", stripe_customer_id: "cus_lead", billing_address: ADDRESS },
   );
   db.offers.push(
-    offer({ id: OFFER_GCC, key: "gcc_full", list_price_cents: 300_000 }),
+    offer({ id: OFFER_MCC, key: "mcc_full", list_price_cents: 300_000 }),
     offer({ id: OFFER_TRAVEL, key: "onsite_travel", offer_type: "expense", list_price_cents: 25_000 }),
     offer({ id: OFFER_REMOTE, key: "clarity_remote", list_price_cents: 49_700, buy_online: true }),
     offer({ id: OFFER_ONSITE, key: "clarity_onsite", list_price_cents: 99_700, buy_online: true }),

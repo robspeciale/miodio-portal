@@ -105,7 +105,7 @@ export function buildMergeValues(quote: QuoteForMerge, clientCompany: string, to
   const { deposit, balance } = splitDeposit(total, quote.depositPercent);
   const lineItems = quote.lines
     .map((l) => {
-      // "- GrokBot Command Center Full: 1 x $5,000.00 = $5,000.00 (note)"
+      // "- MioDio Command Center Full: 1 x $5,000.00 = $5,000.00 (note)"
       const extra = l.description && l.description !== l.name ? ` (${l.description})` : "";
       return `- ${l.name}${extra}: ${l.quantity} x ${formatCents(l.unitPriceCents)} = ${formatCents(l.quantity * l.unitPriceCents)}`;
     })

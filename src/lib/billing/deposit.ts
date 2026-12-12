@@ -1,5 +1,5 @@
 // The deposit invoice after a contract is signed (flow 5, step 8, and flow
-// 2 for the GrokBot Command Center bought online).
+// 2 for the MioDio Command Center bought online).
 //
 // Called by the quotes and contracts code once the Owner has signed:
 //
@@ -8,7 +8,7 @@
 //     orgId,                 // the client company
 //     quoteId,               // the accepted quote (saved on the invoice)
 //     lines: [               // the quote's lines at their FULL price
-//       { offerId: "<offers.id or null>", description: "GrokBot Command Center Starter", amountCents: 250000 },
+//       { offerId: "<offers.id or null>", description: "MioDio Command Center Starter", amountCents: 250000 },
 //     ],
 //     depositPercent: 50,    // 50 for packages and AI Fibers, 40 for custom software
 //   });

@@ -38,7 +38,7 @@
 --
 -- Who counts as "the Owner" while the company is still a lead: the role
 -- table gives a lead company's people the small "lead" set (no
--- quotes.accept, no contracts.sign). The plan says the buyer of a GrokBot
+-- quotes.accept, no contracts.sign). The plan says the buyer of a MioDio
 -- Command Center plan is made the Owner and signs before the company becomes
 -- a client. So private.owner_can() below also lets the ACTIVE OWNER of a
 -- lead company (who holds offers.buy) accept and sign. A Member never can.
@@ -102,7 +102,7 @@ as $$ select coalesce(current_setting('app.agreements_server', true), '') = 'on'
 -- Once a version leaves draft, its key, title and body never change.
 create table public.contract_templates (
   id           uuid primary key default gen_random_uuid(),
-  -- Which agreement this is, e.g. "gcc_standard" or "services_general".
+  -- Which agreement this is, e.g. "mcc_standard" or "services_general".
   key          text not null check (key ~ '^[a-z][a-z0-9_]{1,59}$'),
   -- 1, 2, 3... per key. Set by the database (see the trigger below).
   version      integer not null default 0 check (version >= 0),
@@ -613,7 +613,7 @@ begin
 end;
 $$;
 
--- "Buy online" for a GrokBot Command Center plan (Build spec flow 2, part
+-- "Buy online" for a MioDio Command Center plan (Build spec flow 2, part
 -- B, step 2): the Owner picks an offer marked buy_online; this creates a
 -- quote with its one listed line at the price in force, already accepted
 -- (a superadmin approved the price and wording when marking it buy_online).
@@ -1000,7 +1000,7 @@ insert into private.audit_redacted_columns (table_name, column_name) values
 --    choice made in them). Plain English on purpose.
 -- ---------------------------------------------------------------------
 insert into public.contract_templates (key, title, body, status, activated_at) values
-('gcc_standard', 'GrokBot Command Center Agreement (DRAFT – needs attorney review)', $tpl$GROKBOT COMMAND CENTER AGREEMENT
+('mcc_standard', 'MioDio Command Center Agreement (DRAFT – needs attorney review)', $tpl$MIODIO COMMAND CENTER AGREEMENT
 DRAFT – needs attorney review before use with real clients.
 
 This agreement is between {{provider_name}} ("MioDio", "we", "us") and {{client_company}} ("you"). It starts on {{effective_date}}. Reference: {{quote_reference}}.
@@ -1022,7 +1022,7 @@ Total price: {{total}} (US dollars).
 - If an invoice is more than 30 days late, we may pause work and support until it is paid.
 
 3. WHAT WE DO
-- We set up your GrokBot Command Center: your AI agent bots with their instructions, skills and routines, as described above.
+- We set up your MioDio Command Center: your AI agent bots with their instructions, skills and routines, as described above.
 - We do the work with reasonable skill and care, and keep you informed in the portal.
 - We hand it over with a short walk-through.
 
@@ -1134,5 +1134,5 @@ We both agree that signing this agreement electronically in the MioDio portal is
 - Neither of us may transfer this agreement without the other's written consent, except as part of selling the whole business.
 - Notices go to the email addresses in the portal.$tpl$, 'active', now());
 
--- Both GrokBot Command Center plans are sold online with the standard agreement.
-update public.offers set contract_template_key = 'gcc_standard' where key in ('gcc_starter', 'gcc_full');
+-- Both MioDio Command Center plans are sold online with the standard agreement.
+update public.offers set contract_template_key = 'mcc_standard' where key in ('mcc_starter', 'mcc_full');

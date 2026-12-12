@@ -70,7 +70,7 @@ export default async function HomePage() {
   return (
     <>
       {header(t("summary", { count: counts.approvalsWaiting }))}
-      {/* "Start GrokBot Command Center online" for the Owner while the company has no project yet. */}
+      {/* "Start MioDio Command Center online" for the Owner while the company has no project yet. */}
       {projects.length === 0 && <BuyOnlineEntry orgId={org.id} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">

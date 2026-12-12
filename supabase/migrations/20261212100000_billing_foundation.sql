@@ -20,7 +20,7 @@
 -- ---------------------------------------------------------------------
 
 -- What kind of thing an offer is.
---   service    one-off work (a Clarity Session, a GrokBot Command Center
+--   service    one-off work (a Clarity Session, a MioDio Command Center
 --              setup, an AI Fiber, custom software)
 --   care_plan  a monthly care plan (a Stripe subscription)
 --   expense    money passed through, such as on-site travel; it never
@@ -35,7 +35,7 @@ create type public.offer_pricing as enum ('listed', 'quoted');
 
 create table public.offers (
   id                 uuid primary key default gen_random_uuid(),
-  -- A short fixed name used in code and in saved plans, e.g. "gcc_starter".
+  -- A short fixed name used in code and in saved plans, e.g. "mcc_starter".
   -- Saved Live plans already refer to offers by this key.
   key                text not null unique check (key ~ '^[a-z][a-z0-9_]{1,59}$'),
   name               text not null check (length(name) between 1 and 120),
@@ -54,7 +54,7 @@ create table public.offers (
   -- For care plans: billed every month.
   billing_interval   text check (billing_interval in ('month')),
   -- Can it be bought online without a call? (Clarity Session and both
-  -- GrokBot Command Center plans; open question 9.)
+  -- MioDio Command Center plans; open question 9.)
   buy_online         boolean not null default false,
   -- Stripe ids, filled in by the server when the offer is synced to Stripe.
   stripe_product_id  text check (length(stripe_product_id) <= 200),
@@ -119,11 +119,11 @@ values
   ('onsite_travel', 'On-site travel',
    'Travel for an on-site session. An expense: it never earns a referral reward.',
    'expense', 'listed', 100000, null, 100, null, false, true, 25),
-  ('gcc_starter', 'GrokBot Command Center Starter',
+  ('mcc_starter', 'MioDio Command Center Starter',
    'Your own AI agent bots, set up with instructions, skills and routines. Half up front, half at hand-off.',
    'service', 'listed', 250000, 250000, 50, null, true, true, 30),
-  ('gcc_full', 'GrokBot Command Center Full',
-   'The full GrokBot Command Center. Half up front, half at hand-off.',
+  ('mcc_full', 'MioDio Command Center Full',
+   'The full MioDio Command Center. Half up front, half at hand-off.',
    'service', 'listed', 500000, 500000, 50, null, true, true, 40),
   ('ai_fibers', 'AI Fibers',
    'AI automations built and run for you. Priced by the team after a Clarity Session.',

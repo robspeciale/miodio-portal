@@ -1,5 +1,5 @@
 "use client";
-// One "Start online" button per offer sold online (GrokBot Command Center
+// One "Start online" button per offer sold online (MioDio Command Center
 // Starter and Full). The server creates an accepted quote at the price in
 // force and opens the standard agreement for signing.
 import { useActionState } from "react";

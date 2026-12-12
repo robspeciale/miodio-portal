@@ -128,7 +128,7 @@ export const getContract = cache(async (id: string) => {
   };
 });
 
-// The offers a company may buy online (GrokBot Command Center Starter and
+// The offers a company may buy online (MioDio Command Center Starter and
 // Full), at the price in force. Read from the public catalog.
 export const listBuyOnlineOffers = cache(async () => {
   const { supabase } = await getAuth();

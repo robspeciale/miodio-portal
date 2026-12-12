@@ -297,8 +297,8 @@ describe.skipIf(!ADMIN_URL)("leads, CRM, email capture, toolkit and bookings", (
       insert into public.live_plans (id, user_id, org_id, intake_session_id, recommendations, alternatives) values
         ('${R.planLead}', '${U.lead}', '${ORG.L}', '${R.intakeLead}',
          '[{"offer": "ai_fibers", "reason": "Built for you"}]',
-         '[{"offer": "gcc_starter", "reason": "Costs less"}, {"offer": "custom_software", "reason": "Later"}]'),
-        ('${R.planA}', '${U.ownerA}', '${ORG.A}', '${R.intakeOwnerA}', '[{"offer": "gcc_full", "reason": "x"}]', '[]'),
+         '[{"offer": "mcc_starter", "reason": "Costs less"}, {"offer": "custom_software", "reason": "Later"}]'),
+        ('${R.planA}', '${U.ownerA}', '${ORG.A}', '${R.intakeOwnerA}', '[{"offer": "mcc_full", "reason": "x"}]', '[]'),
         ('${R.planAnon1}', '${ANON1}', null, '${R.intakeAnon1}', '[{"offer": "ai_fibers", "reason": "x"}]', '[]');
 
       insert into public.lead_briefs (id, org_id, intake_session_id, version, brief, model, prompt_version) values
@@ -419,10 +419,10 @@ describe.skipIf(!ADMIN_URL)("leads, CRM, email capture, toolkit and bookings", (
 
     it("the lead saves their own picks", async () => {
       const picks = await as("lead", "aal1", async (q) => {
-        await q(save(R.planLead, ["ai_fibers", "gcc_starter"]));
+        await q(save(R.planLead, ["ai_fibers", "mcc_starter"]));
         return (await q(`select picks from public.live_plans where id = '${R.planLead}'`))[0].picks;
       });
-      expect(picks).toEqual(["ai_fibers", "gcc_starter"]);
+      expect(picks).toEqual(["ai_fibers", "mcc_starter"]);
     });
 
     it("an anonymous visitor saves picks on their own plan", async () => {
@@ -430,8 +430,8 @@ describe.skipIf(!ADMIN_URL)("leads, CRM, email capture, toolkit and bookings", (
     });
 
     it("nobody can save picks on someone else's plan", async () => {
-      expect(await as("lead", "aal1", (q) => fails(q(save(R.planA, ["gcc_full"]))))).toMatch(/Not allowed/);
-      expect(await as("memberA", "aal1", (q) => fails(q(save(R.planA, ["gcc_full"]))))).toMatch(/Not allowed/);
+      expect(await as("lead", "aal1", (q) => fails(q(save(R.planA, ["mcc_full"]))))).toMatch(/Not allowed/);
+      expect(await as("memberA", "aal1", (q) => fails(q(save(R.planA, ["mcc_full"]))))).toMatch(/Not allowed/);
       expect(await asAnonymousVisitor(ANON2, (q) => fails(q(save(R.planAnon1, ["ai_fibers"]))))).toMatch(/Not allowed/);
       expect(await as("super1", "aal2", (q) => fails(q(save(R.planLead, ["ai_fibers"]))))).toMatch(/Not allowed/);
     });

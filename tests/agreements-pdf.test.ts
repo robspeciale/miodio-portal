@@ -10,7 +10,7 @@ const PNG = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJA
 
 const input: PdfInput = {
   contractId: "c0ffee00-0000-4000-8000-000000000001",
-  title: "GrokBot Command Center Agreement",
+  title: "MioDio Command Center Agreement",
   body: "1. WHAT YOU ARE BUYING\nA long line ".repeat(200) + "\n\nEmoji 🎉 and 漢字 are replaced.",
   sha256: "a".repeat(64),
   clientCompany: "Acme Co",
