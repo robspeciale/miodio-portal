@@ -19,9 +19,10 @@ export function buildCsp(nonce: string, isDev: boolean, supabaseUrl = ""): strin
     // Stripe's API (the Payment Element sends card and bank details straight
     // to Stripe; our servers never see them).
     `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}` : ""} https://api.stripe.com`,
-    // Stripe's card and bank fields, and its 3-D Secure and bank-login
-    // windows, live in frames from these two Stripe addresses only.
-    "frame-src https://js.stripe.com https://hooks.stripe.com",
+    // Frames allowed: Stripe's card and bank fields and its 3-D Secure and
+    // bank-login windows, and Cloudflare's bot check (Turnstile) on the
+    // sign-up form. No other site may be framed.
+    "frame-src https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

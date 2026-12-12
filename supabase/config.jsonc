@@ -291,6 +291,13 @@
         "invite": {
           "subject": "You're invited to the MioDio portal",
           "content_path": "./supabase/templates/invite.html"
+        },
+        // "Confirm your sign-up" email for /sign-up (password or emailed links).
+        // Its link is a token_hash to /auth/callback, so it works on any device.
+        // On the real project, paste it in Authentication > Emails > Confirm sign up.
+        "confirmation": {
+          "subject": "Confirm your MioDio account",
+          "content_path": "./supabase/templates/confirm.html"
         }
       },
 

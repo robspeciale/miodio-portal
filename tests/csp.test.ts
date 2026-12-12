@@ -24,8 +24,8 @@ describe("buildCsp", () => {
     expect(csp).not.toMatch(/worker-src[^;]*(blob:|\*|https:)/);
   });
 
-  it("allows Stripe's payment fields, and nothing else from outside, in frames", () => {
-    expect(csp).toContain("frame-src https://js.stripe.com https://hooks.stripe.com");
+  it("allows only Stripe's payment fields and Cloudflare's bot check in frames", () => {
+    expect(csp).toContain("frame-src https://js.stripe.com https://hooks.stripe.com https://challenges.cloudflare.com");
     expect(csp).toMatch(/connect-src [^;]*https:\/\/api\.stripe\.com/);
     expect(csp).not.toMatch(/frame-src[^;]*\*/);
   });

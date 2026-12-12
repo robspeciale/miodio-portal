@@ -1,0 +1,61 @@
+<!-- "Confirm your sign-up" email, sent when a visitor creates an account at /sign-up
+     (with a password, or with emailed links).
+     The button goes to the portal's /auth/callback with a one-time token_hash.
+     The callback checks it (verifyOtp, type "email"), signs the person in and
+     makes their free lead account. A token_hash link works on any device, so
+     people can sign up on a laptop and confirm from their phone.
+     Email clients ignore most modern CSS, so the layout is plain tables with
+     inline styles, and the logo is text (many clients block SVG and images).
+     setup-staging.ts uploads this file to Supabase (mailer_templates_confirmation_content). -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Confirm your MioDio account</title>
+  </head>
+  <body style="margin:0;padding:0;background:#eef2f8;">
+    <!-- Preview text: what inboxes show next to the subject line. -->
+    <div style="display:none;max-height:0;overflow:hidden;">One click to finish creating your MioDio account.</div>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#eef2f8;">
+      <tr>
+        <td align="center" style="padding:32px 16px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px;">
+            <!-- Dark brand band with the word mark -->
+            <tr>
+              <td style="background:#050b1a;border-radius:16px 16px 0 0;padding:28px 36px;">
+                <span style="font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:bold;letter-spacing:-0.3px;color:#ffffff;">Mio<span style="color:#3d9bff;">Dio</span></span>
+                <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#7cc4ff;padding-top:6px;">Client portal</div>
+              </td>
+            </tr>
+            <!-- Thin blue line under the band -->
+            <tr><td style="background:#0a6cd6;height:3px;line-height:3px;font-size:0;">&nbsp;</td></tr>
+            <!-- The message -->
+            <tr>
+              <td style="background:#ffffff;padding:36px;font-family:Arial,Helvetica,sans-serif;color:#1b2333;">
+                <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#0b1220;">Confirm your email</h1>
+                <p style="margin:0 0 24px;font-size:15px;line-height:1.6;color:#3a4558;">Thanks for joining MioDio. Click the button below to confirm this is your email address and finish creating your free account.</p>
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="border-radius:10px;background:#0a6cd6;">
+                      <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=email" style="display:inline-block;padding:14px 28px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:10px;">Confirm and open my account</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 0;font-size:13px;line-height:1.6;color:#5b667a;">This link works once. If you didn't sign up for MioDio, you can ignore this email and no account will be created.</p>
+              </td>
+            </tr>
+            <!-- Footer -->
+            <tr>
+              <td style="background:#f7f9fc;border-radius:0 0 16px 16px;padding:20px 36px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:1.6;color:#6b7588;border-top:1px solid #e3e8f0;">
+                Questions? Email the team at <a href="mailto:sales@miodiollc.com" style="color:#0a6cd6;text-decoration:none;">sales@miodiollc.com</a>.<br />
+                MioDio LLC &middot; <a href="https://miodiollc.com" style="color:#6b7588;">miodiollc.com</a>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

@@ -12,6 +12,7 @@ import { signInWithGoogle, signUpWithEmail, type FormState } from "@/lib/auth/ac
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
 import { AuthGlass } from "@/components/auth/auth-glass";
 import { EyeIcon, GoogleIcon, MailIcon } from "@/components/auth/icons";
+import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 
 // The password rule, one check per line of the checklist.
 const RULES = [
@@ -34,8 +35,12 @@ export function SignUpForm() {
   const [method, setMethod] = useState<"password" | "link">("password");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // The bot check (Cloudflare Turnstile): "human" turns true once it hands us
+  // a token; "checkFailed" when it could not load at all.
+  const [human, setHuman] = useState(false);
+  const [checkFailed, setCheckFailed] = useState(false);
   const busy = googlePending || pending;
-  const error = state.error ?? google.error;
+  const error = state.error ?? google.error ?? (checkFailed ? "botCheckUnavailable" : undefined);
   // Browser-side copy of the password rule, so mistakes show before sending.
   const pattern = "(?=.*[a-z])(?=.*[A-Z])(?=.*\\d).{10,}";
 
@@ -156,7 +161,11 @@ export function SignUpForm() {
           <p className="rounded-xl border border-hair bg-surface px-4 py-3 text-sm text-ink-2">{t("withLinkHelp")}</p>
         )}
 
-        <button type="submit" disabled={busy} data-glass-host="" className={`${primaryButton} mt-1 h-12`}>
+        {/* The bot check. It adds a hidden "cf-turnstile-response" field to
+            this form; the button waits until the check has passed. */}
+        <TurnstileWidget onReady={setHuman} onFailed={setCheckFailed} resetOn={state} />
+
+        <button type="submit" disabled={busy || !human} data-glass-host="" className={`${primaryButton} mt-1 h-12`}>
           <AuthGlass kind="primary" />
           {pending ? c("working") : method === "password" ? t("submitPassword") : t("submitLink")}
         </button>
