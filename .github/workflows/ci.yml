@@ -1,0 +1,94 @@
+# Runs on every push and pull request: code checks, all tests (including the
+# database security tests against a real Postgres), and a production build.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  # Real-browser tests against a full local Supabase (database, sign-in, data
+  # API and test mailbox), started fresh on the GitHub runner. This is where
+  # screens that read and write data are clicked through, because the data API
+  # cannot run in the cloud workspace the code is written in.
+  e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Playwright is not a project dependency (the dev machine has it built
+      # in), so CI installs it here without changing package.json.
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      # Start Supabase with every migration applied. Studio and the other
+      # extras are skipped to save time.
+      - run: npx -y supabase@3.5.0 start -x studio,edge-runtime,logflare,vector,imgproxy,realtime,supavisor
+      # Write the local stack's public demo keys into .env.local (these are
+      # the same fixed keys on every machine; nothing secret).
+      - name: Local env
+        run: |
+          eval "$(npx -y supabase@3.5.0 status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$PUBLISHABLE_KEY"
+            echo "SUPABASE_SECRET_KEY=$SECRET_KEY"
+            # Public capture routes (tests/e2e/capture.test.ts). Cloudflare's
+            # published always-pass Turnstile TEST secret, a throwaway Cal.com
+            # webhook secret and two made-up Cal.com event type ids.
+            echo "TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA"
+            echo "CALCOM_WEBHOOK_SECRET=e2e-calcom-webhook-secret"
+            echo "CALCOM_EVENT_TYPES=9001=clarity_remote,9002=kickoff"
+          } > .env.local
+          # A throwaway push (VAPID) key pair, made fresh for this run, so the
+          # "Turn on phone alerts" button is live (tests/e2e/pwa.test.ts).
+          node --experimental-strip-types scripts/vapid-keygen.ts >> .env.local
+      # Saved logins (tests/e2e/files-vault.test.ts) need a vault key pair.
+      # A fresh TEST-ONLY pair is made for every run and lives only in this
+      # runner's .env.local: it seals nothing real, is never printed, and is
+      # gone when the job ends. Real keys live only in Vercel.
+      - name: Test-only vault keys
+        run: node --experimental-strip-types scripts/vault-keygen.ts | grep -E '^VAULT_(PUBLIC|SECRET)_KEY=' >> .env.local
+      - run: npm run build
+      - name: Browser tests
+        run: |
+          npx next start -p 3000 &
+          npx -y wait-on http://localhost:3000/sign-in
+          set -a; . ./.env.local; set +a
+          E2E_SUPABASE_URL=http://127.0.0.1:54321 npx vitest run tests/e2e
+      # Screenshots from the run, for a visual check.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screens
+          path: .shots/
+          if-no-files-found: ignore
+          # .shots starts with a dot, and hidden folders are skipped unless asked.
+          include-hidden-files: true

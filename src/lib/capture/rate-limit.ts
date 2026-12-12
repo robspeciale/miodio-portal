@@ -1,0 +1,47 @@
+// Per-visitor rate limits for the public routes.
+//
+// Vercel runs many short-lived copies of the server, so a counter kept in
+// memory would reset all the time. The count lives in the database instead
+// (public.capture_rate_limit, migration 20261208001200): one row per route,
+// visitor and time window.
+//
+// The visitor is identified by a SHA-256 fingerprint of their IP address (or
+// of their email, for the "one email per address" limit), never the raw
+// value, and rows older than a day are cleared.
+import { createHash } from "node:crypto";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+// How many requests each route allows per visitor, per window.
+export const LIMITS = {
+  subscribe: { limit: 5, windowSeconds: 600 }, // 5 signups per 10 minutes per IP
+  calculator: { limit: 10, windowSeconds: 600 }, // 10 saved results per 10 minutes per IP
+  plan: { limit: 5, windowSeconds: 600 }, // 5 "email me my plan" per 10 minutes per IP
+  plan_email: { limit: 3, windowSeconds: 3600 }, // 3 account emails per hour per address
+  signup: { limit: 5, windowSeconds: 3600 }, // 5 "create account" tries per hour per IP (/sign-up)
+} as const;
+export type Bucket = keyof typeof LIMITS;
+
+// The fingerprint stored instead of the IP or email. A missing IP (which
+// should not happen on Vercel) shares one "unknown" counter.
+export function fingerprint(value: string | null): string {
+  return createHash("sha256").update(value ?? "unknown").digest("hex");
+}
+
+// Counts this request. True = go ahead; false = too many, refuse it.
+// A database error is thrown, so the route answers with a generic error
+// rather than letting the request through unchecked.
+export async function underLimit(
+  db: Pick<SupabaseClient, "rpc">,
+  bucket: Bucket,
+  value: string | null,
+): Promise<boolean> {
+  const { limit, windowSeconds } = LIMITS[bucket];
+  const { data, error } = await db.rpc("capture_rate_limit", {
+    p_bucket: bucket,
+    p_key_hash: fingerprint(value),
+    p_limit: limit,
+    p_window_seconds: windowSeconds,
+  });
+  if (error) throw new Error("Rate limit check failed");
+  return data === true;
+}

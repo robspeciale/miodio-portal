@@ -1,0 +1,1430 @@
+{
+  "meta": {
+    "title": "MioDio Portal",
+    "description": "Sign in to see your projects, approvals, messages and billing."
+  },
+  "theme": {
+    "label": "Theme",
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
+  },
+  "signIn": {
+    "eyebrow": "Client and team sign-in",
+    "title": "Welcome back",
+    "subtitle": "Choose how you want to sign in.",
+    "google": "Continue with Google",
+    "or": "or with email",
+    "email": "Email",
+    "emailPlaceholder": "you@company.com",
+    "help": "Need help? Email the team at sales@miodiollc.com",
+    "noAccount": "New here?",
+    "createAccount": "Create an account"
+  },
+  "signUp": {
+    "eyebrow": "Create your account",
+    "title": "Get started with MioDio",
+    "subtitle": "Free to join. Takes about a minute.",
+    "orEmail": "or with email",
+    "fullName": "Your name",
+    "fullNamePlaceholder": "Jane Smith",
+    "companyShort": "Company",
+    "optional": "(optional)",
+    "companyPlaceholder": "Your business",
+    "workEmail": "Email",
+    "choose": "How do you want to sign in?",
+    "tabPassword": "Password",
+    "tabLink": "Email link",
+    "createPassword": "Create a password",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "ruleTitle": "At least 10 characters, with a lowercase letter, an uppercase letter and a number.",
+    "ruleLength": "10+ characters",
+    "ruleUpper": "An uppercase letter",
+    "ruleLower": "A lowercase letter",
+    "ruleNumber": "A number",
+    "withLinkHelp": "No password to remember. Each time you sign in, we email you a secure link.",
+    "submitPassword": "Create account",
+    "submitLink": "Email me a link to finish",
+    "sentTitle": "Check your inbox",
+    "sent": "We sent a link to {email}. Open it to finish creating your account.",
+    "legal": "By creating an account you agree to our <privacy>Privacy Policy</privacy>.",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "brand": {
+      "eyebrow": "Client portal",
+      "title": "Every part of your AI build, in one place.",
+      "oneTitle": "See progress at a glance",
+      "oneBody": "Milestones, updates and files for every project.",
+      "twoTitle": "Talk to the team directly",
+      "twoBody": "Messages and approvals without long email chains.",
+      "threeTitle": "Start free",
+      "threeBody": "Book a Clarity Session whenever you're ready."
+    }
+  },
+  "auth": {
+    "common": {
+      "signOut": "Sign out",
+      "working": "One moment...",
+      "accountSecurity": "Account security",
+      "backHome": "Back to home",
+      "codeLabel": "6-digit code",
+      "codePlaceholder": "123456"
+    },
+    "signIn": {
+      "passkey": "Use a passkey",
+      "beta": "Beta",
+      "passwordLabel": "Password",
+      "forgotPassword": "Forgot password?",
+      "submit": "Sign in",
+      "magicLinkInstead": "Email me a sign-in link instead",
+      "linkSent": "Check your inbox. If an account exists for {email}, a sign-in link is on its way.",
+      "resetSent": "Check your inbox. If an account exists for {email}, a link to set a new password is on its way."
+    },
+    "errors": {
+      "emailRequired": "Enter your email address.",
+      "passwordRequired": "Enter your password, or email yourself a sign-in link instead.",
+      "invalidCredentials": "That email and password don't match. Try again, or email yourself a sign-in link.",
+      "tooManyRequests": "Too many tries in a short time. Wait a minute, then try again.",
+      "googleUnavailable": "Google sign-in isn't available right now. Use your email instead.",
+      "passkeyFailed": "That passkey didn't work. Try again, or sign in another way.",
+      "passkeyCancelled": "The passkey request was cancelled. Try again when you're ready.",
+      "passkeyUnsupported": "This browser can't use passkeys. Sign in another way.",
+      "linkInvalid": "That link has expired or was already used. Ask for a new one below.",
+      "signedOut": "Your session has ended. Sign in again to continue.",
+      "codeFormat": "Enter the 6-digit code from your authenticator app.",
+      "codeInvalid": "That code didn't work. Codes change every 30 seconds, so try the newest one.",
+      "weakPassword": "Use at least 10 characters, with a lowercase letter, an uppercase letter and a number.",
+      "passwordMismatch": "The two passwords don't match.",
+      "samePassword": "That's your current password. Choose a new one.",
+      "lastAppRequired": "Team accounts must keep an authenticator app. Add a new one before removing this one.",
+      "needsCode": "Enter a code from your authenticator app first, then try again.",
+      "nameRequired": "Enter your name.",
+      "botCheck": "The quick security check didn't go through. Wait for it to finish, then try again.",
+      "botCheckUnavailable": "The security check couldn't load. Refresh the page, or sign up with Google instead.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "setPassword": {
+      "eyebrow": "Account setup",
+      "title": "Set your password",
+      "subtitle": "You'll use it with your email to sign in.",
+      "newPassword": "New password",
+      "confirmPassword": "Type it again",
+      "rule": "At least 10 characters, with a lowercase letter, an uppercase letter and a number.",
+      "submit": "Save password",
+      "codeFirst": "Your account has two-factor turned on. Enter the code from your authenticator app before choosing a new password.",
+      "backToSecurity": "Back to account security",
+      "promptEyebrow": "Optional",
+      "promptTitle": "Add a password?",
+      "promptSubtitle": "Then you can sign in with your email and password, without waiting for an email link. You can also do this later from Account > Security.",
+      "notNow": "Not now"
+    },
+    "setup2fa": {
+      "eyebrow": "Team account setup",
+      "title": "Set up two-factor",
+      "subtitle": "Every team account uses an authenticator app. You'll enter a code from it each time you sign in.",
+      "step1": "Open your authenticator app (for example Google Authenticator, 1Password or Authy) and scan this code.",
+      "qrAlt": "QR code that adds the MioDio portal to your authenticator app",
+      "manual": "Can't scan it? Enter this key in the app instead:",
+      "step2": "Then enter the 6-digit code the app shows.",
+      "submit": "Turn on two-factor",
+      "loading": "Preparing your code..."
+    },
+    "verify2fa": {
+      "eyebrow": "Two-factor",
+      "title": "Enter your code",
+      "subtitle": "Open your authenticator app and enter the 6-digit code for MioDio.",
+      "submit": "Continue",
+      "freshSubtitle": "This step needs a fresh code. Enter the 6-digit code from your authenticator app, and you'll go straight back."
+    },
+    "team": {
+      "eyebrow": "Team",
+      "title": "Team dashboard",
+      "body": "You're signed in with two-factor. The team tools arrive here next."
+    },
+    "security": {
+      "eyebrow": "Account",
+      "title": "Account security",
+      "subtitle": "Choose how you sign in and protect your account.",
+      "appTitle": "Authenticator app",
+      "appBody": "Ask for a 6-digit code from an app on your phone each time you sign in.",
+      "appBodyTeam": "Team accounts always use an authenticator app.",
+      "appNone": "No authenticator app yet.",
+      "appAdded": "Added {date}",
+      "appAdd": "Add an authenticator app",
+      "appAddDone": "Authenticator app added. You'll be asked for a code each time you sign in.",
+      "appRemove": "Remove",
+      "appRemoved": "Authenticator app removed.",
+      "passkeyTitle": "Passkeys",
+      "passkeyBody": "Sign in with Face ID, a fingerprint or a security key instead of typing a password.",
+      "passkeyBodyTeam": "A passkey replaces your password. You'll still enter your two-factor code.",
+      "passkeyNone": "No passkeys yet.",
+      "passkeyItem": "Passkey added {date}",
+      "passkeyLastUsed": "last used {date}",
+      "passkeyAdd": "Add a passkey",
+      "passkeyAdded": "Passkey added. Next time, choose \"Use a passkey\" on the sign-in page.",
+      "passkeyRemove": "Remove",
+      "passkeyRemoved": "Passkey removed.",
+      "cancel": "Cancel",
+      "passwordTitle": "Password",
+      "passwordBody": "Set a password to sign in with your email and password, without waiting for an email link. If you already have one, this replaces it.",
+      "passwordButton": "Set or change your password",
+      "passwordDone": "Your password is saved."
+    }
+  },
+  "client": {
+    "nav": {
+      "label": "Main",
+      "home": "Home",
+      "projects": "Projects",
+      "approvals": "Approvals",
+      "messages": "Messages",
+      "files": "Files",
+      "badge": "{count}"
+    },
+    "shell": {
+      "clientLabel": "Client",
+      "noOrg": "Your portal",
+      "homeLink": "MioDio home",
+      "accountMenu": "Account menu",
+      "security": "Security",
+      "loading": "Loading"
+    },
+    "status": {
+      "planning": "Planning",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on you",
+      "live": "Live",
+      "done": "Done",
+      "upcoming": "Upcoming"
+    },
+    "milestone": {
+      "due": "Due {date}",
+      "doneOn": "Done {date}",
+      "waitingOnYou": "Waiting on you",
+      "noDate": "No date yet",
+      "none": "The steps will appear here once the team plans the project.",
+      "progress": "{done} of {total} steps done"
+    },
+    "updates": {
+      "meta": "{date} · The team",
+      "metaWithProject": "{date} · {project}",
+      "none": "No updates yet."
+    },
+    "files": {
+      "meta": "{size} · added {date}",
+      "none": "No files yet."
+    },
+    "home": {
+      "eyebrow": "Home · {date}",
+      "greeting": "Welcome, {name}",
+      "summary": "{count, plural, =0 {Nothing is waiting for your approval.} one {One item is waiting for your approval.} other {# items are waiting for your approval.}}",
+      "noOrgSummary": "Your projects, approvals and messages will appear here.",
+      "noOrg": "Your account is not linked to a company yet. Write to sales@miodiollc.com and the team will set it up.",
+      "needsYou": "Needs you",
+      "openCount": "{count} open",
+      "approvalInbox": "Approval inbox",
+      "approvalsRow": "{count, plural, one {# approval waiting} other {# approvals waiting}}",
+      "approvalsHint": "Approve or ask for changes",
+      "projectWaitingHint": "This project is waiting on you",
+      "review": "Review",
+      "open": "Open",
+      "allClear": "You are all caught up. Nothing needs you right now.",
+      "openProject": "Open project",
+      "latestUpdate": "Latest update",
+      "posted": "Posted",
+      "projects": "Projects",
+      "allProjects": "All projects",
+      "noProjects": "No projects yet. Your first project will appear here once the team sets it up.",
+      "noActiveProjects": "No project is in progress right now.",
+      "otherProjects": "Other projects",
+      "messages": "Messages",
+      "newCount": "{count} new",
+      "messagesBody": "{count, plural, =0 {No unread messages.} one {You have one unread conversation with the team.} other {You have # unread conversations with the team.}}",
+      "latestUpdates": "Latest updates",
+      "recentFiles": "Recent files",
+      "allFiles": "All files"
+    },
+    "projects": {
+      "eyebrow": "Projects",
+      "title": "Your projects",
+      "subtitle": "Your work with the team, all in one place.",
+      "empty": "No projects yet. Your first project will appear here once the team sets it up.",
+      "noOrg": "Your account is not linked to a company yet. Write to sales@miodiollc.com and the team will set it up.",
+      "started": "Started {date}",
+      "target": "Target {date}"
+    },
+    "project": {
+      "back": "All projects",
+      "eyebrow": "Project",
+      "start": "Start",
+      "target": "Target",
+      "steps": "Steps",
+      "stepsValue": "{done} of {total}",
+      "notSet": "Not set",
+      "milestones": "Milestones",
+      "updates": "Updates",
+      "files": "Files"
+    },
+    "notFound": {
+      "title": "Project not found",
+      "body": "This project does not exist, or it is not part of your account.",
+      "back": "Back to projects"
+    }
+  },
+  "approvals": {
+    "eyebrow": "Approval inbox",
+    "title": "Nothing goes out until you approve it",
+    "waitingHeading": "Waiting on you",
+    "decidedHeading": "Decided",
+    "emptyWaiting": "Nothing is waiting for you right now.",
+    "empty": "Nothing to approve yet. When the team sends you something to review, it shows up here.",
+    "due": "Due {date}",
+    "comments": "{count, plural, =0 {No comments} one {# comment} other {# comments}}",
+    "versionBadge": "V{n}",
+    "decidedLine": "{date} · version {n}",
+    "status": {
+      "waiting": "Waiting on you",
+      "approved": "Approved",
+      "changes_requested": "Changes requested",
+      "withdrawn": "Withdrawn"
+    },
+    "type": {
+      "design": "Design",
+      "copy": "Copy",
+      "document": "Document",
+      "automation": "Automation",
+      "other": "Other"
+    },
+    "backToList": "All approvals",
+    "versionsLabel": "Versions",
+    "versionTab": "v{n} · {date}",
+    "current": "current",
+    "posted": "Version {n}, posted {date}",
+    "changeNote": "What changed: {note}",
+    "fileVersion": "This version is a file: {name}. You can open it from your files.",
+    "olderVersion": "You're looking at version {n}. The current version is {current}, and decisions apply to it.",
+    "notFound": "This item isn't available. It may have been removed, or you may not have access to it.",
+    "comment": {
+      "heading": "Comments",
+      "open": "{count} open",
+      "none": "No comments yet.",
+      "onVersion": "on version {n}",
+      "resolved": "Resolved",
+      "reply": "Reply",
+      "replyPlaceholder": "Reply to this comment",
+      "addLabel": "Add a comment",
+      "addPlaceholder": "Write a comment for the team",
+      "post": "Post comment",
+      "selectHint": "Select words in the text to comment on them.",
+      "pinnedLabel": "Comment on \"{quote}\"",
+      "pinnedPlaceholder": "What should change here?",
+      "cancel": "Cancel",
+      "quote": "On \"{quote}\""
+    },
+    "who": {
+      "self": "You",
+      "member": "Your colleague",
+      "team": "The team"
+    },
+    "decide": {
+      "heading": "Your decision",
+      "approve": "Approve version {n}",
+      "requestChanges": "Request changes",
+      "noteLabel": "Note for the team (optional)",
+      "notePlaceholder": "Anything the team should know",
+      "evidence": "Saved with your name, the time, your device and this exact version. A decision can't be changed afterwards.",
+      "readOnly": "You can read and comment on this item, but approving needs approval rights. Ask your account owner.",
+      "readOnlyNoComment": "You can read this item, but approving needs approval rights. Ask your account owner.",
+      "approvedBy": "Approved by {who} on {date}, version {n}",
+      "changesBy": "Changes requested by {who} on {date}, version {n}",
+      "someone": "your company",
+      "withdrawn": "The team withdrew this item. Nothing is needed from you.",
+      "historyHeading": "Earlier decisions",
+      "doneApproved": "Approved. The team has been told.",
+      "doneChanges": "Your request is with the team. They'll post a new version for you to review."
+    },
+    "errors": {
+      "notAllowed": "You don't have permission to do that here.",
+      "notWaiting": "This item isn't waiting for a decision any more. Reload the page to see the latest.",
+      "commentEmpty": "Write a comment first.",
+      "tooLong": "That's too long. Please shorten it.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    }
+  },
+  "messages": {
+    "eyebrow": "Messages",
+    "title": "Talk to the team",
+    "listHeading": "Conversations",
+    "empty": "No conversations yet. The team will start one here when your project begins.",
+    "unread": "Unread",
+    "closed": "Closed",
+    "noMessages": "No messages yet.",
+    "preview": "{who}: {body}",
+    "backToList": "All messages",
+    "who": {
+      "self": "You",
+      "member": "Your colleague",
+      "team": "The team",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "replyLabel": "Write a message",
+    "replyPlaceholder": "Write a message...",
+    "send": "Send",
+    "sending": "Sending...",
+    "replyHint": "The team usually replies within a business day.",
+    "readOnly": "You can read this conversation, but you can't reply here.",
+    "notFound": "This conversation isn't available. It may have been removed, or you may not have access to it.",
+    "errors": {
+      "empty": "Write a message first.",
+      "tooLong": "That message is too long. Please shorten it.",
+      "notAllowed": "You don't have permission to post here.",
+      "generic": "Your message wasn't sent. Try again, or email the team at sales@miodiollc.com."
+    }
+  },
+  "vault": {
+    "errors": {
+      "invalid": "Check the name and the secret. Each is required, and the secret can be up to 4,096 characters.",
+      "reason": "Type a reason of at least 10 characters.",
+      "not_allowed": "You don't have access to do this for this company.",
+      "fresh_two_factor": "Enter a code from your authenticator app first. A reveal needs a code from the last 5 minutes.",
+      "not_configured": "Saved logins aren't available right now. Email the team at sales@miodiollc.com.",
+      "failed": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "log": {
+      "add": "Added",
+      "replace": "Replaced",
+      "reveal": "Opened",
+      "delete": "Deleted",
+      "expired": "Deleted 30 days after work ended"
+    },
+    "title": "Vault",
+    "sealed": "Sealed · AES-256 + ML-KEM",
+    "accessLogLink": "Access log",
+    "intro": "Logins the team needs to connect your tools. Nobody can read one without a stated reason and a fresh two-factor check, and you see every time one is opened.",
+    "none": "No saved logins yet.",
+    "footer": "You can replace or delete a login at any time. For your safety the portal never shows a saved password back, not even to you. Saved logins are deleted 30 days after your work with us ends.",
+    "item": {
+      "hint": "{type} · {hint}",
+      "hidden": "Saved secret, hidden",
+      "replace": "Replace",
+      "lastReplaced": "Last replaced {date}",
+      "opened": "<strong>{name}</strong> opened {date}",
+      "someone": "Someone on the team",
+      "reason": "“{reason}”",
+      "neverOpened": "Never opened",
+      "delete": "Delete",
+      "deleteLabel": "Delete the saved login for {name}",
+      "deleteAsk": "Delete {name}?",
+      "deleteConfirm": "Delete",
+      "cancel": "Keep"
+    },
+    "form": {
+      "addTitle": "Add a login",
+      "replaceTitle": "Replace {name}",
+      "intro": "The team uses this to connect your tools. It's sealed as soon as it reaches our server.",
+      "systemName": "System name",
+      "systemNamePlaceholder": "For example: Office inbox",
+      "type": "Kind",
+      "types": {
+        "login": "Login",
+        "api_key": "API key",
+        "other": "Other"
+      },
+      "username": "Username or email (optional)",
+      "usernamePlaceholder": "name@company.com",
+      "secret": "Password or key",
+      "sealNote": "After you save, the portal shows only a masked hint of the username. Nobody can read the password without a reason and a fresh two-factor check.",
+      "replaceNote": "Type the username again if there is one: the new password replaces the old one, and the old one can no longer be opened by the portal.",
+      "cancel": "Cancel",
+      "addSubmit": "Save login",
+      "replaceSubmit": "Replace login"
+    },
+    "accessLog": {
+      "title": "Who opened your saved logins",
+      "intro": "Every time the team opens a saved login, and every time a MioDio admin views the portal as you.",
+      "none": "Nobody has opened your saved logins or viewed your portal as you.",
+      "opened": "<strong>{name}</strong> opened {system}",
+      "viewedAs": "<strong>{name}</strong> viewed your portal as you",
+      "someone": "Someone on the team",
+      "reason": "“{reason}”"
+    },
+    "reveal": {
+      "button": "Reveal",
+      "buttonLabel": "Reveal the saved login for {name}",
+      "reasonLabel": "Why do you need {name}? The client sees this reason, your name and the time.",
+      "reasonPlaceholder": "For example: connecting the inbox to the reply bot",
+      "submit": "Reveal",
+      "working": "Checking...",
+      "cancel": "Cancel",
+      "username": "Username:",
+      "secret": "Secret:",
+      "hidesIn": "Hidden again in {seconds, plural, one {# second} other {# seconds}}.",
+      "hide": "Hide now",
+      "enterCode": "Enter a fresh code"
+    },
+    "team": {
+      "eyebrow": "Vault",
+      "title": "Saved logins",
+      "back": "Back to the workspace",
+      "intro": "Labels only. Opening a login needs a reason and a code from your authenticator app entered in the last 5 minutes. The client sees your name, the reason and the time.",
+      "sealed": "{count, plural, one {# login sealed} other {# logins sealed}}",
+      "none": "This client has no saved logins yet.",
+      "noReveal": "You can see the labels. Opening a login is for the client's managers and admins.",
+      "lastReplaced": "Last replaced {date}",
+      "opened": "<strong>{name}</strong> opened it {date}",
+      "neverOpened": "Never opened",
+      "someone": "Someone",
+      "reason": "“{reason}”",
+      "log": {
+        "title": "Access log",
+        "intro": "Every add, replace, opening and delete for this client, newest first. The client's Owner sees the openings too.",
+        "none": "Nothing has happened to this client's saved logins yet.",
+        "entry": "<strong>{name}</strong> {action, select, add {added} replace {replaced} reveal {opened} delete {deleted} other {changed}} {system}",
+        "expired": "{system} was deleted 30 days after work ended",
+        "team": "Team",
+        "client": "Client"
+      }
+    }
+  },
+  "invitations": {
+    "roles": {
+      "owner": "Owner",
+      "member": "Member",
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager"
+    },
+    "errors": {
+      "notAllowed": "You can't send or change this invitation.",
+      "alreadyIn": "This person is already in.",
+      "invalid": "Check the email address and role, then try again.",
+      "notValid": "This invitation can no longer be used.",
+      "wrongEmail": "This invitation is for a different email address.",
+      "tooSoon": "A link was sent a moment ago. Check your inbox, or try again in a minute.",
+      "hasAccount": "You already have an account. Sign in, then open the link in your invitation again.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "sent": {
+      "supabase_invite": "Invitation sent.",
+      "resend": "Invitation sent.",
+      "skipped_no_key": "Invitation saved, but email is not set up here, so nothing was sent.",
+      "failed": "Invitation saved, but the email could not be sent. Try sending it again."
+    },
+    "revoked": "Invitation withdrawn.",
+    "email": {
+      "subjectOrg": "You're invited to join {org} on the MioDio portal",
+      "subjectTeam": "You're invited to join the MioDio team",
+      "bodyOrg": "You've been invited to join {org} on the MioDio portal as {role}.",
+      "bodyTeam": "You've been invited to join the MioDio team as {role}.",
+      "button": "Accept the invitation",
+      "expires": "This link works once and expires in 7 days. You'll sign in with the account you already have.",
+      "help": "Questions? Email the team at sales@miodiollc.com."
+    },
+    "accept": {
+      "eyebrow": "Invitation",
+      "titleOrg": "Join {org}",
+      "titleTeam": "Join the MioDio team",
+      "asRole": "You're invited as {role}.",
+      "accept": "Accept and continue",
+      "signInFirst": "Sign in with the email address this invitation was sent to, then open the link in your email again.",
+      "signIn": "Sign in",
+      "wrongAccount": "You're signed in with a different email address than the one invited. Sign out, then open the link again.",
+      "linkExpiredTitle": "Your sign-in link timed out",
+      "linkExpired": "The link in the email works for one hour. Your invitation is still open, so we can send you a fresh one.",
+      "sendFresh": "Send me a fresh link",
+      "freshSent": "A fresh link is on its way. Check your inbox.",
+      "invalidTitle": "This link doesn't work",
+      "invalid": "It may have been copied incompletely. Ask the person who invited you to send a new invitation.",
+      "expiredTitle": "This invitation has expired",
+      "expired": "Invitations work for 7 days. Ask the person who invited you to send a new one.",
+      "usedTitle": "This invitation was already used",
+      "used": "Sign in to reach the portal.",
+      "revokedTitle": "This invitation was withdrawn",
+      "revoked": "If you think this is a mistake, ask the person who invited you."
+    }
+  },
+  "notifications": {
+    "settings": {
+      "eyebrow": "Settings",
+      "title": "Alerts",
+      "subtitle": "Choose how you hear about each kind of event.",
+      "event": "Event",
+      "channels": {
+        "in_app": "In app",
+        "email": "Email",
+        "sms": "Text",
+        "push": "Push"
+      },
+      "toggleLabel": "{kind}: {channel}",
+      "alwaysOn": "always on",
+      "lockedLabel": "Always on",
+      "notOffered": "Not offered",
+      "timingTitle": "Email timing",
+      "timingNote": "Approvals and security always send right away.",
+      "instant": "Instant",
+      "digest": "Daily digest",
+      "digestHour": "Digest time",
+      "quietTitle": "Quiet hours for texts",
+      "quietNote": "No texts between these times.",
+      "quietFrom": "From",
+      "quietTo": "To",
+      "timeZone": "Times are in your time zone: {zone}.",
+      "comingSoon": "Texts start once our text service is approved. Your choices are saved for then.",
+      "save": "Save alert settings",
+      "saved": "Your alert settings are saved.",
+      "loadFailed": "We couldn't load your saved settings, so the defaults are shown.",
+      "saveFailed": "We couldn't save your settings. Please try again.",
+      "invalid": "Check the times and try again."
+    },
+    "kinds": {
+      "approvals": "Approvals waiting",
+      "messages": "Messages",
+      "billing": "Invoices and payments",
+      "projects": "Project updates",
+      "results": "Results and reports",
+      "security": "Security"
+    },
+    "email": {
+      "open": "Open in the portal",
+      "footer": "You get this email because of your alert settings.",
+      "settingsLink": "Change them here.",
+      "digestSubject": "Your MioDio daily summary: {count, plural, one {# update} other {# updates}}",
+      "digestTitle": "Here is what happened since your last summary"
+    }
+  },
+  "team": {
+    "nav": {
+      "label": "Team menu",
+      "dashboard": "Dashboard",
+      "leads": "Leads",
+      "clients": "Clients",
+      "audit": "Audit log",
+      "viewAs": "View as client",
+      "settings": "Settings",
+      "badge": "{count}",
+      "messages": "Messages"
+    },
+    "shell": {
+      "homeLink": "Team dashboard",
+      "tag": "TEAM",
+      "roleLine": "{role, select, superadmin {Superadmin} admin {Admin} other {Manager}} · 2FA on",
+      "portal": "MioDio team portal",
+      "alerts": "Alert settings",
+      "addClient": "Add client"
+    },
+    "notices": {
+      "ok": {
+        "bookingConfirmed": "Booking confirmed. The time is final.",
+        "bookingDeclined": "Booking declined. The time is released.",
+        "noteAdded": "Note added.",
+        "clientCreated": "Client created.",
+        "renamed": "Company name saved.",
+        "managerAssigned": "Manager assigned.",
+        "managerRemoved": "Manager removed.",
+        "archived": "Client archived. Their saved logins will be deleted in 30 days.",
+        "inviteSent": "Invitation sent.",
+        "inviteSavedNoEmail": "Invitation saved, but email is not set up here, so nothing was sent.",
+        "inviteRevoked": "Invitation withdrawn.",
+        "projectCreated": "Project created.",
+        "projectSaved": "Project saved.",
+        "milestoneAdded": "Milestone added.",
+        "milestoneSaved": "Milestone saved.",
+        "updatePosted": "Update posted. The client sees it on their home page.",
+        "approvalCreated": "Sent for approval. The client sees it in their approval inbox.",
+        "versionPosted": "New version posted. The item is waiting on the client again."
+      },
+      "error": {
+        "notAllowed": "You can't do that for this company.",
+        "invalid": "Something in the form is missing or too long. Check it and try again.",
+        "invalidEmail": "Check the email address and role, then try again.",
+        "alreadyIn": "This person is already in.",
+        "notHeld": "This booking is no longer held. Someone may have decided it already.",
+        "inviteEmailFailed": "The invitation was saved, but the email could not be sent. Try sending it again.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "dashboard": {
+      "eyebrow": "Dashboard · {date}",
+      "title": "Team dashboard",
+      "summary": "Hi {name}. {approvals, plural, =0 {No approvals are} one {One approval is} other {# approvals are}} waiting on clients, {unread, plural, =0 {no client messages are} one {one client message is} other {# client messages are}} unread and {held, plural, =0 {no Clarity Sessions are} one {one Clarity Session is} other {# Clarity Sessions are}} held.",
+      "stats": {
+        "approvals": "Approvals waiting",
+        "approvalsHint": "{count, plural, =0 {None waiting more than 3 days} one {One waiting more than 3 days} other {# waiting more than 3 days}}",
+        "unread": "Unread client messages",
+        "unreadHint": "Conversations where the client wrote last",
+        "held": "Held sessions",
+        "heldHint": "Send the payment link, then confirm or decline",
+        "newLeads": "New leads this week",
+        "newLeadsHint": "In the last 7 days"
+      },
+      "attention": {
+        "title": "Needs attention",
+        "count": "{count} open",
+        "none": "Nothing needs the team right now.",
+        "heldTitle": "Clarity Session held",
+        "heldMeta": "{when} · {who} ({email})",
+        "held": "Held",
+        "decide": "Decide",
+        "version": "version {version}",
+        "approvalMeta": "{org} · sent {date}",
+        "days": "{count, plural, =0 {Today} one {1 day} other {# days}}",
+        "open": "Open"
+      },
+      "unread": {
+        "title": "Unread client messages",
+        "count": "{count} new",
+        "none": "No unread client messages."
+      },
+      "leads": {
+        "title": "New leads this week",
+        "all": "All leads",
+        "none": "No new leads in the last 7 days.",
+        "noDeal": "No deal yet"
+      },
+      "sources": {
+        "site_chat": "Site chat",
+        "calculator": "Cost calculator",
+        "toolkit": "Toolkit",
+        "newsletter": "Newsletter",
+        "exit_offer": "Exit offer",
+        "referral": "Referral",
+        "new_work_request": "New work request",
+        "signup": "Signed up on the portal",
+        "manual": "Added by the team"
+      },
+      "activity": {
+        "title": "Recent activity",
+        "none": "Nothing has happened yet.",
+        "approved": "{subject} approved{org, select, none {} other { by {org}}}",
+        "changes_requested": "Changes asked on {subject}{org, select, none {} other { by {org}}}",
+        "clientMessage": "New message in {subject}{org, select, none {} other { from {org}}}",
+        "booking": "New booking by {subject}{org, select, none {} other { for {org}}}"
+      }
+    },
+    "leads": {
+      "eyebrow": "Leads",
+      "title": "Leads",
+      "summary": "{count, plural, =0 {No lead companies yet.} one {One lead company.} other {# lead companies.}} The full pipeline board comes later.",
+      "none": "No leads yet. New lead accounts from the site chat and bookings appear here.",
+      "columns": {
+        "company": "Company",
+        "stage": "Stage",
+        "source": "Source",
+        "booking": "Booking",
+        "owner": "Owner",
+        "lastActivity": "Last activity"
+      },
+      "noDeal": "No deal",
+      "noBooking": "None",
+      "noOwner": "Not assigned"
+    },
+    "booking": {
+      "confirm": "Confirm",
+      "decline": "Decline",
+      "status": {
+        "held": "Held",
+        "confirmed": "Confirmed",
+        "released": "Released",
+        "cancelled": "Cancelled"
+      },
+      "types": {
+        "clarity_remote": "Clarity Session (remote)",
+        "clarity_onsite": "Clarity Session (on site)",
+        "kickoff": "Kickoff call"
+      }
+    },
+    "lead": {
+      "back": "All leads",
+      "eyebrow": "Lead",
+      "since": "Lead since {date}",
+      "openWorkspace": "Open client workspace",
+      "plan": {
+        "title": "Live plan",
+        "none": "No saved plan yet. It appears once the visitor finishes the site chat.",
+        "recommended": "Recommended",
+        "alternatives": "Alternatives",
+        "picked": "Picked",
+        "empty": "None",
+        "updated": "Updated {date}",
+        "budgetRange": "Budget {low} to {high}",
+        "budgetOver": "Budget over {low}",
+        "budgetUpTo": "Budget up to {high}"
+      },
+      "timeline": {
+        "title": "Activity",
+        "noteLabel": "Add a note (team only)",
+        "notePlaceholder": "What was said, what happens next",
+        "addNote": "Add note",
+        "noDeal": "This lead has no deal yet, so notes cannot be added.",
+        "none": "No activity yet.",
+        "kinds": {
+          "note": "Note",
+          "call": "Call",
+          "email": "Email",
+          "stage_change": "Stage change"
+        },
+        "moved": "Moved from {from} to {to}"
+      },
+      "bookings": {
+        "title": "Bookings",
+        "none": "No bookings yet.",
+        "attendee": "{name} ({email})",
+        "host": "Host: {name}",
+        "heldHint": "Held: send the payment link by hand, then confirm or decline."
+      },
+      "deal": {
+        "title": "Deal",
+        "none": "No deal yet.",
+        "stage": "Stage",
+        "source": "Source",
+        "owner": "Owner",
+        "noOwner": "Not assigned",
+        "nextStep": "Next step"
+      }
+    },
+    "clients": {
+      "eyebrow": "Clients",
+      "title": "Clients",
+      "summary": "{count, plural, =0 {No current clients.} one {One current client.} other {# current clients.}}",
+      "none": "No clients yet.",
+      "columns": {
+        "company": "Company",
+        "status": "Status",
+        "managers": "Managed by",
+        "projects": "Projects",
+        "approvals": "Approvals",
+        "since": "Since"
+      },
+      "status": {
+        "client": "Active client",
+        "past": "Archived"
+      },
+      "noManager": "No manager",
+      "new": {
+        "title": "New client",
+        "name": "Company name",
+        "ownerEmail": "Owner's email",
+        "ownerName": "Owner's name (optional)",
+        "manager": "Manager",
+        "noManager": "Assign later",
+        "staffOption": "{name} ({role, select, superadmin {Superadmin} admin {Admin} other {Manager}})",
+        "hint": "The Owner gets an invitation email with a link that works for 7 days.",
+        "submit": "Create client and invite Owner"
+      }
+    },
+    "projectStatus": {
+      "planning": "Planning",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on client",
+      "live": "Live",
+      "done": "Done"
+    },
+    "milestoneStatus": {
+      "upcoming": "Upcoming",
+      "in_progress": "In progress",
+      "waiting_on_client": "Waiting on client",
+      "done": "Done"
+    },
+    "approvalStatus": {
+      "waiting": "Waiting on client",
+      "approved": "Approved",
+      "changes_requested": "Changes requested",
+      "withdrawn": "Withdrawn"
+    },
+    "approvalType": {
+      "design": "Design",
+      "copy": "Copy",
+      "document": "Document",
+      "automation": "Automation",
+      "other": "Other"
+    },
+    "workspace": {
+      "back": "All clients",
+      "since": "Client since {date}",
+      "managedBy": "Managed by {names}",
+      "noManager": "No manager assigned",
+      "viewAs": "View as client",
+      "company": {
+        "title": "Company details",
+        "status": "Status",
+        "lead": "Lead",
+        "since": "Created",
+        "twoFactor": "Two-factor for its people",
+        "required": "Required",
+        "optional": "Optional",
+        "ended": "Work ended",
+        "name": "Company name",
+        "rename": "Save name"
+      },
+      "projects": {
+        "title": "Projects",
+        "new": "New project",
+        "create": "Create project",
+        "none": "No projects yet.",
+        "name": "Project name",
+        "status": "Status",
+        "start": "Start date",
+        "due": "Target date",
+        "summary": "Summary (the client sees this)",
+        "facts": "Start {start} · Target {due} · {done} of {total} steps done",
+        "milestones": "Milestones",
+        "noMilestones": "No milestones yet.",
+        "milestoneTitle": "Milestone title",
+        "milestoneDue": "Milestone date",
+        "milestoneStatus": "Milestone status",
+        "save": "Save",
+        "newMilestone": "New milestone",
+        "addMilestone": "Add milestone",
+        "updateLabel": "Post an update (the client sees this)",
+        "updatePlaceholder": "What changed, what comes next",
+        "postUpdate": "Post update",
+        "updateMeta": "{date}{author, select, none {} other { · {author}}}",
+        "edit": "Edit project details",
+        "saveProject": "Save project"
+      },
+      "approvals": {
+        "title": "Approvals",
+        "waiting": "{count, plural, one {1 waiting} other {# waiting}}",
+        "new": "Send for approval",
+        "itemTitle": "Approval title",
+        "type": "Type",
+        "project": "Project",
+        "noProject": "No project",
+        "due": "Decision needed by",
+        "content": "What the client reviews",
+        "note": "Change note (optional)",
+        "send": "Send to the client",
+        "none": "Nothing has been sent for approval yet.",
+        "version": "version {version}",
+        "dueOn": "due {date}",
+        "newVersion": "Post a new version",
+        "postVersion": "Post version"
+      },
+      "managers": {
+        "title": "Managers",
+        "none": "No manager assigned yet.",
+        "remove": "Remove",
+        "assign": "Assign a team member",
+        "add": "Assign"
+      },
+      "people": {
+        "title": "People",
+        "none": "Nobody has joined yet. Send an invitation below.",
+        "unnamed": "Name not set",
+        "since": "joined {date}"
+      },
+      "invites": {
+        "title": "Invitations",
+        "email": "Email",
+        "role": "Role",
+        "name": "Name (optional)",
+        "send": "Send invitation",
+        "none": "No invitations yet.",
+        "meta": "{role} · sent {date}",
+        "state": {
+          "open": "Open",
+          "expired": "Expired",
+          "accepted": "Accepted",
+          "revoked": "Withdrawn"
+        },
+        "resend": "Send again",
+        "revoke": "Withdraw"
+      },
+      "archive": {
+        "title": "Archive",
+        "body": "Archiving marks the client as past and ends their work today. Their saved logins are deleted 30 days later.",
+        "open": "Archive client",
+        "confirmText": "Archive {name}? This cannot be undone from this screen.",
+        "confirm": "Yes, archive this client"
+      }
+    }
+  },
+  "files": {
+    "eyebrow": "Files and vault",
+    "title": "Share files and logins safely",
+    "noOrg": "Your account isn't linked to a company yet. Email the team at sales@miodiollc.com and they'll set it up.",
+    "uploadButton": "Upload files",
+    "addLogin": "Add a login",
+    "projectFiles": "Project files",
+    "none": "No files yet. Add one above to share it with the team.",
+    "noProject": "Not linked to a project",
+    "columns": {
+      "name": "Name",
+      "addedBy": "Added by",
+      "size": "Size",
+      "date": "Date"
+    },
+    "meta": "{who} · {size} · {date}",
+    "addedByTeam": "The MioDio team",
+    "addedBySomeone": "Someone at your company",
+    "download": "Download {name}",
+    "total": "{count, plural, one {# file} other {# files}} · {size}",
+    "private": "Private to your company and the MioDio team",
+    "upload": {
+      "drop": "Drop files here, or browse. Up to 50 MB each. Only your company and the MioDio team can open them.",
+      "projectLabel": "Add to project",
+      "noProject": "No project",
+      "uploading": "Uploading {name}...",
+      "done": "{name} is uploaded.",
+      "failed": "{name} wasn't uploaded. {reason}"
+    },
+    "delete": {
+      "label": "Delete {name}",
+      "confirm": "Delete",
+      "cancel": "Keep"
+    },
+    "errors": {
+      "notAllowed": "You don't have access to do this for this company.",
+      "tooBig": "Files can be up to 50 MB.",
+      "badType": "This kind of file isn't accepted. Try a PDF, an image, an Office file, a CSV, a ZIP, a video or an audio file.",
+      "empty": "The file is empty.",
+      "notFound": "The file couldn't be found. Try again.",
+      "inUse": "This file is part of an approval, so it can't be deleted.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    }
+  },
+  "pwa": {
+    "manifest": {
+      "name": "MioDio Portal",
+      "shortName": "MioDio",
+      "description": "Your projects, approvals and messages with the MioDio team."
+    },
+    "offline": {
+      "eyebrow": "Offline",
+      "title": "You're offline",
+      "body": "This page needs a connection. Check your signal or Wi-Fi, then try again.",
+      "retry": "Try again"
+    },
+    "phone": {
+      "title": "Phone app",
+      "intro": "Get alerts on this phone or computer, even when the portal is closed.",
+      "checking": "Checking this device...",
+      "on": "Phone alerts are on for this device.",
+      "off": "Phone alerts are off for this device.",
+      "turnOn": "Turn on phone alerts",
+      "turnOff": "Turn off phone alerts",
+      "working": "Working...",
+      "choosePush": "Now choose which alerts reach your phone with the Push switches above, then save.",
+      "notConfigured": "Phone alerts are not set up yet. The team is working on it.",
+      "unsupported": "This browser can't show phone alerts. Chrome, Edge, Firefox and Safari can.",
+      "blocked": "Alerts are blocked for this site. Allow notifications in your browser settings, then reload this page.",
+      "notAllowed": "Alerts were not allowed, so nothing changed.",
+      "saveFailed": "We couldn't turn on phone alerts. Please try again.",
+      "removeFailed": "We couldn't turn off phone alerts. Please try again.",
+      "iosTitle": "Add to Home Screen first",
+      "iosStep1": "On iPhone and iPad, alerts work only in the app on your Home Screen. In Safari, tap the Share button.",
+      "iosStep2": "Choose Add to Home Screen, then Add.",
+      "iosStep3": "Open MioDio from your Home Screen and turn on phone alerts here."
+    }
+  },
+  "audit": {
+    "breadcrumb": "Breadcrumb",
+    "crumbTeam": "Team",
+    "crumbAdmin": "Admin",
+    "eyebrow": "Admin · Audit",
+    "title": "Audit log",
+    "subtitle": "Every sensitive action, who did it and why. Nobody can change or delete an entry, and each one is kept 7 years.",
+    "notAllowed": "The audit log is open to admins and superadmins only.",
+    "export": "Export CSV",
+    "listLabel": "Audit entries",
+    "pagesLabel": "More entries",
+    "empty": "No entries match these filters.",
+    "newest": "Back to the newest",
+    "older": "Older entries",
+    "system": "System",
+    "unknownCompany": "Company no longer in the portal",
+    "noIp": "No address",
+    "none": "None",
+    "quick": {
+      "vaultReveals": "Vault reveals",
+      "viewAs": "View-as sessions",
+      "exports": "Exports"
+    },
+    "col": {
+      "when": "When",
+      "who": "Who",
+      "what": "What happened",
+      "ip": "IP address"
+    },
+    "filters": {
+      "person": "Person (email)",
+      "personPlaceholder": "Anyone",
+      "company": "Company",
+      "anyCompany": "All companies",
+      "action": "Action",
+      "actionPlaceholder": "Any action, e.g. vault.reveal",
+      "from": "From",
+      "to": "To",
+      "apply": "Apply",
+      "clear": "Clear"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager",
+      "owner": "Client owner",
+      "member": "Client member",
+      "user": "Signed-in person",
+      "server": "System"
+    },
+    "actions": {
+      "view_as": {
+        "start": "View as client started",
+        "end": "View as client ended",
+        "page": "Page viewed as client"
+      },
+      "vault": {
+        "reveal": "Vault reveal",
+        "save": "Vault login saved",
+        "delete": "Vault login deleted"
+      },
+      "audit": {
+        "export": "Audit log exported"
+      },
+      "approvals": {
+        "decide": "Approval decided"
+      }
+    },
+    "ipSource": {
+      "portal_signed": "Confirmed by the portal",
+      "edge": "Seen at the network edge",
+      "reported": "Reported by the browser",
+      "unknown": "Source unknown"
+    },
+    "ipSourceLong": {
+      "portal_signed": "Confirmed: our own server saw this address and signed it.",
+      "edge": "Very likely real: the address that connected to the database's network edge.",
+      "reported": "Not proof: the browser reported this address and could have typed anything.",
+      "unknown": "Source unknown: recorded before sources were kept, or no address was available."
+    },
+    "detail": {
+      "when": "When",
+      "who": "Who",
+      "action": "Action",
+      "target": "Target",
+      "ip": "IP address",
+      "device": "Device",
+      "entry": "Entry",
+      "locked": "Entry {id}, locked. Nobody can edit or delete it, superadmins included.",
+      "changes": "What changed",
+      "noChanges": "No details were recorded for this entry.",
+      "column": "Column",
+      "before": "Before",
+      "after": "After",
+      "blank": "(none)"
+    },
+    "csv": {
+      "time": "Time (UTC)",
+      "person": "Person",
+      "email": "Email",
+      "role": "Role",
+      "company": "Company",
+      "action": "Action",
+      "summary": "Summary",
+      "target": "Target table",
+      "targetId": "Target id",
+      "ip": "IP address",
+      "ipSource": "IP address source",
+      "device": "Device",
+      "details": "Details"
+    }
+  },
+  "viewAs": {
+    "readOnly": "Read only while viewing as this client. Nothing was changed.",
+    "hidden": "Hidden while viewing as a client. Security settings are never shown in view-as sessions.",
+    "accessLink": "See who on the team accessed your account",
+    "banner": {
+      "label": "View as client",
+      "viewing": "Viewing as {company}",
+      "readOnly": "Read only",
+      "by": "by {name}",
+      "reason": "reason: “{reason}”",
+      "endsIn": "ends in {time}",
+      "logged": "logged and shown to the client",
+      "endNow": "End now"
+    },
+    "page": {
+      "breadcrumb": "Breadcrumb",
+      "crumbTeam": "Team",
+      "eyebrow": "Admin · Support",
+      "title": "View as client",
+      "intro": "See the portal exactly as a client's Owner sees it, to help with a problem. Nothing can be changed while you view.",
+      "endedNotice": "The view-as session has ended.",
+      "expiredNotice": "The view-as session reached its 30 minutes and has ended.",
+      "liveTitle": "You are viewing as {company}.",
+      "liveBody": "The session ends by itself at {time}.",
+      "openPortal": "Open the client's portal",
+      "endNow": "End now",
+      "notAllowed": "Only superadmins can view the portal as a client.",
+      "startTitle": "Start a session",
+      "companyLabel": "Company",
+      "companyPlaceholder": "Choose a company",
+      "companyOption": "{name} ({status, select, client {client} lead {lead} past {past client} other {{status}}})",
+      "reasonLabel": "Reason",
+      "reasonPlaceholder": "For example: checking how the new invoice displays for them",
+      "reasonHint": "At least 10 characters. The client's Owner will see it.",
+      "rule1": "Read only: the database refuses every change while you view.",
+      "rule2": "The session ends after 30 minutes, or when you choose End now.",
+      "rule3": "Every page you open is logged, and the client's Owner sees the session with your name and reason.",
+      "start": "Start viewing",
+      "starting": "Starting...",
+      "recentTitle": "Recent sessions",
+      "recentNone": "No sessions yet.",
+      "unknownCompany": "Company no longer in the portal",
+      "state": {
+        "live": "Live",
+        "ended": "Ended",
+        "expired": "Expired"
+      },
+      "errors": {
+        "pickCompany": "Choose a company first.",
+        "reasonShort": "Type a reason of at least 10 characters.",
+        "reasonLong": "Keep the reason under 500 characters.",
+        "notAllowed": "Only superadmins who entered their two-factor code can start a session.",
+        "generic": "The session didn't start. Try again."
+      }
+    },
+    "access": {
+      "eyebrow": "Account",
+      "title": "Who accessed your account",
+      "subtitle": "Every time the team opened one of {company}'s saved logins or viewed your portal. Nobody can change or delete these records.",
+      "ownerOnly": "Only your company's Owner can see this page.",
+      "viewsTitle": "The team viewing your portal",
+      "viewsBody": "To help with a problem, a superadmin can see your portal as you do, read only, for up to 30 minutes.",
+      "viewsNone": "The team has not viewed your portal.",
+      "viewLine": "{name} viewed your portal on {time}",
+      "viewEnded": "Ended {time}",
+      "viewLive": "Happening now",
+      "reason": "Reason: “{reason}”",
+      "vaultTitle": "Your saved logins",
+      "vaultBody": "Each time someone added, replaced, opened or deleted one of your saved logins.",
+      "vaultNone": "Nobody has used your saved logins yet.",
+      "someone": "Someone",
+      "vaultAction": {
+        "add": "{name}{who, select, team { (the team)} other {}} added “{login}”",
+        "replace": "{name}{who, select, team { (the team)} other {}} replaced “{login}”",
+        "reveal": "{name}{who, select, team { (the team)} other {}} opened “{login}”",
+        "delete": "{name}{who, select, team { (the team)} other {}} deleted “{login}”",
+        "expired": "“{login}” was deleted 30 days after work ended"
+      }
+    }
+  },
+  "recovery": {
+    "eyebrow": "Two-factor",
+    "pageTitle": "Your recovery codes",
+    "pageSubtitle": "If you lose your phone, a recovery code lets you back in without your authenticator app.",
+    "loading": "Preparing your recovery codes...",
+    "sheetIntro": "Save these 10 codes somewhere safe, such as a password manager. Each code works once. You won't see them again.",
+    "replacedNote": "Any recovery codes you had before no longer work.",
+    "copy": "Copy codes",
+    "copied": "Copied",
+    "download": "Download .txt",
+    "fileHeading": "MioDio portal two-factor recovery codes. Each code works once.",
+    "saved": "I've saved my codes",
+    "current": "Your recovery codes were already shown once. If you didn't save them, make a new set.",
+    "continue": "Continue",
+    "noApp": "Recovery codes are for accounts with an authenticator app. Go to Account security.",
+    "sectionTitle": "Recovery codes",
+    "sectionBody": "One-time codes that let you sign in if you lose your authenticator app.",
+    "status": "{remaining} of {total} codes left, made {date}.",
+    "none": "No recovery codes yet.",
+    "low": "You're running low. Make a new set.",
+    "regenerate": "Make new codes",
+    "regenerateIntro": "Enter a code from your authenticator app to make a new set. Your old codes stop working right away.",
+    "create": "Make recovery codes",
+    "createIntro": "Enter a code from your authenticator app to make your recovery codes.",
+    "cancel": "Cancel",
+    "done": "New recovery codes saved. Your old codes no longer work.",
+    "useInstead": "Lost your phone? Use a recovery code",
+    "useApp": "Use my authenticator app instead",
+    "useHint": "A recovery code removes your old authenticator app from your account. You'll set up a new one next.",
+    "codeLabel": "Recovery code",
+    "codePlaceholder": "xxxx-xxxx",
+    "useSubmit": "Use recovery code",
+    "recoveredSetup": "Recovery code accepted. Your old authenticator app was removed. Set up a new one now.",
+    "recoveredSecurity": "Recovery code accepted. Your old authenticator app was removed. Add a new one below to keep two-factor on.",
+    "recoveredSignIn": "Recovery code accepted, and your old authenticator app was removed. Sign in again, then set up a new authenticator app.",
+    "errors": {
+      "format": "Enter a recovery code like k7m2-x9qd.",
+      "invalid": "That recovery code didn't work. It may have been used already.",
+      "tooMany": "Too many tries. Wait 15 minutes, then try again.",
+      "needsCode": "Enter a fresh code from your authenticator app first.",
+      "codeFormat": "Enter the 6-digit code from your authenticator app.",
+      "codeInvalid": "That code didn't work. Codes change every 30 seconds, so try the newest one.",
+      "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
+    },
+    "alert": {
+      "usedTitle": "A recovery code was used on your account",
+      "usedBody": "Your authenticator app was removed so a new one can be set up. If this wasn't you, email the team at sales@miodiollc.com right away.",
+      "regeneratedTitle": "New recovery codes were made for your account",
+      "regeneratedBody": "Your old recovery codes no longer work. If this wasn't you, email the team at sales@miodiollc.com right away."
+    }
+  },
+  "alerts": {
+    "bell": {
+      "label": "Alerts",
+      "labelUnread": "Alerts, {count, plural, one {# unread} other {# unread}}"
+    },
+    "page": {
+      "eyebrow": "Alerts",
+      "title": "Your alerts",
+      "subtitle": "What happened lately, newest first. Choose how you hear about each kind in your alert settings.",
+      "empty": "No alerts yet. When something needs you, it shows up here.",
+      "loadFailed": "We couldn't load your alerts. Please try again in a moment.",
+      "viewingAs": "Alerts are personal, so they are not shown while viewing as a client.",
+      "new": "New",
+      "open": "Open",
+      "markRead": "Mark as read",
+      "markAllRead": "Mark all as read",
+      "markFailed": "We couldn't mark that as read. Please try again.",
+      "settings": "Alert settings",
+      "showing": "Showing your latest {count} alerts."
+    },
+    "events": {
+      "approvalSent": {
+        "title": "The team sent something for your approval",
+        "body": "Open it to review, then approve or ask for changes."
+      },
+      "approvalVersion": {
+        "title": "The team posted a new version for your approval",
+        "body": "Open it to see what changed, then approve or ask for changes."
+      },
+      "approvalApproved": {
+        "title": "{org} approved an item",
+        "body": "Open the client's workspace to see the decision."
+      },
+      "approvalChanges": {
+        "title": "{org} asked for changes",
+        "body": "Open the client's workspace to read their note."
+      },
+      "teamMessage": {
+        "title": "New message from the team",
+        "body": "Open the conversation to read it and reply."
+      },
+      "clientMessage": {
+        "title": "New message from {org}",
+        "body": "Open the client's workspace to read it."
+      },
+      "teamFile": {
+        "title": "The team shared a new file",
+        "body": "Open Files to see it."
+      },
+      "loginRevealed": {
+        "title": "The team opened one of your saved logins",
+        "body": "Every time this happens it is recorded with the reason. See who and why on your access page."
+      },
+      "bookingHeld": {
+        "title": "A Clarity Session is waiting on you",
+        "body": "Send the payment link, then confirm or decline the session in Leads."
+      },
+      "inviteAcceptedClient": {
+        "title": "Your invitation was accepted",
+        "body": "The person you invited can now use the portal with your company."
+      },
+      "inviteAcceptedOrg": {
+        "title": "Your invitation to {org} was accepted",
+        "body": "They can now use the portal with that company."
+      },
+      "inviteAcceptedTeam": {
+        "title": "Your team invitation was accepted",
+        "body": "They can now sign in to the team portal."
+      },
+      "someClient": "A client"
+    },
+    "email": {
+      "brand": "MioDio",
+      "contact": "Questions? Write to us at {email}.",
+      "privacy": "For your privacy, this email only says what happened. The details are in the portal."
+    }
+  },
+  "teamInbox": {
+    "eyebrow": "Messages",
+    "title": "Team inbox",
+    "summary": "{count, plural, =0 {Nothing new for you.} one {One conversation has something new for you.} other {# conversations have something new for you.}}",
+    "newThread": "New conversation",
+    "filters": {
+      "label": "Filter conversations",
+      "client": "Client",
+      "allClients": "All clients",
+      "needsReply": "Needs reply only",
+      "apply": "Apply",
+      "clear": "Clear filters"
+    },
+    "empty": "No conversations yet. Start one with a client from here or from their workspace.",
+    "emptyFiltered": "No conversations match these filters.",
+    "list": {
+      "label": "Conversations",
+      "unread": "Unread",
+      "needsReply": "Needs reply",
+      "closed": "Closed",
+      "preview": "{who}: {body}",
+      "noMessages": "No messages yet.",
+      "noClient": "Unknown company"
+    },
+    "who": {
+      "client": "Client",
+      "staff": "Team",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "thread": {
+      "back": "All conversations",
+      "workspace": "Client workspace",
+      "notFound": "This conversation isn't available. It may have been removed, or it belongs to a client you don't work with.",
+      "noMessages": "No messages yet.",
+      "closed": "Closed",
+      "internalTag": "Team only · clients never see this",
+      "shownAs": "The client sees this from “The team”",
+      "someoneOnTeam": "Someone on the team",
+      "client": "Client",
+      "you": "You",
+      "assistant": "Assistant",
+      "system": "MioDio"
+    },
+    "composer": {
+      "modeLabel": "What are you writing?",
+      "reply": "Reply to client",
+      "note": "Internal note",
+      "replyLabel": "Write a reply to the client",
+      "noteLabel": "Write an internal note",
+      "replyPlaceholder": "Write a reply. The client sees it from “The team”.",
+      "notePlaceholder": "Write a note for the team. The client never sees it.",
+      "replyHint": "Shown to the client as “The team”.",
+      "noteHint": "Only the team sees internal notes.",
+      "send": "Send reply",
+      "addNote": "Add note",
+      "sending": "Sending...",
+      "readOnly": "You can read this conversation, but you can't write in it."
+    },
+    "errors": {
+      "empty": "Write a message first.",
+      "tooLong": "That message is too long. Please shorten it.",
+      "notAllowed": "You can't do that for this company.",
+      "generic": "That didn't work. Please try again.",
+      "noClient": "Choose a client.",
+      "noSubject": "Write a subject.",
+      "subjectTooLong": "That subject is too long. Keep it under 200 characters."
+    },
+    "new": {
+      "title": "New conversation",
+      "intro": "Start a conversation with a client. They see it in their Messages, from “The team”.",
+      "client": "Client",
+      "chooseClient": "Choose a client",
+      "subject": "Subject",
+      "subjectPlaceholder": "For example: Kickoff call",
+      "body": "First message",
+      "bodyPlaceholder": "Write the first message...",
+      "submit": "Start conversation",
+      "sending": "Starting...",
+      "cancel": "Cancel",
+      "noClients": "You don't work with any client yet."
+    },
+    "workspace": {
+      "message": "Message",
+      "messages": "Messages",
+      "vault": "Vault"
+    }
+  }
+}
