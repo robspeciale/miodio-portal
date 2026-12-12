@@ -4,7 +4,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { SubscribeSource } from "./validate";
+import type { ConsentShown, SubscribeSource } from "./validate";
 import { scheduleBriefForOrg } from "../intake/brief";
 
 // Turns a Supabase error into a thrown error that carries only its code
@@ -14,15 +14,20 @@ function check<T>(result: { data: T; error: { code?: string } | null }): T {
   return result.data;
 }
 
-// Newsletter signup with its consent record (wording version, time, IP).
+// Newsletter signup with its consent record (wording version, time, IP,
+// and what was shown: was the box pre-ticked, for which country).
 export async function subscribe(
   db: SupabaseClient,
   email: string,
   source: SubscribeSource,
   consentVersion: string,
   ip: string | null,
+  shown: ConsentShown = {},
 ): Promise<void> {
-  check(await db.rpc("capture_subscribe", { p_email: email, p_source: source, p_consent_version: consentVersion, p_ip: ip }));
+  check(await db.rpc("capture_subscribe", {
+    p_email: email, p_source: source, p_consent_version: consentVersion, p_ip: ip,
+    p_prechecked: shown.prechecked ?? null, p_country: shown.country ?? null,
+  }));
 }
 
 // Puts the visitor's email on their chat. See capture_attach_plan_email.

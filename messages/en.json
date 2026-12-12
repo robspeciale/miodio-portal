@@ -2268,5 +2268,155 @@
         "body": "Open the lead to read the brief and add your notes."
       }
     }
+  },
+  "toolkit": {
+    "nav": {
+      "toolkit": "Toolkit",
+      "content": "Content"
+    },
+    "page": {
+      "eyebrow": "Free toolkit",
+      "title": "Tools and templates",
+      "summary": "Templates, free automations and tools we recommend. Some links are affiliate links: MioDio may earn a small fee, at no cost to you.",
+      "none": "Nothing here yet. New tools and templates will show up here.",
+      "noCategory": "More",
+      "open": "Open",
+      "kind": {
+        "template": "Template",
+        "automation": "Automation",
+        "tool_link": "Tool"
+      }
+    },
+    "content": {
+      "eyebrow": "Content",
+      "tabs": {
+        "toolkit": "Toolkit",
+        "newsletter": "Newsletter"
+      },
+      "notAllowed": "Only admins and superadmins manage content."
+    },
+    "team": {
+      "title": "Toolkit",
+      "summary": "Free templates, automations and tool links for the site, leads and clients. Clicks go through the portal, so affiliate income can be tracked.",
+      "items": "Items",
+      "none": "No items yet. Add the first one on the right.",
+      "add": "Add an item",
+      "edit": "Edit",
+      "save": "Save",
+      "create": "Add item",
+      "retire": "Retire",
+      "restore": "Restore",
+      "active": "Active",
+      "retired": "Hidden",
+      "clicks": "{count, plural, =0 {No clicks} one {# click} other {# clicks}}",
+      "slug": "Short name (a-z, 0-9, -)",
+      "titleLabel": "Title",
+      "summaryLabel": "Summary",
+      "kindLabel": "Kind",
+      "category": "Category",
+      "url": "Link (https://)",
+      "affiliateUrl": "Affiliate link (https://, used first when set)",
+      "audienceLabel": "Who sees it",
+      "position": "Order (lower first)",
+      "published": "Show it now",
+      "audience": {
+        "public": "Everyone (site, leads, clients)",
+        "lead": "Leads and clients",
+        "client": "Clients only"
+      }
+    },
+    "notices": {
+      "ok": {
+        "itemSaved": "Item saved.",
+        "itemAdded": "Item added.",
+        "itemRetired": "Item hidden. Its click history is kept.",
+        "itemRestored": "Item shown again.",
+        "draftSaved": "Draft saved.",
+        "draftDeleted": "Draft deleted.",
+        "sent": "Newsletter sent.",
+        "settingsSaved": "Newsletter settings saved.",
+        "unsubscribed": "Contact marked as unsubscribed."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Please check the form and try again.",
+        "slugTaken": "That short name is already used by another item.",
+        "generic": "Something went wrong. Please try again.",
+        "needsAddress": "Add MioDio's mailing address in the newsletter settings first. Every newsletter must show it.",
+        "notConfigured": "Sending is not set up yet (Resend key or unsubscribe secret missing).",
+        "alreadySent": "This newsletter was already sent.",
+        "sendFailed": "The newsletter could not be sent. Check Resend, then make a new draft.",
+        "noSubscribers": "Nobody is on the list yet, so nothing was sent."
+      }
+    }
+  },
+  "newsletter": {
+    "team": {
+      "title": "Newsletter",
+      "summary": "Contacts who signed up on the site, the exit offer or the portal. Write a newsletter, preview it, then send it to everyone subscribed.",
+      "counts": "Contacts",
+      "status": {
+        "subscribed": "Subscribed",
+        "unsubscribed": "Unsubscribed",
+        "bounced": "Bounced",
+        "complained": "Complained"
+      },
+      "recent": "Newest contacts",
+      "noContacts": "No contacts yet.",
+      "markUnsubscribed": "Mark unsubscribed",
+      "compose": "Write a newsletter",
+      "editDraft": "Edit draft",
+      "subject": "Subject",
+      "body": "Text",
+      "bodyHelp": "Plain text. A blank line starts a new paragraph. # Heading, - list item, **bold**, [link text](https://...). The unsubscribe link and mailing address are added to every email.",
+      "saveDraft": "Save draft",
+      "newDraft": "New draft",
+      "issues": "Newsletters",
+      "noIssues": "No newsletters yet.",
+      "issueStatus": {
+        "draft": "Draft",
+        "sending": "Sending",
+        "sent": "Sent",
+        "failed": "Failed"
+      },
+      "sentCounts": "Sent to {sent} of {recipients}",
+      "preview": "Preview",
+      "previewHelp": "How the email reads. Mail apps show the final colors and spacing.",
+      "plainText": "Plain-text copy",
+      "delete": "Delete draft",
+      "send": "Send to {count, plural, one {# subscriber} other {# subscribers}}",
+      "sendConfirm": "Type SEND to confirm. It goes to everyone subscribed and cannot be undone.",
+      "settings": "Settings",
+      "settingsHelp": "Admins change these. The sender must be on the newsletter subdomain, not e.miodiollc.com.",
+      "fromAddress": "From",
+      "replyTo": "Reply-to",
+      "mailingAddress": "MioDio's mailing address (shown in every newsletter)",
+      "noAddress": "The mailing address is not set. Sending is blocked until it is.",
+      "saveSettings": "Save settings"
+    },
+    "email": {
+      "brand": "MioDio",
+      "why": "You get this email because you signed up for MioDio's newsletter.",
+      "unsubscribe": "Unsubscribe",
+      "previewLink": "(your own unsubscribe link)"
+    },
+    "unsubscribe": {
+      "eyebrow": "Newsletter",
+      "title": "Unsubscribe from MioDio's newsletter?",
+      "body": "Press the button and we will stop sending you the newsletter. Emails about your account or projects are not affected.",
+      "button": "Unsubscribe",
+      "done": {
+        "title": "You are unsubscribed",
+        "body": "You will not get the newsletter again. Changed your mind? Sign up again on miodiollc.com."
+      },
+      "invalid": {
+        "title": "This link does not work",
+        "body": "The unsubscribe link looks incomplete. Use the link in the newsletter itself, or email sales@miodiollc.com and we will remove you."
+      },
+      "error": {
+        "title": "Something went wrong",
+        "body": "Please try the link again in a minute, or email sales@miodiollc.com and we will remove you."
+      }
+    }
   }
 }
