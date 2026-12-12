@@ -16,6 +16,9 @@ import { Pill } from "@/components/team/parts";
 import { TeamComposer } from "@/components/team-inbox/composer";
 import { TeamMarkRead } from "@/components/team-inbox/mark-read";
 import { BackIcon } from "@/components/client/icons";
+import { getAssistantPanel } from "@/lib/assistant/queries";
+import { TeamAssistantPanel } from "@/components/assistant/team-panel";
+import { AiBadge } from "@/components/assistant/ai-message";
 
 export default async function TeamThreadPage({ params }: PageProps<"/team/messages/[id]">) {
   const { id } = await params;
@@ -24,7 +27,7 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
   const t = await getTranslations("teamInbox.thread");
   const c = await getTranslations("teamInbox.composer");
   const format = await getFormatter();
-  const thread = await getTeamThread(id);
+  const [thread, panel] = await Promise.all([getTeamThread(id), getAssistantPanel(id)]);
 
   const back = (
     <Link href="/team/messages" className="inline-flex items-center gap-1.5 text-sm text-ink-2 hover:text-ink">
@@ -64,6 +67,9 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
         {thread.status === "closed" && <Pill>{t("closed")}</Pill>}
       </header>
 
+      {/* The AI Assistant: on/off switch and handoffs waiting for a person. */}
+      {panel && <TeamAssistantPanel threadId={thread.id} panel={panel} />}
+
       {thread.messages.length === 0 && <p className="text-ink-3">{t("noMessages")}</p>}
       <ol className="flex flex-col gap-5">
         {thread.messages.map((m) => {
@@ -95,8 +101,9 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
           return (
             <li key={m.id} data-testid="team-message"
               className={`flex max-w-[75%] flex-col gap-1 ${team ? "items-end self-end" : "self-start"}`}>
-              <span className="text-sm">
-                <span className="font-medium">{who(m, thread)}</span>{" "}
+              <span className="flex items-center gap-2 text-sm">
+                <span className="font-medium">{who(m, thread)}</span>
+                {m.kind === "assistant" && <AiBadge />}
                 <span className="text-ink-3">{stamp(format, m.createdAt)}</span>
               </span>
               <p className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${

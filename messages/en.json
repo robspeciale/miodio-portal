@@ -2134,5 +2134,65 @@
         "body": "Projected month total {projected}, cap {cap}."
       }
     }
+  },
+  "assistant": {
+    "server": {
+      "handoffNotice": "The assistant has passed your message to the team. A person will reply here soon.",
+      "someClient": "A client",
+      "priceRetry": "(Note from the portal, not from the client: your last answer named a dollar amount that is not a listed price, an amount on the client's invoices, or an amount the client wrote. Answer again without it. If the question is about price, hand off with [[HANDOFF:price]].)",
+      "alert": {
+        "title": "{org} needs a person in a conversation",
+        "body": "The AI Assistant handed a question to the team. Open the conversation to claim it."
+      },
+      "summary": {
+        "asked_for_person": "The client asked to talk to a person.",
+        "unsure": "The assistant wasn't sure how to answer the client's last message.",
+        "price": "The client's question is about price. The assistant does not quote prices.",
+        "scope": "The client's question is about what the work includes.",
+        "billing": "The client's message is about a billing dispute.",
+        "complaint": "The client's message is a complaint.",
+        "cap": "The AI is paused because this month's AI spending cap is reached, so the client's message needs a person.",
+        "conversation_limit": "This conversation reached its AI cost limit, so the client's message needs a person.",
+        "unavailable": "The AI could not answer (no model was available), so the client's message needs a person."
+      }
+    },
+    "message": {
+      "badge": "AI",
+      "badgeTitle": "Written by the AI Assistant, from your own project data. It can't change anything.",
+      "used": "What I used:",
+      "source": {
+        "projects": "{count, plural, one {your project} other {your # projects}}",
+        "milestones": "{count, plural, one {1 milestone} other {# milestones}}",
+        "approvals": "{count, plural, one {1 open approval} other {# open approvals}}",
+        "invoices": "{count, plural, one {1 invoice} other {# invoices}}"
+      },
+      "thinking": "The assistant is thinking..."
+    },
+    "team": {
+      "heading": "AI Assistant",
+      "switchLabel": "AI Assistant in this conversation",
+      "on": "AI Assistant is on",
+      "off": "AI Assistant is off",
+      "onHint": "It answers the client's messages from their own data. A reply from the team switches it off.",
+      "offHint": "It doesn't answer here until you switch it on.",
+      "offSince": "Off since {when}. Switch it on to let it answer again.",
+      "handoffTitle": "Handed to the team: {reason}",
+      "claim": "Claim",
+      "reason": {
+        "asked_for_person": "the client asked for a person",
+        "unsure": "the assistant wasn't sure",
+        "price": "a price question",
+        "scope": "a question about scope",
+        "billing": "a billing dispute",
+        "complaint": "a complaint",
+        "cap": "AI paused: monthly cap reached",
+        "conversation_limit": "AI paused: conversation cost limit reached",
+        "unavailable": "the AI couldn't answer"
+      },
+      "errors": {
+        "notAllowed": "You can't change this, or someone already claimed it.",
+        "generic": "That didn't work. Try again."
+      }
+    }
   }
 }
