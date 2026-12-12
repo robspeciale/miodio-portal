@@ -2,6 +2,10 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
     { "path": "/api/jobs/digest", "schedule": "0 13 * * *" },
-    { "path": "/api/jobs/vault-purge", "schedule": "0 8 * * *" }
+    { "path": "/api/jobs/vault-purge", "schedule": "0 8 * * *" },
+    { "path": "/api/jobs/release-holds", "schedule": "30 8 * * *" },
+    { "path": "/api/jobs/ai-projection", "schedule": "0 7 * * *" },
+    { "path": "/api/jobs/value-report", "schedule": "0 14 * * *" },
+    { "path": "/api/jobs/referrals", "schedule": "0 9 * * *" }
   ]
 }

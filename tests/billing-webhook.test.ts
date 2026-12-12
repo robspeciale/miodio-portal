@@ -1,0 +1,213 @@
+// The Stripe webhook (processWebhook) and the Clarity Session hold flow:
+// signature check, each event handled once, Checkout completed / expired,
+// care plan payment failures (banner, Owner alert, past_due and a manager
+// alert after the last retry, nothing switched off), deposits turning a
+// lead into a client, and the hold job. Fake Stripe network, memory store.
+import { describe, expect, it, vi } from "vitest";
+import Stripe from "stripe";
+
+vi.mock("server-only", () => ({}));
+
+import { processWebhook } from "../src/lib/billing/webhook";
+import { releaseExpiredHolds, startClarityCheckout } from "../src/lib/billing/checkout";
+import { BOOKING_ID, ORG_A, ORG_LEAD, fakeDeps } from "./billing-fakes";
+
+const SECRET = "whsec_test_fake";
+let seq = 0;
+
+// Builds a signed delivery of one event, as Stripe sends it.
+function delivery(type: string, object: Record<string, unknown>, id = `evt_${++seq}`) {
+  const payload = JSON.stringify({ id, object: "event", type, data: { object }, api_version: "2026-11-18.endive", created: 1 });
+  const signature = Stripe.webhooks.generateTestHeaderString({ payload, secret: SECRET });
+  return { payload, signature, id };
+}
+const send = (w: ReturnType<typeof fakeDeps>, d: ReturnType<typeof delivery>) => processWebhook(d.payload, d.signature, SECRET, w.deps);
+
+// A paid Clarity Session Checkout, with the invoice Checkout made for it.
+function paidCheckout(w: ReturnType<typeof fakeDeps>) {
+  w.stripe.invoices.set("in_cs", w.stripe.invoice("in_cs", {
+    status: "paid", customer: "cus_new", subtotal: 49_700, total: 49_700, amount_paid: 49_700,
+    metadata: { booking_id: BOOKING_ID, kind: "clarity_session" },
+    lines: { data: [{ id: "il_cs", amount: 49_700, quantity: 1, description: "Clarity Session", metadata: {}, taxes: [], discount_amounts: [] }], has_more: false },
+  }));
+  w.db.bookings[0].stripe_checkout_session_id = "cs_1";
+  return {
+    id: "cs_1", object: "checkout.session", status: "complete", payment_status: "paid", amount_total: 49_700,
+    metadata: { booking_id: BOOKING_ID, kind: "clarity_session" }, invoice: "in_cs", payment_intent: "pi_cs", customer: "cus_new",
+  };
+}
+
+describe("signature and replay", () => {
+  it("a wrong or missing signature is refused with 400 and nothing is recorded", async () => {
+    const w = fakeDeps();
+    const d = delivery("invoice.paid", {});
+    expect((await processWebhook(d.payload, "t=1,v1=bad", SECRET, w.deps)).status).toBe(400);
+    expect((await processWebhook(d.payload, null, SECRET, w.deps)).status).toBe(400);
+    expect((await processWebhook(d.payload, d.signature, undefined, w.deps)).status).toBe(400);
+    expect((await processWebhook(d.payload + " ", d.signature, SECRET, w.deps)).status).toBe(400);
+    expect(w.db.events.size).toBe(0);
+  });
+
+  it("an event we do not handle is answered 200 and ignored", async () => {
+    const w = fakeDeps();
+    expect((await send(w, delivery("customer.created", { id: "cus_x" }))).status).toBe(200);
+    expect(w.db.events.size).toBe(0);
+  });
+
+  it("the same event delivered twice is handled once", async () => {
+    const w = fakeDeps();
+    const d = delivery("checkout.session.completed", paidCheckout(w));
+    expect((await send(w, d)).status).toBe(200);
+    const again = await send(w, d);
+    expect(again).toEqual({ status: 200, body: { ok: true, duplicate: true } });
+    expect(w.db.payments).toHaveLength(1);
+    expect(w.db.credits).toHaveLength(1);
+    expect(w.calls.confirm).toEqual(["calUid1"]);
+  });
+
+  it("a failure answers 500 and lets Stripe's retry in", async () => {
+    const w = fakeDeps();
+    w.deps.store.invoiceByStripeId = async () => { throw new Error("db down"); };
+    const d = delivery("invoice.finalized", w.stripe.invoice("in_x", { metadata: { org_id: ORG_A } }));
+    expect((await send(w, d)).status).toBe(500);
+    expect(w.db.events.get(d.id)).toEqual({ processed: false, error: "error" });
+    expect(await w.deps.store.claimEvent(d.id, "invoice.finalized")).toBe("process");
+  });
+});
+
+describe("Clarity Session Checkout", () => {
+  it("the session is cards only, ends in about 30 minutes, carries the booking id and makes an invoice", async () => {
+    const w = fakeDeps();
+    const url = await startClarityCheckout(w.deps, BOOKING_ID, "https://app.example.test");
+    expect(url).toMatch(/^https:\/\//);
+    const body = w.stripe.requests.find((r) => r.path === "/v1/checkout/sessions" && r.method === "POST")!.body;
+    expect(body["allowed_payment_method_types[0]"]).toBe("card");
+    expect(body["allowed_payment_method_types[1]"]).toBeUndefined();
+    expect(body["metadata[booking_id]"]).toBe(BOOKING_ID);
+    expect(body["invoice_creation[enabled]"]).toBe("true");
+    expect(body["invoice_creation[invoice_data][metadata][booking_id]"]).toBe(BOOKING_ID);
+    const minutes = (Number(body.expires_at) * 1000 - w.now.value.getTime()) / 60_000;
+    expect(minutes).toBeGreaterThanOrEqual(30);
+    expect(minutes).toBeLessThanOrEqual(31);
+    expect(w.db.bookings[0].stripe_checkout_session_id).toMatch(/^cs_/);
+    expect(w.db.bookings[0].hold_expires_at).toBe(new Date(Number(body.expires_at) * 1000).toISOString());
+  });
+
+  it("an on-site request cannot be paid before it is approved", async () => {
+    const w = fakeDeps();
+    w.db.bookings[0].booking_type = "clarity_onsite";
+    await expect(startClarityCheckout(w.deps, BOOKING_ID, "https://x.test")).rejects.toMatchObject({ key: "notPayable" });
+  });
+
+  it("completed: confirmed in Cal.com, invoice and payment recorded, a 30-day credit from the session date", async () => {
+    const w = fakeDeps();
+    await send(w, delivery("checkout.session.completed", paidCheckout(w)));
+    expect(w.db.bookings[0]).toMatchObject({ status: "confirmed" });
+    expect(w.db.bookings[0].paid_at).toBeTruthy();
+    expect(w.db.invoices[0]).toMatchObject({ kind: "clarity_session", booking_id: BOOKING_ID, status: "paid", total_cents: 49_700 });
+    expect(w.db.payments[0]).toMatchObject({ kind: "payment", status: "succeeded", amount_cents: 49_700, stripe_payment_intent_id: "pi_cs" });
+    expect(w.db.credits[0]).toMatchObject({ kind: "clarity_session", amount_cents: 49_700, ends_at: "2027-02-09T15:00:00.000Z" });
+  });
+
+  it("if Cal.com cannot confirm, the paid booking stays held (never released) and the host is alerted", async () => {
+    const w = fakeDeps({ calcom: () => ({ ok: false, code: "http_500" }) });
+    await send(w, delivery("checkout.session.completed", paidCheckout(w)));
+    expect(w.db.bookings[0].status).toBe("held");
+    expect(w.db.bookings[0].paid_at).toBeTruthy();
+    expect(w.alerts).toContainEqual(expect.objectContaining({ type: "billingConfirmFailed", bookingId: BOOKING_ID }));
+    // The hold job later: still paid, so it never releases it.
+    w.db.bookings[0].hold_expires_at = "2027-01-01T00:00:00.000Z";
+    await releaseExpiredHolds(w.deps);
+    expect(w.calls.decline).toEqual([]);
+    expect(w.db.bookings[0].status).toBe("held");
+  }, 10_000);
+
+  it("expired: the hold is declined in Cal.com, released, and the visitor gets a rebook email", async () => {
+    const w = fakeDeps();
+    w.db.bookings[0].stripe_checkout_session_id = "cs_1";
+    await send(w, delivery("checkout.session.expired", { id: "cs_1", object: "checkout.session", status: "expired", metadata: { booking_id: BOOKING_ID } }));
+    expect(w.calls.decline).toEqual(["calUid1"]);
+    expect(w.db.bookings[0].status).toBe("released");
+    expect(w.emails).toHaveLength(1);
+  });
+
+  it("an older session expiring does not release a booking that has a newer one", async () => {
+    const w = fakeDeps();
+    w.db.bookings[0].stripe_checkout_session_id = "cs_new";
+    await send(w, delivery("checkout.session.expired", { id: "cs_old", object: "checkout.session", metadata: { booking_id: BOOKING_ID } }));
+    expect(w.db.bookings[0].status).toBe("held");
+  });
+});
+
+describe("the hold job", () => {
+  it("expires an open session in Stripe, then releases the hold", async () => {
+    const w = fakeDeps();
+    await startClarityCheckout(w.deps, BOOKING_ID, "https://x.test");
+    w.now.value = new Date(w.now.value.getTime() + 40 * 60_000);
+    expect(await releaseExpiredHolds(w.deps)).toEqual({ released: 1, confirmed: 0 });
+    const session = w.db.bookings[0].stripe_checkout_session_id;
+    expect(w.stripe.requests.some((r) => r.path === `/v1/checkout/sessions/${session}/expire`)).toBe(true);
+    expect(w.db.bookings[0].status).toBe("released");
+  });
+
+  it("a session that was paid but whose webhook is late is completed, not released", async () => {
+    const w = fakeDeps();
+    const session = paidCheckout(w);
+    w.stripe.sessions.set("cs_1", session);
+    w.db.bookings[0].hold_expires_at = "2027-01-01T00:00:00.000Z";
+    expect(await releaseExpiredHolds(w.deps)).toEqual({ released: 0, confirmed: 1 });
+    expect(w.db.bookings[0].status).toBe("confirmed");
+    expect(w.calls.decline).toEqual([]);
+  });
+});
+
+describe("care plan payment failures", () => {
+  const failed = (next: number | null) => ({
+    ...fakeDeps().stripe.invoice("in_plan", { status: "open", customer: "cus_a", total: 29_900, amount_remaining: 29_900 }),
+    next_payment_attempt: next,
+    parent: { type: "subscription_details", subscription_details: { subscription: "sub_plan" } },
+  });
+
+  it("first failure: banner and an Owner alert; last retry: past_due and a manager alert; nothing is switched off", async () => {
+    const w = fakeDeps();
+    w.db.orgs[0].stripe_customer_id = "cus_a";
+    w.db.subscriptions.push({ id: "s1", org_id: ORG_A, offer_id: null, stripe_subscription_id: "sub_plan", stripe_price_id: null,
+      status: "active", current_period_end: null, trial_end: null, cancel_at_period_end: false, automatic_tax: false });
+
+    await send(w, delivery("invoice.payment_failed", failed(1_900_000_000)));
+    expect(w.db.subscriptions[0].payment_failed_at).toBeTruthy();
+    expect(w.db.subscriptions[0].status).toBe("active");
+    expect(w.alerts).toEqual([{ type: "billingPaymentFailed", orgId: ORG_A }]);
+
+    await send(w, delivery("invoice.payment_failed", failed(1_900_100_000)));
+    expect(w.alerts).toHaveLength(1); // the Owner is told once
+
+    await send(w, delivery("invoice.payment_failed", failed(null)));
+    expect(w.db.subscriptions[0]).toMatchObject({ status: "past_due" });
+    expect(w.db.subscriptions[0].retries_exhausted_at).toBeTruthy();
+    expect(w.alerts).toContainEqual({ type: "billingPlanPastDue", orgId: ORG_A });
+    // Never cancels or pauses anything in Stripe.
+    expect(w.stripe.requests.filter((r) => r.path.startsWith("/v1/subscriptions") && r.method !== "GET")).toEqual([]);
+  });
+
+  it("a paid renewal clears the banner", async () => {
+    const w = fakeDeps();
+    w.db.orgs[0].stripe_customer_id = "cus_a";
+    w.db.subscriptions.push({ id: "s1", org_id: ORG_A, offer_id: null, stripe_subscription_id: "sub_plan", stripe_price_id: null,
+      status: "past_due", current_period_end: null, trial_end: null, cancel_at_period_end: false, automatic_tax: false,
+      payment_failed_at: "2027-01-01T00:00:00Z", retries_exhausted_at: "2027-01-02T00:00:00Z" });
+    await send(w, delivery("invoice.paid", { ...failed(null), status: "paid" }));
+    expect(w.db.subscriptions[0]).toMatchObject({ payment_failed_at: null, retries_exhausted_at: null });
+  });
+});
+
+describe("deposits", () => {
+  it("a paid deposit turns a lead company into a client", async () => {
+    const w = fakeDeps();
+    await send(w, delivery("invoice.paid", w.stripe.invoice("in_dep", {
+      status: "paid", customer: "cus_lead", total: 150_000, amount_paid: 150_000, metadata: { org_id: ORG_LEAD, kind: "deposit" },
+    })));
+    expect(w.db.orgs.find((o) => o.id === ORG_LEAD)!.status).toBe("client");
+    expect(w.db.invoices[0]).toMatchObject({ kind: "deposit", status: "paid" });
+  });
+});

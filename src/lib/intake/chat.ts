@@ -1,0 +1,258 @@
+// One turn of the AI Intake Chat (Build spec flow 1 steps 2-4, flow 11 step 4).
+//
+// The site's chat posts each visitor message to POST /api/intake/chat; the
+// route checks the request (Turnstile, CORS, rate limit, the visitor's
+// anonymous sign-in) and then calls chatTurn() here, which:
+//   1. finds the visitor's own chat (or starts one);
+//   2. in scripted mode (the AI paused earlier in this chat) just saves the
+//      answer and says "scripted" again;
+//   3. otherwise asks the AI through runAiJob (job "intake_chat"), with the
+//      fixed instructions first (fit rules, catalog, answer format) and the
+//      transcript after, so providers can cache the instructions;
+//   4. reads the reply and its JSON block (src/lib/intake/format.ts) and runs
+//      the price guard: a failed answer is asked for once more, then
+//      replaced by QUOTED_PRICE_FALLBACK, and the event is audited;
+//   5. saves the turn (transcript, budget, conversation id) and the
+//      recommendations on the Live plan;
+//   6. when the chat already belongs to a lead, rewrites the brief after the
+//      response (the lead added answers).
+// When runAiJob answers "paused" (monthly cap, the $2 per-chat limit, or the
+// AI unavailable) the result is { mode: "scripted" } and the site runs its
+// scripted chat. The visitor never sees an error.
+//
+// Everything outside (database, AI, brief) comes in through `deps`, so the
+// tests can pass pretend ones: tests/intake-chat.test.ts.
+import "server-only";
+import { QUOTED_PRICE_FALLBACK } from "../ai/price-guard";
+import type { RunAiJobInput, RunAiJobResult } from "../ai/run";
+import type { AiMessage } from "../ai/providers";
+import {
+  chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
+  type ChatData, type OfferInfo, type PlanItem,
+} from "./format";
+import type { ChatRequest } from "./validate";
+
+export const FIT_RULES_KEY = "intake_chat.fit_rules";
+// How much of the chat the model sees: the newest 40 entries is plenty for a
+// sales chat and keeps the cost per reply bounded.
+const HISTORY = 40;
+
+// One line of the saved transcript (intake_sessions.transcript).
+export type TranscriptEntry = { role: "user" | "assistant"; text: string; at: string };
+
+// The chat, as this module needs it.
+export type SessionRow = {
+  id: string;
+  user_id: string | null;
+  org_id: string | null;
+  chat_mode: "ai" | "scripted";
+  ai_conversation_id: string | null;
+  transcript: TranscriptEntry[];
+  has_budget: boolean;
+};
+
+// What chatTurn saves in one step (public.intake_chat_save).
+export type TurnChanges = {
+  entries: TranscriptEntry[];
+  answers?: Record<string, string | number | boolean>;
+  budget?: { low_cents: number; high_cents: number | null };
+  mode?: "ai" | "scripted";
+  conversation?: string;
+};
+
+export interface IntakeStore {
+  loadSession(id: string): Promise<SessionRow | null>;
+  startSession(userId: string, referralCode: string | null, trafficSource: Record<string, string> | null): Promise<string>;
+  saveTurn(sessionId: string, userId: string, changes: TurnChanges): Promise<void>;
+  // Saves the Live plan and returns its id.
+  savePlan(sessionId: string, recommendations: PlanItem[], alternatives: PlanItem[]): Promise<string>;
+  planId(sessionId: string): Promise<string | null>;
+  loadOffers(): Promise<OfferInfo[]>;
+  loadPrompt(key: string): Promise<{ version: number; body: string } | null>;
+  audit(action: string, orgId: string | null, targetId: string, summary: string, details: Record<string, unknown>): Promise<void>;
+}
+
+export type ChatDeps = {
+  store: IntakeStore;
+  runAi: (input: RunAiJobInput) => Promise<RunAiJobResult>;
+  scheduleBrief: (sessionId: string) => void; // rewrite the brief after the response
+  now?: () => Date;
+};
+
+// What the site gets back (the route adds ok: true). See docs/intake-chat-api.md.
+export type ChatResult =
+  | { mode: "scripted"; intakeSessionId: string; livePlanId: string | null }
+  | {
+      mode: "ai";
+      intakeSessionId: string;
+      livePlanId: string | null;
+      reply: string;
+      // Listed offers carry their price; quoted ones never do.
+      recommendations?: { offer: string; name: string; reason: string; listedPriceCents?: number }[];
+      alternatives?: { offer: string; name: string; reason: string; listedPriceCents?: number }[];
+      askBudget?: true;
+      offerBooking?: true;
+    };
+
+// The transcript as model messages. Providers expect the first message to
+// come from the person, so any opening chat lines are skipped.
+export function toMessages(entries: TranscriptEntry[]): AiMessage[] {
+  const recent = entries.slice(-HISTORY);
+  const first = recent.findIndex((e) => e.role === "user");
+  return first < 0 ? [] : recent.slice(first).map((e) => ({ role: e.role, content: e.text }));
+}
+
+// Everything the visitor typed: amounts in it may be repeated to them.
+const personText = (entries: TranscriptEntry[]) => entries.filter((e) => e.role === "user").map((e) => e.text).join("\n");
+
+// The plan lines for the site: names from the catalog, price only when listed.
+function forSite(items: PlanItem[] | null, offers: OfferInfo[]) {
+  if (!items) return undefined;
+  const byKey = new Map(offers.map((o) => [o.key, o]));
+  return items.map((i) => {
+    const o = byKey.get(i.offer)!;
+    return {
+      offer: i.offer, name: o.name, reason: i.reason,
+      ...(o.pricing === "listed" && o.priceCents !== null ? { listedPriceCents: o.priceCents } : {}),
+    };
+  });
+}
+
+// The note added for the one retry after a bad answer. It reads as the
+// portal speaking, not the visitor.
+const RETRY_NOTE = {
+  price: "(Note from the MioDio portal, not from the visitor: your last reply stated a dollar amount that is not a listed catalog price or a figure the visitor typed. Write the reply again without it. AI Fibers and Custom Software are quoted by the team. Keep the same answer format.)",
+  format: "(Note from the MioDio portal, not from the visitor: your last reply was empty or missing its text. Write the reply again in the required answer format.)",
+} as const;
+
+type Attempt = { ok: true; text: string; conversationId: string } | { paused: true };
+
+export async function chatTurn(
+  input: ChatRequest & { userId: string },
+  deps: ChatDeps,
+): Promise<ChatResult | { notFound: true }> {
+  const { store } = deps;
+  const now = () => (deps.now ?? (() => new Date()))().toISOString();
+
+  // 1. The visitor's own chat. Someone else's id answers exactly like an
+  //    unknown one, so nobody can probe for other people's chats.
+  let session: SessionRow | null;
+  if (input.intakeSessionId) {
+    session = await store.loadSession(input.intakeSessionId);
+    if (!session || session.user_id !== input.userId) return { notFound: true };
+  } else {
+    const id = await store.startSession(input.userId, input.referralCode, input.trafficSource);
+    session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false };
+  }
+  const visitor: TranscriptEntry = { role: "user", text: input.message, at: now() };
+  const base: TurnChanges = {
+    entries: [visitor],
+    ...(input.answers ? { answers: input.answers } : {}),
+    ...(input.budget ? { budget: { low_cents: input.budget.lowCents, high_cents: input.budget.highCents } } : {}),
+  };
+  const offers = await store.loadOffers();
+  const afterSave = () => { if (session.org_id) deps.scheduleBrief(session.id); };
+
+  // The scripted chat: save the answer (and the script's own cards) and
+  // tell the site to carry on with its script.
+  const scripted = async (): Promise<ChatResult> => {
+    await store.saveTurn(session.id, input.userId, { ...base, mode: "scripted" });
+    let planId: string | null;
+    if (input.recommendations) {
+      const keys = new Set(offers.map((o) => o.key));
+      const typed = personText([...session.transcript, visitor]);
+      const recs = cleanReasons(input.recommendations.filter((r) => keys.has(r.offer)), offers, typed) ?? [];
+      planId = await store.savePlan(session.id, recs, []);
+    } else {
+      planId = await store.planId(session.id);
+    }
+    afterSave();
+    return { mode: "scripted", intakeSessionId: session.id, livePlanId: planId };
+  };
+
+  // 2. Already scripted in this chat, or no fit rules to work from.
+  if (session.chat_mode === "scripted") return scripted();
+  const rules = await store.loadPrompt(FIT_RULES_KEY);
+  if (!rules) return scripted();
+
+  // 3. Ask the AI.
+  const transcript = [...session.transcript, visitor];
+  const typed = personText(transcript);
+  const request: RunAiJobInput = {
+    job: "intake_chat",
+    conversationId: session.ai_conversation_id ?? undefined,
+    orgId: session.org_id,
+    intakeSessionId: session.id,
+    instructions: chatInstructions(rules.body, offers),
+    messages: toMessages(transcript),
+    maxOutputTokens: 800,
+  };
+  const ask = async (extra: AiMessage[] = [], conversationId?: string): Promise<Attempt> => {
+    const r = await deps.runAi({ ...request, conversationId: conversationId ?? request.conversationId, messages: [...request.messages, ...extra] });
+    return "paused" in r ? { paused: true } : { ok: true, text: r.text, conversationId: r.conversationId };
+  };
+
+  let attempt = await ask();
+  if ("paused" in attempt) return scripted();
+  let { reply, json } = splitAnswer(attempt.text);
+  let data: ChatData = readChatData(json, offers);
+  let check = priceCheck(reply, data, offers, typed);
+
+  // 4. One more try for an empty reply or an amount that is not allowed.
+  if (!reply || !check.ok) {
+    const note = !reply ? RETRY_NOTE.format : RETRY_NOTE.price;
+    const second = await ask(
+      [{ role: "assistant", content: attempt.text || "(empty)" }, { role: "user", content: note }],
+      attempt.conversationId,
+    );
+    if (!("paused" in second)) {
+      const split = splitAnswer(second.text);
+      if (split.reply) {
+        attempt = second;
+        ({ reply, json } = split);
+        data = readChatData(json, offers);
+        check = priceCheck(reply, data, offers, typed);
+      }
+    }
+    // Still nothing to show: the scripted chat takes over.
+    if (!reply) return scripted();
+    if (!check.ok) {
+      // Twice over: the fixed line, and an audit entry (amounts and words
+      // are not copied into the log, only how many there were).
+      reply = QUOTED_PRICE_FALLBACK;
+      await store.audit("ai.price_fallback", session.org_id, session.id,
+        "The Intake Chat stated a price that is not listed twice; the fixed line was shown instead",
+        { job: "intake_chat", amounts: check.offending.length });
+    }
+  }
+  data = {
+    ...data,
+    recommendations: cleanReasons(data.recommendations, offers, typed),
+    alternatives: cleanReasons(data.alternatives, offers, typed),
+  };
+
+  // 5. Save the turn and the plan.
+  await store.saveTurn(session.id, input.userId, {
+    ...base,
+    entries: [visitor, { role: "assistant", text: reply, at: now() }],
+    ...(data.budget && !input.budget ? { budget: { low_cents: data.budget.lowCents, high_cents: data.budget.highCents } } : {}),
+    conversation: attempt.conversationId,
+  });
+  const planId = data.recommendations || data.alternatives
+    ? await store.savePlan(session.id, data.recommendations ?? [], data.alternatives ?? [])
+    : await store.planId(session.id);
+  afterSave();
+
+  // 6. The answer for the site. The budget question is not asked twice.
+  const hasBudget = session.has_budget || !!input.budget || !!data.budget;
+  return {
+    mode: "ai",
+    intakeSessionId: session.id,
+    livePlanId: planId,
+    reply,
+    ...(data.recommendations ? { recommendations: forSite(data.recommendations, offers) } : {}),
+    ...(data.alternatives ? { alternatives: forSite(data.alternatives, offers) } : {}),
+    ...(data.askBudget && !hasBudget ? { askBudget: true as const } : {}),
+    ...(data.offerBooking ? { offerBooking: true as const } : {}),
+  };
+}

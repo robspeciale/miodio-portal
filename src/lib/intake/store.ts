@@ -1,0 +1,164 @@
+// The real outside world for the Intake Chat and the brief: the database
+// through the server's secret-key client (chats and briefs are "Write:
+// Server" in the Build spec), runAiJob for the AI, and the alerts sender.
+// Every write goes through the narrow functions in migration
+// 20261212105000_intake_chat.sql. Database errors are thrown with their code
+// only (never row data, which can hold the visitor's words).
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "../supabase/admin";
+import { runAiJob } from "../ai/run";
+import { alertAfter } from "../alerts/dispatch";
+import type { OfferInfo, PlanItem } from "./format";
+import type { ChatDeps, IntakeStore, SessionRow, TranscriptEntry } from "./chat";
+import type { BriefDeps, BriefSession, BriefStore } from "./brief";
+import { scheduleBrief } from "./brief";
+
+function check<T>(result: { data: T; error: { code?: string } | null }): T {
+  if (result.error) throw Object.assign(new Error("intake store"), { code: result.error.code ?? "db_error" });
+  return result.data;
+}
+
+// The budget range as stored ("[300000,600000)"), as cents. An empty side
+// means no limit on that side.
+export function readRange(range: string | null): { lowCents: number | null; highCents: number | null } | null {
+  const m = range?.match(/^[[(](\d*),(\d*)[\])]$/);
+  if (!m || (!m[1] && !m[2])) return null;
+  return { lowCents: m[1] ? Number(m[1]) : null, highCents: m[2] ? Number(m[2]) : null };
+}
+
+const transcript = (v: unknown): TranscriptEntry[] =>
+  Array.isArray(v)
+    ? v.filter((e): e is TranscriptEntry => !!e && (e.role === "user" || e.role === "assistant") && typeof e.text === "string")
+    : [];
+
+const planItems = (v: unknown): PlanItem[] =>
+  Array.isArray(v)
+    ? v.filter((i) => i && typeof i.offer === "string").map((i) => ({ offer: i.offer, reason: typeof i.reason === "string" ? i.reason : "" }))
+    : [];
+
+// The active offers, in catalog order, with the prices the AI may state.
+async function loadOffers(db: SupabaseClient): Promise<OfferInfo[]> {
+  const rows = check(await db.from("offers")
+    .select("key, name, description, pricing, list_price_cents, founding_price_cents")
+    .eq("active", true).order("sort_order")) as {
+      key: string; name: string; description: string | null; pricing: "listed" | "quoted";
+      list_price_cents: number | null; founding_price_cents: number | null;
+    }[];
+  return rows.map((o) => ({
+    key: o.key, name: o.name, description: o.description, pricing: o.pricing,
+    priceCents: o.pricing === "listed" ? (o.founding_price_cents ?? o.list_price_cents) : null,
+    allowedCents: [o.list_price_cents, o.founding_price_cents].filter((c): c is number => c !== null),
+  }));
+}
+
+// The newest version of one instruction.
+async function loadPrompt(db: SupabaseClient, key: string) {
+  return check(await db.from("ai_prompts").select("version, body").eq("key", key)
+    .order("version", { ascending: false }).limit(1).maybeSingle()) as { version: number; body: string } | null;
+}
+
+async function audit(db: SupabaseClient, action: string, orgId: string | null, targetId: string, summary: string,
+  details: Record<string, unknown>) {
+  check(await db.rpc("log_audit_event", {
+    p_action: action, p_org: orgId, p_target_table: "intake_sessions", p_target_id: targetId,
+    p_summary: summary, p_details: details,
+  }));
+}
+
+export function supabaseIntakeStore(db: SupabaseClient): IntakeStore {
+  return {
+    async loadSession(id) {
+      const row = check(await db.from("intake_sessions")
+        .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range")
+        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript"> & { transcript: unknown; budget_range: string | null }) | null;
+      if (!row) return null;
+      const { budget_range, ...rest } = row;
+      return { ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null };
+    },
+    async startSession(userId, referralCode, trafficSource) {
+      const row = check(await db.from("intake_sessions")
+        .insert({ user_id: userId, referral_code: referralCode, traffic_source: trafficSource ?? {} })
+        .select("id").single()) as { id: string };
+      return row.id;
+    },
+    async saveTurn(sessionId, userId, changes) {
+      check(await db.rpc("intake_chat_save", { p_session: sessionId, p_user: userId, p_changes: changes }));
+    },
+    async savePlan(sessionId, recommendations, alternatives) {
+      return check(await db.rpc("intake_chat_save_plan", {
+        p_session: sessionId, p_recommendations: recommendations, p_alternatives: alternatives,
+      })) as string;
+    },
+    async planId(sessionId) {
+      const row = check(await db.from("live_plans").select("id").eq("intake_session_id", sessionId).maybeSingle()) as { id: string } | null;
+      return row?.id ?? null;
+    },
+    loadOffers: () => loadOffers(db),
+    loadPrompt: (key) => loadPrompt(db, key),
+    audit: (...args) => audit(db, ...args),
+  };
+}
+
+export function supabaseBriefStore(db: SupabaseClient): BriefStore {
+  return {
+    async loadSession(id) {
+      const row = check(await db.from("intake_sessions")
+        .select("id, org_id, user_id, chat_mode, transcript, answers, budget_range")
+        .eq("id", id).maybeSingle()) as (Omit<BriefSession, "budget" | "transcript"> & { transcript: unknown; budget_range: string | null }) | null;
+      if (!row) return null;
+      const { budget_range, ...rest } = row;
+      return { ...rest, transcript: transcript(row.transcript), budget: readRange(budget_range) };
+    },
+    async loadPlan(sessionId) {
+      const row = check(await db.from("live_plans").select("recommendations, alternatives")
+        .eq("intake_session_id", sessionId).maybeSingle()) as { recommendations: unknown; alternatives: unknown } | null;
+      return row ? { recommendations: planItems(row.recommendations), alternatives: planItems(row.alternatives) } : null;
+    },
+    async loadContact(orgId, userId) {
+      // Company: the organization's name. Name: from the newest booking, else
+      // the account. Email: the account's (confirmed) address.
+      const [org, booking, user] = await Promise.all([
+        db.from("organizations").select("name").eq("id", orgId).maybeSingle(),
+        db.from("bookings").select("attendee_name, attendee_email").eq("org_id", orgId)
+          .order("created_at", { ascending: false }).limit(1).maybeSingle(),
+        userId ? db.auth.admin.getUserById(userId) : Promise.resolve(null),
+      ]);
+      const b = check(booking) as { attendee_name: string | null; attendee_email: string | null } | null;
+      const account = user && !user.error ? user.data.user : null;
+      const metaName = account?.user_metadata?.full_name ?? account?.user_metadata?.name;
+      return {
+        name: b?.attendee_name ?? (typeof metaName === "string" ? metaName : null),
+        email: account?.email ?? b?.attendee_email ?? null,
+        company: (check(org) as { name: string } | null)?.name ?? null,
+      };
+    },
+    loadOffers: () => loadOffers(db),
+    loadPrompt: (key) => loadPrompt(db, key),
+    async saveBrief(orgId, sessionId, brief, model, promptVersion) {
+      return check(await db.rpc("intake_brief_save", {
+        p_org: orgId, p_session: sessionId, p_brief: brief, p_model: model.slice(0, 200), p_prompt_version: promptVersion,
+      })) as number;
+    },
+    audit: (...args) => audit(db, ...args),
+  };
+}
+
+export function realChatDeps(db: SupabaseClient = createAdminClient()): ChatDeps {
+  return { store: supabaseIntakeStore(db), runAi: (input) => runAiJob(input), scheduleBrief };
+}
+
+export function realBriefDeps(db: SupabaseClient = createAdminClient()): BriefDeps {
+  return {
+    store: supabaseBriefStore(db),
+    runAi: (input) => runAiJob(input),
+    alert: (orgId) => alertAfter({ type: "leadBrief", orgId }),
+  };
+}
+
+// The newest chat of a lead company, or null.
+export async function newestSessionOf(orgId: string, db: SupabaseClient = createAdminClient()): Promise<string | null> {
+  const row = check(await db.from("intake_sessions").select("id").eq("org_id", orgId)
+    .order("created_at", { ascending: false }).limit(1).maybeSingle()) as { id: string } | null;
+  return row?.id ?? null;
+}

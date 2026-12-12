@@ -3,6 +3,8 @@
 // away or in one daily digest, and quiet hours for texts.
 // Matches the "Alerts" card of mockup 12-settings.png. Below it, the "Phone
 // app" control turns push alerts on for this device (mockup 13-phone-app.png).
+// Client Owners also set the company's hourly rate for the monthly value
+// report here (src/components/reports/hourly-rate-panel.tsx).
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
@@ -11,10 +13,12 @@ import { getMyAlertSettings } from "@/lib/notifications/queries";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Notice } from "@/components/auth/form-bits";
 import { PhoneAlerts } from "@/components/pwa/phone-alerts";
+import { HourlyRatePanel } from "@/components/reports/hourly-rate-panel";
 import { AlertSettingsForm } from "./alert-settings-form";
 
-export default async function NotificationSettingsPage() {
+export default async function NotificationSettingsPage({ searchParams }: PageProps<"/account/notifications">) {
   const { claims, state } = await guardPage("/account/notifications");
+  const rate = (await searchParams).rate;
   const t = await getTranslations("notifications.settings");
   const c = await getTranslations("auth.common");
   const format = await getFormatter();
@@ -33,6 +37,8 @@ export default async function NotificationSettingsPage() {
         <AlertSettingsForm settings={settings} hours={hours} />
         {/* Reminds people to pick the Push switches if none is on yet. */}
         <PhoneAlerts anyPushOn={Object.values(settings.prefs).some((p) => p.push)} />
+        {/* The company's hourly rate for the monthly value report (client Owners only). */}
+        {!state.viewingAs && !state.staffRole && <HourlyRatePanel result={Array.isArray(rate) ? rate[0] : rate} />}
         <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
       </div>
     </AuthShell>

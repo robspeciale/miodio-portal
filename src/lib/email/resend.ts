@@ -20,6 +20,9 @@ export type Email = {
   // Same key = same email: if we retry after a network hiccup, Resend sends
   // it only once (keys last 24 hours).
   idempotencyKey?: string;
+  // Files to attach (for example a signed agreement PDF): the file name and
+  // its bytes as base64. Resend's "attachments" field.
+  attachments?: { filename: string; content: string }[];
 };
 
 export type SendResult =
@@ -47,6 +50,7 @@ export async function sendEmail(email: Email, fetchFn: typeof fetch = fetch): Pr
         subject: email.subject,
         html: email.html,
         text: email.text,
+        ...(email.attachments?.length ? { attachments: email.attachments } : {}),
       }),
     });
     const data = (await res.json().catch(() => ({}))) as { id?: string; name?: string; message?: string };

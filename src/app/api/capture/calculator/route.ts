@@ -32,7 +32,7 @@ export function POST(request: Request) {
           hourly_rate_cents: input.hourlyRateCents,
         }),
       );
-      if (input.newsletter) await subscribe(db, input.email, "calculator", input.newsletter.consentVersion, ip);
+      if (input.newsletter) await subscribe(db, input.email, "calculator", input.newsletter.consentVersion, ip, input.newsletter);
     },
   );
 }

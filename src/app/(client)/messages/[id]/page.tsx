@@ -1,5 +1,5 @@
-// One conversation (mockup 05, without the AI assistant): the messages, oldest
-// first, and a reply box. Staff-only internal notes are never shown here: the
+// One conversation (mockup 05): the messages, oldest first, and a reply
+// box. AI Assistant replies carry an "AI" badge and a "What I used" line. Staff-only internal notes are never shown here: the
 // database does not send them to clients, and the query asks only for
 // messages that are not notes.
 //
@@ -13,6 +13,8 @@ import { getThread, listThreads, type Message } from "@/lib/messages/queries";
 import { ThreadList } from "@/components/messages/thread-list";
 import { ReplyForm } from "@/components/messages/reply-form";
 import { MarkRead } from "@/components/messages/mark-read";
+import { AiBadge, AiSources } from "@/components/assistant/ai-message";
+import { AssistantThinking } from "@/components/assistant/thinking";
 
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   const { id } = await params;
@@ -80,8 +82,9 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
             const mine = m.kind === "client" && m.authorId === me;
             return (
               <li key={m.id} data-testid="message" className={`flex max-w-[85%] flex-col gap-1 sm:max-w-[75%] ${mine ? "items-end self-end" : "self-start"}`}>
-                <span className="text-sm">
-                  <span className="font-medium">{who(m)}</span>{" "}
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="font-medium">{who(m)}</span>
+                  {m.kind === "assistant" && <AiBadge />}
                   <span className="text-ink-3">{when(m.createdAt)}</span>
                 </span>
                 <p
@@ -91,10 +94,15 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
                 >
                   {m.body}
                 </p>
+                {m.kind === "assistant" && <AiSources sources={m.sources} />}
               </li>
             );
           })}
         </ol>
+        {/* The client wrote last and the assistant is on: its answer is coming. */}
+        {thread.assistantOn && thread.messages.at(-1)?.kind === "client" && (
+          <AssistantThinking since={thread.messages.at(-1)!.createdAt} />
+        )}
 
         {thread.canPost ? (
           <ReplyForm threadId={thread.id} />

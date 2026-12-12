@@ -16,6 +16,10 @@ import { createAdminClient } from "../supabase/admin";
 import { notify, type Payload } from "../notifications/notify";
 import type { Kind } from "../notifications/routing";
 import { content, type AlertContent } from "./content";
+import { billingAlertPlan, type BillingAlertEvent } from "../billing/alerts";
+import { intakeAlertPlan, type IntakeAlertEvent } from "../intake/alerts";
+import { newWorkAlertPlan, type NewWorkAlertEvent } from "../new-work/alerts";
+import { referralAlertPlan, type ReferralAlertEvent } from "../referrals/alerts";
 import {
   approvalDecidedRecipients, approvalSentRecipients, bookingHeldRecipients, inviteAcceptedRecipients,
   loginRevealedRecipients, messageRecipients, teamFileRecipients, type RecipientDb,
@@ -29,7 +33,11 @@ export type AlertEvent =
   | { type: "teamFile"; orgId: string; actorIsStaff: boolean; actorId: string | null }
   | { type: "loginRevealed"; orgId: string; actorId: string | null }
   | { type: "bookingHeld"; bookingId: string; orgId: string | null }
-  | { type: "inviteAccepted"; invitationId: string; actorId: string | null };
+  | { type: "inviteAccepted"; invitationId: string; actorId: string | null }
+  | BillingAlertEvent // care plan payment failed / past due, paid booking not confirmed (src/lib/billing/alerts.ts)
+  | IntakeAlertEvent // a lead's brief is ready (src/lib/intake/alerts.ts)
+  | NewWorkAlertEvent // a client sent a new-work request (src/lib/new-work/alerts.ts)
+  | ReferralAlertEvent; // referral joined, reward earned, lead registered (src/lib/referrals/alerts.ts)
 
 // What sendAlert needs from the outside world (the tests pass pretend ones).
 export type AlertDeps = {
@@ -69,6 +77,18 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
       }
       return out;
     }
+    case "billingPaymentFailed":
+    case "billingPlanPastDue":
+    case "billingConfirmFailed":
+      return billingAlertPlan(event, deps.db);
+    case "leadBrief":
+      return intakeAlertPlan(event, deps.db);
+    case "newWorkSubmitted":
+      return newWorkAlertPlan(event, deps.db, deps.orgName);
+    case "referralJoined":
+    case "referralRewardEarned":
+    case "referralLeadRegistered":
+      return referralAlertPlan(event, deps.db);
   }
 }
 

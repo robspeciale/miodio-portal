@@ -1,0 +1,81 @@
+// The price guard: no AI answer may state a price the team has not set.
+//
+// Build spec, "AI specifics > No AI price for quoted offers": before an AI
+// answer is shown or a draft is saved, the server checks every dollar amount
+// in it. An amount passes only if it is
+//   * a listed price from the offer catalog (public.offers, pricing "listed"),
+//     or
+//   * a figure the person typed themselves (they said "my budget is $5,000",
+//     so the AI may repeat $5,000).
+// Anything else fails. The caller then asks the model once more, and if that
+// also fails, shows a fixed line saying the team quotes it, and writes an
+// audit entry. AI Fibers and custom software are "quoted": they have no price
+// in the catalog, so any amount the AI invents for them fails here.
+//
+// This file only FINDS amounts and decides pass/fail. It is pure (no
+// database, no network) so it is easy to test.
+
+// One dollar amount found in a piece of text.
+export type FoundAmount = {
+  text: string;   // exactly as written, e.g. "$1,500" or "2.5k dollars"
+  cents: number;  // the value in whole cents, e.g. 150000
+};
+
+// Matches the ways people and models write US dollar amounts:
+//   $1,500   $1500.00   $ 1,500   $2.5k   $3K   $1.2m
+//   1,500 dollars   1500 USD   USD 1,500   2k dollars
+// The number part allows thousands commas and up to two decimals, and an
+// optional k (thousand) or m (million) right after it.
+const NUM = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?([kKmM])?\b`;
+const PATTERNS = [
+  new RegExp(String.raw`\$\s?` + NUM, "g"),                                     // $1,500
+  new RegExp(String.raw`\bUSD\s?` + NUM, "g"),                                  // USD 1,500
+  new RegExp(NUM + String.raw`\s?(?:dollars?|bucks|USD)\b`, "gi"),              // 1,500 dollars
+];
+
+// Turns the matched pieces into cents. Returns null for nonsense.
+function toCents(whole: string, decimals: string | undefined, suffix: string | undefined): number | null {
+  const base = Number(whole.replace(/,/g, "")) + (decimals ? Number(`0.${decimals}`) : 0);
+  if (!Number.isFinite(base)) return null;
+  const times = suffix ? (suffix.toLowerCase() === "k" ? 1_000 : 1_000_000) : 1;
+  // Math.round: 2.5k = 2500.00 exactly, never 2499.9999.
+  return Math.round(base * times * 100);
+}
+
+// Every dollar amount in the text, in the order they appear. The same spot
+// matched by two patterns ("$1,500 USD") is counted once.
+export function findAmounts(text: string): FoundAmount[] {
+  const found: { at: number; amount: FoundAmount }[] = [];
+  const taken = new Set<number>();
+  for (const re of PATTERNS) {
+    re.lastIndex = 0;
+    for (const m of text.matchAll(re)) {
+      const at = m.index ?? 0;
+      // Skip a number another pattern already caught (it starts inside it).
+      if ([...taken].some((t) => Math.abs(t - at) <= 4)) continue;
+      const cents = toCents(m[1], m[2], m[3]);
+      if (cents === null) continue;
+      taken.add(at);
+      found.push({ at, amount: { text: m[0].trim(), cents } });
+    }
+  }
+  return found.sort((a, b) => a.at - b.at).map((f) => f.amount);
+}
+
+// The verdict on one AI answer.
+export type PriceCheck = { ok: true } | { ok: false; offending: FoundAmount[] };
+
+// allowedCents: every listed catalog price in force (list and founding).
+// personText:  everything the person typed in this conversation; any amount
+//              they wrote themselves may be repeated back to them.
+export function checkPrices(answer: string, allowedCents: Iterable<number>, personText: string): PriceCheck {
+  const allowed = new Set<number>(allowedCents);
+  for (const a of findAmounts(personText)) allowed.add(a.cents);
+  const offending = findAmounts(answer).filter((a) => !allowed.has(a.cents));
+  return offending.length === 0 ? { ok: true } : { ok: false, offending };
+}
+
+// The fixed line shown instead of an answer that failed twice.
+export const QUOTED_PRICE_FALLBACK =
+  "Our team prices this for your business after a short conversation, so I can't give a number here. " +
+  "A Clarity Session is the best next step, and I'm happy to help you book one.";

@@ -8,6 +8,7 @@ import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/approvals/queries";
 import { refusalKey } from "@/lib/view-as/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
+import { assistantAfter } from "@/lib/assistant/schedule";
 
 // body comes back with an error, so the typed text is not lost.
 // "readOnly": a superadmin viewing as the client tried to reply (the
@@ -60,13 +61,23 @@ export async function postMessage(_prev: ReplyState, form: FormData): Promise<Re
 
   const { supabase, claims, state } = await getAuth();
   // The organization comes from the thread in the database, never from the form.
-  const { data: thread } = await supabase.from("threads").select("org_id").eq("id", threadId).maybeSingle();
+  const { data: thread } = await supabase.from("threads").select("org_id, assistant_on").eq("id", threadId).maybeSingle();
   if (!thread || !(await can("messages.use", thread.org_id as string))) return { error: "notAllowed", body };
 
-  const { error } = await supabase
+  const { data: saved, error } = await supabase
     .from("messages")
-    .insert({ org_id: thread.org_id, thread_id: threadId, body });
+    .insert({ org_id: thread.org_id, thread_id: threadId, body })
+    .select("id")
+    .single();
   if (error) return { error: error.code === "42501" ? await refusalKey() : "generic", body };
+
+  // The AI Assistant answers a client's message when it is on in this
+  // thread. It runs after the response, so this message shows at once
+  // (src/lib/assistant/schedule.ts).
+  assistantAfter({
+    threadId, messageId: (saved?.id as string | undefined) ?? null, orgId: thread.org_id as string,
+    fromTeam: state.staffRole !== null, assistantOn: thread.assistant_on === true,
+  });
 
   // Alert the other side, after the answer has gone back: the company's
   // people for a team reply, the assigned managers for a client's. (The

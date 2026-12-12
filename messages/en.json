@@ -180,7 +180,8 @@
       "approvals": "Approvals",
       "messages": "Messages",
       "files": "Files",
-      "badge": "{count}"
+      "badge": "{count}",
+      "more": "More"
     },
     "shell": {
       "clientLabel": "Client",
@@ -604,7 +605,8 @@
       "viewAs": "View as client",
       "settings": "Settings",
       "badge": "{count}",
-      "messages": "Messages"
+      "messages": "Messages",
+      "ai": "AI"
     },
     "shell": {
       "homeLink": "Team dashboard",
@@ -1425,6 +1427,1500 @@
       "message": "Message",
       "messages": "Messages",
       "vault": "Vault"
+    }
+  },
+  "billing": {
+    "nav": "Billing",
+    "done": "Done.",
+    "notSetUp": {
+      "title": "Billing is not set up yet",
+      "body": "Invoices and payments will show here once the team connects Stripe. Nothing is wrong with your account."
+    },
+    "client": {
+      "eyebrow": "Billing",
+      "title": "Billing",
+      "noOrg": "Your account is not linked to a company yet, so there is nothing to bill.",
+      "noAccess": "You do not have access to billing for this company. Ask your company's Owner."
+    },
+    "banner": {
+      "title": "A care plan payment did not go through",
+      "body": "Stripe will try again automatically. Check your saved payment method so your plan keeps running.",
+      "pastDue": "The automatic retries did not go through either. Your plan stays on: please pay the open invoice or update your payment method, and the team will be in touch.",
+      "action": "Manage payment methods"
+    },
+    "invoices": {
+      "title": "Invoices",
+      "empty": "No invoices yet."
+    },
+    "status": {
+      "draft": "Draft",
+      "open": "Open",
+      "paid": "Paid",
+      "uncollectible": "Uncollectible",
+      "void": "Void",
+      "processing": "Payment on its way"
+    },
+    "kind": {
+      "clarity_session": "Clarity Session",
+      "deposit": "Deposit",
+      "milestone": "Milestone",
+      "care_plan": "Care plan",
+      "one_off": "Invoice"
+    },
+    "invoice": {
+      "back": "Billing",
+      "eyebrow": "Invoice",
+      "title": "Invoice {number}",
+      "line": "Description",
+      "qty": "Qty",
+      "amount": "Amount",
+      "subtotal": "Subtotal",
+      "credit": "Credit applied",
+      "tax": "Sales tax",
+      "total": "Total",
+      "paid": "Paid",
+      "amountDue": "Amount due",
+      "dueOn": "Due {date}",
+      "paidOn": "Paid {date}",
+      "pdf": "Download PDF",
+      "processing": "Your bank transfer is on its way. It takes a few business days to clear; nothing more to do.",
+      "payments": "Payment history",
+      "noPayments": "No payments yet."
+    },
+    "pay": {
+      "title": "Pay this invoice",
+      "button": "Pay {amount}",
+      "loading": "Preparing...",
+      "submit": "Pay now",
+      "submitting": "Paying...",
+      "bankFirstNote": "For invoices of $1,000 or more, bank transfer is listed first: its fee is much lower. Card works too.",
+      "ownerOnly": "Only the company's Owner can pay invoices.",
+      "success": "Thank you. Your payment is being processed; this page updates in a moment.",
+      "failed": "The payment did not go through. Nothing was charged."
+    },
+    "paymentKind": {
+      "payment": "Payment",
+      "offline": "Payment recorded by the team",
+      "refund": "Refund",
+      "dispute": "Dispute"
+    },
+    "paymentStatus": {
+      "processing": "On its way",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "pending": "Pending",
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "method": {
+      "card": "Card",
+      "us_bank_account": "Bank transfer",
+      "offline": "Offline",
+      "other": "Other"
+    },
+    "plan": {
+      "title": "Care plan",
+      "none": "No care plan yet.",
+      "renews": "Renews {date}",
+      "trialEnds": "Free month ends {date}",
+      "endsAt": "Ends {date}",
+      "choose": "Choose a plan",
+      "change": "Change plan",
+      "changeNote": "Changes take effect at the next renewal.",
+      "cancel": "Cancel at next renewal",
+      "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
+      "resume": "Keep my plan"
+    },
+    "planStatus": {
+      "incomplete": "Waiting for first payment",
+      "incomplete_expired": "Not started",
+      "trialing": "Free month",
+      "active": "Active",
+      "past_due": "Payment overdue",
+      "canceled": "Cancelled",
+      "unpaid": "Unpaid",
+      "paused": "Paused"
+    },
+    "methods": {
+      "title": "Payment methods",
+      "empty": "No saved payment methods.",
+      "add": "Add a card or bank account",
+      "remove": "Remove",
+      "removeConfirm": "Remove this payment method?",
+      "card": "{brand} card ending {last4}",
+      "bank": "{bank} account ending {last4}",
+      "expires": "Expires {month}/{year}",
+      "save": "Save",
+      "cancel": "Cancel",
+      "saved": "Saved. It will show here in a moment.",
+      "ownerOnly": "Only the company's Owner can add or remove payment methods."
+    },
+    "credits": {
+      "title": "Credits",
+      "clarity_session": "Clarity Session credit",
+      "referral": "Referral reward",
+      "goodwill": "Credit from the team",
+      "left": "{amount} left",
+      "ends": "use by {date}",
+      "note": "Credits come off your next invoice automatically."
+    },
+    "address": {
+      "title": "Billing address",
+      "missing": "Add your company's billing address before your first payment.",
+      "line1": "Street address",
+      "line2": "Apartment, suite (optional)",
+      "city": "City",
+      "state": "State (2 letters)",
+      "postal": "ZIP code",
+      "save": "Save address",
+      "saved": "Address saved."
+    },
+    "errors": {
+      "notConfigured": "Billing is not set up yet.",
+      "notAllowed": "You are not allowed to do this.",
+      "needsAddress": "Add the company's billing address first.",
+      "badAddress": "Check the address: use a US street address, a 2-letter state and a ZIP code.",
+      "notFound": "Not found.",
+      "notPayable": "This cannot be paid or changed right now.",
+      "noPrice": "This offer has no price in Stripe yet.",
+      "taxNotActive": "Stripe Tax is not active yet. Finish its setup in Stripe first.",
+      "taxNotConfirmed": "Tick the box to confirm the state registrations are added in Stripe.",
+      "badInput": "Check the fields and try again.",
+      "stripe": "Stripe did not answer as expected. Try again.",
+      "generic": "Something went wrong. Try again."
+    },
+    "team": {
+      "eyebrow": "Money",
+      "title": "Billing",
+      "settingsLink": "Billing settings",
+      "filterLabel": "Filter invoices",
+      "all": "All",
+      "send": "Send",
+      "void": "Void",
+      "voidConfirm": "Void this invoice? The client can no longer pay it.",
+      "offline": "Record offline payment",
+      "offlineNote": "Reference (check number, wire id)",
+      "record": "Record payment",
+      "new": {
+        "title": "New invoice",
+        "client": "Client",
+        "chooseClient": "Choose a client",
+        "line": "Line {n}",
+        "offer": "Offer (optional)",
+        "noOffer": "No offer",
+        "lineDescription": "Description",
+        "amount": "Amount (USD)",
+        "description": "Note on the invoice (optional)",
+        "applyCredit": "Take an open credit off first",
+        "create": "Create draft",
+        "created": "Draft created. Send it when ready."
+      },
+      "payments": {
+        "title": "Payments",
+        "empty": "No payments yet.",
+        "refund": "Refund",
+        "refundNote": "Refunds are never automatic. Check the refund terms in force first.",
+        "refundAmount": "Amount in USD (empty = full refund)",
+        "refundReason": "Reason",
+        "refundConfirm": "Issue refund",
+        "refundAreYouSure": "Send this refund through Stripe? It cannot be undone."
+      },
+      "onsite": {
+        "title": "On-site session requests",
+        "empty": "No requests waiting.",
+        "travel": "Add the on-site travel line",
+        "approve": "Approve and send payment link",
+        "sent": "Approved. The visitor has 24 hours to pay:"
+      },
+      "carePlan": {
+        "title": "Start a care plan",
+        "offer": "Plan",
+        "trialDays": "Free days first (0 for none)",
+        "start": "Start plan",
+        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
+      }
+    },
+    "settings": {
+      "eyebrow": "Superadmin",
+      "title": "Billing settings",
+      "back": "Billing",
+      "noAccess": "Only superadmins can change billing settings.",
+      "tax": {
+        "title": "Sales tax",
+        "off": "Sales tax is OFF. No Stripe request asks for tax.",
+        "on": "Sales tax is ON. Stripe Tax adds tax where MioDio is registered.",
+        "stripeStatus": "Stripe Tax status: {status}",
+        "statusUnknown": "unknown",
+        "confirm": "I confirm the state registrations are added in Stripe Tax.",
+        "turnOn": "Turn sales tax on",
+        "turnOff": "Turn sales tax off",
+        "note": "Which services are taxable, and where to register, is the accountant's call."
+      },
+      "offers": {
+        "title": "Offer catalog",
+        "note": "Saving copies the offer to Stripe. A new price makes a new Stripe price; care plans already running keep theirs.",
+        "listPrice": "Price (USD)",
+        "foundingPrice": "Founding price (optional)",
+        "taxCode": "Stripe tax code (optional)",
+        "active": "Active",
+        "save": "Save and sync to Stripe",
+        "quoted": "Priced per client: no price here.",
+        "perMonth": "per month",
+        "synced": "In Stripe",
+        "notSynced": "Not in Stripe yet"
+      }
+    },
+    "alerts": {
+      "paymentFailed": {
+        "title": "A care plan payment did not go through",
+        "body": "Stripe will try again. Open Billing to check your payment method."
+      },
+      "planPastDue": {
+        "title": "Task: a care plan is past due",
+        "body": "The last automatic retry failed. Please contact the client. Nothing was switched off."
+      },
+      "confirmFailed": {
+        "title": "A paid Clarity Session needs confirming",
+        "body": "The visitor paid, but Cal.com did not confirm the booking. Please confirm it by hand."
+      }
+    },
+    "email": {
+      "released": {
+        "subject": "Your Clarity Session time was released",
+        "body": "The time you picked was held for you but not paid in time, so it is free again. Nothing was charged. Pick a new time whenever you like.",
+        "button": "Pick a time"
+      },
+      "onsite": {
+        "subject": "Your on-site Clarity Session is approved",
+        "body": "Pay within 24 hours to confirm your time. After that the time is released.",
+        "button": "Pay and confirm"
+      }
+    },
+    "payPage": {
+      "eyebrow": "Clarity Session",
+      "portal": "Go to the portal",
+      "done": {
+        "title": "Payment received",
+        "body": "Your Clarity Session is confirmed. Your receipt and calendar invite are on their way by email."
+      },
+      "cancelled": {
+        "title": "Payment not finished",
+        "body": "Nothing was charged. Your time stays held until the hold ends; use the same link to pay."
+      },
+      "unavailable": {
+        "title": "This link cannot be paid",
+        "body": "The session may already be paid, released, or still waiting for approval. Write to sales@miodiollc.com if you need help."
+      }
+    }
+  },
+  "agreements": {
+    "nav": {
+      "agreements": "Agreements",
+      "quotes": "Quotes",
+      "templates": "Contract templates"
+    },
+    "status": {
+      "ai_draft": "AI draft",
+      "draft": "Draft",
+      "approved": "Approved",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "expired": "Expired",
+      "void": "Withdrawn",
+      "awaiting_signature": "Waiting for signature",
+      "signed": "Signed"
+    },
+    "lines": {
+      "item": "Item",
+      "quantity": "Qty",
+      "unit": "Unit price",
+      "amount": "Amount",
+      "toBePriced": "To be priced",
+      "total": "Total",
+      "deposit": "Deposit when you sign ({percent}%)"
+    },
+    "trail": {
+      "empty": "Nothing recorded yet.",
+      "server": "MioDio portal",
+      "event": {
+        "sent": "Sent",
+        "viewed": "Viewed",
+        "consented": "Agreed to sign electronically",
+        "signed": "Signed",
+        "downloaded": "Downloaded"
+      }
+    },
+    "client": {
+      "noOrg": "Your account is not linked to a company yet.",
+      "title": "Quotes and agreements",
+      "summary": "Read your quotes, accept them and sign your agreements here.",
+      "agreements": "Agreements",
+      "noAgreements": "No agreements yet.",
+      "quotes": "Quotes",
+      "noQuotes": "No quotes yet. When the team sends you one, it shows here.",
+      "buyTitle": "Start MioDio Command Center online",
+      "buySummary": "No call needed: sign the standard agreement, then pay the deposit by bank transfer or card. Work starts when the deposit arrives.",
+      "buyPrice": "{price} in total. {deposit} to start.",
+      "buyButton": "Start online",
+      "buyHomeSummary": "You can start MioDio Command Center online: sign the standard agreement and pay the deposit, no call needed.",
+      "buySeeOptions": "See the options",
+      "back": "All quotes and agreements",
+      "notFound": "This quote or agreement does not exist, or you cannot open it.",
+      "validUntil": "Open until {date}",
+      "scope": "Scope",
+      "price": "Price",
+      "ownerOnly": "Only your company's Owner can accept this quote.",
+      "openAgreement": "Open the agreement",
+      "acceptHint": "Accepting opens the agreement for signing. Nothing is charged until you sign and the deposit invoice is issued.",
+      "accept": "Accept quote",
+      "decline": "Decline",
+      "replaced": "This agreement was replaced by a newer one before it was signed.",
+      "openNewer": "Open the current agreement",
+      "fingerprint": "Fingerprint (SHA-256) of this text: {sha}",
+      "signedTitle": "Signed",
+      "signedBy": "Signed by {name} on {date}.",
+      "downloadPdf": "Download the signed PDF",
+      "pdfPreparing": "The signed PDF is being prepared. It will also arrive by email.",
+      "ownerSigns": "Only your company's Owner can sign this agreement.",
+      "trailTitle": "Signing record"
+    },
+    "errors": {
+      "notAllowed": "You can't do that here. Only the company's Owner can accept quotes and sign agreements.",
+      "readOnly": "Read only while viewing as the client.",
+      "notOpen": "This is no longer open. Reload the page to see its current state.",
+      "needsConsent": "Please tick the box to agree to sign electronically.",
+      "needsName": "Please type your full name.",
+      "needsDrawing": "Please draw your signature, or choose to sign with your typed name only.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "sign": {
+      "heading": "Sign this agreement",
+      "done": "Signed. Thank you! The signed PDF will arrive by email and appear here shortly.",
+      "nameLabel": "Your full name",
+      "nameHint": "Typing your name here is your signature.",
+      "methodLabel": "How do you want to sign?",
+      "methodTyped": "With my typed name",
+      "methodDrawn": "With my typed name and a drawn signature",
+      "padLabel": "Signature pad: draw your signature with a mouse, finger or pen",
+      "clear": "Clear",
+      "padHint": "Draw inside the box.",
+      "submit": "Sign the agreement"
+    },
+    "consent": {
+      "title": "Consent to sign electronically",
+      "points": {
+        "scope": "You agree to sign this agreement, and to receive it and the documents that go with it, electronically in the MioDio portal and by email.",
+        "paper": "You may ask for a paper copy at any time, free of charge, by writing to sales@miodiollc.com.",
+        "withdraw": "You may withdraw this consent before you sign by writing to the same address, at no cost. We will then arrange signing on paper. Withdrawing does not undo a signature already made.",
+        "update": "Keep your email address current in the portal, so the signed copy reaches you.",
+        "hardware": "You need a current web browser, an email account and a way to open and save PDF files.",
+        "copy": "After signing you can download and keep the signed PDF from this page, and a copy is emailed to you."
+      },
+      "version": "Consent wording {version}",
+      "agree": "I have read this and agree to sign and receive this agreement electronically. My electronic signature is as binding as a signature on paper."
+    },
+    "email": {
+      "subject": "Your signed agreement: {title}",
+      "body": "Here is the signed agreement for {company}, attached as a PDF. Its last page is the signing record.",
+      "keep": "Please keep it for your records. You can also download it in the portal at any time.",
+      "open": "Open it in the portal",
+      "contact": "Questions? Write to us at {email}."
+    },
+    "notices": {
+      "ok": {
+        "quoteCreated": "Quote created.",
+        "quoteSaved": "Quote saved.",
+        "lineAdded": "Line added.",
+        "lineSaved": "Line saved.",
+        "lineRemoved": "Line removed.",
+        "approved": "Quote approved.",
+        "sent": "Quote sent to the client.",
+        "reopened": "Quote reopened as a draft.",
+        "voided": "Quote withdrawn.",
+        "contractRebuilt": "A new agreement was built from the current template.",
+        "finished": "Signing steps run again.",
+        "templateCreated": "Draft version created.",
+        "templateSaved": "Draft saved.",
+        "templateActivated": "This version is now in use.",
+        "templateDeleted": "Draft deleted."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Please check the fields and try again.",
+        "needsPrice": "Every quoted line needs a price before the quote can be approved.",
+        "needsLines": "Add at least one line before approving.",
+        "locked": "This is locked. Reopen the quote as a draft (or save the template as a new version) to change it.",
+        "unknownFields": "The wording uses a merge field that does not exist. Check the list of fields.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "team": {
+      "eyebrow": "Sales",
+      "quotesTitle": "Quotes",
+      "quotesSummary": "{count, plural, =0 {No drafts waiting.} one {# draft waiting.} other {# drafts waiting.}}",
+      "noQuotes": "No quotes yet.",
+      "columns": {
+        "quote": "Quote",
+        "company": "Company",
+        "status": "Status",
+        "total": "Total",
+        "created": "Created"
+      },
+      "newQuote": "New quote",
+      "company": "Company",
+      "quoteTitle": "Title",
+      "create": "Create draft",
+      "notFound": "This quote does not exist, or you cannot open it.",
+      "backToQuotes": "All quotes",
+      "quoteSummary": "Total {total} · {source}",
+      "source": {
+        "staff": "made by the team",
+        "ai": "drafted by AI",
+        "buy_online": "bought online"
+      },
+      "lines": "Lines",
+      "noLines": "No lines yet. Add one from the offer catalog.",
+      "pricing": {
+        "listed": "Listed price",
+        "quoted": "Quoted"
+      },
+      "quantity": "Qty",
+      "unitPrice": "Unit price ($)",
+      "pricePlaceholder": "Enter a price",
+      "lineNote": "Note on the line",
+      "saveLine": "Save",
+      "removeLine": "Remove line",
+      "unpriced": "{count, plural, one {# quoted line needs a price} other {# quoted lines need a price}} before this quote can be approved.",
+      "offer": "Offer",
+      "catalogPrice": "Catalog price",
+      "addLine": "Add line",
+      "agreement": "Agreement",
+      "showText": "Show the frozen text",
+      "templateUsed": "Built from {key}, version {version}",
+      "downloadPdf": "Download signed PDF",
+      "finishSigning": "Finish signing steps (PDF, email, deposit)",
+      "rebuild": "Rebuild from the current template",
+      "buildAgreement": "Build the agreement",
+      "steps": "Status",
+      "approve": "Approve",
+      "send": "Send to client",
+      "reopen": "Reopen as draft",
+      "void": "Withdraw",
+      "adminApproves": "An admin or superadmin approves and sends quotes.",
+      "approvedAt": "Approved",
+      "sentAt": "Sent",
+      "acceptedAt": "Accepted",
+      "details": "Details",
+      "scope": "Scope (the client sees this)",
+      "depositPercent": "Deposit (%)",
+      "agreementTemplate": "Agreement",
+      "validUntil": "Open until",
+      "saveQuote": "Save details"
+    },
+    "templates": {
+      "notAllowed": "Contract templates are managed by admins and superadmins.",
+      "eyebrow": "Content",
+      "title": "Contract templates",
+      "summary": "Agreement wording with merge fields. A version in use is never edited; save changes as a new version.",
+      "none": "No templates yet.",
+      "status": {
+        "draft": "Draft",
+        "active": "In use",
+        "retired": "Retired"
+      },
+      "newAgreement": "New agreement",
+      "key": "Key (letters, digits, _)",
+      "titleLabel": "Title",
+      "body": "Wording",
+      "create": "Create draft",
+      "fields": "Merge fields",
+      "notFound": "This template does not exist, or you cannot open it.",
+      "inUseNote": "This version is in use or retired, so it is never changed. Saving makes a new draft version.",
+      "save": "Save draft",
+      "saveAsNew": "Save as a new version",
+      "activate": "Put this version in use",
+      "delete": "Delete draft",
+      "back": "All templates"
+    }
+  },
+  "ai": {
+    "eyebrow": "AI",
+    "title": "AI",
+    "tabsLabel": "AI pages",
+    "notAllowed": "You don't have access to the AI pages.",
+    "tabs": {
+      "spending": "Spending",
+      "costs": "Cost log",
+      "providers": "Providers",
+      "models": "Models",
+      "assignments": "Assignments"
+    },
+    "summaries": {
+      "spending": "This month's AI spending against the cap, and the rules that keep it there.",
+      "costs": "Every AI call, with its tokens and what it cost at the prices of the day.",
+      "providers": "The AI companies the portal may call. Each key is tested, then sealed like a vault secret.",
+      "models": "Prices per million tokens. A change affects only calls made after it.",
+      "assignments": "Which model answers each AI job, and which one steps in when it fails."
+    },
+    "notices": {
+      "ok": {
+        "keyAdded": "Key tested and saved.",
+        "keyReplaced": "Key tested and replaced.",
+        "keyRemoved": "Key removed.",
+        "pricesSaved": "Prices saved.",
+        "assignmentSaved": "Assignment saved.",
+        "settingsSaved": "Spending settings saved."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Something in the form isn't right. Check the values and try again.",
+        "keyFailed": "The test call with this key didn't work, so it wasn't saved. Check the key and the provider's account.",
+        "notConfigured": "The server isn't set up to seal keys yet (vault keys or the server key are missing).",
+        "generic": "That didn't work. Please try again."
+      }
+    },
+    "providers": {
+      "names": {
+        "anthropic": "Anthropic (Claude)",
+        "openai": "OpenAI (GPT)",
+        "google": "Google (Gemini)"
+      },
+      "connected": "Key saved",
+      "noKey": "No key",
+      "noKeyHint": "No key yet. Models from this company can't answer until one is added.",
+      "key": "Key",
+      "masked": "•••• {last4}",
+      "tested": "Tested",
+      "addedBy": "Added by",
+      "unknown": "Unknown",
+      "add": "Add a key",
+      "replace": "Replace the key",
+      "pasteKey": "Paste the API key",
+      "testNote": "The portal makes one tiny real call with the key (a fraction of a cent), then seals it. The key is never shown again.",
+      "testAndSave": "Test and save",
+      "remove": "Remove the key",
+      "removeNote": "Jobs on this company's models switch to their backup model."
+    },
+    "models": {
+      "providers": {
+        "anthropic": "Anthropic",
+        "openai": "OpenAI",
+        "google": "Google"
+      },
+      "model": "Model",
+      "input": "Input $/M",
+      "output": "Output $/M",
+      "cached": "Cached $/M",
+      "checked": "Prices checked",
+      "active": "In use",
+      "inputLabel": "Input price per million tokens for {name}",
+      "outputLabel": "Output price per million tokens for {name}",
+      "cachedLabel": "Cached input price per million tokens for {name}",
+      "checkedLabel": "Day the prices of {name} were checked",
+      "activeLabel": "{name} may be used",
+      "save": "Save",
+      "note": "Prices are US dollars per million tokens. Cached input is input the provider reuses from an earlier request. Past calls keep the prices they were costed at."
+    },
+    "assignments": {
+      "job": "Job",
+      "model": "Model",
+      "backup": "Backup",
+      "keepOwn": "When saver is on",
+      "keepOwnShort": "Keep own model",
+      "fallback": "Fallback ({name})",
+      "none": "none",
+      "modelLabel": "Model for {job}",
+      "backupLabel": "Backup model for {job}",
+      "save": "Save",
+      "note": "The backup answers when the model fails twice in a row. Near the cap the saver model takes over new conversations, unless the job keeps its own model.",
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "session_brief": "Session briefs",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interviews",
+        "quote_draft": "Quote drafts",
+        "background": "Small background jobs"
+      },
+      "hints": {
+        "intake_chat": "The site chat with visitors",
+        "session_brief": "The brief for the session host",
+        "assistant": "Answers in client threads",
+        "new_work_interview": "Interviews a client about new work",
+        "quote_draft": "Drafts quotes for the team to review",
+        "background": "Tagging, short summaries, sorting"
+      }
+    },
+    "spending": {
+      "thisMonth": "{month}",
+      "ofCap": "of {cap}",
+      "barLabel": "Share of the monthly cap used",
+      "status": {
+        "normal": "Normal",
+        "saver": "Saver on",
+        "paused": "AI paused"
+      },
+      "used": "Cap used",
+      "projected": "Projected month total",
+      "calls": "AI calls",
+      "projectionNote": "The projection divides the spending so far by the share of the month gone by. Months are calendar months in UTC.",
+      "eventsTitle": "This month",
+      "noEvents": "No alerts this month.",
+      "events": {
+        "alert": "{percent}% alert sent",
+        "saver_on": "Saver switched on",
+        "paused": "AI paused",
+        "resumed": "AI resumed",
+        "projected_over": "Projected past the cap"
+      },
+      "settingsTitle": "Spending settings",
+      "cap": "Monthly cap (USD)",
+      "alerts": "Alert points (% of the cap)",
+      "saverPercent": "Saver takes over at (% of the cap)",
+      "limit": "Limit per conversation (USD)",
+      "defaultModel": "Fallback model",
+      "backupModel": "Fallback backup model",
+      "saverModel": "Saver model",
+      "none": "None",
+      "pauseNote": "At 100% of the cap the AI pauses: no call is made, and each feature shows its friendly fallback.",
+      "save": "Save settings"
+    },
+    "costs": {
+      "month": "Month",
+      "job": "Job",
+      "model": "Model",
+      "anyJob": "Any job",
+      "anyModel": "Any model",
+      "apply": "Show",
+      "clear": "Clear",
+      "totalsTitle": "Totals per model",
+      "callsTitle": "Calls",
+      "none": "No AI calls for this choice.",
+      "unknownModel": "Unknown model",
+      "backup": "Backup",
+      "saver": "Saver",
+      "ms": "{ms} ms",
+      "onlyNewest": "Showing the newest {count} calls. The totals above cover the whole month.",
+      "col": {
+        "when": "When",
+        "job": "Job",
+        "model": "Model",
+        "calls": "Calls",
+        "input": "Input",
+        "cached": "Cached",
+        "output": "Output",
+        "firstReply": "First reply",
+        "cost": "Cost"
+      },
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "session_brief": "Session brief",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interview",
+        "quote_draft": "Quote draft",
+        "background": "Background job",
+        "key_test": "Key test"
+      }
+    },
+    "alerts": {
+      "threshold": {
+        "title": "AI spending passed {percent}% of the monthly cap",
+        "body": "{spend} spent of {cap} this month."
+      },
+      "paused": {
+        "title": "AI paused: the monthly cap is reached",
+        "body": "{spend} spent of {cap}. AI features show their fallback until the cap is raised or the month ends."
+      },
+      "projected": {
+        "title": "AI spending is on pace to pass the monthly cap",
+        "body": "Projected month total {projected}, cap {cap}."
+      }
+    }
+  },
+  "assistant": {
+    "server": {
+      "handoffNotice": "The assistant has passed your message to the team. A person will reply here soon.",
+      "someClient": "A client",
+      "priceRetry": "(Note from the portal, not from the client: your last answer named a dollar amount that is not a listed price, an amount on the client's invoices, or an amount the client wrote. Answer again without it. If the question is about price, hand off with [[HANDOFF:price]].)",
+      "alert": {
+        "title": "{org} needs a person in a conversation",
+        "body": "The AI Assistant handed a question to the team. Open the conversation to claim it."
+      },
+      "summary": {
+        "asked_for_person": "The client asked to talk to a person.",
+        "unsure": "The assistant wasn't sure how to answer the client's last message.",
+        "price": "The client's question is about price. The assistant does not quote prices.",
+        "scope": "The client's question is about what the work includes.",
+        "billing": "The client's message is about a billing dispute.",
+        "complaint": "The client's message is a complaint.",
+        "cap": "The AI is paused because this month's AI spending cap is reached, so the client's message needs a person.",
+        "conversation_limit": "This conversation reached its AI cost limit, so the client's message needs a person.",
+        "unavailable": "The AI could not answer (no model was available), so the client's message needs a person."
+      }
+    },
+    "message": {
+      "badge": "AI",
+      "badgeTitle": "Written by the AI Assistant, from your own project data. It can't change anything.",
+      "used": "What I used:",
+      "source": {
+        "projects": "{count, plural, one {your project} other {your # projects}}",
+        "milestones": "{count, plural, one {1 milestone} other {# milestones}}",
+        "approvals": "{count, plural, one {1 open approval} other {# open approvals}}",
+        "invoices": "{count, plural, one {1 invoice} other {# invoices}}"
+      },
+      "thinking": "The assistant is thinking..."
+    },
+    "team": {
+      "heading": "AI Assistant",
+      "switchLabel": "AI Assistant in this conversation",
+      "on": "AI Assistant is on",
+      "off": "AI Assistant is off",
+      "onHint": "It answers the client's messages from their own data. A reply from the team switches it off.",
+      "offHint": "It doesn't answer here until you switch it on.",
+      "offSince": "Off since {when}. Switch it on to let it answer again.",
+      "handoffTitle": "Handed to the team: {reason}",
+      "claim": "Claim",
+      "reason": {
+        "asked_for_person": "the client asked for a person",
+        "unsure": "the assistant wasn't sure",
+        "price": "a price question",
+        "scope": "a question about scope",
+        "billing": "a billing dispute",
+        "complaint": "a complaint",
+        "cap": "AI paused: monthly cap reached",
+        "conversation_limit": "AI paused: conversation cost limit reached",
+        "unavailable": "the AI couldn't answer"
+      },
+      "errors": {
+        "notAllowed": "You can't change this, or someone already claimed it.",
+        "generic": "That didn't work. Try again."
+      }
+    }
+  },
+  "intake": {
+    "brief": {
+      "title": "Brief for the session host",
+      "version": "Version {version}",
+      "none": "No brief yet. It is written once the visitor confirms their email or books a Clarity Session.",
+      "writtenBy": "Written by {model} · {prompt} · {date}",
+      "template": "Filled from the template (the AI was paused) · {date}",
+      "recommended": "Recommended",
+      "alternatives": "Alternatives",
+      "painPoints": "Pain points, in their words",
+      "tools": "Tools they use",
+      "questions": "Questions to ask",
+      "budget": "Budget",
+      "budgetRange": "{low} to {high}",
+      "budgetOver": "Over {low}",
+      "contact": "Contact",
+      "chat": "Chat",
+      "modes": {
+        "ai": "AI chat",
+        "scripted": "Scripted chat"
+      },
+      "unknown": "Not given",
+      "aiRead": "The AI's read",
+      "notes": {
+        "title": "Team notes",
+        "label": "Add a note",
+        "placeholder": "What you learned, what to ask, anything the host should know",
+        "add": "Add note",
+        "none": "No notes yet."
+      },
+      "notices": {
+        "noteAdded": "Note added.",
+        "notAllowed": "You cannot add notes to this lead.",
+        "invalid": "The note is empty or too long.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "prompts": {
+      "tab": "Instructions",
+      "summary": "The AI's instructions in plain English. Each save is a new version and is recorded in the audit log.",
+      "version": "Version {version}",
+      "save": "Save as a new version",
+      "history": "All versions ({count})",
+      "none": "No versions yet.",
+      "fitRules": {
+        "title": "Site chat: fit rules",
+        "hint": "How the chat recommends MioDio Command Center, AI Fibers and Custom Software, when it asks for a budget, and how it words things. The answer format the portal reads is added automatically."
+      },
+      "brief": {
+        "title": "Brief for the session host",
+        "hint": "How the AI writes the private brief for the Clarity Session host. Recommendations, budget and contact details come from the chat's saved data."
+      },
+      "notices": {
+        "promptSaved": "Saved as a new version.",
+        "notAllowed": "Only a superadmin can change these instructions.",
+        "invalid": "The instruction cannot be empty.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "assistant": {
+        "title": "AI Assistant in client threads",
+        "hint": "How the assistant answers clients from their own projects, approvals, invoices and the help center, and when it hands a question to the team."
+      },
+      "newWorkInterview": {
+        "title": "New-work interview",
+        "hint": "How the AI interviews a client about a new need and drafts the scope. It never states a price."
+      },
+      "quoteDraft": {
+        "title": "Quote draft from a new-work request",
+        "hint": "How the AI turns a request's scope into quote lines for the team. Quoted offers are left unpriced for a person to price."
+      }
+    },
+    "briefTemplate": {
+      "questions": {
+        "goal": "What would make the next three months a success for you?",
+        "tools": "Which tools and spreadsheets do you rely on most, and where do they fall short?",
+        "time": "Which tasks take the most time each week, and who does them?",
+        "decide": "Who else is involved in deciding, and what budget feels comfortable?"
+      }
+    },
+    "alerts": {
+      "briefReady": {
+        "title": "A brief is ready for your Clarity Session lead",
+        "body": "Open the lead to read the brief and add your notes."
+      }
+    }
+  },
+  "valueReport": {
+    "email": {
+      "subject": "Your {month} value report for {company}",
+      "heading": "Your {month} value report",
+      "intro": "Here is what your automations did for {company} in {month}.",
+      "tasks": "Tasks done",
+      "hours": "Hours saved",
+      "value": "Value",
+      "automation": "Automation",
+      "compareUp": "Up {percent}% from {month}, when they saved {hours} hours worth {value}.",
+      "compareDown": "Down {percent}% from {month}, when they saved {hours} hours worth {value}.",
+      "compareSame": "About the same as {month}, when they saved {hours} hours worth {value}.",
+      "compareNone": "There is nothing to compare with in {month}.",
+      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal under Settings > Alerts.",
+      "open": "Open the portal"
+    },
+    "alert": {
+      "title": "Your {month} value report is ready",
+      "body": "What your automations saved {company} in {month}. Sent to your email."
+    },
+    "settings": {
+      "title": "Hourly rate for your value report",
+      "body": "Each month we email what your automations saved, valued at this rate. It is {rate} now.",
+      "label": "Hourly rate (USD)",
+      "save": "Save rate",
+      "result": {
+        "saved": "Hourly rate saved.",
+        "invalid": "Enter an amount between $0 and $10,000, like 75 or 82.50.",
+        "notAllowed": "Only your company's Owner can change the hourly rate.",
+        "failed": "The rate could not be saved. Please try again."
+      }
+    },
+    "team": {
+      "link": "Value report",
+      "back": "Back to the client",
+      "eyebrow": "Value report",
+      "title": "{month} value report",
+      "intro": "Worked out now from the logged runs: exactly what the email says if you send it now.",
+      "sentPill": "Sent",
+      "notSentPill": "Not sent",
+      "preview": "Preview",
+      "noRuns": "No runs were logged this month, so there is no report to send.",
+      "monthTitle": "Month",
+      "month": "Report month",
+      "show": "Show",
+      "sendTitle": "Email",
+      "sentLine": "Last sent {date} to {people, plural, one {# person} other {# people}}. Sent {count, plural, one {once} other {# times}} in all.",
+      "notSentLine": "Not sent yet. The monthly job sends it on the 1st when the month had runs.",
+      "send": "Send report",
+      "sendAgain": "Send again",
+      "sentResult": {
+        "sent": "Report sent to the client's people who see results.",
+        "noRuns": "Nothing sent: no runs were logged that month.",
+        "failed": "The report could not be sent. Please try again.",
+        "notAllowed": "You can't send this client's report.",
+        "invalid": "That month is not valid."
+      },
+      "rateTitle": "Hourly rate",
+      "rateLine": "Time saved is valued at {rate} an hour.",
+      "rateLabel": "Hourly rate (USD)",
+      "rateSave": "Save",
+      "rateResult": {
+        "saved": "Hourly rate saved.",
+        "invalid": "Enter an amount between $0 and $10,000, like 75 or 82.50.",
+        "notAllowed": "You can't change this client's hourly rate.",
+        "failed": "The rate could not be saved. Please try again."
+      }
+    }
+  },
+  "newWork": {
+    "nav": "New work",
+    "status": {
+      "interviewing": "In progress",
+      "submitted": "Sent to the team",
+      "quoted": "Quote in progress"
+    },
+    "notices": {
+      "submitted": "Sent. The team has your request and will prepare a quote.",
+      "needsTask": "Please describe the task before sending.",
+      "aiPaused": "AI is paused, so no AI draft was made. Try again later, or start the quote by hand.",
+      "notReady": "This request already has a quote, or it was not sent yet.",
+      "notAllowed": "You are not allowed to do that here.",
+      "invalid": "Something in the form was not right. Please check and try again.",
+      "generic": "That did not work. Please try again in a moment."
+    },
+    "scope": {
+      "empty": "The draft scope fills in as you answer.",
+      "summary": "Summary",
+      "task": "Task",
+      "tools": "Tools",
+      "volume": "Volume",
+      "deadline": "Deadline",
+      "offer": "Suggested service",
+      "quotedByTeam": "The team prices it and sends you a quote."
+    },
+    "client": {
+      "title": "Request new work",
+      "summary": "Tell us what you need. Our assistant asks a few questions and drafts the scope with you. A person on the team prices it and sends you a quote.",
+      "noOrg": "Your account is not linked to a company yet.",
+      "startTitle": "Describe a new need",
+      "describe": "What would you like us to build or automate?",
+      "describePlaceholder": "For example: every Monday we copy orders from our shop into a spreadsheet by hand…",
+      "start": "Start",
+      "starting": "Starting…",
+      "noPrice": "You will not see a price here: the team prices every quote.",
+      "notAllowed": "Only the company's Owners and Members can start a new work request.",
+      "listTitle": "Your requests",
+      "none": "No requests yet.",
+      "untitled": "New work request",
+      "back": "All requests",
+      "notFound": "This request was not found.",
+      "scopeTitle": "Draft scope",
+      "interview": "Interview",
+      "aiLabel": "AI assistant",
+      "answer": "Your answer",
+      "answerPlaceholder": "Type your answer…",
+      "reply": "Answer",
+      "thinking": "Thinking…",
+      "send": "Send to the team",
+      "sending": "Sending…",
+      "sendHint": "You can send it once the task is clear. The team will ask if anything is missing.",
+      "noInterview": "No interview yet.",
+      "teammate": "A teammate started this request and is still answering.",
+      "formTitle": "A few questions",
+      "formIntro": "Our AI assistant is resting right now, so here are its questions as a short form. The team reads your answers the same way.",
+      "fields": {
+        "title": "A short name for the work (optional)",
+        "task": "What should happen? Describe the task step by step.",
+        "tools": "Which tools, apps or files are involved?",
+        "volume": "How often does it happen, and how many items each time?",
+        "deadline": "When do you need it?"
+      },
+      "placeholders": {
+        "task": "What happens today, and what result you want",
+        "tools": "For example: Gmail, Shopify, a shared spreadsheet",
+        "volume": "For example: about 40 orders a day",
+        "deadline": "For example: before the end of March"
+      },
+      "sentOn": "Sent to the team on {date}.",
+      "next": "The team reviews the scope, prices it and sends you a quote under Quotes & agreements."
+    },
+    "team": {
+      "eyebrow": "New work",
+      "title": "New work requests",
+      "summary": "{count, plural, =0 {Nothing waiting for a quote.} one {# request waiting for a quote.} other {# requests waiting for a quote.}}",
+      "none": "No requests yet.",
+      "untitled": "New work request",
+      "back": "All requests",
+      "notFound": "This request was not found, or you do not reach this company.",
+      "columns": {
+        "request": "Request",
+        "company": "Company",
+        "status": "Status",
+        "sent": "Sent"
+      },
+      "sentOn": "Sent on {date}",
+      "scopeTitle": "Draft scope",
+      "interview": "Interview",
+      "noInterview": "The client used the form; there is no interview.",
+      "client": "Client",
+      "ai": "AI assistant",
+      "interviewPaused": "AI is paused: the client answered the questions as a form, so there is no AI draft scope. These are the client's own words.",
+      "quoteTitle": "Quote",
+      "openQuote": "Open the quote",
+      "notSent": "The client has not sent this request yet.",
+      "notAllowed": "You cannot draft quotes for this company.",
+      "draftHint": "The AI turns the scope into quote lines. Lines for quoted services have no price: you price them, and an admin approves the quote.",
+      "createDraft": "Create quote draft",
+      "tryAgain": "Try the AI again",
+      "drafting": "Drafting…",
+      "byHand": "Start the quote by hand",
+      "aiPaused": "AI is paused, so there is no AI draft. You can try again later or start the quote by hand from the client's scope.",
+      "personPrices": "A person prices and approves every quote before the client sees it."
+    },
+    "alerts": {
+      "someClient": "A client",
+      "submitted": {
+        "title": "{org} sent a new work request",
+        "body": "Open the request to read the scope and create a quote draft."
+      }
+    },
+    "server": {
+      "defaultTitle": "New work request",
+      "labels": {
+        "task": "Task",
+        "tools": "Tools",
+        "volume": "Volume",
+        "deadline": "Deadline"
+      }
+    }
+  },
+  "help": {
+    "nav": "Help",
+    "source": "{count, plural, one {1 help page} other {# help pages}}",
+    "client": {
+      "eyebrow": "Help center",
+      "title": "How can we help?",
+      "summary": "Short guides to the portal. The AI Assistant in Messages answers from these same pages.",
+      "searchLabel": "Search the help center",
+      "searchPlaceholder": "For example: pay an invoice",
+      "search": "Search",
+      "allPages": "All help pages",
+      "resultsFor": "Results for “{query}”",
+      "noResults": "No help page matches those words. Try other words, or ask the team in Messages.",
+      "none": "No help pages yet.",
+      "stillStuck": "Still stuck? <link>Write to the team in Messages</link>.",
+      "back": "All help pages",
+      "updated": "Updated {date}",
+      "notFound": "This help page isn't available. It may have been moved or unpublished."
+    },
+    "team": {
+      "nav": "Help articles",
+      "eyebrow": "Content",
+      "title": "Help center",
+      "summary": "The pages clients and leads read under Help, and that the AI Assistant answers from. Public pages also show on the website.",
+      "notAllowed": "Editing the help center needs the content permission (admins and superadmins).",
+      "notFound": "This help page doesn't exist, or you can't edit it.",
+      "none": "No help pages yet.",
+      "newPage": "New help page",
+      "titleLabel": "Title",
+      "slug": "Address name (slug)",
+      "audience": "Who can read it",
+      "language": "Language",
+      "body": "Text (Markdown)",
+      "audienceName": {
+        "public": "Everyone",
+        "lead": "Leads",
+        "client": "Clients"
+      },
+      "audienceHint": "Everyone: also signed-out visitors and the website. Leads: people whose company is still a lead. Clients: client companies. New pages start as drafts.",
+      "create": "Create draft",
+      "starter": "Starter: review",
+      "starterNote": "starter page written with the portal; read it and correct anything, then save",
+      "published": "Published",
+      "draft": "Draft",
+      "markdownHint": "Use ## for a heading, - for a list, 1. for steps, **bold**, *italic* and [words](https://link). Avoid dollar amounts: the AI Assistant may quote this page.",
+      "save": "Save",
+      "preview": "Preview",
+      "untitled": "Untitled",
+      "publish": "Publish",
+      "unpublish": "Unpublish",
+      "delete": "Delete page",
+      "publishNote": "Published pages show under Help for their audience at once. Save your edits before publishing.",
+      "back": "All help pages"
+    },
+    "notices": {
+      "ok": {
+        "created": "Draft created. Write the page, then publish it.",
+        "saved": "Saved.",
+        "published": "Published.",
+        "unpublished": "Unpublished. Readers no longer see this page.",
+        "deleted": "Page deleted."
+      },
+      "error": {
+        "notAllowed": "You can't change help pages.",
+        "invalid": "Check the fields: the address name may use lowercase letters, digits and dashes, and the title is required.",
+        "slugTaken": "Another page in this language already uses that address name.",
+        "generic": "Something went wrong. Try again."
+      }
+    }
+  },
+  "toolkit": {
+    "nav": {
+      "toolkit": "Toolkit",
+      "content": "Content"
+    },
+    "page": {
+      "eyebrow": "Free toolkit",
+      "title": "Tools and templates",
+      "summary": "Templates, free automations and tools we recommend. Some links are affiliate links: MioDio may earn a small fee, at no cost to you.",
+      "none": "Nothing here yet. New tools and templates will show up here.",
+      "noCategory": "More",
+      "open": "Open",
+      "kind": {
+        "template": "Template",
+        "automation": "Automation",
+        "tool_link": "Tool"
+      }
+    },
+    "content": {
+      "eyebrow": "Content",
+      "tabs": {
+        "toolkit": "Toolkit",
+        "newsletter": "Newsletter",
+        "help": "Help articles"
+      },
+      "notAllowed": "Only admins and superadmins manage content."
+    },
+    "team": {
+      "title": "Toolkit",
+      "summary": "Free templates, automations and tool links for the site, leads and clients. Clicks go through the portal, so affiliate income can be tracked.",
+      "items": "Items",
+      "none": "No items yet. Add the first one on the right.",
+      "add": "Add an item",
+      "edit": "Edit",
+      "save": "Save",
+      "create": "Add item",
+      "retire": "Retire",
+      "restore": "Restore",
+      "active": "Active",
+      "retired": "Hidden",
+      "clicks": "{count, plural, =0 {No clicks} one {# click} other {# clicks}}",
+      "slug": "Short name (a-z, 0-9, -)",
+      "titleLabel": "Title",
+      "summaryLabel": "Summary",
+      "kindLabel": "Kind",
+      "category": "Category",
+      "url": "Link (https://)",
+      "affiliateUrl": "Affiliate link (https://, used first when set)",
+      "audienceLabel": "Who sees it",
+      "position": "Order (lower first)",
+      "published": "Show it now",
+      "audience": {
+        "public": "Everyone (site, leads, clients)",
+        "lead": "Leads and clients",
+        "client": "Clients only"
+      }
+    },
+    "notices": {
+      "ok": {
+        "itemSaved": "Item saved.",
+        "itemAdded": "Item added.",
+        "itemRetired": "Item hidden. Its click history is kept.",
+        "itemRestored": "Item shown again.",
+        "draftSaved": "Draft saved.",
+        "draftDeleted": "Draft deleted.",
+        "sent": "Newsletter sent.",
+        "settingsSaved": "Newsletter settings saved.",
+        "unsubscribed": "Contact marked as unsubscribed."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Please check the form and try again.",
+        "slugTaken": "That short name is already used by another item.",
+        "generic": "Something went wrong. Please try again.",
+        "needsAddress": "Add MioDio's mailing address in the newsletter settings first. Every newsletter must show it.",
+        "notConfigured": "Sending is not set up yet (Resend key or unsubscribe secret missing).",
+        "alreadySent": "This newsletter was already sent.",
+        "sendFailed": "The newsletter could not be sent. Check Resend, then make a new draft.",
+        "noSubscribers": "Nobody is on the list yet, so nothing was sent."
+      }
+    }
+  },
+  "newsletter": {
+    "team": {
+      "title": "Newsletter",
+      "summary": "Contacts who signed up on the site, the exit offer or the portal. Write a newsletter, preview it, then send it to everyone subscribed.",
+      "counts": "Contacts",
+      "status": {
+        "subscribed": "Subscribed",
+        "unsubscribed": "Unsubscribed",
+        "bounced": "Bounced",
+        "complained": "Complained"
+      },
+      "recent": "Newest contacts",
+      "noContacts": "No contacts yet.",
+      "markUnsubscribed": "Mark unsubscribed",
+      "compose": "Write a newsletter",
+      "editDraft": "Edit draft",
+      "subject": "Subject",
+      "body": "Text",
+      "bodyHelp": "Plain text. A blank line starts a new paragraph. # Heading, - list item, **bold**, [link text](https://...). The unsubscribe link and mailing address are added to every email.",
+      "saveDraft": "Save draft",
+      "newDraft": "New draft",
+      "issues": "Newsletters",
+      "noIssues": "No newsletters yet.",
+      "issueStatus": {
+        "draft": "Draft",
+        "sending": "Sending",
+        "sent": "Sent",
+        "failed": "Failed"
+      },
+      "sentCounts": "Sent to {sent} of {recipients}",
+      "preview": "Preview",
+      "previewHelp": "How the email reads. Mail apps show the final colors and spacing.",
+      "plainText": "Plain-text copy",
+      "delete": "Delete draft",
+      "send": "Send to {count, plural, one {# subscriber} other {# subscribers}}",
+      "sendConfirm": "Type SEND to confirm. It goes to everyone subscribed and cannot be undone.",
+      "settings": "Settings",
+      "settingsHelp": "Admins change these. The sender must be on the newsletter subdomain, not e.miodiollc.com.",
+      "fromAddress": "From",
+      "replyTo": "Reply-to",
+      "mailingAddress": "MioDio's mailing address (shown in every newsletter)",
+      "noAddress": "The mailing address is not set. Sending is blocked until it is.",
+      "saveSettings": "Save settings"
+    },
+    "email": {
+      "brand": "MioDio",
+      "why": "You get this email because you signed up for MioDio's newsletter.",
+      "unsubscribe": "Unsubscribe",
+      "previewLink": "(your own unsubscribe link)"
+    },
+    "unsubscribe": {
+      "eyebrow": "Newsletter",
+      "title": "Unsubscribe from MioDio's newsletter?",
+      "body": "Press the button and we will stop sending you the newsletter. Emails about your account or projects are not affected.",
+      "button": "Unsubscribe",
+      "done": {
+        "title": "You are unsubscribed",
+        "body": "You will not get the newsletter again. Changed your mind? Sign up again on miodiollc.com."
+      },
+      "invalid": {
+        "title": "This link does not work",
+        "body": "The unsubscribe link looks incomplete. Use the link in the newsletter itself, or email sales@miodiollc.com and we will remove you."
+      },
+      "error": {
+        "title": "Something went wrong",
+        "body": "Please try the link again in a minute, or email sales@miodiollc.com and we will remove you."
+      }
+    }
+  },
+  "referrals": {
+    "nav": "Refer and earn",
+    "teamNav": "Affiliates",
+    "client": {
+      "eyebrow": "Referrals",
+      "title": "Refer and earn",
+      "intro": "Share your link. When a company you refer pays MioDio, your company earns account credit toward future MioDio work.",
+      "noOrg": "Referrals open once your company is set up.",
+      "noAccess": "Your role in this company cannot share referrals.",
+      "notActive": "The referral program is paused for your company. Message the team if you have questions.",
+      "link": {
+        "title": "Your link and code",
+        "site": "Link to the MioDio site",
+        "portal": "Link straight to sign-up",
+        "code": "Your code",
+        "codeHelp": "People can also type this code when they talk to us. 3 to 32 letters, digits, - or _. Your old code keeps working after a rename.",
+        "rename": "Rename code",
+        "renamed": "Code renamed.",
+        "clicks": "{count, plural, =0 {No visits through your link yet} one {# visit through your link} other {# visits through your link}}"
+      },
+      "rates": {
+        "title": "What you earn",
+        "firstPurchase": "On the referred company's first order. When they start with a Clarity Session, also on the first project after it.",
+        "months": "On everything the referred company pays in its first {months} months.",
+        "cap": "Up to {amount} for each referred company.",
+        "bonus": "Credit is worth {percent}% more.",
+        "flat": "{amount}",
+        "percent": "{percent}% of what they pay",
+        "other": "Everything else",
+        "hold": "Each reward is held for 30 days to cover refunds, then added to your credit.",
+        "expenses": "Travel and other expenses never earn a reward."
+      },
+      "credit": {
+        "title": "Your reward credit",
+        "balance": "Credit left",
+        "form": "Rewards are paid as account credit. It comes off your next MioDio invoice.",
+        "cashLater": "Cash payouts come later. When they do, your company's Owner can choose cash instead of credit.",
+        "cashLaterMember": "Cash payouts come later; your company's Owner will be able to choose them."
+      },
+      "register": {
+        "title": "Register a lead",
+        "help": "Know a company that should talk to us? Register them here. Our team reviews each one; an approved lead is reserved for you for 90 days.",
+        "name": "Their name",
+        "company": "Company",
+        "email": "Email",
+        "note": "Note for our team (optional)",
+        "submit": "Register lead",
+        "done": "Thanks. Our team will review it."
+      },
+      "referrals": {
+        "title": "Your referrals",
+        "empty": "Nobody yet. Share your link to get started.",
+        "privacy": "You see each person's first name only. Their contact details and business stay private.",
+        "someone": "Someone",
+        "earned": "{amount} earned",
+        "pending": "{amount} on hold",
+        "reservedUntil": "Reserved until {date}",
+        "status": {
+          "registered": "Registered",
+          "review": "Under review",
+          "joined": "Joined",
+          "client": "Became a client",
+          "ended": "Ended"
+        }
+      },
+      "rewards": {
+        "title": "Rewards",
+        "empty": "No rewards yet.",
+        "line": "{name} · {offer}",
+        "anyOffer": "a purchase",
+        "payableOn": "Credit on {date}",
+        "status": {
+          "pending": "On hold",
+          "payable": "Payable",
+          "paid": "Added as credit",
+          "reversed": "Reversed (refund)"
+        }
+      },
+      "claims": {
+        "title": "Leads you registered",
+        "status": {
+          "in_review": "In review",
+          "approved": "Approved",
+          "declined": "Declined"
+        },
+        "reason": "Reason: {reason}"
+      }
+    },
+    "team": {
+      "eyebrow": "Referrals",
+      "title": "Affiliates",
+      "noAccess": "You need the affiliates or rewards permission to open this page.",
+      "people": {
+        "title": "Everyone who can refer",
+        "empty": "Nobody has opened Refer and earn yet.",
+        "name": "Name",
+        "type": "Type",
+        "rates": "Rates",
+        "form": "Paid as",
+        "referrals": "Referrals",
+        "brought": "Brought in",
+        "rewards": "Rewards earned / paid",
+        "clicks": "Visits",
+        "custom": "Custom",
+        "default": "Default",
+        "types": {
+          "client": "Client",
+          "partner": "Partner"
+        },
+        "forms": {
+          "credit": "Credit",
+          "cash": "Cash"
+        },
+        "statuses": {
+          "active": "Active",
+          "paused": "Paused",
+          "removed": "Removed"
+        }
+      },
+      "rules": {
+        "title": "Reward rates",
+        "clientDefault": "Default for clients",
+        "partnerDefault": "Default for partners",
+        "customFor": "Custom: {name}",
+        "firstPurchase": "First purchase only",
+        "months": "Every payment for {months} months",
+        "cap": "cap {amount}",
+        "bonus": "credit +{percent}%",
+        "other": "Everything else",
+        "superOnly": "Only superadmins change rewards. Every change is saved in the audit log and goes forward only: rewards already earned never change."
+      },
+      "change": {
+        "title": "Change rewards",
+        "target": "Who",
+        "targetClient": "The default for clients",
+        "targetPartner": "The default for partners",
+        "targetPeople": "The people ticked below",
+        "all": "Select all",
+        "duration": "How long a referral earns",
+        "firstPurchase": "First purchase only",
+        "monthsOption": "Every payment for a number of months",
+        "months": "Months",
+        "cap": "Dollar cap per referred client (optional)",
+        "bonus": "Credit bonus in percent (optional)",
+        "rateFor": "Rate for {name}",
+        "rateOther": "Rate for everything else",
+        "useOther": "Use the everything-else rate",
+        "flat": "Flat $",
+        "percent": "Percent %",
+        "value": "Amount",
+        "custom": "People who already have custom rates",
+        "keep": "Keep their custom rates",
+        "replace": "Replace them with these rates",
+        "move": "Also move their existing referrals to the new rates (only later payments use them)",
+        "preview": "Preview",
+        "apply": "Confirm change",
+        "counts": "{people, plural, =0 {Nobody changes} one {# person changes} other {# people change}}. {custom, plural, =0 {No one has custom rates} one {# has custom rates} other {# have custom rates}}; {kept} kept. {moved, plural, =0 {No existing referrals move} one {# existing referral moves} other {# existing referrals move}}.",
+        "applied": "Saved. ",
+        "people": "People"
+      },
+      "claims": {
+        "title": "Registered leads",
+        "empty": "No leads waiting for review.",
+        "by": "Registered by {name}",
+        "sameDomain": "Same email domain as the referrer: check before approving.",
+        "approve": "Approve",
+        "decline": "Decline",
+        "reason": "Reason the referrer will see",
+        "recent": "Recently reviewed"
+      },
+      "reservations": {
+        "title": "Reservations",
+        "empty": "No reserved leads.",
+        "until": "Reserved until {date}",
+        "ended": "Reservation ended",
+        "renew": "Renew"
+      },
+      "holds": {
+        "title": "Held for review",
+        "empty": "Nothing held.",
+        "why": "Shares an email domain with its referrer.",
+        "keep": "Lift the hold",
+        "end": "End this referral"
+      },
+      "referredBy": {
+        "title": "Referred by",
+        "help": "Set or change who referred any lead or client. The change is saved in the audit log.",
+        "company": "Company",
+        "referrer": "Referrer",
+        "none": "Nobody",
+        "save": "Save"
+      },
+      "settings": {
+        "title": "Program settings",
+        "cookie": "Days a referral link is remembered",
+        "reservation": "Days a registered lead stays reserved",
+        "hold": "Days a reward is held",
+        "save": "Save settings",
+        "later": "Payout settings (minimum payout, approval amount, instant transfer fee) arrive with cash payouts."
+      }
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "badInput": "Please check the fields and try again.",
+      "taken": "That code is taken. Try another.",
+      "self": "You cannot refer yourself or your own company.",
+      "tooMany": "Too many leads registered today. Try again tomorrow.",
+      "notFound": "That item is no longer waiting for this.",
+      "reason": "Please give a reason the referrer will see.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "done": "Done.",
+    "alerts": {
+      "joined": {
+        "title": "Someone you referred joined MioDio",
+        "body": "Open Refer and earn to see your referrals."
+      },
+      "earned": {
+        "title": "You earned a referral reward",
+        "body": "It is held for 30 days, then added to your credit."
+      },
+      "registered": {
+        "title": "A referrer registered a lead",
+        "body": "Open Affiliates to review it."
+      }
     }
   }
 }

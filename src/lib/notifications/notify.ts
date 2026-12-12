@@ -24,7 +24,7 @@
 // Titles and bodies arrive already written in the reader's words, and must
 // hold no sensitive detail (they can end up in an email or a text).
 import "server-only";
-import { sendEmail, type SendResult } from "../email/resend";
+import { sendEmail, type Email, type SendResult } from "../email/resend";
 import { alertEmail } from "../email/templates/alert";
 import { digestEmail } from "../email/templates/digest";
 import { sendPush, vapidDetails, type PushMessage, type PushTarget, type VapidDetails } from "../push/send";
@@ -107,15 +107,28 @@ export async function pushToDevices(
   return { status: "failed", provider: "web_push", attempts: 1, detail: `${reason}${removed}` };
 }
 
-export async function notify(userId: string, kind: Kind, payload: Payload, store: NotifyStore = supabaseStore()): Promise<string | null> {
+// Options for an event with its own email (the monthly value report):
+//   email:   builds that email instead of the standard alert email;
+//   instant: send the email right away even if the person chose the daily
+//            digest (the report is itself a monthly summary).
+export type NotifyOptions = {
+  email?: (to: string, notificationId: string) => Email;
+  instant?: boolean;
+};
+
+export async function notify(
+  userId: string, kind: Kind, payload: Payload, store: NotifyStore = supabaseStore(), options: NotifyOptions = {},
+): Promise<string | null> {
   const recipient = await store.loadRecipient(userId);
   if (!recipient) return null; // no such person (account removed)
+  // "instant": plan as if the digest were off for this one event.
+  const saved = options.instant ? { ...recipient.prefs[kind], digest: false } : recipient.prefs[kind];
 
   // Push: only look up the person's devices when they want push for this
   // kind and the server has its VAPID keys.
   const vapid = effectivePrefs(kind, recipient.prefs[kind]).push ? vapidDetails() : null;
   const devices = vapid ? await store.listPushSubscriptions(userId) : [];
-  const plan = planDeliveries(kind, recipient.prefs[kind], {
+  const plan = planDeliveries(kind, saved, {
     hasEmail: !!recipient.email,
     pushDevices: vapid ? devices.length : undefined,
   });
@@ -136,9 +149,9 @@ export async function notify(userId: string, kind: Kind, payload: Payload, store
   for (const row of rows) {
     if (row.status !== "queued") continue;
     if (row.channel === "email" && recipient.email) {
-      const result = await sendEmail(alertEmail({
-        to: recipient.email, title: payload.title, body: payload.body, link: payload.link, notificationId,
-      }));
+      const result = await sendEmail(options.email
+        ? options.email(recipient.email, notificationId)
+        : alertEmail({ to: recipient.email, title: payload.title, body: payload.body, link: payload.link, notificationId }));
       await store.updateDelivery(row.id, resultPatch(result));
     } else if (row.channel === "push" && vapid) {
       // The tag lets a later alert about the same event replace this one on the phone.

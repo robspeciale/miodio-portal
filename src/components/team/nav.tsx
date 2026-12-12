@@ -5,7 +5,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
+import { BillingIcon } from "@/components/billing/icons";
+import { NewWorkIcon } from "@/components/new-work/icons";
+import { ContentIcon } from "@/components/toolkit/icons";
+import { ReferIcon } from "@/components/referrals/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -15,14 +19,28 @@ const ITEMS = [
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
+  // Billing's label lives in its own "billing" message namespace.
+  { href: "/team/billing", key: "billing", Icon: BillingIcon },
+  // Quotes and agreements (labels in agreements.nav, see below).
+  { href: "/team/quotes", key: "quotes", Icon: QuotesIcon },
+  // New-work requests from clients (label in newWork.nav).
+  { href: "/team/new-work", key: "newWork", Icon: NewWorkIcon },
+  { href: "/team/templates", key: "templates", Icon: TemplatesIcon, needs: "templates" },
+  // Content > Toolkit, Newsletter and Help (label in toolkit.nav). Same right as
+  // templates (content.manage), so it shares that flag.
+  { href: "/team/content", key: "content", Icon: ContentIcon, needs: "templates" },
+  { href: "/team/ai", key: "ai", Icon: AiIcon, needs: "ai" },
+  // Referrals (label in referrals.teamNav): affiliates.manage or rewards.manage.
+  { href: "/team/affiliates", key: "affiliates", Icon: ReferIcon, needs: "affiliates" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
 ] as const;
 
 type Props = {
-  // Entries that only some roles get (audit.view, impersonate.view_as).
-  show: { audit: boolean; viewAs: boolean };
+  // Entries that only some roles get (audit.view, impersonate.view_as,
+  // content.manage for templates, llm.manage or ops.view for the AI pages).
+  show: { audit: boolean; viewAs: boolean; templates?: boolean; ai: boolean; affiliates?: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for
@@ -32,12 +50,23 @@ type Props = {
 
 export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const t = useTranslations("team.nav");
+  const tb = useTranslations("billing");
+  // The quote and template entries keep their words in the agreements namespace,
+  // and Billing's in the billing namespace.
+  const a = useTranslations("agreements.nav");
+  const nw = useTranslations("newWork");
+  const tk = useTranslations("toolkit.nav");
+  const r = useTranslations("referrals");
+  // Each piece keeps its menu label in its own namespace; the rest are in "nav".
+  const label = (key: string) =>
+    key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
+      : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
   const pathname = usePathname();
 
   return (
     <nav aria-label={t("label")}>
       <ul className="flex flex-col gap-0.5">
-        {ITEMS.filter((item) => !("needs" in item) || show[item.needs]).map((item) => {
+        {ITEMS.filter((item) => !("needs" in item) || show[item.needs as keyof typeof show]).map((item) => {
           const { href, key, Icon } = item;
           const open = "exact" in item ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           const badge = key === "leads" ? heldSessions : key === "messages" ? unreadMessages : 0;
@@ -53,7 +82,7 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
                 {/* The thin blue bar on the left edge marks the open page. */}
                 {open && <span aria-hidden="true" className="absolute -left-4 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
                 <Icon />
-                <span className="flex-1">{t(key)}</span>
+                <span className="flex-1">{label(key)}</span>
                 {badge > 0 && (
                   <span className="min-w-5 rounded-full border border-amber/30 bg-amber/10 px-1.5 text-center font-mono text-xs leading-5 text-amber">
                     {t("badge", { count: badge })}

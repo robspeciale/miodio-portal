@@ -35,3 +35,12 @@ export const ArrowIcon = () => (
 export const BackIcon = () => (
   <Icon size={16}><path d="M19 12H5" /><path d="m11 6-6 6 6 6" /></Icon>
 );
+// Quotes and agreements: a page with a signature line.
+export const AgreementsIcon = () => (
+  <Icon><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M9 11h6M9 14h4" /><path d="m9 18 1.5-1.5L12 18l1.5-1.5L15 18" /></Icon>
+);
+// A question mark in a circle: the Help pages (client menu, and the team's
+// Content > Help entry).
+export const HelpIcon = () => (
+  <Icon><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.5a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6" /><path d="M12 17v.01" /></Icon>
+);

@@ -1,5 +1,6 @@
 // One lead (/team/leads/<company id>): what the site chat recommended (the
-// live plan and the budget range), the bookings with Confirm / Decline for a
+// live plan and the budget range), the session host's brief with staff
+// notes (src/components/intake/brief-panel.tsx), the bookings with Confirm / Decline for a
 // held Clarity Session, the deal, and its activity timeline with a note form.
 // A lead the person does not work on is shown as "not found": the database
 // hides it, so there is nothing to show.
@@ -14,6 +15,7 @@ import { addLeadNote } from "@/lib/team/actions";
 import { Empty, Field, Notices, PageHeader, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
 import { BookingPill, DecideButtons, StagePill } from "@/components/team/lead-bits";
 import { BackIcon } from "@/components/client/icons";
+import { LeadBriefPanel } from "@/components/intake/brief-panel";
 
 // Offer keys from the plan ("ai_fibers") shown as words ("Ai fibers").
 const offerName = (key: string) => key.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -21,7 +23,8 @@ const offerName = (key: string) => key.replace(/[_-]+/g, " ").replace(/^\w/, (c)
 export default async function LeadPage({ params, searchParams }: PageProps<"/team/leads/[orgId]">) {
   const { orgId } = await params;
   await guardPage(`/team/leads/${orgId}`);
-  const notices = readNotices(await searchParams);
+  const query = await searchParams;
+  const notices = readNotices(query);
   const lead = await getLead(orgId);
   if (!lead) notFound();
 
@@ -71,6 +74,9 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
               </div>
             )}
           </Panel>
+
+          {/* The session host's brief and staff notes beside it (never shown to the lead). */}
+          <LeadBriefPanel orgId={lead.orgId} notice={typeof query.intake === "string" ? query.intake : undefined} />
 
           <Panel title={t("timeline.title")}>
             {deal ? (

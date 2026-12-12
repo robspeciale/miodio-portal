@@ -1,0 +1,238 @@
+// Buying a Clarity Session online: the payment confirms the time
+// (Build spec, flow 2, part A).
+//
+//   1. The visitor picked a time; the Cal.com webhook saved the booking as
+//      "held" (src/app/api/webhooks/calcom/route.ts).
+//   2. startClarityCheckout() makes a Stripe Checkout Session in payment
+//      mode, cards only (it settles at once), invoice_creation on, the
+//      booking id in metadata, expiring 30 minutes ahead (24 hours for an
+//      approved on-site session). The hold ends at the same time.
+//   3. Stripe sends checkout.session.completed (paid): completeClarityCheckout()
+//      confirms the booking in Cal.com (retried; the host is alerted if it
+//      still fails, since the visitor has paid), records the invoice, the
+//      payment and a Clarity Session credit that ends 30 days after the
+//      session.
+//   4. Stripe sends checkout.session.expired, or the hold job finds a hold
+//      past its end: releaseHold() declines it in Cal.com, marks it
+//      "released" and emails the visitor a link to pick a time again. The
+//      job first checks in Stripe that the session is not complete.
+//   5. An on-site session can only be paid after a person with crm.manage
+//      approved it (approveOnsite below), optionally with the travel line.
+// The portal never refunds by itself.
+import "server-only";
+import type Stripe from "stripe";
+import type { BillingDeps } from "./deps";
+import { BillingError, errorCode } from "./deps";
+import { priceFor } from "./offers";
+import { checkoutTax } from "./tax";
+import { mirrorInvoice } from "./invoices";
+import { confirmWithRetry } from "./calcom-api";
+import { onsiteLinkEmail, releasedEmail } from "./emails";
+import type { BookingRow } from "./store";
+
+// Stripe accepts expires_at from 30 minutes to 24 hours after creation.
+// A minute of margin keeps the request inside that window even if it takes
+// a moment to reach Stripe.
+export const REMOTE_HOLD_MS = 30 * 60_000 + 60_000;
+export const ONSITE_HOLD_MS = 24 * 60 * 60_000 - 60_000;
+
+const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
+
+// The link a visitor follows to pay (it makes or reuses the Checkout Session).
+export const payLink = (origin: string, bookingId: string) => `${origin}/api/billing/clarity-checkout?booking=${bookingId}`;
+
+// Makes (or reuses) the Checkout Session of a held Clarity Session and
+// returns Stripe's payment page address.
+export async function startClarityCheckout(deps: BillingDeps, bookingId: string, origin: string): Promise<string> {
+  const { stripe, store } = deps;
+  const booking = await store.booking(bookingId);
+  if (!booking || (booking.booking_type !== "clarity_remote" && booking.booking_type !== "clarity_onsite")) {
+    throw new BillingError("notFound");
+  }
+  if (booking.status !== "held" || booking.paid_at) throw new BillingError("notPayable");
+  const onsite = booking.booking_type === "clarity_onsite";
+  // An on-site request cannot be paid before it is approved.
+  if (onsite && !booking.approved_at) throw new BillingError("notPayable");
+
+  // A session made before and still open: send the visitor back to it.
+  if (booking.stripe_checkout_session_id) {
+    const existing = await stripe.checkout.sessions.retrieve(booking.stripe_checkout_session_id);
+    if (existing.status === "open" && existing.url) return existing.url;
+    if (existing.status === "complete") throw new BillingError("notPayable");
+    // Expired: make a fresh one below (only while the hold still stands).
+    if (booking.hold_expires_at && new Date(booking.hold_expires_at) <= deps.now()) throw new BillingError("notPayable");
+  }
+
+  const offer = await store.offerByKey(booking.booking_type);
+  if (!offer) throw new BillingError("noPrice");
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price: await priceFor(deps, offer.id), quantity: 1 }];
+  if (onsite && booking.travel_included) {
+    const travel = await store.offerByKey("onsite_travel");
+    if (!travel) throw new BillingError("noPrice");
+    lineItems.push({ price: await priceFor(deps, travel.id), quantity: 1 });
+  }
+
+  const settings = await store.settings();
+  const org = booking.org_id ? await store.org(booking.org_id) : null;
+  const expires = new Date(deps.now().getTime() + (onsite ? ONSITE_HOLD_MS : REMOTE_HOLD_MS));
+  const meta = { booking_id: booking.id, kind: "clarity_session", ...(booking.org_id ? { org_id: booking.org_id } : {}) };
+
+  const session = await stripe.checkout.sessions.create({
+    mode: "payment",
+    allowed_payment_method_types: ["card"],
+    line_items: lineItems,
+    expires_at: Math.floor(expires.getTime() / 1000),
+    invoice_creation: { enabled: true, invoice_data: { metadata: meta } },
+    metadata: meta,
+    // The company's Stripe customer when it has one; otherwise Stripe makes
+    // one from the visitor's email (linked to the company later).
+    ...(org?.stripe_customer_id
+      ? { customer: org.stripe_customer_id }
+      : { customer_email: booking.attendee_email, customer_creation: "always" as const }),
+    success_url: `${origin}/pay/done`,
+    cancel_url: `${origin}/pay/cancelled`,
+    ...checkoutTax(settings.salesTaxEnabled),
+  });
+  await store.updateBooking(booking.id, { stripe_checkout_session_id: session.id, hold_expires_at: expires.toISOString() });
+  if (!session.url) throw new BillingError("stripe");
+  return session.url;
+}
+
+// Confirms a paid booking in Cal.com. On failure the booking stays held
+// but paid (paid_at), the hold job tries again, and the host is alerted.
+async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<boolean> {
+  if (booking.status !== "held") return booking.status === "confirmed";
+  const result = await confirmWithRetry(deps.calcom, booking.cal_booking_uid);
+  if (result.ok) {
+    await deps.store.updateBooking(booking.id, { status: "confirmed" });
+    // The session is confirmed: its host now hears that the brief is ready.
+    if (booking.org_id) deps.alert({ type: "leadBrief", orgId: booking.org_id });
+    return true;
+  }
+  console.error("clarity confirm failed", result.code);
+  deps.alert({ type: "billingConfirmFailed", bookingId: booking.id, orgId: booking.org_id });
+  return false;
+}
+
+// checkout.session.completed with payment_status "paid". Safe to run twice
+// (the hold job may run it for a session whose webhook was late).
+export async function completeClarityCheckout(deps: BillingDeps, session: Stripe.Checkout.Session, eventId: string | null): Promise<void> {
+  const { store } = deps;
+  if (session.payment_status !== "paid") return;
+  const bookingId = session.metadata?.booking_id;
+  const booking = bookingId ? await store.booking(bookingId) : null;
+  if (!booking) return; // not one of ours
+
+  if (!booking.paid_at) await store.updateBooking(booking.id, { paid_at: deps.now().toISOString() });
+  await confirmPaid(deps, booking);
+
+  // The invoice Checkout made, copied in.
+  const stripeInvoiceId = idOf(session.invoice);
+  const invoiceId = stripeInvoiceId
+    ? await mirrorInvoice(deps, await deps.stripe.invoices.retrieve(stripeInvoiceId), { bookingId: booking.id })
+    : null;
+
+  // The payment (once, whichever of the webhook or the hold job got here first).
+  const pi = idOf(session.payment_intent);
+  if (pi && (invoiceId || booking.org_id) && !(await store.hasPayment(pi, "payment", "succeeded"))) {
+    await store.insertPayment({
+      org_id: booking.org_id, invoice_id: invoiceId, kind: "payment", status: "succeeded", method: "card",
+      amount_cents: session.amount_total ?? 0, fee_cents: null, failure_reason: null, note: null,
+      stripe_payment_intent_id: pi, stripe_charge_id: null, stripe_refund_id: null, stripe_dispute_id: null,
+      stripe_event_id: eventId, recorded_by: null,
+    });
+  }
+
+  // The Clarity Session credit: the session fee without travel, ending N
+  // days after the session (30 at launch). One per booking.
+  let creditCents = 0;
+  if (invoiceId) {
+    creditCents = (await store.invoiceItems(invoiceId)).filter((i) => !i.is_expense).reduce((s, i) => s + i.amount_cents, 0);
+  } else {
+    const offer = await store.offerByKey(booking.booking_type);
+    creditCents = offer?.founding_price_cents ?? offer?.list_price_cents ?? 0;
+  }
+  if (creditCents > 0) {
+    const { clarityCreditDays } = await store.settings();
+    const ends = new Date(new Date(booking.starts_at).getTime() + clarityCreditDays * 86_400_000);
+    await store.insertCredit({
+      org_id: booking.org_id, booking_id: booking.id, kind: "clarity_session", amount_cents: creditCents, ends_at: ends.toISOString(),
+    });
+  }
+
+  // Remember the Stripe customer Checkout used for this company.
+  const customer = idOf(session.customer);
+  if (booking.org_id && customer) await store.setOrgCustomer(booking.org_id, customer);
+}
+
+// Ends an unpaid hold: declines it in Cal.com, marks it released and
+// emails the visitor a link to pick a time again.
+export async function releaseHold(deps: BillingDeps, booking: BookingRow): Promise<void> {
+  if (booking.status !== "held" || booking.paid_at) return;
+  const declined = await deps.calcom.decline(booking.cal_booking_uid, "The time was not paid for before the hold ended.");
+  if (!declined.ok) console.error("clarity decline failed", declined.code);
+  await deps.store.updateBooking(booking.id, { status: "released" });
+  await deps.email(releasedEmail(booking.attendee_email, booking.id)).catch((e) => console.error("release email failed", errorCode(e)));
+}
+
+// checkout.session.expired: the visitor did not pay in time.
+export async function expireClarityCheckout(deps: BillingDeps, session: Stripe.Checkout.Session): Promise<void> {
+  const bookingId = session.metadata?.booking_id;
+  const booking = bookingId ? await deps.store.booking(bookingId) : null;
+  // Only the booking's current session ends it (an older one may expire later).
+  if (!booking || booking.stripe_checkout_session_id !== session.id) return;
+  await releaseHold(deps, booking);
+}
+
+// The hold job (every 5 minutes): every held booking past its end.
+//   * paid but not confirmed yet: try confirming again;
+//   * its Checkout Session completed (the webhook is late): complete it;
+//   * otherwise: expire the session in Stripe so it can no longer be paid,
+//     then release the hold.
+export async function releaseExpiredHolds(deps: BillingDeps): Promise<{ released: number; confirmed: number }> {
+  let released = 0, confirmed = 0;
+  for (const booking of await deps.store.expiredHolds(deps.now())) {
+    try {
+      if (booking.paid_at) {
+        if (await confirmPaid(deps, booking)) confirmed++;
+        continue;
+      }
+      if (booking.stripe_checkout_session_id) {
+        const session = await deps.stripe.checkout.sessions.retrieve(booking.stripe_checkout_session_id);
+        if (session.status === "complete") {
+          if (session.payment_status === "paid") {
+            await completeClarityCheckout(deps, session, null);
+            confirmed++;
+          }
+          continue; // complete but not paid yet: never release a paid-for time
+        }
+        if (session.status === "open") await deps.stripe.checkout.sessions.expire(session.id);
+      }
+      await releaseHold(deps, booking);
+      released++;
+    } catch (error) {
+      // One booking's problem must not stop the others; the next run retries.
+      console.error("hold job: booking failed", errorCode(error));
+    }
+  }
+  return { released, confirmed };
+}
+
+// A person with crm.manage approves an on-site request (the caller checked
+// it), optionally adding the travel line. The Checkout Session is made
+// here, so the hold and the payment link both end 24 hours from now; the
+// visitor gets the link by email and the approver sees it on screen.
+export async function approveOnsite(
+  deps: BillingDeps, bookingId: string, travel: boolean, approverId: string, origin: string,
+): Promise<string> {
+  const booking = await deps.store.booking(bookingId);
+  if (!booking || booking.booking_type !== "clarity_onsite") throw new BillingError("notFound");
+  if (booking.status !== "held" || booking.approved_at) throw new BillingError("notPayable");
+  await deps.store.updateBooking(booking.id, {
+    approved_at: deps.now().toISOString(), approved_by: approverId, travel_included: travel,
+  });
+  await startClarityCheckout(deps, booking.id, origin);
+  const link = payLink(origin, booking.id);
+  await deps.email(onsiteLinkEmail(booking.attendee_email, booking.id, link)).catch((e) => console.error("onsite email failed", errorCode(e)));
+  return link;
+}

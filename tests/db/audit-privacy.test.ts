@@ -76,14 +76,16 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
       expect(e.details.new).toMatchObject({ email: "[redacted]", consent_ip: "[redacted]", status: "subscribed", source: "site_footer" });
     });
 
-    it("unsubscribing shows the status change and nothing else", async () => {
+    // Unsubscribing also cuts the row down to address, status and date (the
+    // retention rule, trigger in 20261212107000): the consent proof goes.
+    it("unsubscribing shows the status change and the consent proof being wiped", async () => {
       const [e] = await as("super1", "aal2", async (q) => {
         await q(`update public.subscribers set status = 'unsubscribed', unsubscribed_at = now() where id = '${SUB}'`);
         return entries(q, "subscribers.update");
       });
-      expect(e.details.changed).toEqual(["status", "unsubscribed_at"]);
-      expect(e.details.old).toEqual({ status: "subscribed", unsubscribed_at: null });
-      expect(e.details.new).toMatchObject({ status: "unsubscribed" });
+      expect(e.details.changed).toEqual(["status", "consent_version", "consented_at", "consent_ip", "unsubscribed_at"]);
+      expect(e.details.old).toMatchObject({ status: "subscribed", unsubscribed_at: null, consent_ip: "[redacted]" });
+      expect(e.details.new).toMatchObject({ status: "unsubscribed", consent_version: null, consent_ip: null });
       expect(e.text).not.toContain(EMAIL);
       expect(e.text).not.toContain(CONSENT_IP);
     });
@@ -181,6 +183,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "subscribers.source", "subscribers.status", "subscribers.consent_version", "subscribers.resend_contact_id",
         "calculator_results.currency", "toolkit_items.slug", "toolkit_items.title", "toolkit_items.summary",
         "toolkit_items.kind", "toolkit_items.url", "toolkit_items.affiliate_url", "toolkit_items.audience",
+        // 20261212107000 toolkit and newsletter: the team's own content and fixed lists
+        "toolkit_items.category", "newsletter_issues.subject", "newsletter_issues.body", "newsletter_issues.status",
         "bookings.booking_type", "bookings.cal_booking_uid", "bookings.cal_event_type_id", "bookings.status",
         "bookings.stripe_checkout_session_id", "settings.key", "settings.value", "settings.description",
         "impersonation_sessions.reason",   // the staff member's own justification, kept on purpose
@@ -194,6 +198,55 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "notification_deliveries.channel", "notification_deliveries.status", "notification_deliveries.provider",
         "notification_deliveries.provider_message_id", "sms_consents.event", "sms_consents.source",
         "sms_consents.wording_version", "user_settings.language", "user_settings.theme",
+        // 20261212100000 stage 2 billing foundation: the public catalog and Stripe ids
+        "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
+        "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
+        "organizations.stripe_customer_id",
+        // 20261212100100 billing tables: fixed lists, the USD currency code, Stripe ids and
+        // the invoice number Stripe prints. Free text (descriptions, notes, failure reasons,
+        // invoice links, card last4) is in private.audit_redacted_columns instead.
+        "invoices.stripe_invoice_id", "invoices.stripe_customer_id", "invoices.number", "invoices.kind",
+        "invoices.status", "invoices.currency", "invoice_items.stripe_line_id",
+        "payments.kind", "payments.status", "payments.method", "payments.currency",
+        "payments.stripe_payment_intent_id", "payments.stripe_charge_id", "payments.stripe_refund_id",
+        "payments.stripe_dispute_id", "payments.stripe_event_id",
+        "subscriptions.stripe_subscription_id", "subscriptions.stripe_price_id", "subscriptions.status",
+        "payment_methods.stripe_payment_method_id", "payment_methods.type", "payment_methods.brand",
+        "credits.kind", "credits.currency", "credits.status",
+        // 20261212101000 quotes and agreements: fixed lists, keys, template titles and fingerprints
+        "offers.contract_template_key", "contract_templates.key", "contract_templates.title",
+        "contract_templates.status", "quotes.status", "quotes.source", "quotes.currency",
+        "quotes.contract_template_key", "quote_items.pricing", "contracts.template_key", "contracts.title",
+        "contracts.sha256", "contracts.status", "signatures.method", "signatures.consent_version",
+        "signatures.contract_sha256", "signatures.ip_source", "signature_events.event",
+        "signature_events.consent_version", "signature_events.ip_source",
+        // 20261212102000 AI foundation: fixed lists, model names and ids, and the
+        // alert points. (ai_prompts.body is hidden by the name rule.)
+        "ai_cap_events.event", "ai_conversations.job", "ai_conversations.outcome", "ai_monthly_spend.events",
+        "ai_prompts.key", "ai_settings.alert_percents", "ai_usage.job", "llm_assignments.job",
+        "llm_models.api_model_id", "llm_models.name", "llm_models.provider",
+        // 20261212104000 AI assistant: the fixed list of handoff reasons. (The summary
+        // and messages.ai_sources are in private.audit_redacted_columns.)
+        "ai_handoffs.reason",
+        // 20261212105000 intake chat: the chat's mode is a fixed list ('ai' or 'scripted').
+        // (lead_brief_notes.body is in private.audit_redacted_columns.)
+        "intake_sessions.chat_mode",
+        // 20261212110000 value reports: the zone a report's month was counted in, such as
+        // America/New_York (a company's, not a person's). by_automation is redacted.
+        "value_reports.time_zone",
+        // 20261212106000 new work: fixed lists. (The interview and the draft scope are
+        // in private.audit_redacted_columns.)
+        "new_work_requests.status", "new_work_requests.mode",
+        // 20261212108000 help center: public help page names, titles, a language code and
+        // a fixed audience list. (The page text and its search index are hidden.)
+        "help_articles.slug", "help_articles.language", "help_articles.audience", "help_articles.title",
+        // 20261212109000 referrals: fixed lists and the public referral codes. (Names, emails,
+        // notes, decline reasons, brand names, first names and pages are in
+        // private.audit_redacted_columns.)
+        "referrers.type", "referrers.status", "referrers.reward_form", "referral_codes.code",
+        "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
+        "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
+        "reward_earnings.status", "reward_earnings.form", "reward_earnings.reversal_reason",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

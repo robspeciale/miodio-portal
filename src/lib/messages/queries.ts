@@ -11,6 +11,7 @@ import "server-only";
 import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { memberLookup, isUuid, type AuthorLookup } from "@/lib/approvals/queries";
+import type { AiSource } from "@/lib/assistant/context";
 
 export type MessageKind = "client" | "staff" | "assistant" | "system";
 
@@ -31,6 +32,8 @@ export type Message = {
   authorId: string | null;
   body: string;
   createdAt: string;
+  // On an AI Assistant reply: what it was given to answer from ("What I used").
+  sources: AiSource[] | null;
 };
 
 export type ThreadDetail = {
@@ -40,6 +43,7 @@ export type ThreadDetail = {
   status: "open" | "closed";
   messages: Message[]; // oldest first
   authors: AuthorLookup;
+  assistantOn: boolean; // the AI Assistant answers in this thread
   canPost: boolean;
 };
 
@@ -102,7 +106,7 @@ export async function getThread(id: string): Promise<ThreadDetail | null> {
   const { supabase } = await getAuth();
   const { data: thread } = await supabase
     .from("threads")
-    .select("id, org_id, subject, status")
+    .select("id, org_id, subject, status, assistant_on")
     .eq("id", id)
     .maybeSingle();
   if (!thread) return null;
@@ -110,7 +114,7 @@ export async function getThread(id: string): Promise<ThreadDetail | null> {
   const [messages, authors, canPost] = await Promise.all([
     supabase
       .from("messages")
-      .select("id, kind, author_id, body, created_at")
+      .select("id, kind, author_id, body, created_at, ai_sources")
       .eq("thread_id", id)
       .eq("is_internal_note", false)
       .order("created_at"),
@@ -129,8 +133,10 @@ export async function getThread(id: string): Promise<ThreadDetail | null> {
       authorId: m.author_id as string | null,
       body: m.body as string,
       createdAt: m.created_at as string,
+      sources: (m.ai_sources as AiSource[] | null) ?? null,
     })),
     authors,
+    assistantOn: thread.assistant_on === true,
     canPost,
   };
 }

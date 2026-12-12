@@ -1,0 +1,13 @@
+# Review items: AI Intake Chat and the session-host brief (stage 2)
+
+These are choices made while building the site chat's AI back end, the brief for the Clarity Session host and the team screens. The lead merges these rows into docs/professional-review.md.
+
+| Area | Choice made | Reviewer | Status |
+|------|-------------|----------|--------|
+| Telling visitors they chat with an AI | The portal does not add a notice itself. The site chat must say it is an AI assistant, and that the visitor's answers and recommendations go to the team member who hosts their session (the fit rules tell the AI to say the second part). Some states (for example California's bot disclosure law and Utah's AI disclosure rules) may require a clear notice before the chat starts. | Attorney | To review |
+| A private "read" of each visitor | The brief holds the AI's short read of the customer (hands-on or hands-off, budget comfort, urgency). It is never shown to the lead, but it is personal data about them. A lead who asks for their data (access or deletion requests) would get it too. The privacy policy should say the team keeps internal notes and an AI summary of the chat. | Attorney | To review |
+| Anonymous chats | Each visitor gets an anonymous Supabase account so the chat can be theirs before they give an email. Chats with no confirmed email are removed after 90 days (existing retention rule). The transcript keeps at most its newest 400 lines. | Attorney | To review |
+| Budget guide | Rob decided (2026-12-12): when a visitor's top budget is under $5,000, the AI leans toward AI Fibers but does not lead with them; MioDio Command Center stays a viable option at that budget. Never shown to visitors. A superadmin can change it in Team > AI > Instructions. | Owner (Rob) | Decided |
+| No prices for quoted offers | The AI only sees prices for listed offers. Every reply and every reason passes the price guard. After one failed retry the fixed line is shown and the event is audited. A quoted offer's reason never carries any dollar amount, even a listed one. A brief that states an unlisted price twice is replaced by the template brief, also audited. | Attorney | To review |
+| Turnstile on every message | Each chat message needs a fresh Turnstile token, the same as the capture forms. This is safer, but it adds a short wait per message. The alternative is to check Turnstile only on the first message and rely on the sign-in token and the rate limit after that. | Owner (Rob) | To review |
+| Rate limit | 40 chat messages per 10 minutes per IP address. One office sharing an IP could hit it during heavy use. | Owner (Rob) | To review |

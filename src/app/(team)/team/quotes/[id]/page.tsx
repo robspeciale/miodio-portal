@@ -1,0 +1,214 @@
+// One quote (/team/quotes/<id>): the quote builder.
+//   * While it is a draft (or an AI draft): edit title, scope, deposit
+//     share, agreement and valid-until date; add lines from the offer
+//     catalog; price quoted lines (AI Fibers, custom software).
+//   * Status steps: approve and send (admins and superadmins), reopen,
+//     withdraw. The database refuses approval while a quoted line has no
+//     price, and refuses every step to people without the right key.
+//   * Once accepted: the agreement, its signing record, the signed PDF, and
+//     buttons to rebuild an unsigned agreement or finish the signing steps.
+// Buttons are only hidden for people who cannot use them; the database
+// checks every action again.
+import Link from "next/link";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { guardPage } from "@/lib/auth/session";
+import { can } from "@/lib/auth/permissions";
+import { getContract, getQuote, listActiveTemplateKeys, listCatalog } from "@/lib/agreements/queries";
+import { readNotices } from "@/lib/agreements/notices";
+import { addLine, finishSigning, moveQuote, rebuildContract, removeLine, saveLine, saveQuote } from "@/lib/agreements/team-actions";
+import { formatCents } from "@/lib/agreements/merge";
+import { Empty, Field, PageHeader, Panel, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
+import { EventTrail, LinesTable, StatusPill } from "@/components/agreements/parts";
+import { AgreementNotices } from "@/components/agreements/notices";
+
+// Cents as a plain amount for a price box ("1250.00"), or "" when empty.
+const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
+
+export default async function QuoteBuilderPage({ params, searchParams }: PageProps<"/team/quotes/[id]">) {
+  const { id } = await params;
+  await guardPage(`/team/quotes/${id}`);
+  const notices = readNotices(await searchParams);
+  const t = await getTranslations("agreements.team");
+  const format = await getFormatter();
+  const found = await getQuote(id);
+  if (!found) {
+    return <Panel><Empty>{t("notFound")}</Empty> <Link href="/team/quotes" className="text-sm text-blue hover:underline">{t("backToQuotes")}</Link></Panel>;
+  }
+  const { quote, contracts } = found;
+  const lines = quote.quote_items ?? [];
+  const [mayDraft, mayApprove, catalog, templates] = await Promise.all([
+    can("quotes.draft", quote.org_id), can("quotes.approve_send", quote.org_id), listCatalog(), listActiveTemplateKeys(),
+  ]);
+  const editable = mayDraft && (quote.status === "ai_draft" || quote.status === "draft");
+  const unpriced = lines.filter((l) => l.unit_price_cents === null).length;
+  const live = contracts.find((c) => c.status !== "void");
+  const liveDetail = live ? await getContract(live.id) : null;
+
+  // A status step button (one small form each).
+  const step = (move: "approve" | "send" | "reopen" | "void", label: string, look = buttonSecondary) => (
+    <form action={moveQuote}>
+      <input type="hidden" name="quote" value={quote.id} />
+      <input type="hidden" name="move" value={move} />
+      <button type="submit" className={look}>{label}</button>
+    </form>
+  );
+
+  return (
+    <>
+      <PageHeader
+        eyebrow={quote.organizations?.name ?? t("eyebrow")}
+        title={quote.title}
+        summary={t("quoteSummary", { total: formatCents(Number(quote.total_cents)), source: t(`source.${quote.source}`) })}
+        right={<StatusPill status={quote.status} />}
+      />
+      <AgreementNotices {...notices} />
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="flex min-w-0 flex-col gap-5">
+          {/* The lines. */}
+          <Panel title={t("lines")}>
+            {lines.length === 0 ? <Empty>{t("noLines")}</Empty> : editable ? (
+              <ul className="flex flex-col divide-y divide-hair">
+                {lines.map((l) => (
+                  <li key={l.id} className="flex flex-col gap-2 py-3">
+                    <p className="text-sm font-medium">
+                      {l.offers?.name}{" "}
+                      <span className="text-xs text-ink-3">{t(`pricing.${l.pricing}`)}</span>
+                    </p>
+                    <form action={saveLine} className="grid gap-2 sm:grid-cols-[80px_140px_minmax(0,1fr)_auto]">
+                      <input type="hidden" name="quote" value={quote.id} />
+                      <input type="hidden" name="line" value={l.id} />
+                      <Field label={t("quantity")}><input name="quantity" type="number" min={1} max={1000} defaultValue={l.quantity} className={input} /></Field>
+                      <Field label={t("unitPrice")}>
+                        <input name="price" inputMode="decimal" defaultValue={dollars(l.unit_price_cents)}
+                          placeholder={t("pricePlaceholder")} className={`${input} ${l.unit_price_cents === null ? "border-amber" : ""}`} />
+                      </Field>
+                      <Field label={t("lineNote")}><input name="description" maxLength={2000} defaultValue={l.description ?? ""} className={input} /></Field>
+                      <button type="submit" className={`${buttonSecondary} self-end`}>{t("saveLine")}</button>
+                    </form>
+                    <form action={removeLine}>
+                      <input type="hidden" name="quote" value={quote.id} />
+                      <input type="hidden" name="line" value={l.id} />
+                      <button type="submit" className="text-xs text-red hover:underline">{t("removeLine")}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <LinesTable lines={lines} totalCents={Number(quote.total_cents)} depositPercent={quote.deposit_percent} />
+            )}
+            {editable && unpriced > 0 && <p className="mt-3 text-sm text-amber">{t("unpriced", { count: unpriced })}</p>}
+
+            {editable && (
+              <form action={addLine} className="mt-4 grid gap-2 border-t border-hair pt-4 sm:grid-cols-[minmax(0,1fr)_80px_140px]">
+                <input type="hidden" name="quote" value={quote.id} />
+                <Field label={t("offer")}>
+                  <select name="offer" required className={input}>
+                    {catalog.map((o) => (
+                      <option key={o.id} value={o.id}>
+                        {o.name} · {o.pricing === "quoted" ? t("pricing.quoted") : formatCents(o.founding_price_cents ?? o.list_price_cents ?? 0)}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label={t("quantity")}><input name="quantity" type="number" min={1} max={1000} defaultValue={1} className={input} /></Field>
+                <Field label={t("unitPrice")}><input name="price" inputMode="decimal" placeholder={t("catalogPrice")} className={input} /></Field>
+                <Field label={t("lineNote")} className="sm:col-span-2"><input name="description" maxLength={2000} className={input} /></Field>
+                <button type="submit" className={`${buttonPrimary} self-end`}>{t("addLine")}</button>
+              </form>
+            )}
+          </Panel>
+
+          {/* The agreement, once accepted. */}
+          {liveDetail && (
+            <Panel title={t("agreement")} pill={<StatusPill status={liveDetail.contract.status} />}>
+              <details>
+                <summary className="cursor-pointer text-sm text-blue">{t("showText")}</summary>
+                <pre className="mt-3 max-h-[480px] overflow-auto whitespace-pre-wrap break-words rounded-lg bg-surface-2 p-3 font-sans text-sm">{liveDetail.contract.body}</pre>
+              </details>
+              <p className="mt-3 break-all font-mono text-xs text-ink-3">SHA-256 {liveDetail.contract.sha256}</p>
+              <p className="mt-1 text-xs text-ink-3">
+                {t("templateUsed", { key: liveDetail.contract.template_key, version: liveDetail.contract.template_version })}
+              </p>
+              <div className="mt-4"><EventTrail events={liveDetail.events} /></div>
+              <div className="mt-4 flex flex-wrap gap-2">
+                {liveDetail.contract.signed_pdf_file_id && (
+                  <a href={`/team/contracts/${liveDetail.contract.id}/pdf`} className={buttonSecondary}>{t("downloadPdf")}</a>
+                )}
+                {mayApprove && liveDetail.contract.status === "signed" && (
+                  <form action={finishSigning}>
+                    <input type="hidden" name="quote" value={quote.id} />
+                    <input type="hidden" name="contract" value={liveDetail.contract.id} />
+                    <button type="submit" className={buttonSecondary}>{t("finishSigning")}</button>
+                  </form>
+                )}
+                {mayApprove && liveDetail.contract.status === "awaiting_signature" && (
+                  <form action={rebuildContract}>
+                    <input type="hidden" name="quote" value={quote.id} />
+                    <button type="submit" className={buttonSecondary}>{t("rebuild")}</button>
+                  </form>
+                )}
+              </div>
+            </Panel>
+          )}
+          {!live && quote.status === "accepted" && mayApprove && (
+            <Panel>
+              <form action={rebuildContract}>
+                <input type="hidden" name="quote" value={quote.id} />
+                <button type="submit" className={buttonPrimary}>{t("buildAgreement")}</button>
+              </form>
+            </Panel>
+          )}
+        </div>
+
+        <div className="flex flex-col gap-5">
+          {/* Status steps. */}
+          <Panel title={t("steps")}>
+            <div className="flex flex-wrap gap-2">
+              {(quote.status === "ai_draft" || quote.status === "draft") && mayApprove && step("approve", t("approve"), buttonPrimary)}
+              {quote.status === "approved" && mayApprove && step("send", t("send"), buttonPrimary)}
+              {quote.status === "approved" && mayDraft && step("reopen", t("reopen"))}
+              {(quote.status === "ai_draft" || quote.status === "draft") && mayDraft && step("void", t("void"), buttonDanger)}
+              {(quote.status === "approved" || quote.status === "sent") && mayApprove && step("void", t("void"), buttonDanger)}
+            </div>
+            {!mayApprove && (quote.status === "draft" || quote.status === "ai_draft") && (
+              <p className="mt-3 text-sm text-ink-3">{t("adminApproves")}</p>
+            )}
+            <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-ink-3">
+              {quote.approved_at && <><dt>{t("approvedAt")}</dt><dd>{format.dateTime(new Date(quote.approved_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
+              {quote.sent_at && <><dt>{t("sentAt")}</dt><dd>{format.dateTime(new Date(quote.sent_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
+              {quote.accepted_at && <><dt>{t("acceptedAt")}</dt><dd>{format.dateTime(new Date(quote.accepted_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
+            </dl>
+          </Panel>
+
+          {/* The quote's details. */}
+          <Panel title={t("details")}>
+            <form action={saveQuote} className="flex flex-col gap-3">
+              <input type="hidden" name="quote" value={quote.id} />
+              <Field label={t("quoteTitle")}><input name="title" required maxLength={200} defaultValue={quote.title} disabled={!editable} className={input} /></Field>
+              <Field label={t("scope")}>
+                <textarea name="scope" rows={8} maxLength={20000} defaultValue={quote.scope ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              </Field>
+              <Field label={t("depositPercent")}>
+                <input name="deposit" type="number" min={1} max={100} defaultValue={quote.deposit_percent} disabled={!editable} className={input} />
+              </Field>
+              <Field label={t("agreementTemplate")}>
+                <select name="template" defaultValue={quote.contract_template_key} disabled={!editable} className={input}>
+                  {templates.map((tpl) => <option key={tpl.key} value={tpl.key}>{tpl.title}</option>)}
+                  {!templates.some((tpl) => tpl.key === quote.contract_template_key) && (
+                    <option value={quote.contract_template_key}>{quote.contract_template_key}</option>
+                  )}
+                </select>
+              </Field>
+              <Field label={t("validUntil")}>
+                <input name="valid_until" type="date" defaultValue={quote.valid_until ?? ""} disabled={!editable} className={input} />
+              </Field>
+              {editable && <button type="submit" className={buttonPrimary}>{t("saveQuote")}</button>}
+            </form>
+          </Panel>
+          <Link href="/team/quotes" className="text-sm text-blue hover:underline">{t("backToQuotes")}</Link>
+        </div>
+      </div>
+    </>
+  );
+}
