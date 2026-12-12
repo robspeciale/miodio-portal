@@ -55,33 +55,61 @@ export function readInt(v: unknown, min: number, max: number): number | null {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= min && v <= max ? v : null;
 }
 
+// What the visitor was SHOWN with the consent box, besides its wording
+// (both optional, both stored as proof):
+//   consentPrechecked: true when the box was already ticked on screen (the
+//                      site pre-ticks it for visitors in the United States only);
+//   country:           the two-letter country code the site based that on.
+// The country rule itself is the site's job; we store what it reports.
+export type ConsentShown = { prechecked?: boolean; country?: string };
+// Undefined = malformed (refuse the request).
+export function readConsentShown(body: Json): ConsentShown | undefined {
+  const shown: ConsentShown = {};
+  if (body.consentPrechecked !== undefined) {
+    if (typeof body.consentPrechecked !== "boolean") return undefined;
+    shown.prechecked = body.consentPrechecked;
+  }
+  if (body.country !== undefined) {
+    if (typeof body.country !== "string" || !/^[A-Za-z]{2}$/.test(body.country)) return undefined;
+    shown.country = body.country.toUpperCase();
+  }
+  return shown;
+}
+const CONSENT_SHOWN_KEYS = ["consentPrechecked", "country"];
+
 // The optional newsletter box on the calculator and plan forms. Ticked means
 // "newsletter: true" plus the wording version; anything else means no.
 // Returns undefined for a malformed pair (refuse the request).
-function readNewsletter(body: Json): { consentVersion: string } | null | undefined {
+function readNewsletter(body: Json): ({ consentVersion: string } & ConsentShown) | null | undefined {
+  const shown = readConsentShown(body);
+  if (!shown) return undefined;
   if (body.newsletter === undefined || body.newsletter === false) {
     return body.consentVersion === undefined || readConsentVersion(body.consentVersion) ? null : undefined;
   }
   if (body.newsletter !== true) return undefined;
   const consentVersion = readConsentVersion(body.consentVersion);
-  return consentVersion ? { consentVersion } : undefined;
+  return consentVersion ? { consentVersion, ...shown } : undefined;
 }
 
 // ---------------------------------------------------------------------------
 // POST /api/capture/subscribe
-// { email, consent: true, consentVersion, source?, turnstileToken }
+// { email, consent: true, consentVersion, consentPrechecked?, country?, source?, turnstileToken }
 // ---------------------------------------------------------------------------
-export type SubscribeInput = { email: string; consentVersion: string; source: SubscribeSource; turnstileToken: string };
+export type SubscribeInput = {
+  email: string; consentVersion: string; source: SubscribeSource; turnstileToken: string;
+} & ConsentShown;
 export function parseSubscribe(body: unknown): SubscribeInput | null {
-  if (!isObject(body) || !onlyKeys(body, ["email", "consent", "consentVersion", "source", "turnstileToken"])) return null;
+  const allowed = ["email", "consent", "consentVersion", "source", "turnstileToken", ...CONSENT_SHOWN_KEYS];
+  if (!isObject(body) || !onlyKeys(body, allowed)) return null;
   const email = readEmail(body.email);
   const consentVersion = readConsentVersion(body.consentVersion);
   const turnstileToken = readToken(body.turnstileToken);
+  const shown = readConsentShown(body);
   const source = body.source === undefined ? "site_footer" : body.source;
   // Consent must be an explicit yes: a signup without a ticked box is refused.
-  if (!email || !consentVersion || !turnstileToken || body.consent !== true) return null;
+  if (!email || !consentVersion || !turnstileToken || !shown || body.consent !== true) return null;
   if (!SUBSCRIBE_SOURCES.includes(source as SubscribeSource)) return null;
-  return { email, consentVersion, source: source as SubscribeSource, turnstileToken };
+  return { email, consentVersion, source: source as SubscribeSource, turnstileToken, ...shown };
 }
 
 // ---------------------------------------------------------------------------
@@ -95,7 +123,7 @@ export type CalculatorInput = {
   inputs: Record<string, number | boolean | string>;
   annualCostCents: number;
   hourlyRateCents: number;
-  newsletter: { consentVersion: string } | null;
+  newsletter: ({ consentVersion: string } & ConsentShown) | null;
   turnstileToken: string;
 };
 const MAX_CENTS = 1_000_000_000_000; // ten billion dollars: far above any real result
@@ -114,7 +142,8 @@ export function readCalculatorInputs(v: unknown): Record<string, number | boolea
   return v as Record<string, number | boolean | string>;
 }
 export function parseCalculator(body: unknown): CalculatorInput | null {
-  const allowed = ["email", "inputs", "annualCostCents", "hourlyRateCents", "newsletter", "consentVersion", "turnstileToken"];
+  const allowed = ["email", "inputs", "annualCostCents", "hourlyRateCents", "newsletter", "consentVersion", "turnstileToken",
+    ...CONSENT_SHOWN_KEYS];
   if (!isObject(body) || !onlyKeys(body, allowed)) return null;
   const email = readEmail(body.email);
   const inputs = readCalculatorInputs(body.inputs);
@@ -138,11 +167,12 @@ export type PlanInput = {
   email: string;
   intakeSessionId: string | null;
   livePlanId: string | null;
-  newsletter: { consentVersion: string } | null;
+  newsletter: ({ consentVersion: string } & ConsentShown) | null;
   turnstileToken: string;
 };
 export function parsePlan(body: unknown): PlanInput | null {
-  const allowed = ["email", "intakeSessionId", "livePlanId", "newsletter", "consentVersion", "turnstileToken"];
+  const allowed = ["email", "intakeSessionId", "livePlanId", "newsletter", "consentVersion", "turnstileToken",
+    ...CONSENT_SHOWN_KEYS];
   if (!isObject(body) || !onlyKeys(body, allowed)) return null;
   const email = readEmail(body.email);
   const intakeSessionId = body.intakeSessionId === undefined ? null : readUuid(body.intakeSessionId);

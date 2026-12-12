@@ -37,7 +37,7 @@ export function POST(request: Request) {
 
       const status = await attachPlanEmail(db, input.intakeSessionId, input.livePlanId, input.email);
       if (status === "not_found") return fail(request, 404, "not_found");
-      if (input.newsletter) await subscribe(db, input.email, "live_plan", input.newsletter.consentVersion, ip);
+      if (input.newsletter) await subscribe(db, input.email, "live_plan", input.newsletter.consentVersion, ip, input.newsletter);
       if (status === "pending" && (await sendAccountLink(db, input.email, portalOrigin)) === "rate_limited") {
         return fail(request, 429, "rate_limited");
       }

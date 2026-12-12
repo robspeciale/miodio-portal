@@ -11,6 +11,7 @@ import { locales } from "@/i18n/request";
 import { listAllHelp } from "@/lib/help/queries";
 import { readNotices } from "@/lib/help/notices";
 import { createHelpArticle } from "@/lib/help/actions";
+import { ContentTabs } from "@/components/toolkit/content-parts";
 import { Empty, Field, PageHeader, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
 import { HelpNotices } from "@/components/help/notices";
 
@@ -24,6 +25,8 @@ export default async function TeamHelpPage({ searchParams }: PageProps<"/team/co
   return (
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary")} />
+      {/* The Toolkit / Newsletter / Help tabs shared by Team > Content. */}
+      <ContentTabs open="help" />
       <HelpNotices {...notices} />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Panel>

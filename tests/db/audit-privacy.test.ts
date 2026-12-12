@@ -76,14 +76,16 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
       expect(e.details.new).toMatchObject({ email: "[redacted]", consent_ip: "[redacted]", status: "subscribed", source: "site_footer" });
     });
 
-    it("unsubscribing shows the status change and nothing else", async () => {
+    // Unsubscribing also cuts the row down to address, status and date (the
+    // retention rule, trigger in 20261212107000): the consent proof goes.
+    it("unsubscribing shows the status change and the consent proof being wiped", async () => {
       const [e] = await as("super1", "aal2", async (q) => {
         await q(`update public.subscribers set status = 'unsubscribed', unsubscribed_at = now() where id = '${SUB}'`);
         return entries(q, "subscribers.update");
       });
-      expect(e.details.changed).toEqual(["status", "unsubscribed_at"]);
-      expect(e.details.old).toEqual({ status: "subscribed", unsubscribed_at: null });
-      expect(e.details.new).toMatchObject({ status: "unsubscribed" });
+      expect(e.details.changed).toEqual(["status", "consent_version", "consented_at", "consent_ip", "unsubscribed_at"]);
+      expect(e.details.old).toMatchObject({ status: "subscribed", unsubscribed_at: null, consent_ip: "[redacted]" });
+      expect(e.details.new).toMatchObject({ status: "unsubscribed", consent_version: null, consent_ip: null });
       expect(e.text).not.toContain(EMAIL);
       expect(e.text).not.toContain(CONSENT_IP);
     });
@@ -181,6 +183,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "subscribers.source", "subscribers.status", "subscribers.consent_version", "subscribers.resend_contact_id",
         "calculator_results.currency", "toolkit_items.slug", "toolkit_items.title", "toolkit_items.summary",
         "toolkit_items.kind", "toolkit_items.url", "toolkit_items.affiliate_url", "toolkit_items.audience",
+        // 20261212107000 toolkit and newsletter: the team's own content and fixed lists
+        "toolkit_items.category", "newsletter_issues.subject", "newsletter_issues.body", "newsletter_issues.status",
         "bookings.booking_type", "bookings.cal_booking_uid", "bookings.cal_event_type_id", "bookings.status",
         "bookings.stripe_checkout_session_id", "settings.key", "settings.value", "settings.description",
         "impersonation_sessions.reason",   // the staff member's own justification, kept on purpose
