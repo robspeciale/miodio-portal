@@ -18,6 +18,7 @@ import type { Kind } from "../notifications/routing";
 import { content, type AlertContent } from "./content";
 import { billingAlertPlan, type BillingAlertEvent } from "../billing/alerts";
 import { intakeAlertPlan, type IntakeAlertEvent } from "../intake/alerts";
+import { referralAlertPlan, type ReferralAlertEvent } from "../referrals/alerts";
 import {
   approvalDecidedRecipients, approvalSentRecipients, bookingHeldRecipients, inviteAcceptedRecipients,
   loginRevealedRecipients, messageRecipients, teamFileRecipients, type RecipientDb,
@@ -33,7 +34,8 @@ export type AlertEvent =
   | { type: "bookingHeld"; bookingId: string; orgId: string | null }
   | { type: "inviteAccepted"; invitationId: string; actorId: string | null }
   | BillingAlertEvent // care plan payment failed / past due, paid booking not confirmed (src/lib/billing/alerts.ts)
-  | IntakeAlertEvent; // a lead's brief is ready (src/lib/intake/alerts.ts)
+  | IntakeAlertEvent // a lead's brief is ready (src/lib/intake/alerts.ts)
+  | ReferralAlertEvent; // referral joined, reward earned, lead registered (src/lib/referrals/alerts.ts)
 
 // What sendAlert needs from the outside world (the tests pass pretend ones).
 export type AlertDeps = {
@@ -79,6 +81,10 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
       return billingAlertPlan(event, deps.db);
     case "leadBrief":
       return intakeAlertPlan(event, deps.db);
+    case "referralJoined":
+    case "referralRewardEarned":
+    case "referralLeadRegistered":
+      return referralAlertPlan(event, deps.db);
   }
 }
 

@@ -23,6 +23,7 @@ import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SET_PASSWORD } from "@/lib/auth/route-for";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
 import { finishLeadSignup } from "@/lib/capture/writes";
+import { REF_COOKIE } from "@/lib/referrals/code";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
 const LINK_TYPES: readonly EmailOtpType[] = ["invite", "recovery", "magiclink", "email"];
@@ -76,7 +77,9 @@ export async function GET(request: NextRequest) {
   // The person just proved they own this email address. If a plan or a
   // booking from the marketing site is waiting for it, this creates their
   // free lead account (plan, flow 1). Does nothing for everyone else.
-  await finishLeadSignup(session.user.id);
+  // The referral cookie from a /r/<code> link, if any, links a new lead to
+  // whoever referred them (flow 8, step 2).
+  await finishLeadSignup(session.user.id, request.cookies.get(REF_COOKIE)?.value ?? null);
   if (setPassword) return go(SET_PASSWORD);
 
   const { data } = await supabase.auth.getClaims(session.access_token);

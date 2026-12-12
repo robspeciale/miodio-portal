@@ -37,7 +37,7 @@ export const VIEW_AS_PAGE = "/team/view-as";
 // The client portal's own pages (the bottom tabs on a phone, plus the alerts
 // page behind the bell). Each one needs a signed-in client; team members are
 // sent to their dashboard instead (they have /team/alerts).
-export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files", "/alerts", "/billing", "/agreements"] as const;
+export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files", "/alerts", "/billing", "/agreements", "/refer"] as const;
 
 // True when path is `base` itself or a page under it ("/team" and "/team/x", not "/teams").
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);

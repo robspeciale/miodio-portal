@@ -21,7 +21,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ADMIN_URL, ORG, U, createHarness, fails } from "./harness";
 
 const h = createHarness("portal_test_referrals");
-const as = h.as;
+// The harness's `as`, with rows typed loosely so the tests can read the
+// JSON answers of the functions without casting each one.
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type AnyQ = (sql: string, params?: unknown[]) => Promise<any[]>;
+const as = <T,>(user: Parameters<typeof h.as>[0], aal: "aal1" | "aal2", fn: (q: AnyQ) => Promise<T>, setup?: string, headers?: Record<string, string>) =>
+  h.as(user, aal, fn as Parameters<typeof h.as>[2], setup, headers) as Promise<T>;
 
 const id = (n: number) => `e9000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const INV = id(1); // a paid invoice of the referred company
@@ -33,8 +38,7 @@ let viewAsSession = "";
 
 // Like fails(), but keeps the surrounding transaction usable (a savepoint),
 // for tests that go on after an expected error.
-type Q = (sql: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
-async function attempt(q: Q, sql: string): Promise<string | false> {
+async function attempt(q: AnyQ, sql: string): Promise<string | false> {
   await q("savepoint try_it");
   try {
     await q(sql);
@@ -78,7 +82,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
 
     it("the referrer and the team read the referrer row; other clients and managers do not", async () => {
       const setup = `select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true); ${program};`;
-      const read = (q: (s: string) => Promise<Record<string, unknown>[]>) => q("select org_id from public.referrers");
+      const read = (q: AnyQ) => q("select org_id from public.referrers");
       expect(await as("memberA", "aal1", read, setup)).toEqual([{ org_id: ORG.A }]);
       expect(await as("ownerB", "aal1", read, setup)).toEqual([]);
       expect(await as("manager1", "aal2", read, setup)).toEqual([]);

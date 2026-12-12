@@ -2268,5 +2268,232 @@
         "body": "Open the lead to read the brief and add your notes."
       }
     }
+  },
+  "referrals": {
+    "nav": "Refer and earn",
+    "teamNav": "Affiliates",
+    "client": {
+      "eyebrow": "Referrals",
+      "title": "Refer and earn",
+      "intro": "Share your link. When a company you refer pays MioDio, your company earns account credit toward future MioDio work.",
+      "noOrg": "Referrals open once your company is set up.",
+      "noAccess": "Your role in this company cannot share referrals.",
+      "notActive": "The referral program is paused for your company. Message the team if you have questions.",
+      "link": {
+        "title": "Your link and code",
+        "site": "Link to the MioDio site",
+        "portal": "Link straight to sign-up",
+        "code": "Your code",
+        "codeHelp": "People can also type this code when they talk to us. 3 to 32 letters, digits, - or _. Your old code keeps working after a rename.",
+        "rename": "Rename code",
+        "renamed": "Code renamed.",
+        "clicks": "{count, plural, =0 {No visits through your link yet} one {# visit through your link} other {# visits through your link}}"
+      },
+      "rates": {
+        "title": "What you earn",
+        "firstPurchase": "On the referred company's first order. When they start with a Clarity Session, also on the first project after it.",
+        "months": "On everything the referred company pays in its first {months} months.",
+        "cap": "Up to {amount} for each referred company.",
+        "bonus": "Credit is worth {percent}% more.",
+        "flat": "{amount}",
+        "percent": "{percent}% of what they pay",
+        "other": "Everything else",
+        "hold": "Each reward is held for 30 days to cover refunds, then added to your credit.",
+        "expenses": "Travel and other expenses never earn a reward."
+      },
+      "credit": {
+        "title": "Your reward credit",
+        "balance": "Credit left",
+        "form": "Rewards are paid as account credit. It comes off your next MioDio invoice.",
+        "cashLater": "Cash payouts come later. When they do, your company's Owner can choose cash instead of credit.",
+        "cashLaterMember": "Cash payouts come later; your company's Owner will be able to choose them."
+      },
+      "register": {
+        "title": "Register a lead",
+        "help": "Know a company that should talk to us? Register them here. Our team reviews each one; an approved lead is reserved for you for 90 days.",
+        "name": "Their name",
+        "company": "Company",
+        "email": "Email",
+        "note": "Note for our team (optional)",
+        "submit": "Register lead",
+        "done": "Thanks. Our team will review it."
+      },
+      "referrals": {
+        "title": "Your referrals",
+        "empty": "Nobody yet. Share your link to get started.",
+        "privacy": "You see each person's first name only. Their contact details and business stay private.",
+        "someone": "Someone",
+        "earned": "{amount} earned",
+        "pending": "{amount} on hold",
+        "reservedUntil": "Reserved until {date}",
+        "status": {
+          "registered": "Registered",
+          "review": "Under review",
+          "joined": "Joined",
+          "client": "Became a client",
+          "ended": "Ended"
+        }
+      },
+      "rewards": {
+        "title": "Rewards",
+        "empty": "No rewards yet.",
+        "line": "{name} · {offer}",
+        "anyOffer": "a purchase",
+        "payableOn": "Credit on {date}",
+        "status": {
+          "pending": "On hold",
+          "payable": "Payable",
+          "paid": "Added as credit",
+          "reversed": "Reversed (refund)"
+        }
+      },
+      "claims": {
+        "title": "Leads you registered",
+        "status": {
+          "in_review": "In review",
+          "approved": "Approved",
+          "declined": "Declined"
+        },
+        "reason": "Reason: {reason}"
+      }
+    },
+    "team": {
+      "eyebrow": "Referrals",
+      "title": "Affiliates",
+      "noAccess": "You need the affiliates or rewards permission to open this page.",
+      "people": {
+        "title": "Everyone who can refer",
+        "empty": "Nobody has opened Refer and earn yet.",
+        "name": "Name",
+        "type": "Type",
+        "rates": "Rates",
+        "form": "Paid as",
+        "referrals": "Referrals",
+        "brought": "Brought in",
+        "rewards": "Rewards earned / paid",
+        "clicks": "Visits",
+        "custom": "Custom",
+        "default": "Default",
+        "types": {
+          "client": "Client",
+          "partner": "Partner"
+        },
+        "forms": {
+          "credit": "Credit",
+          "cash": "Cash"
+        },
+        "statuses": {
+          "active": "Active",
+          "paused": "Paused",
+          "removed": "Removed"
+        }
+      },
+      "rules": {
+        "title": "Reward rates",
+        "clientDefault": "Default for clients",
+        "partnerDefault": "Default for partners",
+        "customFor": "Custom: {name}",
+        "firstPurchase": "First purchase only",
+        "months": "Every payment for {months} months",
+        "cap": "cap {amount}",
+        "bonus": "credit +{percent}%",
+        "other": "Everything else",
+        "superOnly": "Only superadmins change rewards. Every change is saved in the audit log and goes forward only: rewards already earned never change."
+      },
+      "change": {
+        "title": "Change rewards",
+        "target": "Who",
+        "targetClient": "The default for clients",
+        "targetPartner": "The default for partners",
+        "targetPeople": "The people ticked below",
+        "all": "Select all",
+        "duration": "How long a referral earns",
+        "firstPurchase": "First purchase only",
+        "monthsOption": "Every payment for a number of months",
+        "months": "Months",
+        "cap": "Dollar cap per referred client (optional)",
+        "bonus": "Credit bonus in percent (optional)",
+        "rateFor": "Rate for {name}",
+        "rateOther": "Rate for everything else",
+        "useOther": "Use the everything-else rate",
+        "flat": "Flat $",
+        "percent": "Percent %",
+        "value": "Amount",
+        "custom": "People who already have custom rates",
+        "keep": "Keep their custom rates",
+        "replace": "Replace them with these rates",
+        "move": "Also move their existing referrals to the new rates (only later payments use them)",
+        "preview": "Preview",
+        "apply": "Confirm change",
+        "counts": "{people, plural, =0 {Nobody changes} one {# person changes} other {# people change}}. {custom, plural, =0 {No one has custom rates} one {# has custom rates} other {# have custom rates}}; {kept} kept. {moved, plural, =0 {No existing referrals move} one {# existing referral moves} other {# existing referrals move}}.",
+        "applied": "Saved. ",
+        "people": "People"
+      },
+      "claims": {
+        "title": "Registered leads",
+        "empty": "No leads waiting for review.",
+        "by": "Registered by {name}",
+        "sameDomain": "Same email domain as the referrer: check before approving.",
+        "approve": "Approve",
+        "decline": "Decline",
+        "reason": "Reason the referrer will see",
+        "recent": "Recently reviewed"
+      },
+      "reservations": {
+        "title": "Reservations",
+        "empty": "No reserved leads.",
+        "until": "Reserved until {date}",
+        "ended": "Reservation ended",
+        "renew": "Renew"
+      },
+      "holds": {
+        "title": "Held for review",
+        "empty": "Nothing held.",
+        "why": "Shares an email domain with its referrer.",
+        "keep": "Lift the hold",
+        "end": "End this referral"
+      },
+      "referredBy": {
+        "title": "Referred by",
+        "help": "Set or change who referred any lead or client. The change is saved in the audit log.",
+        "company": "Company",
+        "referrer": "Referrer",
+        "none": "Nobody",
+        "save": "Save"
+      },
+      "settings": {
+        "title": "Program settings",
+        "cookie": "Days a referral link is remembered",
+        "reservation": "Days a registered lead stays reserved",
+        "hold": "Days a reward is held",
+        "save": "Save settings",
+        "later": "Payout settings (minimum payout, approval amount, instant transfer fee) arrive with cash payouts."
+      }
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "badInput": "Please check the fields and try again.",
+      "taken": "That code is taken. Try another.",
+      "self": "You cannot refer yourself or your own company.",
+      "tooMany": "Too many leads registered today. Try again tomorrow.",
+      "notFound": "That item is no longer waiting for this.",
+      "reason": "Please give a reason the referrer will see.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "done": "Done.",
+    "alerts": {
+      "joined": {
+        "title": "Someone you referred joined MioDio",
+        "body": "Open Refer and earn to see your referrals."
+      },
+      "earned": {
+        "title": "You earned a referral reward",
+        "body": "It is held for 30 days, then added to your credit."
+      },
+      "registered": {
+        "title": "A referrer registered a lead",
+        "body": "Open Affiliates to review it."
+      }
+    }
   }
 }
