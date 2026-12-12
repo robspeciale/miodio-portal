@@ -14,6 +14,9 @@ export function buildCsp(nonce: string, isDev: boolean, supabaseUrl = ""): strin
     "worker-src 'self'",
     // The browser may talk only to us and to our Supabase project.
     `connect-src 'self'${supabaseUrl ? ` ${supabaseUrl} ${supabaseUrl.replace("https://", "wss://")}` : ""}`,
+    // Cloudflare's bot check (Turnstile) on the sign-up form draws inside a
+    // frame from challenges.cloudflare.com. No other site may be framed.
+    "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

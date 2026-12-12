@@ -23,4 +23,8 @@ describe("buildCsp", () => {
     expect(csp).toContain("worker-src 'self'");
     expect(csp).not.toMatch(/worker-src[^;]*(blob:|\*|https:)/);
   });
+
+  it("allows only Cloudflare's bot check to be shown in a frame", () => {
+    expect(csp).toContain("frame-src https://challenges.cloudflare.com");
+  });
 });

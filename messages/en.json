@@ -100,6 +100,8 @@
       "lastAppRequired": "Team accounts must keep an authenticator app. Add a new one before removing this one.",
       "needsCode": "Enter a code from your authenticator app first, then try again.",
       "nameRequired": "Enter your name.",
+      "botCheck": "The quick security check didn't go through. Wait for it to finish, then try again.",
+      "botCheckUnavailable": "The security check couldn't load. Refresh the page, or sign up with Google instead.",
       "generic": "Something went wrong. Try again, or email the team at sales@miodiollc.com."
     },
     "setPassword": {

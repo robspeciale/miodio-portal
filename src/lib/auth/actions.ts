@@ -15,11 +15,13 @@ import { isStrongPassword } from "./password";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIpFrom } from "@/lib/supabase/client-ip";
 import { underLimit } from "@/lib/capture/rate-limit";
+import { verifyTurnstile } from "@/lib/capture/turnstile";
 
 export type ErrorKey =
   | "emailRequired" | "passwordRequired" | "invalidCredentials" | "tooManyRequests"
   | "googleUnavailable" | "codeFormat" | "codeInvalid" | "weakPassword" | "passwordMismatch"
-  | "samePassword" | "lastAppRequired" | "needsCode" | "nameRequired" | "generic";
+  | "samePassword" | "lastAppRequired" | "needsCode" | "nameRequired"
+  | "botCheck" | "botCheckUnavailable" | "generic";
 
 export type FormState = {
   error?: ErrorKey;
@@ -153,12 +155,20 @@ export async function signUpWithEmail(_prev: FormState, form: FormData): Promise
   if (!fullName) return { error: "nameRequired", email, fullName, company };
   if (!email.includes("@") || email.length > 320) return { error: "emailRequired", email, fullName, company };
 
+  // The visitor's internet address, for the rate limit and the bot check.
+  let ip: string | null;
   try {
-    const ip = clientIpFrom(await headers());
+    ip = clientIpFrom(await headers());
     if (!(await underLimit(createAdminClient(), "signup", ip))) return { error: "tooManyRequests", email, fullName, company };
   } catch {
     return { error: "generic", email, fullName, company };
   }
+
+  // The bot check: the sign-up form's Turnstile widget put a one-time token
+  // in the "cf-turnstile-response" field. Cloudflare must say it is genuine.
+  // (Signing up with Google skips this: Google does its own checks.)
+  const token = text(form, "cf-turnstile-response");
+  if (!(await verifyTurnstile(token, ip))) return { error: "botCheck", email, fullName, company };
 
   const { supabase } = await getAuth();
   const emailRedirectTo = `${await siteOrigin()}/auth/callback`;

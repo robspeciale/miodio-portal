@@ -132,6 +132,7 @@ console.log(`4. Saved ${envs.length} settings in Vercel: ${envs.map((e) => e.key
 
 // ---- 5. Supabase sign-in settings -----------------------------------------
 const invite = readFileSync("supabase/templates/invite.html", "utf8");
+const confirm = readFileSync("supabase/templates/confirm.html", "utf8");
 await supa("/config/auth", {
   method: "PATCH",
   body: JSON.stringify({
@@ -150,6 +151,9 @@ await supa("/config/auth", {
     mailer_autoconfirm: false,
     mailer_subjects_invite: "You're invited to the MioDio portal",
     mailer_templates_invite_content: invite,
+    // The branded "confirm your sign-up" email for /sign-up.
+    mailer_subjects_confirmation: "Confirm your MioDio account",
+    mailer_templates_confirmation_content: confirm,
     // Sign-in and invite emails go out through Resend, from the portal's
     // verified sending domain (Supabase's built-in mail is for testing only).
     ...(RESEND_API_KEY
