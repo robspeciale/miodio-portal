@@ -46,7 +46,7 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
   describe("starting rows", () => {
     it("seeds the eight models with their prices and check date, and no provider keys", async () => {
       const rows = await h.as("server", "aal1", (q) => q(
-        "select provider, api_model_id, input_micro_usd::int i, output_micro_usd::int o, cached_micro_usd::int c, prices_checked_on::text d from public.llm_models order by api_model_id"));
+        "select provider, api_model_id, input_micro_usd::int i, output_micro_usd::int o, cached_micro_usd::int c, prices_checked_on::text d from public.llm_models order by api_model_id collate \"C\""));
       expect(rows).toEqual([
         { provider: "anthropic", api_model_id: "claude-fable-5-2", i: 8000000, o: 40000000, c: 200000, d: "2026-12-08" },
         { provider: "anthropic", api_model_id: "claude-haiku-5-5", i: 100000, o: 500000, c: 10000, d: "2026-12-08" },
