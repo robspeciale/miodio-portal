@@ -288,8 +288,9 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
       const setup = `select set_config('request.jwt.claims', '{"sub":"${U.super1}","aal":"aal2","role":"authenticated"}', true);
         ${providerSave()}; select set_config('request.jwt.claims', '', true);`;
       const [row] = await h.as("server", "aal1", (q) => q("select public.llm_provider_sealed('anthropic') as s"), setup);
-      expect(row.s.key).toBe(fingerprint);
-      expect(Object.keys(row.s.sealed).sort()).toEqual(["ciphertext", "iv", "kemCiphertext", "v", "wrapIv", "wrappedKey"]);
+      const sealed = row.s as { key: string; sealed: Record<string, string> };
+      expect(sealed.key).toBe(fingerprint);
+      expect(Object.keys(sealed.sealed).sort()).toEqual(["ciphertext", "iv", "kemCiphertext", "v", "wrapIv", "wrappedKey"]);
       expect(JSON.stringify(row.s)).not.toContain("sk-test");
       expect(await h.as("super1", "aal2", (q) => fails(q("select public.llm_provider_sealed('anthropic')")))).toMatch(/permission denied/);
     });

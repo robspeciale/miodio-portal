@@ -38,11 +38,12 @@ export function costMicroUsd(tokens: TokenCounts, prices: ModelPrices): number {
 
 export const centsToMicro = (cents: number) => cents * MICRO_PER_CENT;
 
-// "$0.0123" style text for a cost. Costs under a cent keep 4 decimals so a
-// cheap call does not show as "$0.00"; larger ones show cents.
+// "$0.0123" style text for a cost. Costs under a dollar keep 4 decimals so a
+// single call (usually a fraction of a cent) does not show as "$0.00";
+// larger ones show cents.
 export function formatMicroUsd(micro: number): string {
   const dollars = micro / MICRO_PER_DOLLAR;
-  const digits = Math.abs(dollars) < 0.01 && dollars !== 0 ? 4 : 2;
+  const digits = Math.abs(dollars) < 1 && dollars !== 0 ? 4 : 2;
   return `$${dollars.toFixed(digits)}`;
 }
 
