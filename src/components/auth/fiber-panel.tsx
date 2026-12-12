@@ -45,6 +45,21 @@ export function FiberPanel() {
       const fit = () => scene.resize(canvas.clientWidth, canvas.clientHeight);
       fit();
 
+      // The form side of the page (.auth-form-side) is a sheet of glass that
+      // the scene draws itself (glass-edge.ts): tell it where that side starts
+      // and which theme is showing. While it does, the page drops the form
+      // side's plain see-through background (globals.css: data-fiber-glass).
+      const html = document.documentElement;
+      const syncPanel = () => {
+        const form = document.querySelector<HTMLElement>(".auth-form-side");
+        const light = html.getAttribute("data-theme") === "light";
+        const color = getComputedStyle(html).getPropertyValue("--bg").trim() || (light ? "#f4f6fa" : "#060607");
+        const edge = form ? form.getBoundingClientRect().left - canvas.getBoundingClientRect().left : null;
+        scene.setPanel(edge, color, light);
+      };
+      syncPanel();
+      html.setAttribute("data-fiber-glass", "");
+
       const loop = (now: number) => {
         scene.render((now - start) / 1000);
         frame = requestAnimationFrame(loop);
@@ -62,9 +77,18 @@ export function FiberPanel() {
       // enough to show it), resize the drawing and start or stop the motion.
       const watcher = new ResizeObserver(() => {
         fit();
+        syncPanel();
         play();
       });
       watcher.observe(canvas);
+      const formSide = document.querySelector(".auth-form-side");
+      if (formSide) watcher.observe(formSide);
+      // The theme switcher changes data-theme on <html>: recolour the glass.
+      const themeWatcher = new MutationObserver(() => {
+        syncPanel();
+        play();
+      });
+      themeWatcher.observe(html, { attributes: true, attributeFilter: ["data-theme"] });
 
       // The cursor. The words on the panel sit on top of the canvas, so we
       // listen on the whole window and keep only positions over the canvas.
@@ -83,6 +107,8 @@ export function FiberPanel() {
       cleanup = () => {
         cancelAnimationFrame(frame);
         watcher.disconnect();
+        themeWatcher.disconnect();
+        html.removeAttribute("data-fiber-glass");
         window.removeEventListener("pointermove", onMove);
         document.documentElement.removeEventListener("pointerleave", onLeave);
         window.removeEventListener("blur", onLeave);

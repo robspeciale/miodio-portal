@@ -1,6 +1,7 @@
 "use client";
-// Liquid glass for the sign-in and sign-up pages: the form panel, the buttons
-// and the text fields. It is the same glass as on the website (the kit in
+// Liquid glass for the sign-in and sign-up pages: the buttons and the text
+// fields. (The form panel's own glass is drawn by the fiber scene: glass-edge.ts.)
+// It is the same glass as on the website (the kit in
 // src/components/liquid-glass, copied verbatim from the site, which copied it
 // from github.com/bilalgursen/liquid-glass, MIT) with the website's settings,
 // plus a light-mode version of each.
@@ -31,24 +32,11 @@ function addGlassCss() {
   document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
 }
 
-export type GlassKind = "panel" | "button" | "primary" | "field";
+export type GlassKind = "button" | "primary" | "field";
 type Mode = "dark" | "light";
 
 // ---- Dark mode: the website's own settings --------------------------------
 
-// The form panel: the same live "bezel" glass as the website's glass card and
-// side menu (rounded glass edge that bends the fibers like a lens).
-const PANEL_DARK: GlassOptics = {
-  tintColor: "#060607", // the portal's dark page colour
-  bendMode: "bezel", // a rounded glass edge that bends what is behind it
-  bendDepth: 0.22, // narrow edge: no diagonal seam at the 28px corners
-  refraction: 2.4, // how strongly the edge bends the fibers
-  dispersion: 0.9, // rainbow colour split along the edge
-  rimShine: 0.9, // bright light line around the rim
-  light: 1, // glow, reflection and inner shading
-  cursorLight: true, // the rim light leans toward the cursor
-  borderAlpha: 0.22, // faint white line just inside the rim
-};
 // Normal buttons: navy glass with a thin ice-blue line (the site's buttons).
 const BUTTON_DARK: GlassOptics = { tintColor: "#0a1222", borderColor: "#7cc4ff", borderAlpha: 0.5, borderWidth: 1 };
 // Main buttons (Sign in, Create account): the site's blue "picked" glass.
@@ -71,27 +59,23 @@ const FIELD_DARK: GlassOptics = {
 
 // ---- Light mode: the same glass, tinted white with blue lines -------------
 
-const PANEL_LIGHT: GlassOptics = { ...PANEL_DARK, tintColor: "#f4f6fa", borderColor: "#ffffff", borderAlpha: 0.6 };
 const BUTTON_LIGHT: GlassOptics = { tintColor: "#ffffff", borderColor: "#0a6cd6", borderAlpha: 0.3, borderWidth: 1 };
 const PRIMARY_LIGHT: GlassOptics = { tintColor: "#0a6cd6", borderColor: "#ffffff", borderAlpha: 0.55, borderWidth: 1.2 };
 const FIELD_LIGHT: GlassOptics = { ...FIELD_DARK, tintColor: "#ffffff", borderColor: "#0b1220", borderAlpha: 0.12, saturation: 1.2 };
 
 /**
  * How solid each kind of glass is (0 = see-through, 1 = solid colour).
- * The panel is only very slightly see-through (Rob: the fibers should show,
- * but the form must never get drowned out). Rob (Dec 12) found the buttons
+ * Rob (Dec 12) found the buttons
  * and fields too see-through, so they are mostly solid now: the glass shows
  * in the rim, the light and the press, with only a hint of the fibers.
  */
 const TINT: Record<GlassKind, Record<Mode, number>> = {
-  panel: { dark: 0.86, light: 0.86 },
   button: { dark: 0.78, light: 0.86 },
   primary: { dark: 0.85, light: 0.92 },
   field: { dark: 0.9, light: 0.93 },
 };
 
 const OPTICS: Record<GlassKind, Record<Mode, GlassOptics>> = {
-  panel: { dark: PANEL_DARK, light: PANEL_LIGHT },
   button: { dark: BUTTON_DARK, light: BUTTON_LIGHT },
   primary: { dark: PRIMARY_DARK, light: PRIMARY_LIGHT },
   field: { dark: FIELD_DARK, light: FIELD_LIGHT },
@@ -136,30 +120,18 @@ function useMode(): Mode {
   return mode;
 }
 
-/** The panel only becomes glass on desktop-size windows (on phones there are no fibers behind it). */
-const DESKTOP = "(min-width: 1024px)";
-
 export function AuthGlass({ kind }: { kind: GlassKind }) {
   const mode = useMode();
   // Off until the page is running in the browser (the server can't check the graphics card).
   const [on, setOn] = useState(false);
   useEffect(() => {
     addGlassCss();
-    const desktop = window.matchMedia(DESKTOP);
-    const check = () => setOn(glassAllowed() && (kind !== "panel" || desktop.matches));
-    check();
-    // A window resized across the desktop size turns the panel glass on or off.
-    desktop.addEventListener("change", check);
-    return () => desktop.removeEventListener("change", check);
-  }, [kind]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- checking the browser once after mount is the point
+    setOn(glassAllowed());
+  }, []);
   if (!on) return null;
 
   // key={mode}: a theme switch builds the glass fresh in the new colours.
-  if (kind === "panel") {
-    // live: repaints the fibers behind it every frame, so they flow through the glass.
-    // swell/pull off: a panel stays still under the pointer (as the website's card does).
-    return <GlassLayer key={mode} material="clear" live tint={TINT.panel[mode]} blur={3} swell={false} pull={false} optics={OPTICS.panel[mode]} />;
-  }
   if (kind === "field") {
     // Frosted (blur) and still under the pointer, like the kit's own text field.
     return <GlassLayer key={mode} material="clear" tint={TINT.field[mode]} blur={3.5} swell={false} pull={false} optics={OPTICS.field[mode]} />;

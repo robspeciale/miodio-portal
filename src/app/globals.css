@@ -127,3 +127,18 @@ html {
   outline: 2px solid var(--blue);
   outline-offset: 0;
 }
+
+/* The form side of the sign-in and sign-up pages (desktop). The fiber scene
+   draws it as a sheet of glass (glass-edge.ts) and then marks <html> with
+   data-fiber-glass. Until then, or where 3D can't run, this plain look (90%
+   page colour with a light blur) stands in for the glass. */
+@media (min-width: 1024px) {
+  .auth-form-side {
+    background: color-mix(in srgb, var(--bg) 90%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  html[data-fiber-glass] .auth-form-side {
+    background: transparent;
+    backdrop-filter: none;
+  }
+}

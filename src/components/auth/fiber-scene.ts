@@ -29,6 +29,7 @@ import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
+import { makeGlassEdgePass } from "./glass-edge";
 import { HAIR, STRAND_GLSL, StrandContacts, applyContactParams, feelUniforms } from "./strand-physics";
 
 // The website's camera lens, its distance from the threads, and its scene 01
@@ -73,6 +74,7 @@ export class FiberScene {
   private sky: THREE.Mesh<THREE.SphereGeometry, THREE.ShaderMaterial>;
   private dust: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private grain: ShaderPass;
+  private glass: ShaderPass; // the form panel's glass (glass-edge.ts), drawn last
   // --- the cursor ("fingers through hair") ---
   private seeds: number[][] = []; // each thread's four random numbers (the same ones its shader gets)
   private contacts!: StrandContacts; // what the cursor is doing to each thread
@@ -148,6 +150,20 @@ export class FiberScene {
         }`,
     });
     this.composer.addPass(this.grain);
+    // Last: the form panel's glass sheet over the right side (off until setPanel is called).
+    this.glass = makeGlassEdgePass();
+    this.composer.addPass(this.glass);
+  }
+
+  /**
+   * Where the glass form panel starts (CSS px from the left; null = no panel),
+   * the page colour it is tinted with, and whether the light theme is showing.
+   */
+  setPanel(edgeX: number | null, color: string, light: boolean) {
+    const u = this.glass.uniforms;
+    u.uEdge.value = edgeX ?? -1;
+    u.uBody.value.set(color);
+    u.uLightMode.value = light ? 1 : 0;
   }
 
   /** Match the drawing to the panel's size on screen. */
@@ -164,6 +180,7 @@ export class FiberScene {
     u.uHalfW.value = halfH * aspect;
     u.uY.value = (1 - 2 * BAND_AT) * halfH; // the band's height on screen
     u.uRes.value.set(width, height);
+    this.glass.uniforms.uRes.value.set(width, height);
     this.renderer.setSize(width, height, false);
     this.composer.setSize(width, height);
     this.bloom.resolution.set(width / 2, height / 2);
@@ -187,11 +204,13 @@ export class FiberScene {
     this.pointer.x = x - this.width / 2;
     this.pointer.y = this.height / 2 - y;
     this.pointer.on = true;
+    this.glass.uniforms.uPtr.value.set(x, this.height - y, 1); // the glass edge's highlight follows the cursor
   }
 
   /** The cursor left the panel (or the window): every thread it holds lets go softly. */
   clearPointer() {
     this.pointer.on = false;
+    this.glass.uniforms.uPtr.value.z = 0;
   }
 
   /**
