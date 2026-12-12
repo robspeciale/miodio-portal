@@ -1,0 +1,203 @@
+// What happens after the Owner signs an agreement (Build spec flow 5, steps
+// 7 and 8; flow 2 part B, steps 3 and 5):
+//   1. make the signed PDF (text, signature, signing record), store it in
+//      the "org-files" bucket and record it on the contract and in files;
+//   2. email it to both sides: the signer, and MioDio's own copy;
+//   3. ask billing for the deposit invoice (createDepositInvoice). When no
+//      invoice comes back, the signed agreement "stays on the deal": a note
+//      goes on the company's open deal so the team follows up.
+//
+// Each step stands on its own: a failure is logged (as a short code, never
+// content) and the next step still runs. Running it again is safe: a PDF
+// that exists is not made or emailed again, and the billing function is
+// expected to be safe to call twice for one quote.
+//
+// The outside world comes in through `deps`, so the tests can pass pretend
+// versions (tests/agreements-after-sign.test.ts). The real ones, using the
+// server's secret key, come from realAfterSignDeps() below.
+import "server-only";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendEmail, type Email, type SendResult } from "@/lib/email/resend";
+import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
+import { createDepositInvoice, type DepositInput, type DepositLine } from "@/lib/billing/deposit";
+import { buildSignedPdf, type PdfEvent } from "./pdf";
+import { sha256Hex } from "./merge";
+import { signedAgreementEmail } from "./email";
+
+// Everything the steps need about one signed agreement.
+export type SignedBundle = {
+  contractId: string;
+  orgId: string;
+  quoteId: string;
+  title: string;
+  body: string;
+  sha256: string;
+  clientCompany: string;
+  hasPdf: boolean;
+  depositPercent: number;
+  lines: DepositLine[];
+  signature: {
+    typedName: string;
+    method: "typed" | "drawn";
+    drawnPng: string | null;
+    signedAt: string;
+    email: string | null;
+    consentVersion: string;
+  };
+  events: PdfEvent[];
+};
+
+export type AfterSignDeps = {
+  load: (contractId: string) => Promise<SignedBundle | null>;
+  // Stores the bytes and records them on the contract.
+  savePdf: (bundle: SignedBundle, bytes: Uint8Array, fileName: string) => Promise<void>;
+  sendEmail: (email: Email) => Promise<SendResult>;
+  createDepositInvoice: (input: DepositInput) => Promise<{ invoiceId: string } | null>;
+  // A note on the company's open deal, for the team.
+  noteOnDeal: (orgId: string, text: string) => Promise<void>;
+  // A short entry in the audit log (codes only, no content).
+  log: (action: string, orgId: string, contractId: string, summary: string, details?: Record<string, unknown>) => Promise<void>;
+};
+
+export type AfterSignResult = {
+  pdf: "made" | "exists" | "failed";
+  emails: number;   // how many emails went out
+  deposit: "created" | "pending" | "failed";
+};
+
+// A short error code for the log: never a message that could hold content.
+const code = (e: unknown) => (e instanceof Error ? e.name : "error");
+
+export async function afterContractSigned(contractId: string, deps: AfterSignDeps): Promise<AfterSignResult | null> {
+  const bundle = await deps.load(contractId);
+  if (!bundle) return null;
+  const result: AfterSignResult = { pdf: bundle.hasPdf ? "exists" : "failed", emails: 0, deposit: "failed" };
+
+  // 1 and 2. The PDF, then the emails (only when the PDF is made now).
+  if (!bundle.hasPdf) {
+    try {
+      const bytes = await buildSignedPdf({
+        contractId: bundle.contractId, title: bundle.title, body: bundle.body, sha256: bundle.sha256,
+        clientCompany: bundle.clientCompany, signature: bundle.signature, events: bundle.events,
+      });
+      const fileName = `Signed agreement ${bundle.contractId.slice(0, 8)}.pdf`;
+      await deps.savePdf(bundle, bytes, fileName);
+      result.pdf = "made";
+
+      const pdfBase64 = Buffer.from(bytes).toString("base64");
+      // Both sides: the signer and MioDio's copy (each once).
+      const recipients = [...new Set([bundle.signature.email, CONTACT_EMAIL].filter((e): e is string => !!e))];
+      for (const to of recipients) {
+        const sent = await deps.sendEmail(signedAgreementEmail({
+          to, title: bundle.title, clientCompany: bundle.clientCompany, contractId: bundle.contractId, pdfBase64, fileName,
+        }));
+        if (sent.status === "sent") result.emails++;
+      }
+    } catch (e) {
+      await deps.log("contracts.pdf_failed", bundle.orgId, contractId, "Signed PDF could not be made", { error: code(e) });
+    }
+  }
+
+  // 3. The deposit invoice.
+  try {
+    const invoice = await deps.createDepositInvoice({
+      orgId: bundle.orgId, quoteId: bundle.quoteId, lines: bundle.lines, depositPercent: bundle.depositPercent,
+    });
+    result.deposit = invoice ? "created" : "pending";
+  } catch (e) {
+    result.deposit = "failed";
+    await deps.log("contracts.deposit_failed", bundle.orgId, contractId, "Deposit invoice could not be created", { error: code(e) });
+  }
+  if (result.deposit !== "created") {
+    // "A signed agreement without a deposit stays on the deal."
+    await deps.noteOnDeal(bundle.orgId,
+      `Agreement "${bundle.title}" was signed, but no deposit invoice was issued yet. Follow up from the quote page.`)
+      .catch(() => undefined);
+  }
+  await deps.log("contracts.after_sign", bundle.orgId, contractId, "Finished the steps after signing", { ...result });
+  return result;
+}
+
+// ---------------------------------------------------------------------------
+// The real outside world (the server's secret key, Storage, Resend)
+// ---------------------------------------------------------------------------
+
+type EventRow = { event: string; at: string; actor_email: string | null; ip: string | null; ip_source: string | null; user_agent: string | null };
+type SignatureRow = {
+  typed_name: string; method: "typed" | "drawn"; drawn_png: string | null; signed_at: string;
+  signer_email: string | null; consent_version: string;
+};
+type ItemRow = { offer_id: string; description: string | null; quantity: number; unit_price_cents: number | null; position: number; offers: { name: string } | null };
+
+export function realAfterSignDeps(): AfterSignDeps {
+  const admin = createAdminClient();
+  return {
+    async load(contractId) {
+      const { data: c } = await admin
+        .from("contracts")
+        .select("id, org_id, quote_id, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
+        .eq("id", contractId)
+        .maybeSingle();
+      if (!c || c.status !== "signed") return null;
+      const [{ data: sig }, { data: events }] = await Promise.all([
+        admin.from("signatures").select("typed_name, method, drawn_png, signed_at, signer_email, consent_version")
+          .eq("contract_id", contractId).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
+        admin.from("signature_events").select("event, at, actor_email, ip, ip_source, user_agent")
+          .eq("contract_id", contractId).order("at", { ascending: true }),
+      ]);
+      if (!sig) return null;
+      const s = sig as SignatureRow;
+      const quote = c.quotes as unknown as { deposit_percent: number; quote_items: ItemRow[] };
+      return {
+        contractId: c.id as string,
+        orgId: c.org_id as string,
+        quoteId: c.quote_id as string,
+        title: c.title as string,
+        body: c.body as string,
+        sha256: c.sha256 as string,
+        clientCompany: (c.organizations as unknown as { name: string } | null)?.name ?? "Client",
+        hasPdf: c.signed_pdf_file_id !== null,
+        depositPercent: quote.deposit_percent,
+        lines: [...quote.quote_items].sort((a, b) => a.position - b.position).map((i) => ({
+          offerId: i.offer_id,
+          description: i.description ?? i.offers?.name ?? "Service",
+          quantity: i.quantity,
+          unitPriceCents: i.unit_price_cents ?? 0,
+        })),
+        signature: {
+          typedName: s.typed_name, method: s.method, drawnPng: s.drawn_png, signedAt: s.signed_at,
+          email: s.signer_email, consentVersion: s.consent_version,
+        },
+        events: ((events ?? []) as EventRow[])
+          // "downloaded" happens after the PDF exists, so it is not printed.
+          .filter((e) => e.event !== "downloaded")
+          .map((e) => ({ event: e.event, at: e.at, who: e.actor_email, ip: e.ip, ipSource: e.ip_source, userAgent: e.user_agent })),
+      };
+    },
+    async savePdf(bundle, bytes, fileName) {
+      // The first folder is the company id, like every client file.
+      const path = `${bundle.orgId}/agreements/${bundle.contractId}.pdf`;
+      const { error: upload } = await admin.storage.from("org-files")
+        .upload(path, bytes, { contentType: "application/pdf", upsert: true });
+      if (upload) throw new Error("upload");
+      const { error } = await admin.rpc("server_attach_signed_pdf", {
+        p_contract: bundle.contractId, p_path: path, p_name: fileName, p_sha256: sha256Hex(bytes), p_size: bytes.length,
+      });
+      if (error) throw new Error(`attach_${error.code ?? "error"}`);
+    },
+    sendEmail: (email) => sendEmail(email),
+    createDepositInvoice,
+    async noteOnDeal(orgId, text) {
+      // The company's newest open deal, if it has one.
+      const { data: deal } = await admin.from("deals").select("id").eq("org_id", orgId).is("closed_at", null)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (!deal) return;
+      await admin.from("crm_activities").insert({ deal_id: deal.id, org_id: orgId, kind: "note", body: text });
+    },
+    async log(action, orgId, contractId, summary, details = {}) {
+      await admin.rpc("log_audit_event", {
+        p_action: action, p_org: orgId, p_target_table: "contracts", p_target_id: contractId, p_summary: summary, p_details: details,
+      });
+    },
+  };
+}

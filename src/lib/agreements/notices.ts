@@ -1,0 +1,36 @@
+// The short messages the quote and template screens show after a change.
+// Actions put one of these keys in the page address (?ok=... or ?error=...);
+// pages show the matching words from messages/en.json (agreements.notices).
+// Only keys on these lists are ever shown, so a hand-typed address cannot
+// make a page display anything else.
+export const OK_KEYS = [
+  "quoteCreated", "quoteSaved", "lineAdded", "lineSaved", "lineRemoved", "approved", "sent", "reopened",
+  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted",
+] as const;
+export const ERROR_KEYS = [
+  "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "generic",
+] as const;
+
+export type OkKey = (typeof OK_KEYS)[number];
+export type ErrorKey = (typeof ERROR_KEYS)[number];
+
+// Reads ?ok= and ?error= from a page's search params, keeping only known keys.
+export function readNotices(params: Record<string, string | string[] | undefined>) {
+  const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+  return {
+    ok: OK_KEYS.find((k) => k === one(params.ok)),
+    error: ERROR_KEYS.find((k) => k === one(params.error)),
+  };
+}
+
+// Turns a database refusal into a message key. Postgres error codes:
+// 42501 not allowed; 23514 a rule on the data (the message says which).
+export function errorFor(error: { code?: string; message?: string } | null): ErrorKey {
+  const message = error?.message ?? "";
+  if (/needs a price/.test(message)) return "needsPrice";
+  if (/at least one line/.test(message)) return "needsLines";
+  if (/locked|in use/.test(message)) return "locked";
+  if (error?.code === "42501") return "notAllowed";
+  if (error?.code === "23514" || error?.code === "22P02" || error?.code === "23502") return "invalid";
+  return "generic";
+}

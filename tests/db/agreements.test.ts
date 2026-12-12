@@ -338,6 +338,14 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
       expect(await as("admin", "aal2", (q) => fails(q(buy(ORG.A))))).toMatch(/Only the company's Owner/);
     });
 
+    it("the page's owner check agrees: lead Owner and client Owner yes, Member no", async () => {
+      const ask = (org: string) => `select public.can_as_owner('contracts.sign', '${org}') as ok`;
+      expect(await as("lead", "aal1", (q) => q(ask(ORG.L)))).toEqual([{ ok: true }]);
+      expect(await as("ownerA", "aal1", (q) => q(ask(ORG.A)))).toEqual([{ ok: true }]);
+      expect(await as("memberA", "aal1", (q) => q(ask(ORG.A)))).toEqual([{ ok: false }]);
+      expect(await as("anon", "aal1", (q) => fails(q(ask(ORG.A))))).toMatch(/permission denied/);
+    });
+
     it("only offers sold online can be bought this way", async () => {
       expect(await as("lead", "aal1", (q) => fails(q(buy(ORG.L, "ai_fibers"))))).toMatch(/cannot be bought online/);
       expect(await as("lead", "aal1", (q) => fails(q(buy(ORG.L, "clarity_remote"))))).toMatch(/cannot be bought online/);

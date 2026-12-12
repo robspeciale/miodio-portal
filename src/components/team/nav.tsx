@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, SettingsIcon, ViewAsIcon } from "./icons";
+import { AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -15,6 +15,9 @@ const ITEMS = [
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
+  // Quotes and agreements (labels in agreements.nav, see below).
+  { href: "/team/quotes", key: "quotes", Icon: QuotesIcon },
+  { href: "/team/templates", key: "templates", Icon: TemplatesIcon, needs: "templates" },
   { href: "/team/audit", key: "audit", Icon: AuditIcon, needs: "audit" },
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
@@ -22,7 +25,7 @@ const ITEMS = [
 
 type Props = {
   // Entries that only some roles get (audit.view, impersonate.view_as).
-  show: { audit: boolean; viewAs: boolean };
+  show: { audit: boolean; viewAs: boolean; templates?: boolean };
   // The small number on Leads: held Clarity Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for
@@ -32,6 +35,9 @@ type Props = {
 
 export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const t = useTranslations("team.nav");
+  // The quote and template entries keep their words in the agreements namespace.
+  const a = useTranslations("agreements.nav");
+  const label = (key: string) => (key === "quotes" || key === "templates" ? a(key) : t(key));
   const pathname = usePathname();
 
   return (
@@ -53,7 +59,7 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
                 {/* The thin blue bar on the left edge marks the open page. */}
                 {open && <span aria-hidden="true" className="absolute -left-4 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
                 <Icon />
-                <span className="flex-1">{t(key)}</span>
+                <span className="flex-1">{label(key)}</span>
                 {badge > 0 && (
                   <span className="min-w-5 rounded-full border border-amber/30 bg-amber/10 px-1.5 text-center font-mono text-xs leading-5 text-amber">
                     {t("badge", { count: badge })}

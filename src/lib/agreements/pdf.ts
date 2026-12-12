@@ -1,0 +1,179 @@
+// The signed agreement as a PDF, made with pdf-lib (pure JavaScript, no
+// browser or outside service). The PDF holds:
+//   1. the frozen agreement text, word for word, on US Letter pages;
+//   2. the signature: the typed name and, when drawn, the drawn mark;
+//   3. a last page, the signing record: every event (sent, viewed,
+//      consented, signed) with its time, person, IP address and device, and
+//      the SHA-256 fingerprint of the text that was signed.
+//
+// Pure function: it gets everything it prints and returns the bytes. The
+// caller stores and sends them (src/lib/agreements/after-sign.ts).
+import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
+
+export type PdfEvent = {
+  event: string;           // sent, viewed, consented, signed, downloaded
+  at: string;              // ISO time
+  who: string | null;      // email, or null for the server
+  ip: string | null;
+  ipSource: string | null; // portal_signed, edge, reported
+  userAgent: string | null;
+};
+
+export type PdfInput = {
+  contractId: string;
+  title: string;
+  body: string;            // the frozen text
+  sha256: string;          // its fingerprint
+  clientCompany: string;
+  signature: {
+    typedName: string;
+    method: "typed" | "drawn";
+    drawnPng: string | null; // data URL, when drawn
+    signedAt: string;
+    email: string | null;
+    consentVersion: string;
+  };
+  events: PdfEvent[];
+};
+
+// US Letter, with 54pt (3/4 inch) margins.
+const PAGE: [number, number] = [612, 792];
+const MARGIN = 54;
+const WIDTH = PAGE[0] - MARGIN * 2;
+
+// The built-in PDF fonts only know the "WinAnsi" characters (Latin letters
+// and common punctuation). Anything else (an emoji, Chinese) would stop the
+// PDF, so it becomes "?". The text itself is unchanged in the database; the
+// fingerprint is always of the database text.
+const WIN_ANSI_EXTRA = new Set("€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ");
+export function pdfSafe(text: string): string {
+  let out = "";
+  for (const ch of text) {
+    const code = ch.codePointAt(0)!;
+    if (ch === "\t") out += "    ";
+    else if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || WIN_ANSI_EXTRA.has(ch)) out += ch;
+    else out += "?";
+  }
+  return out;
+}
+
+// Splits one paragraph into lines that fit the width, breaking at spaces
+// (and inside a word only when the word alone is too long).
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(" ")) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (font.widthOfTextAtSize(candidate, size) <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    // A single word wider than the line: cut it into pieces.
+    let rest = word;
+    while (font.widthOfTextAtSize(rest, size) > width) {
+      let cut = rest.length - 1;
+      while (cut > 1 && font.widthOfTextAtSize(rest.slice(0, cut), size) > width) cut--;
+      lines.push(rest.slice(0, cut));
+      rest = rest.slice(cut);
+    }
+    line = rest;
+  }
+  lines.push(line);
+  return lines;
+}
+
+// Writes text top to bottom, adding pages as needed.
+class Writer {
+  page!: PDFPage;
+  y = 0;
+  constructor(private doc: PDFDocument, private fonts: { regular: PDFFont; bold: PDFFont }, private footer: string) {
+    this.newPage();
+  }
+  newPage() {
+    this.page = this.doc.addPage(PAGE);
+    this.y = PAGE[1] - MARGIN;
+    // Every page carries the agreement id and fingerprint at the bottom.
+    this.page.drawText(this.footer, { x: MARGIN, y: MARGIN / 2, size: 7, font: this.fonts.regular, color: rgb(0.4, 0.4, 0.4) });
+  }
+  space(points: number) {
+    if (this.y - points < MARGIN) this.newPage();
+    else this.y -= points;
+  }
+  paragraph(text: string, { size = 10, bold = false, gap = 4 } = {}) {
+    const font = bold ? this.fonts.bold : this.fonts.regular;
+    const lineHeight = size * 1.35;
+    for (const line of wrap(pdfSafe(text), font, size, WIDTH)) {
+      if (this.y - lineHeight < MARGIN) this.newPage();
+      this.y -= lineHeight;
+      this.page.drawText(line, { x: MARGIN, y: this.y, size, font, color: rgb(0.08, 0.09, 0.1) });
+    }
+    this.y -= gap;
+  }
+}
+
+// Turns "data:image/png;base64,...." into bytes (null if it is not one).
+function pngBytes(dataUrl: string | null): Uint8Array | null {
+  const prefix = "data:image/png;base64,";
+  if (!dataUrl?.startsWith(prefix)) return null;
+  return Uint8Array.from(Buffer.from(dataUrl.slice(prefix.length), "base64"));
+}
+
+export async function buildSignedPdf(input: PdfInput): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  doc.setTitle(pdfSafe(input.title));
+  doc.setSubject(`Signed agreement ${input.contractId}`);
+  doc.setProducer("MioDio portal");
+  doc.setCreator("MioDio portal");
+  const fonts = {
+    regular: await doc.embedFont(StandardFonts.Helvetica),
+    bold: await doc.embedFont(StandardFonts.HelveticaBold),
+  };
+  const w = new Writer(doc, fonts, `Agreement ${input.contractId}  ·  SHA-256 ${input.sha256}`);
+
+  // 1. The agreement text, line by line as frozen. Empty lines stay.
+  w.paragraph(input.title, { size: 14, bold: true, gap: 10 });
+  for (const paragraph of input.body.split("\n")) {
+    if (!paragraph.trim()) w.space(6);
+    else w.paragraph(paragraph);
+  }
+
+  // 2. The signature block.
+  w.space(18);
+  w.paragraph(`Signed for ${input.clientCompany}`, { size: 11, bold: true });
+  const png = input.signature.method === "drawn" ? pngBytes(input.signature.drawnPng) : null;
+  if (png) {
+    try {
+      const image = await doc.embedPng(png);
+      // At most 220 x 70 points, keeping the drawing's shape.
+      const scale = Math.min(220 / image.width, 70 / image.height, 1);
+      const h = image.height * scale;
+      if (w.y - h - 10 < MARGIN) w.newPage();
+      w.y -= h + 4;
+      w.page.drawImage(image, { x: MARGIN, y: w.y, width: image.width * scale, height: h });
+      w.y -= 6;
+    } catch {
+      // A broken drawing never stops the PDF: the typed name below still stands.
+      w.paragraph("(drawn signature could not be shown)");
+    }
+  }
+  w.paragraph(`/s/ ${input.signature.typedName}`, { size: 13, bold: true });
+  w.paragraph(`Signed electronically on ${input.signature.signedAt} (UTC)` +
+    (input.signature.email ? ` by ${input.signature.email}` : "") +
+    `, under electronic-signature consent version ${input.signature.consentVersion}.`);
+
+  // 3. The signing record, on its own last page.
+  w.newPage();
+  w.paragraph("Signing record", { size: 14, bold: true, gap: 8 });
+  w.paragraph(`Agreement: ${input.title}`);
+  w.paragraph(`Agreement id: ${input.contractId}`);
+  w.paragraph(`SHA-256 fingerprint of the agreement text: ${input.sha256}`, { gap: 10 });
+  w.paragraph("Anyone can check the text was not changed: the SHA-256 of the agreement text held by MioDio must equal the fingerprint above. Times are in UTC.", { size: 9, gap: 12 });
+  for (const e of input.events) {
+    w.paragraph(`${e.event.toUpperCase()}  ·  ${e.at}`, { bold: true, gap: 1 });
+    w.paragraph(`By: ${e.who ?? "MioDio portal (server)"}`, { size: 9, gap: 1 });
+    w.paragraph(`IP address: ${e.ip ?? "not recorded"}${e.ipSource ? ` (${e.ipSource})` : ""}`, { size: 9, gap: 1 });
+    w.paragraph(`Device: ${e.userAgent ?? "not recorded"}`, { size: 9, gap: 8 });
+  }
+  return doc.save();
+}

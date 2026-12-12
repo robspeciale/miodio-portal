@@ -1424,5 +1424,236 @@
       "messages": "Messages",
       "vault": "Vault"
     }
+  },
+  "agreements": {
+    "nav": {
+      "agreements": "Agreements",
+      "quotes": "Quotes",
+      "templates": "Contract templates"
+    },
+    "status": {
+      "ai_draft": "AI draft",
+      "draft": "Draft",
+      "approved": "Approved",
+      "sent": "Sent",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "expired": "Expired",
+      "void": "Withdrawn",
+      "awaiting_signature": "Waiting for signature",
+      "signed": "Signed"
+    },
+    "lines": {
+      "item": "Item",
+      "quantity": "Qty",
+      "unit": "Unit price",
+      "amount": "Amount",
+      "toBePriced": "To be priced",
+      "total": "Total",
+      "deposit": "Deposit when you sign ({percent}%)"
+    },
+    "trail": {
+      "empty": "Nothing recorded yet.",
+      "server": "MioDio portal",
+      "event": {
+        "sent": "Sent",
+        "viewed": "Viewed",
+        "consented": "Agreed to sign electronically",
+        "signed": "Signed",
+        "downloaded": "Downloaded"
+      }
+    },
+    "client": {
+      "noOrg": "Your account is not linked to a company yet.",
+      "title": "Quotes and agreements",
+      "summary": "Read your quotes, accept them and sign your agreements here.",
+      "agreements": "Agreements",
+      "noAgreements": "No agreements yet.",
+      "quotes": "Quotes",
+      "noQuotes": "No quotes yet. When the team sends you one, it shows here.",
+      "buyTitle": "Start GrokBot Command Center online",
+      "buySummary": "No call needed: sign the standard agreement, then pay the deposit by bank transfer or card. Work starts when the deposit arrives.",
+      "buyPrice": "{price} in total. {deposit} to start.",
+      "buyButton": "Start online",
+      "buyHomeSummary": "You can start GrokBot Command Center online: sign the standard agreement and pay the deposit, no call needed.",
+      "buySeeOptions": "See the options",
+      "back": "All quotes and agreements",
+      "notFound": "This quote or agreement does not exist, or you cannot open it.",
+      "validUntil": "Open until {date}",
+      "scope": "Scope",
+      "price": "Price",
+      "ownerOnly": "Only your company's Owner can accept this quote.",
+      "openAgreement": "Open the agreement",
+      "acceptHint": "Accepting opens the agreement for signing. Nothing is charged until you sign and the deposit invoice is issued.",
+      "accept": "Accept quote",
+      "decline": "Decline",
+      "replaced": "This agreement was replaced by a newer one before it was signed.",
+      "openNewer": "Open the current agreement",
+      "fingerprint": "Fingerprint (SHA-256) of this text: {sha}",
+      "signedTitle": "Signed",
+      "signedBy": "Signed by {name} on {date}.",
+      "downloadPdf": "Download the signed PDF",
+      "pdfPreparing": "The signed PDF is being prepared. It will also arrive by email.",
+      "ownerSigns": "Only your company's Owner can sign this agreement.",
+      "trailTitle": "Signing record"
+    },
+    "errors": {
+      "notAllowed": "You can't do that here. Only the company's Owner can accept quotes and sign agreements.",
+      "readOnly": "Read only while viewing as the client.",
+      "notOpen": "This is no longer open. Reload the page to see its current state.",
+      "needsConsent": "Please tick the box to agree to sign electronically.",
+      "needsName": "Please type your full name.",
+      "needsDrawing": "Please draw your signature, or choose to sign with your typed name only.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "sign": {
+      "heading": "Sign this agreement",
+      "done": "Signed. Thank you! The signed PDF will arrive by email and appear here shortly.",
+      "nameLabel": "Your full name",
+      "nameHint": "Typing your name here is your signature.",
+      "methodLabel": "How do you want to sign?",
+      "methodTyped": "With my typed name",
+      "methodDrawn": "With my typed name and a drawn signature",
+      "padLabel": "Signature pad: draw your signature with a mouse, finger or pen",
+      "clear": "Clear",
+      "padHint": "Draw inside the box.",
+      "submit": "Sign the agreement"
+    },
+    "consent": {
+      "title": "Consent to sign electronically",
+      "points": {
+        "scope": "You agree to sign this agreement, and to receive it and the documents that go with it, electronically in the MioDio portal and by email.",
+        "paper": "You may ask for a paper copy at any time, free of charge, by writing to sales@miodiollc.com.",
+        "withdraw": "You may withdraw this consent before you sign by writing to the same address, at no cost. We will then arrange signing on paper. Withdrawing does not undo a signature already made.",
+        "update": "Keep your email address current in the portal, so the signed copy reaches you.",
+        "hardware": "You need a current web browser, an email account and a way to open and save PDF files.",
+        "copy": "After signing you can download and keep the signed PDF from this page, and a copy is emailed to you."
+      },
+      "version": "Consent wording {version}",
+      "agree": "I have read this and agree to sign and receive this agreement electronically. My electronic signature is as binding as a signature on paper."
+    },
+    "email": {
+      "subject": "Your signed agreement: {title}",
+      "body": "Here is the signed agreement for {company}, attached as a PDF. Its last page is the signing record.",
+      "keep": "Please keep it for your records. You can also download it in the portal at any time.",
+      "open": "Open it in the portal",
+      "contact": "Questions? Write to us at {email}."
+    },
+    "notices": {
+      "ok": {
+        "quoteCreated": "Quote created.",
+        "quoteSaved": "Quote saved.",
+        "lineAdded": "Line added.",
+        "lineSaved": "Line saved.",
+        "lineRemoved": "Line removed.",
+        "approved": "Quote approved.",
+        "sent": "Quote sent to the client.",
+        "reopened": "Quote reopened as a draft.",
+        "voided": "Quote withdrawn.",
+        "contractRebuilt": "A new agreement was built from the current template.",
+        "finished": "Signing steps run again.",
+        "templateCreated": "Draft version created.",
+        "templateSaved": "Draft saved.",
+        "templateActivated": "This version is now in use.",
+        "templateDeleted": "Draft deleted."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Please check the fields and try again.",
+        "needsPrice": "Every quoted line needs a price before the quote can be approved.",
+        "needsLines": "Add at least one line before approving.",
+        "locked": "This is locked. Reopen the quote as a draft (or save the template as a new version) to change it.",
+        "unknownFields": "The wording uses a merge field that does not exist. Check the list of fields.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "team": {
+      "eyebrow": "Sales",
+      "quotesTitle": "Quotes",
+      "quotesSummary": "{count, plural, =0 {No drafts waiting.} one {# draft waiting.} other {# drafts waiting.}}",
+      "noQuotes": "No quotes yet.",
+      "columns": {
+        "quote": "Quote",
+        "company": "Company",
+        "status": "Status",
+        "total": "Total",
+        "created": "Created"
+      },
+      "newQuote": "New quote",
+      "company": "Company",
+      "quoteTitle": "Title",
+      "create": "Create draft",
+      "notFound": "This quote does not exist, or you cannot open it.",
+      "backToQuotes": "All quotes",
+      "quoteSummary": "Total {total} · {source}",
+      "source": {
+        "staff": "made by the team",
+        "ai": "drafted by AI",
+        "buy_online": "bought online"
+      },
+      "lines": "Lines",
+      "noLines": "No lines yet. Add one from the offer catalog.",
+      "pricing": {
+        "listed": "Listed price",
+        "quoted": "Quoted"
+      },
+      "quantity": "Qty",
+      "unitPrice": "Unit price ($)",
+      "pricePlaceholder": "Enter a price",
+      "lineNote": "Note on the line",
+      "saveLine": "Save",
+      "removeLine": "Remove line",
+      "unpriced": "{count, plural, one {# quoted line needs a price} other {# quoted lines need a price}} before this quote can be approved.",
+      "offer": "Offer",
+      "catalogPrice": "Catalog price",
+      "addLine": "Add line",
+      "agreement": "Agreement",
+      "showText": "Show the frozen text",
+      "templateUsed": "Built from {key}, version {version}",
+      "downloadPdf": "Download signed PDF",
+      "finishSigning": "Finish signing steps (PDF, email, deposit)",
+      "rebuild": "Rebuild from the current template",
+      "buildAgreement": "Build the agreement",
+      "steps": "Status",
+      "approve": "Approve",
+      "send": "Send to client",
+      "reopen": "Reopen as draft",
+      "void": "Withdraw",
+      "adminApproves": "An admin or superadmin approves and sends quotes.",
+      "approvedAt": "Approved",
+      "sentAt": "Sent",
+      "acceptedAt": "Accepted",
+      "details": "Details",
+      "scope": "Scope (the client sees this)",
+      "depositPercent": "Deposit (%)",
+      "agreementTemplate": "Agreement",
+      "validUntil": "Open until",
+      "saveQuote": "Save details"
+    },
+    "templates": {
+      "notAllowed": "Contract templates are managed by admins and superadmins.",
+      "eyebrow": "Content",
+      "title": "Contract templates",
+      "summary": "Agreement wording with merge fields. A version in use is never edited; save changes as a new version.",
+      "none": "No templates yet.",
+      "status": {
+        "draft": "Draft",
+        "active": "In use",
+        "retired": "Retired"
+      },
+      "newAgreement": "New agreement",
+      "key": "Key (letters, digits, _)",
+      "titleLabel": "Title",
+      "body": "Wording",
+      "create": "Create draft",
+      "fields": "Merge fields",
+      "notFound": "This template does not exist, or you cannot open it.",
+      "inUseNote": "This version is in use or retired, so it is never changed. Saving makes a new draft version.",
+      "save": "Save draft",
+      "saveAsNew": "Save as a new version",
+      "activate": "Put this version in use",
+      "delete": "Delete draft",
+      "back": "All templates"
+    }
   }
 }

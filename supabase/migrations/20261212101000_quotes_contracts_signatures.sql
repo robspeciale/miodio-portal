@@ -72,6 +72,15 @@ as $$
 $$;
 grant execute on function private.owner_can(text, uuid) to authenticated;
 
+-- Lets the server ask the same question for a page (to show or hide the
+-- Accept, Sign and Buy buttons). Like public.can, it answers only about the
+-- signed-in person making the call.
+create function public.can_as_owner(perm text, target_org uuid) returns boolean
+language sql stable set search_path = ''
+as $$ select private.owner_can(perm, target_org) $$;
+revoke all on function public.can_as_owner(text, uuid) from public, anon;
+grant execute on function public.can_as_owner(text, uuid) to authenticated;
+
 -- The functions below that do the "Server" steps (accepting a quote,
 -- building a contract, signing) switch this on for their own transaction,
 -- so the quote guard lets their status changes through. A browser cannot
@@ -403,7 +412,9 @@ create trigger quote_total after insert or update or delete on public.quote_item
 -- ---------------------------------------------------------------------
 create table public.contracts (
   id                 uuid primary key default gen_random_uuid(),
-  org_id             uuid not null,
+  -- The company (also lets the API join the company name). Never deleted
+  -- while an agreement exists.
+  org_id             uuid not null references public.organizations (id) on delete restrict,
   quote_id           uuid not null,
   -- The exact template version used, so the source of the wording is known.
   template_id        uuid not null references public.contract_templates (id) on delete restrict,
