@@ -63,6 +63,8 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
         expect(await as(who, "aal2", (q) => fails(q(save)))).toMatch(/Not allowed/);
       }
       expect(await as("super1", "aal2", (q) => fails(q("select public.intake_prompt_save('assistant.rules', 'x')")))).toMatch(/Unknown/);
+      // The AI Assistant's instructions are edited on the same page (a new version).
+      expect(await as("super1", "aal2", async (q) => (await q("select public.intake_prompt_save('assistant.instructions', 'Be kind') as v"))[0].v)).toBeGreaterThan(1);
       expect(await as("super1", "aal2", (q) => fails(q("select public.intake_prompt_save('intake_chat.brief', '   ')")))).toMatch(/empty/);
     });
   });

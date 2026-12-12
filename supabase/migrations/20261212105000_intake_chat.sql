@@ -306,7 +306,10 @@ begin
      or not private.has_permission('llm.manage', null) then
     raise exception 'Not allowed to edit AI instructions' using errcode = 'insufficient_privilege';
   end if;
-  if p_key is null or p_key not in ('intake_chat.fit_rules', 'intake_chat.brief') then
+  -- Every versioned AI instruction a superadmin may edit on Team > AI > Instructions:
+  -- the site chat's two, the AI Assistant's and the new-work interview's two.
+  if p_key is null or p_key not in ('intake_chat.fit_rules', 'intake_chat.brief', 'assistant.instructions',
+                                    'new_work.interview', 'new_work.quote_draft') then
     raise exception 'Unknown instruction' using errcode = 'invalid_parameter_value';
   end if;
   if p_body is null or length(btrim(p_body)) not between 1 and 100000 then

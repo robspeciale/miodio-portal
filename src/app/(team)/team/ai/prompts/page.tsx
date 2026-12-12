@@ -16,6 +16,15 @@ import { Empty, Panel, Pill, buttonPrimary, input } from "@/components/team/part
 
 const NOTICES: IntakeNotice[] = ["promptSaved", "notAllowed", "invalid", "generic"];
 
+// The message keys (intake.prompts.<name>) for each instruction's title and hint.
+const PROMPT_NAMES: Record<(typeof PROMPT_KEYS)[number], string> = {
+  "intake_chat.fit_rules": "fitRules",
+  "intake_chat.brief": "brief",
+  "assistant.instructions": "assistant",
+  "new_work.interview": "newWorkInterview",
+  "new_work.quote_draft": "quoteDraft",
+};
+
 export default async function PromptsPage({ searchParams }: PageProps<"/team/ai/prompts">) {
   await guardPage("/team/ai/prompts");
   const access = await aiAccess();
@@ -38,7 +47,7 @@ export default async function PromptsPage({ searchParams }: PageProps<"/team/ai/
         {PROMPT_KEYS.map((key) => {
           const versions = prompts[key];
           const current = versions[0];
-          const name = key === "intake_chat.fit_rules" ? "fitRules" : "brief";
+          const name = PROMPT_NAMES[key];
           return (
             <Panel key={key} title={t(`${name}.title`)}
               pill={current ? <Pill tone="blue">{t("version", { version: current.version })}</Pill> : undefined}>

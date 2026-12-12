@@ -12,7 +12,7 @@ import { NewWorkIcon } from "@/components/new-work/icons";
 import { ToolkitIcon } from "@/components/toolkit/icons";
 import { ReferIcon } from "@/components/referrals/icons";
 
-// The five sections. /approvals, /messages and /files are built separately.
+// Every page in the client menu, in order.
 const ITEMS = [
   { href: "/home", key: "home", Icon: HomeIcon },
   { href: "/projects", key: "projects", Icon: ProjectsIcon },
@@ -32,6 +32,9 @@ const ITEMS = [
   // Refer and earn (its label lives in referrals.nav).
   { href: "/refer", key: "refer", Icon: ReferIcon },
 ] as const;
+
+// The pages that keep their own button on the phone bar; the rest go under "More".
+const PHONE_MAIN: readonly string[] = ["home", "projects", "approvals", "messages"];
 
 type Props = {
   variant: "side" | "tabs";
@@ -90,11 +93,16 @@ export function ClientNav({ variant, badges }: Props) {
     );
   }
 
+  // The phone bar has room for about five buttons, so it shows the four
+  // most used pages and a "More" button that opens a list of the rest.
+  const main = ITEMS.filter((i) => PHONE_MAIN.includes(i.key));
+  const rest = ITEMS.filter((i) => !PHONE_MAIN.includes(i.key));
+  const restOpen = rest.some((i) => isOpen(i.href));
   return (
     <nav aria-label={t("label")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-hair bg-bg/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
       <ul className="mx-auto flex max-w-xl">
-        {ITEMS.map(({ href, key, Icon }) => {
+        {main.map(({ href, key, Icon }) => {
           const open = isOpen(href);
           const badge = badgeFor(key);
           return (
@@ -117,7 +125,42 @@ export function ClientNav({ variant, badges }: Props) {
             </li>
           );
         })}
+        {/* "More": a plain <details> box, so it opens and closes without extra code.
+            The key on it closes the list again after the person picks a page. */}
+        <li className="relative flex-1">
+          <details key={pathname} className="group">
+            <summary
+              className={`flex cursor-pointer list-none flex-col items-center gap-1 pt-2.5 pb-2 text-[11px] font-medium [&::-webkit-details-marker]:hidden ${restOpen ? "text-blue" : "text-ink-3 hover:text-ink"}`}
+            >
+              <MoreIcon />
+              {t("more")}
+            </summary>
+            <ul className="absolute right-2 bottom-full mb-2 w-56 rounded-xl border border-hair bg-bg p-1.5 shadow-lg">
+              {rest.map(({ href, key, Icon }) => {
+                const open = isOpen(href);
+                return (
+                  <li key={href}>
+                    <Link href={href} aria-current={open ? "page" : undefined}
+                      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] ${open ? "bg-surface-2 text-ink" : "text-ink-2 hover:bg-surface hover:text-ink"}`}>
+                      <Icon />
+                      {label(key)}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </details>
+        </li>
       </ul>
     </nav>
+  );
+}
+
+// Three dots, for the phone bar's "More" button.
+function MoreIcon() {
+  return (
+    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+      <circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" />
+    </svg>
   );
 }

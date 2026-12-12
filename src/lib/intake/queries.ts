@@ -44,11 +44,14 @@ export async function getLeadBrief(orgId: string): Promise<{ brief: BriefView | 
   };
 }
 
-export const PROMPT_KEYS = ["intake_chat.fit_rules", "intake_chat.brief"] as const;
+// The versioned AI instructions shown on Team > AI > Instructions, in page order.
+export const PROMPT_KEYS = [
+  "intake_chat.fit_rules", "intake_chat.brief", "assistant.instructions", "new_work.interview", "new_work.quote_draft",
+] as const;
 export type PromptKey = (typeof PROMPT_KEYS)[number];
 export type PromptVersion = { version: number; body: string; createdAt: string; authorName: string | null };
 
-// Every version of the two instructions, newest first.
+// Every version of each instruction, newest first.
 export async function listPrompts(): Promise<Record<PromptKey, PromptVersion[]>> {
   const db = await createClient();
   const [promptRes, staffRes] = await Promise.all([
@@ -57,7 +60,7 @@ export async function listPrompts(): Promise<Record<PromptKey, PromptVersion[]>>
     db.from("staff_members").select("user_id, full_name"),
   ]);
   const names = new Map(((staffRes.data ?? []) as { user_id: string; full_name: string | null }[]).map((s) => [s.user_id, s.full_name]));
-  const out: Record<PromptKey, PromptVersion[]> = { "intake_chat.fit_rules": [], "intake_chat.brief": [] };
+  const out = Object.fromEntries(PROMPT_KEYS.map((k) => [k, [] as PromptVersion[]])) as Record<PromptKey, PromptVersion[]>;
   for (const p of rows(promptRes) as { key: PromptKey; version: number; body: string; created_at: string; created_by: string | null }[]) {
     out[p.key]?.push({ version: p.version, body: p.body, createdAt: p.created_at, authorName: p.created_by ? names.get(p.created_by) ?? null : null });
   }

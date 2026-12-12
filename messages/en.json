@@ -178,7 +178,8 @@
       "approvals": "Approvals",
       "messages": "Messages",
       "files": "Files",
-      "badge": "{count}"
+      "badge": "{count}",
+      "more": "More"
     },
     "shell": {
       "clientLabel": "Client",
@@ -2234,7 +2235,7 @@
     },
     "prompts": {
       "tab": "Instructions",
-      "summary": "The Intake Chat's rules in plain English. Each save is a new version and is recorded in the audit log.",
+      "summary": "The AI's instructions in plain English. Each save is a new version and is recorded in the audit log.",
       "version": "Version {version}",
       "save": "Save as a new version",
       "history": "All versions ({count})",
@@ -2252,6 +2253,18 @@
         "notAllowed": "Only a superadmin can change these instructions.",
         "invalid": "The instruction cannot be empty.",
         "generic": "Something went wrong. Please try again."
+      },
+      "assistant": {
+        "title": "AI Assistant in client threads",
+        "hint": "How the assistant answers clients from their own projects, approvals, invoices and the help center, and when it hands a question to the team."
+      },
+      "newWorkInterview": {
+        "title": "New-work interview",
+        "hint": "How the AI interviews a client about a new need and drafts the scope. It never states a price."
+      },
+      "quoteDraft": {
+        "title": "Quote draft from a new-work request",
+        "hint": "How the AI turns a request's scope into quote lines for the team. Quoted offers are left unpriced for a person to price."
       }
     },
     "briefTemplate": {

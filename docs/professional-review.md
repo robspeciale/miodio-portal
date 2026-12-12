@@ -16,7 +16,7 @@ or compliance choice is made.
 
 ## Stage 2 (money, agreements, AI)
 
-Stage 2 choices are listed in three files, one row per choice. All are
+Stage 2 choices are listed in the files below, one row per choice. All are
 "To review" until the attorney or accountant signs off:
 
 - [docs/review/billing.md](review/billing.md): sales tax off at launch and the
@@ -29,3 +29,15 @@ Stage 2 choices are listed in three files, one row per choice. All are
   signature records, governing law (Florida), the company's legal name.
 - [docs/review/ai.md](review/ai.md): what client data the AI may read,
   provider data terms, cost records and alerts.
+- [docs/review/assistant.md](review/assistant.md) and
+  [docs/review/intake.md](review/intake.md): what the AI Assistant and the
+  site chat may say, handoffs, and what the session brief holds.
+- [docs/review/newwork.md](review/newwork.md): the new-work interview (no
+  prices shown), AI scope wording, the deposit share on AI-drafted quotes.
+- [docs/review/toolkit.md](review/toolkit.md): newsletter consent (CAN-SPAM,
+  pre-checked box in the US only), the mailing address the owner must enter,
+  affiliate-link disclosure, wiping consent proof at unsubscribe.
+- [docs/review/referrals.md](review/referrals.md): referral terms, credit with
+  no cash value, its tax treatment, the 30-day hold, self-referral rules.
+- [docs/review/report.md](review/report.md): how the monthly value report
+  states hours saved and dollar value, and its email treatment.
