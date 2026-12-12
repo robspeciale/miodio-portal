@@ -227,6 +227,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261212105000 intake chat: the chat's mode is a fixed list ('ai' or 'scripted').
         // (lead_brief_notes.body is in private.audit_redacted_columns.)
         "intake_sessions.chat_mode",
+        // 20261212110000 value reports: the zone a report's month was counted in, such as
+        // America/New_York (a company's, not a person's). by_automation is redacted.
+        "value_reports.time_zone",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
