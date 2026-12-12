@@ -198,6 +198,13 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
         "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
         "organizations.stripe_customer_id",
+        // 20261212101000 quotes and agreements: fixed lists, keys, template titles and fingerprints
+        "offers.contract_template_key", "contract_templates.key", "contract_templates.title",
+        "contract_templates.status", "quotes.status", "quotes.source", "quotes.currency",
+        "quotes.contract_template_key", "quote_items.pricing", "contracts.template_key", "contracts.title",
+        "contracts.sha256", "contracts.status", "signatures.method", "signatures.consent_version",
+        "signatures.contract_sha256", "signatures.ip_source", "signature_events.event",
+        "signature_events.consent_version", "signature_events.ip_source",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
