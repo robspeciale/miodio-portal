@@ -2268,5 +2268,127 @@
         "body": "Open the lead to read the brief and add your notes."
       }
     }
+  },
+  "newWork": {
+    "nav": "New work",
+    "status": {
+      "interviewing": "In progress",
+      "submitted": "Sent to the team",
+      "quoted": "Quote in progress"
+    },
+    "notices": {
+      "submitted": "Sent. The team has your request and will prepare a quote.",
+      "needsTask": "Please describe the task before sending.",
+      "aiPaused": "AI is paused, so no AI draft was made. Try again later, or start the quote by hand.",
+      "notReady": "This request already has a quote, or it was not sent yet.",
+      "notAllowed": "You are not allowed to do that here.",
+      "invalid": "Something in the form was not right. Please check and try again.",
+      "generic": "That did not work. Please try again in a moment."
+    },
+    "scope": {
+      "empty": "The draft scope fills in as you answer.",
+      "summary": "Summary",
+      "task": "Task",
+      "tools": "Tools",
+      "volume": "Volume",
+      "deadline": "Deadline",
+      "offer": "Suggested service",
+      "quotedByTeam": "The team prices it and sends you a quote."
+    },
+    "client": {
+      "title": "Request new work",
+      "summary": "Tell us what you need. Our assistant asks a few questions and drafts the scope with you. A person on the team prices it and sends you a quote.",
+      "noOrg": "Your account is not linked to a company yet.",
+      "startTitle": "Describe a new need",
+      "describe": "What would you like us to build or automate?",
+      "describePlaceholder": "For example: every Monday we copy orders from our shop into a spreadsheet by hand…",
+      "start": "Start",
+      "starting": "Starting…",
+      "noPrice": "You will not see a price here: the team prices every quote.",
+      "notAllowed": "Only the company's Owners and Members can start a new work request.",
+      "listTitle": "Your requests",
+      "none": "No requests yet.",
+      "untitled": "New work request",
+      "back": "All requests",
+      "notFound": "This request was not found.",
+      "scopeTitle": "Draft scope",
+      "interview": "Interview",
+      "aiLabel": "AI assistant",
+      "answer": "Your answer",
+      "answerPlaceholder": "Type your answer…",
+      "reply": "Answer",
+      "thinking": "Thinking…",
+      "send": "Send to the team",
+      "sending": "Sending…",
+      "sendHint": "You can send it once the task is clear. The team will ask if anything is missing.",
+      "noInterview": "No interview yet.",
+      "teammate": "A teammate started this request and is still answering.",
+      "formTitle": "A few questions",
+      "formIntro": "Our AI assistant is resting right now, so here are its questions as a short form. The team reads your answers the same way.",
+      "fields": {
+        "title": "A short name for the work (optional)",
+        "task": "What should happen? Describe the task step by step.",
+        "tools": "Which tools, apps or files are involved?",
+        "volume": "How often does it happen, and how many items each time?",
+        "deadline": "When do you need it?"
+      },
+      "placeholders": {
+        "task": "What happens today, and what result you want",
+        "tools": "For example: Gmail, Shopify, a shared spreadsheet",
+        "volume": "For example: about 40 orders a day",
+        "deadline": "For example: before the end of March"
+      },
+      "sentOn": "Sent to the team on {date}.",
+      "next": "The team reviews the scope, prices it and sends you a quote under Quotes & agreements."
+    },
+    "team": {
+      "eyebrow": "New work",
+      "title": "New work requests",
+      "summary": "{count, plural, =0 {Nothing waiting for a quote.} one {# request waiting for a quote.} other {# requests waiting for a quote.}}",
+      "none": "No requests yet.",
+      "untitled": "New work request",
+      "back": "All requests",
+      "notFound": "This request was not found, or you do not reach this company.",
+      "columns": {
+        "request": "Request",
+        "company": "Company",
+        "status": "Status",
+        "sent": "Sent"
+      },
+      "sentOn": "Sent on {date}",
+      "scopeTitle": "Draft scope",
+      "interview": "Interview",
+      "noInterview": "The client used the form; there is no interview.",
+      "client": "Client",
+      "ai": "AI assistant",
+      "interviewPaused": "AI is paused: the client answered the questions as a form, so there is no AI draft scope. These are the client's own words.",
+      "quoteTitle": "Quote",
+      "openQuote": "Open the quote",
+      "notSent": "The client has not sent this request yet.",
+      "notAllowed": "You cannot draft quotes for this company.",
+      "draftHint": "The AI turns the scope into quote lines. Lines for quoted services have no price: you price them, and an admin approves the quote.",
+      "createDraft": "Create quote draft",
+      "tryAgain": "Try the AI again",
+      "drafting": "Drafting…",
+      "byHand": "Start the quote by hand",
+      "aiPaused": "AI is paused, so there is no AI draft. You can try again later or start the quote by hand from the client's scope.",
+      "personPrices": "A person prices and approves every quote before the client sees it."
+    },
+    "alerts": {
+      "someClient": "A client",
+      "submitted": {
+        "title": "{org} sent a new work request",
+        "body": "Open the request to read the scope and create a quote draft."
+      }
+    },
+    "server": {
+      "defaultTitle": "New work request",
+      "labels": {
+        "task": "Task",
+        "tools": "Tools",
+        "volume": "Volume",
+        "deadline": "Deadline"
+      }
+    }
   }
 }
