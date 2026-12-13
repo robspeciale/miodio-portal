@@ -21,6 +21,7 @@ const bundle: Bundle = {
   sha256: "a".repeat(64),
   clientCompany: "Acme Co",
   hasPdf: false,
+  kind: "portal",
   depositPercent: 50,
   lines: [{ offerId: "o1", description: "MioDio Command Center Full", amountCents: 500000 }],
   signature: {

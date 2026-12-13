@@ -20,7 +20,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, type Email, type SendResult } from "@/lib/email/resend";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import { createDepositInvoice, type DepositInput, type DepositLine } from "@/lib/billing/deposit";
-import { buildSignedPdf, type PdfEvent } from "./pdf";
+import { buildSignedPdfDocument, type PdfEvent, type PdfInput } from "./pdf";
+import { COUNTERSIGNER, longDate } from "./proposal-docs";
+import { getSealer, sealPdf, type SealKeyRow, type SealKeyStore } from "./seal/service";
 import { sha256Hex } from "./merge";
 import { signedAgreementEmail } from "./email";
 
@@ -34,11 +36,16 @@ export type SignedBundle = {
   sha256: string;
   clientCompany: string;
   hasPdf: boolean;
+  // "proposal": signed on a one-link proposal page (/o/<code>). Its PDF
+  // carries MioDio's countersignature and is sealed; payment happens on the
+  // link page itself, so no deposit invoice is made here.
+  kind: "portal" | "proposal";
+  countersign?: PdfInput["countersign"];
   depositPercent: number;
   lines: DepositLine[];
   signature: {
     typedName: string;
-    method: "typed" | "drawn";
+    method: "typed" | "drawn" | "uploaded";
     drawnPng: string | null;
     signedAt: string;
     email: string | null;
@@ -50,7 +57,12 @@ export type SignedBundle = {
 export type AfterSignDeps = {
   load: (contractId: string) => Promise<SignedBundle | null>;
   // Stores the bytes and records them on the contract.
-  savePdf: (bundle: SignedBundle, bytes: Uint8Array, fileName: string) => Promise<void>;
+  savePdf: (bundle: SignedBundle, bytes: Uint8Array, fileName: string, seal?: SealFacts) => Promise<void>;
+  // Seals a proposal's PDF (src/lib/agreements/seal). Missing = not sealed.
+  sealCertificate?: () => Promise<string>;
+  seal?: (doc: Awaited<ReturnType<typeof buildSignedPdfDocument>>) => Promise<{ bytes: Uint8Array } & SealFacts>;
+  // Where the Verify page is, printed on the signing record of sealed files.
+  verifyUrl?: string;
   sendEmail: (email: Email) => Promise<SendResult>;
   createDepositInvoice: (input: DepositInput) => Promise<{ invoiceId: string } | null>;
   // A note on the company's open deal, for the team.
@@ -58,6 +70,9 @@ export type AfterSignDeps = {
   // A short entry in the audit log (codes only, no content).
   log: (action: string, orgId: string, contractId: string, summary: string, details?: Record<string, unknown>) => Promise<void>;
 };
+
+// What a sealed PDF carries, stored in public.contract_seals.
+export type SealFacts = { certSha256: string; timestamp: { at: string; authority: string } | null };
 
 export type AfterSignResult = {
   pdf: "made" | "exists" | "failed";
@@ -76,12 +91,30 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
   // 1 and 2. The PDF, then the emails (only when the PDF is made now).
   if (!bundle.hasPdf) {
     try {
-      const bytes = await buildSignedPdf({
+      const sealing = bundle.kind === "proposal" && deps.seal ? deps.seal : null;
+      // The seal's certificate is printed on the record, so it is known
+      // before the PDF is made: seal() reads it from its own identity.
+      const certSha256 = sealing ? await deps.sealCertificate?.() : undefined;
+      const doc = await buildSignedPdfDocument({
         contractId: bundle.contractId, title: bundle.title, body: bundle.body, sha256: bundle.sha256,
         clientCompany: bundle.clientCompany, signature: bundle.signature, events: bundle.events,
+        countersign: bundle.countersign,
+        seal: certSha256 && deps.verifyUrl ? { certSha256, verifyUrl: deps.verifyUrl } : undefined,
       });
       const fileName = `Signed agreement ${bundle.contractId.slice(0, 8)}.pdf`;
-      await deps.savePdf(bundle, bytes, fileName);
+      let bytes: Uint8Array;
+      if (sealing) {
+        const sealed = await sealing(doc);
+        bytes = sealed.bytes;
+        await deps.savePdf(bundle, bytes, fileName, { certSha256: sealed.certSha256, timestamp: sealed.timestamp });
+        if (!sealed.timestamp) {
+          // Sealed, but no time-stamping service answered: the team should know.
+          await deps.log("contracts.timestamp_missing", bundle.orgId, contractId, "Sealed without an outside timestamp");
+        }
+      } else {
+        bytes = await doc.save();
+        await deps.savePdf(bundle, bytes, fileName);
+      }
       result.pdf = "made";
 
       const pdfBase64 = Buffer.from(bytes).toString("base64");
@@ -90,6 +123,7 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
       for (const to of recipients) {
         const sent = await deps.sendEmail(signedAgreementEmail({
           to, title: bundle.title, clientCompany: bundle.clientCompany, contractId: bundle.contractId, pdfBase64, fileName,
+          verifyUrl: bundle.kind === "proposal" ? deps.verifyUrl : undefined,
         }));
         if (sent.status === "sent") result.emails++;
       }
@@ -98,7 +132,12 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
     }
   }
 
-  // 3. The deposit invoice.
+  // 3. The deposit invoice. A one-link proposal is paid on its own page
+  // (Stripe Checkout), so it gets none here.
+  if (bundle.kind === "proposal") {
+    await deps.log("contracts.after_sign", bundle.orgId, contractId, "Finished the steps after signing", { ...result, deposit: "link" });
+    return { ...result, deposit: "pending" };
+  }
   try {
     const invoice = await deps.createDepositInvoice({
       orgId: bundle.orgId, quoteId: bundle.quoteId, lines: bundle.lines, depositPercent: bundle.depositPercent,
@@ -124,18 +163,34 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
 
 type EventRow = { event: string; at: string; actor_email: string | null; ip: string | null; ip_source: string | null; user_agent: string | null };
 type SignatureRow = {
-  typed_name: string; method: "typed" | "drawn"; drawn_png: string | null; signed_at: string;
+  typed_name: string; method: "typed" | "drawn" | "uploaded"; drawn_png: string | null; signed_at: string;
   signer_email: string | null; consent_version: string;
 };
 type ItemRow = { offer_id: string; description: string | null; quantity: number; unit_price_cents: number | null; position: number; offers: { name: string } | null };
 
 export function realAfterSignDeps(): AfterSignDeps {
   const admin = createAdminClient();
+  // The seal key store (public.seal_keys), read once per run.
+  const store: SealKeyStore = {
+    async active() {
+      const { data } = await admin.from("seal_keys").select("id, certificate_pem, private_key_sealed, vault_key")
+        .is("retired_at", null).maybeSingle();
+      return (data as SealKeyRow | null) ?? null;
+    },
+    async add(row) {
+      const { error } = await admin.from("seal_keys").insert(row);
+      if (error?.code === "23505") return false; // another server added one first
+      if (error) throw new Error(`seal_key_${error.code ?? "error"}`);
+      return true;
+    },
+  };
+  let cached: ReturnType<typeof getSealer> | null = null;
+  const sealer = () => (cached ??= getSealer(store));
   return {
     async load(contractId) {
       const { data: c } = await admin
         .from("contracts")
-        .select("id, org_id, quote_id, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
+        .select("id, org_id, quote_id, template_key, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, client_legal_name, countersignature_id, countersigned_at, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
         .eq("id", contractId)
         .maybeSingle();
       if (!c || c.status !== "signed") return null;
@@ -147,15 +202,35 @@ export function realAfterSignDeps(): AfterSignDeps {
       ]);
       if (!sig) return null;
       const s = sig as SignatureRow;
-      const quote = c.quotes as unknown as { deposit_percent: number; quote_items: ItemRow[] };
+      const quote = c.quotes as unknown as {
+        deposit_percent: number; client_legal_name: string | null; countersignature_id: string | null;
+        countersigned_at: string | null; quote_items: ItemRow[];
+      };
+      const kind = c.template_key === "miodio_proposal" ? "proposal" : "portal";
+      // A proposal's countersignature: the adopted picture, or none for a
+      // test proposal issued before one was adopted (printed as SAMPLE).
+      let countersign: SignedBundle["countersign"];
+      if (kind === "proposal") {
+        const { data: cs } = quote.countersignature_id
+          ? await admin.from("countersignatures").select("image_png").eq("id", quote.countersignature_id).maybeSingle()
+          : { data: null };
+        const day = (quote.countersigned_at ?? s.signed_at).slice(0, 10);
+        countersign = {
+          png: (cs?.image_png as string | undefined) ?? null, name: COUNTERSIGNER.name, title: COUNTERSIGNER.title,
+          date: longDate(day),
+        };
+      }
       return {
+        kind,
+        countersign,
         contractId: c.id as string,
         orgId: c.org_id as string,
         quoteId: c.quote_id as string,
         title: c.title as string,
         body: c.body as string,
         sha256: c.sha256 as string,
-        clientCompany: (c.organizations as unknown as { name: string } | null)?.name ?? "Client",
+        clientCompany: (kind === "proposal" ? quote.client_legal_name : null)
+          ?? (c.organizations as unknown as { name: string } | null)?.name ?? "Client",
         hasPdf: c.signed_pdf_file_id !== null,
         depositPercent: quote.deposit_percent,
         lines: [...quote.quote_items].sort((a, b) => a.position - b.position).map((i) => ({
@@ -174,18 +249,33 @@ export function realAfterSignDeps(): AfterSignDeps {
           .map((e) => ({ event: e.event, at: e.at, who: e.actor_email, ip: e.ip, ipSource: e.ip_source, userAgent: e.user_agent })),
       };
     },
-    async savePdf(bundle, bytes, fileName) {
+    async savePdf(bundle, bytes, fileName, seal) {
       // The first folder is the company id, like every client file.
       const path = `${bundle.orgId}/agreements/${bundle.contractId}.pdf`;
       const { error: upload } = await admin.storage.from("org-files")
         .upload(path, bytes, { contentType: "application/pdf", upsert: true });
       if (upload) throw new Error("upload");
-      const { error } = await admin.rpc("server_attach_signed_pdf", {
-        p_contract: bundle.contractId, p_path: path, p_name: fileName, p_sha256: sha256Hex(bytes), p_size: bytes.length,
-      });
+      const { error } = seal
+        ? await admin.rpc("server_attach_sealed_pdf", {
+          p_contract: bundle.contractId, p_path: path, p_name: fileName, p_sha256: sha256Hex(bytes), p_size: bytes.length,
+          p_cert_sha256: seal.certSha256, p_timestamp_at: seal.timestamp?.at ?? null,
+          p_timestamp_authority: seal.timestamp?.authority ?? null,
+        })
+        : await admin.rpc("server_attach_signed_pdf", {
+          p_contract: bundle.contractId, p_path: path, p_name: fileName, p_sha256: sha256Hex(bytes), p_size: bytes.length,
+        });
       if (error) throw new Error(`attach_${error.code ?? "error"}`);
     },
     sendEmail: (email) => sendEmail(email),
+    sealCertificate: async () => (await sealer()).certSha256,
+    async seal(doc) {
+      const s = await sealer();
+      const sealed = await sealPdf(doc, s, {
+        reason: "Signed agreement sealed by MioDio LLC",
+      });
+      return { bytes: sealed.bytes, certSha256: s.certSha256, timestamp: sealed.timestamp };
+    },
+    verifyUrl: `${(process.env.PAY_URL || "https://pay.miodiollc.com").replace(/\/$/, "")}/verify`,
     createDepositInvoice,
     async noteOnDeal(orgId, text) {
       // The company's newest open deal, if it has one.

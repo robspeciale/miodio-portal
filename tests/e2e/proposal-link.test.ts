@@ -184,6 +184,31 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
     expect(sig).toEqual([{ method: "typed", typed_style: "classic", nda: "true" }]);
     const events = (await db.query("select event from public.proposal_events where quote_id = $1 order by id", [quoteId])).rows;
     expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["consented", "nda_read", "signed"]));
+
+    // Step 4: a few seconds later the sealed PDF exists, with its seal facts.
+    const sealedRow = async () => (await db.query(
+      `select f.sha256, s.cert_sha256 from public.contracts c
+         join public.files f on f.id = c.signed_pdf_file_id
+         join public.contract_seals s on s.contract_id = c.id
+        where c.quote_id = $1`, [quoteId])).rows[0] as { sha256: string; cert_sha256: string } | undefined;
+    await expect.poll(sealedRow, { timeout: 45_000, interval: 1_000 }).toBeTruthy();
+    const sealed = (await sealedRow())!;
+
+    // The page's download link gives the same bytes.
+    const download = await page.request.get(`${APP}/o/${signCode}/pdf`);
+    expect(download.ok()).toBe(true);
+    const pdf = await download.body();
+    expect(createHash("sha256").update(pdf).digest("hex")).toBe(sealed.sha256);
+    expect(pdf.toString("latin1")).toContain("/ByteRange");
+
+    // The Verify page says it is genuine; one changed byte says it is not.
+    await page.goto(`${APP}/verify`);
+    await page.getByTestId("verify-file").setInputFiles({ name: "signed.pdf", mimeType: "application/pdf", buffer: pdf });
+    await expect.poll(() => page.locator("main").textContent(), { timeout: 15_000 }).toContain("Genuine");
+    const changed = Buffer.from(pdf);
+    changed[100] = changed[100]! ^ 1;
+    await page.getByTestId("verify-file").setInputFiles({ name: "changed.pdf", mimeType: "application/pdf", buffer: changed });
+    await expect.poll(() => page.locator("main").textContent(), { timeout: 15_000 }).toContain("No match");
     await context.close();
-  }, 60_000);
+  }, 120_000);
 });

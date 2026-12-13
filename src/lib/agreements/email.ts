@@ -21,8 +21,12 @@ export function signedAgreementEmail(input: {
   contractId: string;
   pdfBase64: string;
   fileName: string;
+  // One-link proposals: the Verify page instead of the portal agreement page
+  // (the client may not have a portal account yet).
+  verifyUrl?: string;
 }): Email {
-  const link = portalUrl(`/agreements/contract/${input.contractId}`);
+  const link = input.verifyUrl ?? portalUrl(`/agreements/contract/${input.contractId}`);
+  const linkLabel = input.verifyUrl ? t("verify") : t("open");
   const subject = t("subject", { title: input.title });
   const lines = [t("body", { company: input.clientCompany }), t("keep")];
   const html = [
@@ -32,11 +36,11 @@ export function signedAgreementEmail(input: {
     `<p style="margin:0 0 20px;font-size:18px;font-weight:700">MioDio</p>`,
     `<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">${escapeHtml(subject)}</h1>`,
     ...lines.map((l) => `<p style="margin:0 0 12px;line-height:1.5">${escapeHtml(l)}</p>`),
-    `<p style="margin:20px 0 0"><a href="${escapeHtml(link)}" style="color:#2f6bff">${escapeHtml(t("open"))}</a></p>`,
+    `<p style="margin:20px 0 0"><a href="${escapeHtml(link)}" style="color:#2f6bff">${escapeHtml(linkLabel)}</a></p>`,
     `<p style="margin:24px 0 0;font-size:12px;color:#5f6673">${escapeHtml(t("contact", { email: CONTACT_EMAIL }))}</p>`,
     "</div></body></html>",
   ].join("\n");
-  const text = ["MioDio", "", subject, "", ...lines, "", `${t("open")}: ${link}`, "", t("contact", { email: CONTACT_EMAIL })].join("\n");
+  const text = ["MioDio", "", subject, "", ...lines, "", `${linkLabel}: ${link}`, "", t("contact", { email: CONTACT_EMAIL })].join("\n");
   return {
     to: input.to,
     subject,

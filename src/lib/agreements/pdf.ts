@@ -27,13 +27,20 @@ export type PdfInput = {
   clientCompany: string;
   signature: {
     typedName: string;
-    method: "typed" | "drawn";
-    drawnPng: string | null; // data URL, when drawn
+    method: "typed" | "drawn" | "uploaded";
+    // The signature picture (data URL): drawn, uploaded, or the typed name
+    // drawn in a handwriting style. Printed whenever present.
+    drawnPng: string | null;
     signedAt: string;
     email: string | null;
     consentVersion: string;
   };
   events: PdfEvent[];
+  // One-link proposals: MioDio's adopted countersignature, printed beside
+  // the client's.
+  countersign?: { png: string | null; name: string; title: string; date: string };
+  // Sealed files: the seal certificate's fingerprint and where to check it.
+  seal?: { certSha256: string; verifyUrl: string };
 };
 
 // US Letter, with 54pt (3/4 inch) margins.
@@ -119,7 +126,30 @@ function pngBytes(dataUrl: string | null): Uint8Array | null {
   return Uint8Array.from(Buffer.from(dataUrl.slice(prefix.length), "base64"));
 }
 
+// Draws a PNG data URL at most 220 x 70 points, keeping its shape. A broken
+// picture never stops the PDF: the typed name below it still stands.
+async function drawPng(doc: PDFDocument, w: Writer, dataUrl: string | null, fallback: string) {
+  const png = pngBytes(dataUrl);
+  if (!png) return;
+  try {
+    const image = await doc.embedPng(png);
+    const scale = Math.min(220 / image.width, 70 / image.height, 1);
+    const h = image.height * scale;
+    if (w.y - h - 10 < MARGIN) w.newPage();
+    w.y -= h + 4;
+    w.page.drawImage(image, { x: MARGIN, y: w.y, width: image.width * scale, height: h });
+    w.y -= 6;
+  } catch {
+    w.paragraph(fallback);
+  }
+}
+
 export async function buildSignedPdf(input: PdfInput): Promise<Uint8Array> {
+  return (await buildSignedPdfDocument(input)).save();
+}
+
+// The same PDF, unsaved, so it can be sealed (src/lib/agreements/seal).
+export async function buildSignedPdfDocument(input: PdfInput): Promise<PDFDocument> {
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(input.title));
   doc.setSubject(`Signed agreement ${input.contractId}`);
@@ -141,26 +171,21 @@ export async function buildSignedPdf(input: PdfInput): Promise<Uint8Array> {
   // 2. The signature block.
   w.space(18);
   w.paragraph(`Signed for ${input.clientCompany}`, { size: 11, bold: true });
-  const png = input.signature.method === "drawn" ? pngBytes(input.signature.drawnPng) : null;
-  if (png) {
-    try {
-      const image = await doc.embedPng(png);
-      // At most 220 x 70 points, keeping the drawing's shape.
-      const scale = Math.min(220 / image.width, 70 / image.height, 1);
-      const h = image.height * scale;
-      if (w.y - h - 10 < MARGIN) w.newPage();
-      w.y -= h + 4;
-      w.page.drawImage(image, { x: MARGIN, y: w.y, width: image.width * scale, height: h });
-      w.y -= 6;
-    } catch {
-      // A broken drawing never stops the PDF: the typed name below still stands.
-      w.paragraph("(drawn signature could not be shown)");
-    }
-  }
+  await drawPng(doc, w, input.signature.drawnPng, "(signature picture could not be shown)");
   w.paragraph(`/s/ ${input.signature.typedName}`, { size: 13, bold: true });
   w.paragraph(`Signed electronically on ${input.signature.signedAt} (UTC)` +
     (input.signature.email ? ` by ${input.signature.email}` : "") +
     `, under electronic-signature consent version ${input.signature.consentVersion}.`);
+
+  // 2b. MioDio's countersignature (one-link proposals).
+  if (input.countersign) {
+    w.space(14);
+    w.paragraph("Signed for MioDio LLC", { size: 11, bold: true });
+    if (input.countersign.png) await drawPng(doc, w, input.countersign.png, "(countersignature could not be shown)");
+    else w.paragraph("SAMPLE (test proposal: no countersignature adopted)", { bold: true });
+    w.paragraph(`${input.countersign.name}, ${input.countersign.title}`, { bold: true });
+    w.paragraph(`Date signed by MioDio LLC: ${input.countersign.date}`);
+  }
 
   // 3. The signing record, on its own last page.
   w.newPage();
@@ -169,11 +194,15 @@ export async function buildSignedPdf(input: PdfInput): Promise<Uint8Array> {
   w.paragraph(`Agreement id: ${input.contractId}`);
   w.paragraph(`SHA-256 fingerprint of the agreement text: ${input.sha256}`, { gap: 10 });
   w.paragraph("Anyone can check the text was not changed: the SHA-256 of the agreement text held by MioDio must equal the fingerprint above. Times are in UTC.", { size: 9, gap: 12 });
+  if (input.seal) {
+    w.paragraph("This file is sealed by MioDio LLC with a digital signature over the whole file, so any PDF reader shows if it was changed after sealing. " +
+      `Seal certificate SHA-256: ${input.seal.certSha256}. Check this file at ${input.seal.verifyUrl}`, { size: 9, gap: 12 });
+  }
   for (const e of input.events) {
     w.paragraph(`${e.event.toUpperCase()}  ·  ${e.at}`, { bold: true, gap: 1 });
     w.paragraph(`By: ${e.who ?? "MioDio portal (server)"}`, { size: 9, gap: 1 });
     w.paragraph(`IP address: ${e.ip ?? "not recorded"}${e.ipSource ? ` (${e.ipSource})` : ""}`, { size: 9, gap: 1 });
     w.paragraph(`Device: ${e.userAgent ?? "not recorded"}`, { size: 9, gap: 8 });
   }
-  return doc.save();
+  return doc;
 }

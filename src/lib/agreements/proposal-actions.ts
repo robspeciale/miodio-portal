@@ -5,11 +5,13 @@
 //     8-hour session in this browser (a cookie only the server can read).
 // Both are public (the client has no account yet), so both are rate
 // limited per visitor on top of the database's own limits.
+import { after } from "next/server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
 import { underLimit } from "@/lib/capture/rate-limit";
+import { afterContractSigned, realAfterSignDeps } from "./after-sign";
 import { hashLinkCode, isLinkCode, proposalLabel } from "./proposal-link";
 import {
   SESSION_COOKIE, SESSION_SECONDS, cleanOneTimeCode, hashOneTimeCode, hashSessionToken, makeOneTimeCode, makeSessionToken,
@@ -155,7 +157,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   }
 
   const { ip, ua } = await visitor();
-  const { error } = await createAdminClient().rpc("proposal_sign", {
+  const { data: contractId, error } = await createAdminClient().rpc("proposal_sign", {
     p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash,
     p_title: bundle.title, p_body: bundle.body, p_sha256: bundle.sha256,
     p_method: method, p_typed_name: name, p_typed_style: method === "typed" ? style : null, p_image_png: image || null,
@@ -164,5 +166,15 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
     p_ip: ip, p_user_agent: ua,
   });
   if (error) return { error: /not available|not open/.test(error.message) ? "unavailable" : "failed" };
+
+  // The sealed PDF and its emails, after the answer has gone back. (If this
+  // is lost, the team's "Finish signing steps" button runs it again.)
+  after(async () => {
+    try {
+      await afterContractSigned(contractId as string, realAfterSignDeps());
+    } catch (e) {
+      console.error("after-sign failed", e instanceof Error ? e.name : "error");
+    }
+  });
   redirect(`/o/${link}`);
 }

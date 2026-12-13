@@ -64,7 +64,17 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
         {q.valid_until && !page.signed && <p className="text-sm text-ink-2">{t("validUntil", { date: date(q.valid_until) })}</p>}
         {q.is_test && <p className="text-sm font-medium text-amber">{t("testNote")}</p>}
       </div>
-      {page.signed && <Card><p className="text-ink-2" data-testid="signed-note">{t("signedNote")}</p></Card>}
+      {page.signed && (
+        <Card>
+          <p className="text-ink-2" data-testid="signed-note">{t("signedNote")}</p>
+          {/* The sealed PDF is made a few seconds after signing. */}
+          <p className="mt-2 text-sm">
+            <a href={`/o/${code}/pdf`} className="text-blue hover:underline">{t("downloadPdf")}</a>
+            {" · "}
+            <a href="/verify" className="text-blue hover:underline">{t("verifyLink")}</a>
+          </p>
+        </Card>
+      )}
       {text(t("purpose"), q.purpose)}
       {text(t("scope"), q.scope)}
       {text(t("deliverables"), q.deliverables)}

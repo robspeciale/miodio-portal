@@ -1826,7 +1826,8 @@
       "body": "Here is the signed agreement for {company}, attached as a PDF. Its last page is the signing record.",
       "keep": "Please keep it for your records. You can also download it in the portal at any time.",
       "open": "Open it in the portal",
-      "contact": "Questions? Write to us at {email}."
+      "contact": "Questions? Write to us at {email}.",
+      "verify": "Check that your copy is genuine"
     },
     "notices": {
       "ok": {
@@ -4057,7 +4058,9 @@
         "needsSignature": "Add your signature: type, draw or upload it.",
         "failed": "Something went wrong. Please try again."
       }
-    }
+    },
+    "downloadPdf": "Download the signed PDF",
+    "verifyLink": "Check a copy is genuine"
   },
   "search": {
     "button": "Search…",
@@ -4096,5 +4099,20 @@
     "nextMonth": "Next month",
     "prevYear": "Previous year",
     "nextYear": "Next year"
+  },
+  "verify": {
+    "title": "Check a signed MioDio agreement",
+    "intro": "Choose the PDF you received. Your computer works out the file's fingerprint (SHA-256) and only that is sent, never the file. If it matches, the file is exactly the one MioDio sealed: not one character changed.",
+    "choose": "Choose the signed PDF",
+    "checking": "Checking...",
+    "match": "Genuine: this is exactly the file MioDio sealed.",
+    "matchTitle": "Agreement: {title}",
+    "matchSigned": "Signed for {company} by {name} on {when}.",
+    "matchSealed": "Sealed by MioDio LLC on {when}.",
+    "matchTimestamp": "Time confirmed by an outside time-stamping service ({authority}): {when}.",
+    "noTimestamp": "No outside timestamp was added to this file.",
+    "noMatch": "No match. This file is not a signed agreement MioDio sealed, or it was changed after sealing. Contact sales@miodiollc.com if you think this is wrong.",
+    "tooMany": "Too many checks from your connection. Please wait a few minutes and try again.",
+    "failed": "The file could not be checked right now. Please try again."
   }
 }

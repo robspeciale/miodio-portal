@@ -17,3 +17,10 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   proposal when issued. Test proposals may go out with a SAMPLE mark.
 - **Card surcharge** (card price = (ACH + $0.30) / 0.971): Rob says already
   checked; confirm state rules where clients are.
+- **Sealed PDF** (step 4): the signed PDF (Proposal + NDA + Terms, both
+  signatures, signing record) is sealed with a PAdES signature using a
+  self-made MioDio certificate, plus an RFC 3161 timestamp from DigiCert,
+  Sectigo or GlobalSign (free public services). Readers show "unchanged"
+  but "identity unknown" until a trusted certificate is bought
+  (`SEAL_P12_BASE64` + `SEAL_P12_PASSWORD`). `SEAL_TIMESTAMP_URL` can set
+  other services or `off`. Anyone can check a copy at `/verify`.
