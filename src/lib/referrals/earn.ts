@@ -46,6 +46,8 @@ export async function rewardsForPaidInvoice(deps: ReferralDeps, invoiceId: strin
   })));
   // The referrer hears about it (no amount or client details in the alert).
   if (added > 0 && referral.referrerOrgId) deps.alert({ type: "referralRewardEarned", referrerOrgId: referral.referrerOrgId });
+  // A partner has no company: the partner alert goes to them (stage 3).
+  else if (added > 0) deps.alert({ type: "partnerRewardEarned", referrerId: referral.referrerId });
   return added;
 }
 
