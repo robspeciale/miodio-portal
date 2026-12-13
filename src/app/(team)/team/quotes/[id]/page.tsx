@@ -2,8 +2,11 @@
 //   * While it is a draft (or an AI draft): edit title, scope, deposit
 //     share, agreement and valid-until date; add lines from the offer
 //     catalog; price quoted lines (AI Fibers, custom software).
-//   * Status steps: approve and send (admins and superadmins), reopen,
-//     withdraw. The database refuses approval while a quoted line has no
+//   * Proposal details for the one-link sign-and-pay page: purpose,
+//     deliverables, timeline, who signs, pay in full, test.
+//   * Status steps: approve and issue (admins and superadmins), reopen,
+//     withdraw. Issuing sends the quote and makes its one link, which the
+//     team can copy here afterwards. The database refuses approval while a quoted line has no
 //     price, and refuses every step to people without the right key.
 //   * Once accepted: the agreement, its signing record, the signed PDF, and
 //     buttons to rebuild an unsigned agreement or finish the signing steps.
@@ -15,9 +18,13 @@ import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { getContract, getQuote, listActiveTemplateKeys, listCatalog } from "@/lib/agreements/queries";
 import { readNotices } from "@/lib/agreements/notices";
-import { addLine, finishSigning, moveQuote, rebuildContract, removeLine, saveLine, saveQuote } from "@/lib/agreements/team-actions";
+import { addLine, finishSigning, issueQuote, moveQuote, rebuildContract, removeLine, saveLine, saveQuote } from "@/lib/agreements/team-actions";
+import { proposalLabel } from "@/lib/agreements/proposal-link";
+import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { CopyLink } from "@/components/agreements/copy-link";
 import { formatCents } from "@/lib/agreements/merge";
-import { Empty, Field, PageHeader, Panel, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
+import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { EventTrail, LinesTable, StatusPill } from "@/components/agreements/parts";
 import { AgreementNotices } from "@/components/agreements/notices";
 
@@ -43,9 +50,12 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const unpriced = lines.filter((l) => l.unit_price_cents === null).length;
   const live = contracts.find((c) => c.status !== "void");
   const liveDetail = live ? await getContract(live.id) : null;
+  // The proposal's link, once issued (opened on the server for the team).
+  const link = quote.status === "sent" && mayApprove ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
+  const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name);
 
   // A status step button (one small form each).
-  const step = (move: "approve" | "send" | "reopen" | "void", label: string, look = buttonSecondary) => (
+  const step = (move: "approve" | "reopen" | "void", label: string, look = buttonSecondary) => (
     <form action={moveQuote}>
       <input type="hidden" name="quote" value={quote.id} />
       <input type="hidden" name="move" value={move} />
@@ -56,10 +66,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   return (
     <>
       <PageHeader
-        eyebrow={quote.organizations?.name ?? t("eyebrow")}
+        eyebrow={`${t("proposal", { number: proposalLabel(quote.proposal_number) })} · ${quote.organizations?.name ?? t("eyebrow")}`}
         title={quote.title}
         summary={t("quoteSummary", { total: formatCents(Number(quote.total_cents)), source: t(`source.${quote.source}`) })}
-        right={<StatusPill status={quote.status} />}
+        right={<span className="flex items-center gap-2">{quote.is_test && <Pill tone="amber">{t("testPill")}</Pill>}<StatusPill status={quote.status} /></span>}
       />
       <AgreementNotices {...notices} />
 
@@ -166,20 +176,36 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
           <Panel title={t("steps")}>
             <div className="flex flex-wrap gap-2">
               {(quote.status === "ai_draft" || quote.status === "draft") && mayApprove && step("approve", t("approve"), buttonPrimary)}
-              {quote.status === "approved" && mayApprove && step("send", t("send"), buttonPrimary)}
+              {quote.status === "approved" && mayApprove && (
+                <form action={issueQuote}>
+                  <input type="hidden" name="quote" value={quote.id} />
+                  <button type="submit" className={buttonPrimary} disabled={!signerReady}>{t("issue")}</button>
+                </form>
+              )}
               {quote.status === "approved" && mayDraft && step("reopen", t("reopen"))}
               {(quote.status === "ai_draft" || quote.status === "draft") && mayDraft && step("void", t("void"), buttonDanger)}
               {(quote.status === "approved" || quote.status === "sent") && mayApprove && step("void", t("void"), buttonDanger)}
             </div>
+            {!signerReady && quote.status !== "sent" && quote.status !== "accepted" && (
+              <p className="mt-3 text-sm text-amber">{t("issueNeeds")}</p>
+            )}
             {!mayApprove && (quote.status === "draft" || quote.status === "ai_draft") && (
               <p className="mt-3 text-sm text-ink-3">{t("adminApproves")}</p>
             )}
             <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs text-ink-3">
               {quote.approved_at && <><dt>{t("approvedAt")}</dt><dd>{format.dateTime(new Date(quote.approved_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
-              {quote.sent_at && <><dt>{t("sentAt")}</dt><dd>{format.dateTime(new Date(quote.sent_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
+              {quote.sent_at && <><dt>{t("issuedAt")}</dt><dd>{format.dateTime(new Date(quote.sent_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
               {quote.accepted_at && <><dt>{t("acceptedAt")}</dt><dd>{format.dateTime(new Date(quote.accepted_at), { dateStyle: "medium", timeStyle: "short" })}</dd></>}
             </dl>
           </Panel>
+
+          {/* The proposal link, once issued. */}
+          {quote.status === "sent" && mayApprove && (
+            <Panel title={t("proposalLink")}>
+              {link ? <CopyLink url={link} copyLabel={t("copy")} copiedLabel={t("copied")} /> : <p className="text-sm text-ink-3">{t("linkHidden")}</p>}
+              <p className="mt-2 text-xs text-ink-3">{t("linkHint")}</p>
+            </Panel>
+          )}
 
           {/* The quote's details. */}
           <Panel title={t("details")}>
@@ -202,6 +228,36 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
               </Field>
               <Field label={t("validUntil")}>
                 <input name="valid_until" type="date" defaultValue={quote.valid_until ?? ""} disabled={!editable} className={input} />
+              </Field>
+
+              {/* What the client reads on the proposal page. */}
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{t("proposalDetails")}</p>
+              <Field label={t("purpose")}>
+                <textarea name="purpose" rows={2} maxLength={2000} defaultValue={quote.purpose ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              </Field>
+              <Field label={t("deliverables")}>
+                <textarea name="deliverables" rows={4} maxLength={20000} defaultValue={quote.deliverables ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              </Field>
+              <Field label={t("timeline")}>
+                <textarea name="timeline" rows={4} maxLength={20000} defaultValue={quote.timeline ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              </Field>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="allow_pay_in_full" defaultChecked={quote.allow_pay_in_full} disabled={!editable} />
+                {t("allowPayInFull")}
+              </label>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" name="is_test" defaultChecked={quote.is_test} disabled={!editable} />
+                {t("isTest")}
+              </label>
+
+              {/* Who signs for the client. */}
+              <p className="mt-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{t("signer")}</p>
+              <Field label={t("signerName")}><input name="signer_name" maxLength={200} defaultValue={quote.signer_name ?? ""} disabled={!editable} className={input} /></Field>
+              <Field label={t("signerEmail")}><input name="signer_email" type="email" maxLength={320} defaultValue={quote.signer_email ?? ""} disabled={!editable} className={input} /></Field>
+              <Field label={t("signerTitle")}><input name="signer_title" maxLength={200} defaultValue={quote.signer_title ?? ""} disabled={!editable} className={input} /></Field>
+              <Field label={t("clientLegalName")}><input name="client_legal_name" maxLength={300} defaultValue={quote.client_legal_name ?? ""} disabled={!editable} className={input} /></Field>
+              <Field label={t("clientAddress")}>
+                <textarea name="client_address" rows={2} maxLength={1000} defaultValue={quote.client_address ?? ""} disabled={!editable} className={`${input} resize-y`} />
               </Field>
               {editable && <button type="submit" className={buttonPrimary}>{t("saveQuote")}</button>}
             </form>

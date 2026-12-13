@@ -5,10 +5,11 @@
 // make a page display anything else.
 export const OK_KEYS = [
   "quoteCreated", "quoteSaved", "lineAdded", "lineSaved", "lineRemoved", "approved", "sent", "reopened",
-  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted",
+  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued",
 ] as const;
 export const ERROR_KEYS = [
-  "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "generic",
+  "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",
+  "notConfigured", "generic",
 ] as const;
 
 export type OkKey = (typeof OK_KEYS)[number];
@@ -30,6 +31,8 @@ export function errorFor(error: { code?: string; message?: string } | null): Err
   if (/needs a price/.test(message)) return "needsPrice";
   if (/at least one line/.test(message)) return "needsLines";
   if (/locked|in use/.test(message)) return "locked";
+  if (/signer/.test(message)) return "needsSigner";
+  if (/expiry date has passed/.test(message)) return "expiredDate";
   if (error?.code === "42501") return "notAllowed";
   if (error?.code === "23514" || error?.code === "22P02" || error?.code === "23502") return "invalid";
   return "generic";

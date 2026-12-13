@@ -1844,7 +1844,8 @@
         "templateCreated": "Draft version created.",
         "templateSaved": "Draft saved.",
         "templateActivated": "This version is now in use.",
-        "templateDeleted": "Draft deleted."
+        "templateDeleted": "Draft deleted.",
+        "issued": "Proposal issued. Copy its link below."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -1853,7 +1854,10 @@
         "needsLines": "Add at least one line before approving.",
         "locked": "This is locked. Reopen the quote as a draft (or save the template as a new version) to change it.",
         "unknownFields": "The wording uses a merge field that does not exist. Check the list of fields.",
-        "generic": "Something went wrong. Please try again."
+        "generic": "Something went wrong. Please try again.",
+        "needsSigner": "Add the signer's name and email and the client's legal name before issuing.",
+        "expiredDate": "The expiry date has passed. Reopen the quote and set a new one.",
+        "notConfigured": "Proposal links need the vault keys on this server. Ask a superadmin to set them up."
       }
     },
     "team": {
@@ -1917,7 +1921,29 @@
       "depositPercent": "Deposit (%)",
       "agreementTemplate": "Agreement",
       "validUntil": "Open until",
-      "saveQuote": "Save details"
+      "saveQuote": "Save details",
+      "proposal": "Proposal {number}",
+      "issue": "Issue proposal",
+      "issuedAt": "Issued",
+      "proposalLink": "Proposal link",
+      "linkHint": "The client opens this link to review, sign and pay. Anyone with it can open the proposal, so send it only to the signer.",
+      "linkHidden": "The link can't be shown on this server (vault keys missing).",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "proposalDetails": "Proposal details",
+      "purpose": "Purpose",
+      "deliverables": "Deliverables (one per line)",
+      "timeline": "Timeline (one step per line)",
+      "signer": "Who signs",
+      "signerName": "Signer's full name",
+      "signerEmail": "Signer's email",
+      "signerTitle": "Signer's title",
+      "clientLegalName": "Client's legal company name",
+      "clientAddress": "Client's address",
+      "allowPayInFull": "Offer pay in full",
+      "isTest": "Test proposal (Stripe test mode)",
+      "testPill": "Test",
+      "issueNeeds": "To issue, name the signer and the client's legal company name."
     },
     "templates": {
       "notAllowed": "Contract templates are managed by admins and superadmins.",

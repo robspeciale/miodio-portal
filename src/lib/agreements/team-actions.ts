@@ -16,6 +16,7 @@ import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildContractForQuote } from "./build";
+import { issueProposal } from "./proposal-issue";
 import { afterContractSigned, realAfterSignDeps } from "./after-sign";
 import { parseDollars, unknownFields } from "./merge";
 import { ERROR_KEYS, OK_KEYS, errorFor, type ErrorKey, type OkKey } from "./notices";
@@ -49,8 +50,10 @@ export async function createQuote(form: FormData) {
   back(quotePath(data.id as string), { ok: "quoteCreated" });
 }
 
-// Title, scope, deposit share, agreement and valid-until date. Saving an AI
-// draft also takes it over as the team's draft.
+// Title, scope, deposit share, agreement and valid-until date, plus the
+// proposal details the client reads on the one-link page (purpose,
+// deliverables, timeline, who signs, the company's legal name and address,
+// pay in full, test). Saving an AI draft also takes it over as the team's draft.
 export async function saveQuote(form: FormData) {
   const id = text(form, "quote");
   if (!isUuid(id)) back("/team/quotes", { error: "invalid" });
@@ -59,17 +62,47 @@ export async function saveQuote(form: FormData) {
   const deposit = Number(text(form, "deposit"));
   const templateKey = text(form, "template");
   const validUntil = text(form, "valid_until");
+  const proposal = {
+    purpose: text(form, "purpose"),
+    deliverables: text(form, "deliverables"),
+    timeline: text(form, "timeline"),
+    signer_name: text(form, "signer_name"),
+    signer_email: text(form, "signer_email").toLowerCase(),
+    signer_title: text(form, "signer_title"),
+    client_legal_name: text(form, "client_legal_name"),
+    client_address: text(form, "client_address"),
+  };
   if (!title || title.length > 200 || scope.length > 20000 || !Number.isInteger(deposit) || deposit < 1 || deposit > 100
-      || !KEY.test(templateKey) || (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil))) {
+      || !KEY.test(templateKey) || (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil))
+      || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.timeline.length > 20000
+      || proposal.signer_name.length > 200 || proposal.signer_title.length > 200 || proposal.client_legal_name.length > 300
+      || proposal.client_address.length > 1000
+      || (proposal.signer_email && (proposal.signer_email.length > 320 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(proposal.signer_email)))) {
     back(quotePath(id), { error: "invalid" });
   }
   const { supabase } = await getAuth();
   const { data: current } = await supabase.from("quotes").select("status").eq("id", id).maybeSingle();
   const { error } = await supabase.from("quotes").update({
     title, scope: scope || null, deposit_percent: deposit, contract_template_key: templateKey, valid_until: validUntil || null,
+    // Empty boxes are saved as "not given".
+    ...Object.fromEntries(Object.entries(proposal).map(([k, v]) => [k, v || null])),
+    allow_pay_in_full: form.get("allow_pay_in_full") === "on",
+    is_test: form.get("is_test") === "on",
     ...(current?.status === "ai_draft" ? { status: "draft" } : {}),
   }).eq("id", id);
   back(quotePath(id), error ? { error: errorFor(error) } : { ok: "quoteSaved" });
+}
+
+// Issue an approved quote as a proposal: it is sent, and gets its one link
+// (src/lib/agreements/proposal-issue.ts). Admins and superadmins only; the
+// database checks again, and refuses until the signer is named.
+export async function issueQuote(form: FormData) {
+  const quoteId = text(form, "quote");
+  if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
+  const { supabase } = await getAuth();
+  const result = await issueProposal(supabase, createAdminClient(), quoteId);
+  if (!result.ok) back(quotePath(quoteId), { error: result.reason === "not_configured" ? "notConfigured" : errorFor(result.error ?? null) });
+  back(quotePath(quoteId), { ok: "issued" });
 }
 
 // A line from the catalog. The price box may stay empty: a listed offer
@@ -124,9 +157,10 @@ export async function removeLine(form: FormData) {
   back(quotePath(quoteId), error ? { error: errorFor(error) } : { ok: "lineRemoved" });
 }
 
-// Status steps: approve, send, reopen (back to draft) or withdraw (void).
+// Status steps: approve, reopen (back to draft) or withdraw (void).
 // The database decides who may (approve and send: admins and superadmins).
-const MOVES = { approve: ["approved", "approved"], send: ["sent", "sent"], reopen: ["draft", "reopened"], void: ["void", "voided"] } as const;
+// Sending is done only by issueQuote(), so every sent quote has its link.
+const MOVES = { approve: ["approved", "approved"], reopen: ["draft", "reopened"], void: ["void", "voided"] } as const;
 export async function moveQuote(form: FormData) {
   const quoteId = text(form, "quote");
   const move = text(form, "move") as keyof typeof MOVES;

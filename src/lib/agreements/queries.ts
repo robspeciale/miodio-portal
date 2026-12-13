@@ -47,6 +47,18 @@ export type Quote = {
   sent_at: string | null;
   accepted_at: string | null;
   created_at: string;
+  // Proposal details (the one-link sign-and-pay page).
+  proposal_number: number;
+  purpose: string | null;
+  deliverables: string | null;
+  timeline: string | null;
+  signer_name: string | null;
+  signer_email: string | null;
+  signer_title: string | null;
+  client_legal_name: string | null;
+  client_address: string | null;
+  allow_pay_in_full: boolean;
+  is_test: boolean;
   organizations?: { name: string } | null;
   quote_items?: QuoteLine[];
 };
@@ -72,7 +84,8 @@ export type SignatureEvent = {
 
 const QUOTE_COLUMNS =
   "id, org_id, status, source, title, scope, total_cents, deposit_percent, contract_template_key, valid_until, " +
-  "approved_at, sent_at, accepted_at, created_at";
+  "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, timeline, signer_name, " +
+  "signer_email, signer_title, client_legal_name, client_address, allow_pay_in_full, is_test";
 const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
 const CONTRACT_COLUMNS = "id, quote_id, title, status, signed_at, signed_pdf_file_id, created_at";
 
