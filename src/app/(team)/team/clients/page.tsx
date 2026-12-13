@@ -3,6 +3,7 @@
 // superadmins also get the "New client" form (a company plus its first
 // Owner invitation). Managers see only the clients assigned to them.
 import Link from "next/link";
+import { DataTable } from "@/components/team/data-table";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
@@ -28,34 +29,29 @@ export default async function ClientsPage({ searchParams }: PageProps<"/team/cli
       <div className={mayCreate ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5" : ""}>
         <Panel>
           {clients.length === 0 ? <Empty>{t("none")}</Empty> : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3">
-                  <th className="pr-4 pb-3 font-normal">{t("columns.company")}</th>
-                  <th className="pr-4 pb-3 font-normal">{t("columns.status")}</th>
-                  <th className="pr-4 pb-3 font-normal">{t("columns.managers")}</th>
-                  <th className="pr-4 pb-3 text-right font-normal">{t("columns.projects")}</th>
-                  <th className="pr-4 pb-3 text-right font-normal">{t("columns.approvals")}</th>
-                  <th className="pb-3 text-right font-normal">{t("columns.since")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hair">
-                {clients.map((c) => (
-                  <tr key={c.id}>
-                    <td className="py-3 pr-4">
-                      <Link href={`/team/clients/${c.id}`} className="font-medium hover:text-blue">{c.name}</Link>
-                    </td>
-                    <td className="py-3 pr-4">
-                      <Pill tone={c.status === "client" ? "blue" : "neutral"}>{t(`status.${c.status}`)}</Pill>
-                    </td>
-                    <td className="py-3 pr-4 text-ink-2">{c.managers.join(", ") || t("noManager")}</td>
-                    <td className="py-3 pr-4 text-right font-mono">{c.activeProjects}</td>
-                    <td className={`py-3 pr-4 text-right font-mono ${c.approvalsWaiting > 0 ? "text-amber" : ""}`}>{c.approvalsWaiting}</td>
-                    <td className="py-3 text-right font-mono text-xs text-ink-3">{shortDate(format, c.createdAt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable caption={t("title")} testId="clients-table" initialSort={{ col: 0, dir: "asc" }}
+              columns={[
+                { label: t("columns.company") },
+                { label: t("columns.status") },
+                { label: t("columns.managers"), cellClass: "py-3 text-ink-2" },
+                { label: t("columns.projects"), align: "right", cellClass: "py-3 font-mono" },
+                { label: t("columns.approvals"), align: "right", cellClass: "py-3 font-mono" },
+                { label: t("columns.since"), align: "right", cellClass: "py-3 font-mono text-xs text-ink-3" },
+              ]}
+              rows={clients.map((c) => ({
+                key: c.id,
+                sort: [c.name, t(`status.${c.status}`), c.managers.join(", ") || null, c.activeProjects, c.approvalsWaiting, c.createdAt],
+                text: `${c.name} ${t(`status.${c.status}`)} ${c.managers.join(" ")}`,
+                cells: [
+                  <Link key="n" href={`/team/clients/${c.id}`} className="font-medium hover:text-blue">{c.name}</Link>,
+                  <Pill key="s" tone={c.status === "client" ? "blue" : "neutral"}>{t(`status.${c.status}`)}</Pill>,
+                  c.managers.join(", ") || t("noManager"),
+                  c.activeProjects,
+                  <span key="a" className={c.approvalsWaiting > 0 ? "text-amber" : ""}>{c.approvalsWaiting}</span>,
+                  shortDate(format, c.createdAt),
+                ],
+              }))}
+            />
           )}
         </Panel>
 

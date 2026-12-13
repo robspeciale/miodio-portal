@@ -11,6 +11,7 @@ import { saveModelPricesAction } from "@/lib/ai/actions";
 import { MICRO_PER_DOLLAR } from "@/lib/ai/cost";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Panel, buttonSecondary, input } from "@/components/team/parts";
+import { DateField } from "@/components/ui/date-field";
 
 // A price as the field shows it: "4", "0.075".
 const dollars = (micro: number) => String(micro / MICRO_PER_DOLLAR);
@@ -51,8 +52,7 @@ export default async function ModelsPage({ searchParams }: PageProps<"/team/ai/m
                   aria-label={t("outputLabel", { name: m.name })} className={input} />
                 <input name="cached" defaultValue={dollars(m.cached_micro_usd)} inputMode="decimal" required
                   aria-label={t("cachedLabel", { name: m.name })} className={input} />
-                <input type="date" name="checked" defaultValue={m.prices_checked_on} required
-                  aria-label={t("checkedLabel", { name: m.name })} className={input} />
+                <DateField name="checked" defaultValue={m.prices_checked_on} required aria-label={t("checkedLabel", { name: m.name })} className={input} />
                 <input type="checkbox" name="active" defaultChecked={m.active}
                   aria-label={t("activeLabel", { name: m.name })} className="size-4 justify-self-center" />
                 <button type="submit" className={buttonSecondary}>{t("save")}</button>

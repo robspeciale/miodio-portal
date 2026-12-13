@@ -7,14 +7,21 @@
 //   * this month so far: tasks done, hours saved, dollar value;
 //   * a month picked with the month picker (default: last month), with the
 //     comparison with the month before and one line per automation;
-//   * the last 6 months as simple bars (plain CSS, no chart library);
+//   * the last 6 months as a line chart that shows each month's numbers
+//     when pointed at (src/components/charts/trend-chart.tsx);
+//   * for a month with two or more automations, a donut of where the value
+//     came from (src/components/charts/donut-chart.tsx);
 //   * the past monthly reports, as they were emailed.
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { hoursFrom, toHundredths, type ReportRow } from "@/lib/reports/math";
+import { hourTicks } from "@/lib/results/math";
 import { comparisonLine, money, monthLabel } from "@/lib/email/templates/value-report";
 import type { ResultsData } from "@/lib/results/queries";
+import { TrendChart } from "@/components/charts/trend-chart";
+import { DonutChart } from "@/components/charts/donut-chart";
+import { DateField } from "@/components/ui/date-field";
 
 type Props = {
   data: ResultsData;
@@ -62,6 +69,15 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
     </dl>
   );
 
+  // Where a month's value came from, when two or more automations ran.
+  const share = (row: ReportRow) => row.by_automation.filter((a) => a.value_cents > 0).length < 2 ? null : (
+    <div className="mt-2 border-t border-hair pt-4">
+      <h3 className="mb-3 text-sm font-medium text-ink-2">{t("shareTitle")}</h3>
+      <DonutChart label={t("shareChart")} testId="results-share" total={money(row.value_cents)} totalLabel={t("shareTotal")}
+        slices={row.by_automation.map((a) => ({ label: a.name, value: a.value_cents, display: money(a.value_cents) }))} />
+    </div>
+  );
+
   // One line per automation that ran in the month.
   const table = (row: ReportRow) => row.by_automation.length === 0 ? null : (
     <div className="overflow-x-auto">
@@ -99,7 +115,7 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
                 look worse than a whole month before it. */}
             {data.current.runs === 0 ? t("noRunsYet") : t("soFar")}
           </p>
-          {sameMonth && <div className="mt-4">{table(data.current)}</div>}
+          {sameMonth && <div className="mt-4 flex flex-col gap-4">{table(data.current)}{share(data.current)}</div>}
         </Section>
 
         {!sameMonth && (
@@ -109,42 +125,48 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
                 {tiles(data.chosen, "results-chosen")}
                 <p className="text-sm text-ink-2">{comparisonLine(data.chosen)}</p>
                 {table(data.chosen)}
+                {share(data.chosen)}
               </div>
             )}
           </Section>
         )}
 
         <Section id="results-trend" title={t("trendTitle")}>
-          {/* Each bar's height is that month's hours saved, as a share of the
-              busiest month. The words under each bar carry the numbers, so
-              the bars themselves are hidden from screen readers. */}
-          <ol className="grid h-48 grid-cols-6 items-end gap-2 sm:gap-3" data-testid="results-trend">
-            {data.trend.map((bar) => (
-              <li key={bar.month} className="flex h-full flex-col justify-end gap-1.5 text-center">
-                <span className="text-xs font-medium">{money(bar.valueCents)}</span>
-                <span aria-hidden="true" className="flex flex-1 items-end">
-                  <span className={`w-full rounded-t-lg ${bar.month === data.current.month ? "bg-blue/50" : "bg-blue"}`}
-                    style={{ height: `${bar.heightPercent}%` }} />
-                </span>
-                <span className="text-xs text-ink-3">
-                  {format.dateTime(new Date(`${bar.month}T12:00:00Z`), { month: "short", timeZone: "UTC" })}
-                  <span className="sr-only">{`: ${t("trendLine", { hours: hours(bar.minutesHundredths / 100), tasks: bar.tasksDone })}`}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
+          {/* Panelo-style line chart: the line follows hours saved; pointing
+              at a month (or using the arrow keys) shows its value, hours and
+              tasks. The words are formatted here, on the server. */}
+          <TrendChart
+            testId="results-trend"
+            label={t("trendChart")}
+            lastIsPartial={data.trend.at(-1)?.month === data.current.month}
+            partialLabel={t("trendSoFar")}
+            ticks={hourTicks(Math.max(0, ...data.trend.map((b) => b.minutesHundredths / 100 / 60)))
+              .map((h) => ({ value: h, label: t("hoursShort", { hours: format.number(h) }) }))}
+            points={data.trend.map((bar) => {
+              const when = new Date(`${bar.month}T12:00:00Z`);
+              return {
+                value: bar.minutesHundredths / 100 / 60,
+                label: format.dateTime(when, { month: "short", timeZone: "UTC" }),
+                title: monthLabel(bar.month),
+                rows: [
+                  [t("value"), money(bar.valueCents)],
+                  [t("hours"), hours(bar.minutesHundredths / 100)],
+                  [t("tasks"), format.number(bar.tasksDone)],
+                ],
+              };
+            })}
+          />
           <p className="mt-3 text-xs text-ink-3">{t("trendNote")}</p>
         </Section>
       </div>
 
       <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
         <Section id="results-pick" title={t("pickTitle")}>
-          {/* A plain GET form: picks another month, no JavaScript needed. */}
+          {/* A plain GET form: picks another month (the picker fills "month"). */}
           <form action={basePath} className="flex items-end gap-2">
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-xs text-ink-3">{t("month")}</span>
-              <input type="month" name="month" defaultValue={chosen} max={max} required
-                className="w-full rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm focus:border-blue focus:outline-none" />
+              <DateField mode="month" name="month" defaultValue={chosen} max={max} required className="w-full rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm focus:border-blue focus:outline-none" />
             </label>
             <button type="submit" className="rounded-lg border border-hair bg-surface-2 px-3.5 py-2 text-sm font-medium hover:border-ink-3">
               {t("show")}

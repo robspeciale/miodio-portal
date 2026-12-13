@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ErrorKey, OkKey } from "@/lib/toolkit/notices";
+import { Toast } from "@/components/ui/toast";
 
 export async function ContentTabs({ open }: { open: "toolkit" | "newsletter" | "help" | "translations" }) {
   const t = await getTranslations("toolkit.content.tabs");
@@ -23,9 +24,10 @@ export async function ContentTabs({ open }: { open: "toolkit" | "newsletter" | "
 export async function ContentNotices({ ok, error }: { ok?: OkKey; error?: ErrorKey }) {
   if (!ok && !error) return null;
   const t = await getTranslations("toolkit.notices");
+  // The ok message floats as a pop-up, so only an error needs room here.
   return (
-    <div className="mb-5 flex flex-col gap-2">
-      {ok && <p role="status" className="rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">{t(`ok.${ok}`)}</p>}
+    <div className={error ? "mb-5 flex flex-col gap-2" : undefined}>
+      {ok && <Toast>{t(`ok.${ok}`)}</Toast>}
       {error && <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(`error.${error}`)}</p>}
     </div>
   );

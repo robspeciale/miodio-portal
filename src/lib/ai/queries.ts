@@ -111,9 +111,11 @@ export async function listUsage(filters: UsageFilters) {
     .order("at", { ascending: false }).limit(USAGE_PAGE);
   if (filters.job) query = query.eq("job", filters.job);
   if (filters.model) query = query.eq("model_id", filters.model);
-  const [list, totals] = await Promise.all([
+  const [list, totals, jobs] = await Promise.all([
     query,
     db.rpc("ai_usage_totals", { p_from: from, p_to: to, p_job: filters.job ?? null, p_model: filters.model ?? null }),
+    // Cost per job for the donut (migration 20261213110000_chart_series.sql).
+    db.rpc("ai_usage_by_job", { p_from: from, p_to: to, p_model: filters.model ?? null }),
   ]);
   // Big sums arrive as text from the database (bigint); turn them into numbers.
   const byModel = (rows(totals) as Record<string, string | number>[] | null ?? []).map((r) => ({
@@ -121,9 +123,24 @@ export async function listUsage(filters: UsageFilters) {
     cached_input_tokens: Number(r.cached_input_tokens), output_tokens: Number(r.output_tokens),
     cost_micro_usd: Number(r.cost_micro_usd),
   })) satisfies ModelTotal[];
+  const byJob = (rows(jobs) as Record<string, string | number>[] | null ?? [])
+    .filter((r) => isUsageJob(String(r.job)))
+    .map((r) => ({ job: String(r.job) as UsageJob, calls: Number(r.calls), cost_micro_usd: Number(r.cost_micro_usd) }));
   return {
     list: rows(list) as UsageListRow[],
     byModel,
+    byJob,
     total: byModel.reduce((sum, m) => sum + m.cost_micro_usd, 0),
   };
+}
+
+// AI calls and cost per UTC day of one month ("YYYY-MM-01"), only days
+// with calls (migration 20261213110000_chart_series.sql). The spending
+// page turns this into a running total with src/lib/charts/series.ts.
+export async function usageByDay(month: string) {
+  const db = await createClient();
+  const res = await db.rpc("ai_usage_by_day", { p_from: `${month}T00:00:00Z`, p_to: `${nextMonth(month)}T00:00:00Z` });
+  return (rows(res) as Record<string, string | number>[] | null ?? []).map((r) => ({
+    day: String(r.day), calls: Number(r.calls), cost: Number(r.cost_micro_usd),
+  }));
 }

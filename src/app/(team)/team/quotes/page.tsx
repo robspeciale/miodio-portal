@@ -2,6 +2,7 @@
 // newest first, and the "New quote" form. Managers see their assigned
 // companies only (the database decides); admins and superadmins see all.
 import Link from "next/link";
+import { DataTable } from "@/components/team/data-table";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { listQuoteOrgs, listTeamQuotes } from "@/lib/agreements/queries";
@@ -27,28 +28,26 @@ export default async function QuotesPage({ searchParams }: PageProps<"/team/quot
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
         <Panel>
           {quotes.length === 0 ? <Empty>{t("noQuotes")}</Empty> : (
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="text-left font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3">
-                  <th className="pr-4 pb-3 font-normal">{t("columns.quote")}</th>
-                  <th className="pr-4 pb-3 font-normal">{t("columns.company")}</th>
-                  <th className="pr-4 pb-3 font-normal">{t("columns.status")}</th>
-                  <th className="pr-4 pb-3 text-right font-normal">{t("columns.total")}</th>
-                  <th className="pb-3 text-right font-normal">{t("columns.created")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hair">
-                {quotes.map((q) => (
-                  <tr key={q.id}>
-                    <td className="py-3 pr-4"><Link href={`/team/quotes/${q.id}`} className="font-medium hover:text-blue">{q.title}</Link></td>
-                    <td className="py-3 pr-4 text-ink-2">{q.organizations?.name}</td>
-                    <td className="py-3 pr-4"><StatusPill status={q.status} /></td>
-                    <td className="py-3 pr-4 text-right font-mono">{formatCents(Number(q.total_cents))}</td>
-                    <td className="py-3 text-right text-ink-3">{format.dateTime(new Date(q.created_at), { dateStyle: "medium" })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <DataTable caption={t("quotesTitle")} testId="quotes-table"
+              columns={[
+                { label: t("columns.quote") },
+                { label: t("columns.company"), cellClass: "py-3 text-ink-2" },
+                { label: t("columns.status") },
+                { label: t("columns.total"), align: "right", cellClass: "py-3 font-mono" },
+                { label: t("columns.created"), align: "right", cellClass: "py-3 text-ink-3" },
+              ]}
+              rows={quotes.map((q) => ({
+                key: q.id,
+                sort: [q.title, q.organizations?.name ?? null, q.status, Number(q.total_cents), q.created_at],
+                cells: [
+                  <Link key="t" href={`/team/quotes/${q.id}`} className="font-medium hover:text-blue">{q.title}</Link>,
+                  q.organizations?.name,
+                  <StatusPill key="s" status={q.status} />,
+                  formatCents(Number(q.total_cents)),
+                  format.dateTime(new Date(q.created_at), { dateStyle: "medium" }),
+                ],
+              }))}
+            />
           )}
         </Panel>
 

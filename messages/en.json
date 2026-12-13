@@ -2112,7 +2112,12 @@
       "saverModel": "Saver model",
       "none": "None",
       "pauseNote": "At 100% of the cap the AI pauses: no call is made, and each feature shows its friendly fallback.",
-      "save": "Save settings"
+      "save": "Save settings",
+      "dailyTitle": "Day by day",
+      "dailyChart": "AI spending so far this month, as a running total per day. Use the arrow keys to move between days.",
+      "today": "Today",
+      "monthToDate": "Month to date",
+      "thatDay": "That day"
     },
     "costs": {
       "month": "Month",
@@ -2150,7 +2155,12 @@
         "background": "Background job",
         "key_test": "Key test",
         "translation": "Translation"
-      }
+      },
+      "shareTitle": "Cost by model",
+      "shareChart": "AI cost by model this month",
+      "shareTotal": "Total",
+      "jobShareTitle": "Cost by job",
+      "jobShareChart": "AI cost by job this month"
     },
     "alerts": {
       "threshold": {
@@ -2974,7 +2984,7 @@
     "noRuns": "No runs were logged this month.",
     "trendTitle": "Last 6 months",
     "trendLine": "{hours} hours saved, {tasks, plural, one {# task} other {# tasks}} done",
-    "trendNote": "Bar height is hours saved. The amounts use your current hourly rate.",
+    "trendNote": "The line follows hours saved; point at a month to see its numbers. The amounts use your current hourly rate.",
     "pickTitle": "Pick a month",
     "month": "Month",
     "show": "Show",
@@ -2990,7 +3000,13 @@
       "title": "Results",
       "intro": "What the client sees on their Results page.",
       "report": "Value report"
-    }
+    },
+    "trendChart": "Hours saved per month. Use the arrow keys to move between months.",
+    "trendSoFar": "So far",
+    "hoursShort": "{hours} h",
+    "shareTitle": "Where the value came from",
+    "shareChart": "Value by automation",
+    "shareTotal": "Total value"
   },
   "ops": {
     "nav": "Ops dashboard",
@@ -3021,7 +3037,13 @@
       "noCompare": "Nothing collected last month to this day",
       "returned": "After {amount} refunded or disputed",
       "lastMonth": "Collected last month",
-      "lastHint": "{amount} by this day last month"
+      "lastHint": "{amount} by this day last month",
+      "trendTitle": "Money collected, last 6 months",
+      "trendChart": "Net money collected per month. Use the arrow keys to move between months.",
+      "trendSoFar": "So far",
+      "net": "Net",
+      "collected": "Collected",
+      "returnedShort": "Refunds and disputes"
     },
     "renewals": {
       "title": "Renewals in the next 14 days",
@@ -3961,5 +3983,43 @@
       "expired": "That code has expired or was used up. Send a new one.",
       "failed": "Something went wrong. Please try again."
     }
+  },
+  "search": {
+    "button": "Search…",
+    "title": "Quick search",
+    "placeholder": "Search pages, companies and quotes",
+    "searching": "Searching…",
+    "results": "Results",
+    "typeMore": "Type at least 2 letters to search companies and quotes.",
+    "none": "Nothing found.",
+    "group": {
+      "pages": "Pages",
+      "companies": "Companies",
+      "quotes": "Quotes"
+    },
+    "status": {
+      "lead": "Lead",
+      "client": "Client"
+    }
+  },
+  "table": {
+    "search": "Search {what}",
+    "placeholder": "Filter…",
+    "count": "{shown} of {total}",
+    "noMatch": "No rows match."
+  },
+  "toast": {
+    "close": "Close"
+  },
+  "dateField": {
+    "pick": "Pick a date",
+    "pickMonth": "Pick a month",
+    "today": "Today",
+    "thisMonth": "This month",
+    "clear": "Clear",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year"
   }
 }

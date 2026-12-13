@@ -76,6 +76,8 @@ html {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+/* Opt out for a field that is itself the whole focused box (the quick search input). */
+[data-no-ring]:focus-visible { outline: none; }
 
 /* ---------- The website's mouse pointer (src/components/auth/site-cursor.tsx) ----------
    Copied from the website's globals.css. Only switched on for mice and trackpads
@@ -142,3 +144,10 @@ html {
     backdrop-filter: none;
   }
 }
+
+/* (Portal) The "Saved" pop-up (src/components/ui/toast.tsx) slides up and fades in.
+   People who ask their device for less motion get a plain fade. */
+.toast-in { animation: toast-in 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .toast-in { animation-name: toast-fade; } }
+@keyframes toast-fade { from { opacity: 0; } }

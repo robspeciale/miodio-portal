@@ -27,6 +27,8 @@ import { DEFAULT_TIME_ZONE, hoursFrom, monthKey, parseMonth, reportMonthAt, toHu
 import { comparisonLine, money, monthLabel } from "@/lib/email/templates/value-report";
 import { Empty, Field, PageHeader, Panel, Pill, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { BackIcon } from "@/components/client/icons";
+import { Toast } from "@/components/ui/toast";
+import { DateField } from "@/components/ui/date-field";
 
 // Only these result keys are ever shown (from the address, after an action).
 const SENT = ["sent", "noRuns", "failed", "notAllowed", "invalid"] as const;
@@ -70,19 +72,16 @@ export default async function TeamReportPage({ params, searchParams }: PageProps
           right={saved?.sent_at ? <Pill tone="blue">{t("sentPill")}</Pill> : <Pill>{t("notSentPill")}</Pill>} />
       </div>
 
-      {(sent || rate) && (
+      {/* Done: a pop-up. A problem: a red bar that stays. */}
+      {sent === "sent" && <Toast clear={["sent"]}>{t(`sentResult.${sent}`)}</Toast>}
+      {rate === "saved" && <Toast clear={["rate"]}>{t(`rateResult.${rate}`)}</Toast>}
+      {((sent && sent !== "sent") || (rate && rate !== "saved")) && (
         <div className="mb-5 flex flex-col gap-2">
-          {sent && (
-            <p role={sent === "sent" ? "status" : "alert"}
-              className={`rounded-xl border px-4 py-2.5 text-sm ${sent === "sent" ? "border-blue/40 bg-blue/10" : "border-red/40 bg-red/10 text-red"}`}>
-              {t(`sentResult.${sent}`)}
-            </p>
+          {sent && sent !== "sent" && (
+            <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(`sentResult.${sent}`)}</p>
           )}
-          {rate && (
-            <p role={rate === "saved" ? "status" : "alert"}
-              className={`rounded-xl border px-4 py-2.5 text-sm ${rate === "saved" ? "border-blue/40 bg-blue/10" : "border-red/40 bg-red/10 text-red"}`}>
-              {t(`rateResult.${rate}`)}
-            </p>
+          {rate && rate !== "saved" && (
+            <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(`rateResult.${rate}`)}</p>
           )}
         </div>
       )}
@@ -131,7 +130,7 @@ export default async function TeamReportPage({ params, searchParams }: PageProps
             {/* A plain GET form: picks another month, no JavaScript needed. */}
             <form className="flex items-end gap-2">
               <Field label={t("month")} className="flex-1">
-                <input type="month" name="month" defaultValue={monthValue} className={input} required />
+                <DateField mode="month" name="month" defaultValue={monthValue} className={input} required />
               </Field>
               <button type="submit" className={buttonSecondary}>{t("show")}</button>
             </form>

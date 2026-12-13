@@ -18,6 +18,7 @@ import {
   type AuditFilters, detailLines, encodeCursor, filtersToParams, ipSourceKey, parseCursor, parseFilters,
 } from "@/lib/audit/filters";
 import { inputClass } from "@/components/auth/form-bits";
+import { DateField } from "@/components/ui/date-field";
 
 const PAGE_SIZE = 50;
 
@@ -165,11 +166,11 @@ async function Filters({ filters, companies, team }: {
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-3">
         {t("from")}
-        <input type="date" name="from" defaultValue={filters.from ?? ""} className={inputClass} />
+        <DateField name="from" defaultValue={filters.from ?? ""} className={inputClass} />
       </label>
       <label className="flex flex-col gap-1 text-xs text-ink-3">
         {t("to")}
-        <input type="date" name="to" defaultValue={filters.to ?? ""} className={inputClass} />
+        <DateField name="to" defaultValue={filters.to ?? ""} className={inputClass} />
       </label>
       <div className="flex items-end gap-3">
         <button type="submit" className="rounded-xl bg-blue px-4 py-3 font-medium text-white hover:opacity-90">{t("apply")}</button>

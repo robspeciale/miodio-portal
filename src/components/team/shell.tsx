@@ -1,8 +1,8 @@
 // The frame around every team page (desktop-dense, as on the mockups):
 //   * a menu on the left: logo with the TEAM tag, the sections, the theme
 //     switcher, and the signed-in person with their role and Sign out;
-//   * a top bar with the section name, the alerts bell and, for admins,
-//     "Add client".
+//   * a top bar with the section name, the quick search (Ctrl+K), the
+//     alerts bell and, for admins, "Add client".
 // It only draws; src/app/(team)/layout.tsx checks who may see it and
 // fetches what it shows.
 import type { ReactNode } from "react";
@@ -16,6 +16,7 @@ import { SignOutButton } from "@/components/auth/sign-out-button";
 import { TeamNav } from "./nav";
 import { PlusIcon } from "./icons";
 import { AlertBell } from "@/components/alerts/bell";
+import { QuickSearch } from "@/components/search/quick-search";
 
 type Props = {
   name: string;   // the team member's name (or email when no name is set)
@@ -66,6 +67,8 @@ export async function TeamShell({ name, role, theme, show, heldSessions, unreadA
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-hair bg-bg/85 px-8 backdrop-blur-md">
           <p className="text-sm text-ink-3">{t("portal")}</p>
+          {/* Ctrl+K quick search: pages, companies and quotes. */}
+          <QuickSearch show={show} />
           <div className="ml-auto flex items-center gap-3">
             <Link href="/account/notifications" className="text-sm text-ink-2 hover:text-ink">{t("alerts")}</Link>
             <Link href="/account/language" className="text-sm text-ink-2 hover:text-ink">{lang("language")}</Link>
