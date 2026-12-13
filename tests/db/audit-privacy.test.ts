@@ -247,6 +247,10 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
         "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
         "reward_earnings.status", "reward_earnings.form", "reward_earnings.reversal_reason",
+        // 20261213102000 AI results: fixed lists, a split test's side, an md5 fingerprint and a
+        // practice set's name (the team's own label). The practice messages are redacted.
+        "ai_experiments.job", "ai_experiments.outcome", "ai_experiments.status", "ai_conversations.arm",
+        "ai_conversations.draft_fingerprint", "ai_practice_sets.name", "ai_practice_sets.job",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

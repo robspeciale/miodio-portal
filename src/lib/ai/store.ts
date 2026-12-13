@@ -43,8 +43,13 @@ export function supabaseAiStore(db: SupabaseClient): AiStore {
       return check(await db.from("ai_monthly_spend").select("cost_micro_usd, events").eq("month", month).maybeSingle());
     },
     async loadConversation(id) {
-      return check(await db.from("ai_conversations").select("id, job, model_id, saver, cost_micro_usd")
+      return check(await db.from("ai_conversations").select("id, job, model_id, saver, cost_micro_usd, is_practice")
         .eq("id", id).maybeSingle());
+    },
+    // The running split test of a job (at most one: a unique index).
+    async loadExperiment(job) {
+      return check(await db.from("ai_experiments").select("id, model_a_id, model_b_id, share_b_percent")
+        .eq("job", job).eq("status", "running").maybeSingle());
     },
     async createConversation(row) {
       const data = check(await db.from("ai_conversations").insert(row).select("id").single());

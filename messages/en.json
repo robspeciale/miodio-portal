@@ -3148,5 +3148,174 @@
         "generic": "That didn't work. Please try again."
       }
     }
+  },
+  "aiResults": {
+    "tabs": {
+      "results": "Results",
+      "split-tests": "Split tests",
+      "practice": "Practice"
+    },
+    "summaries": {
+      "results": "What each model costs and brings in, per AI job. Practice runs are left out.",
+      "split-tests": "Send a share of one job's new conversations to a second model and compare. You pick the winner; nothing switches by itself.",
+      "practice": "Try a model as a pretend visitor before it meets a real one. Practice counts toward the cap, never toward results."
+    },
+    "unknownModel": "Unknown model",
+    "none": "No conversations in this period.",
+    "ms": "{ms} ms",
+    "rateLabel": "{outcome} rate for {model}",
+    "practiceLine": "Practice runs in this period: {count} conversations costing {cost}. They count toward the cap and are left out of every result below.",
+    "volumeNote": "Cost and speed are clear within days. Differences in bookings need roughly 100 to 250 chats per model to show. Each row counts conversations started in the period; an outcome can still arrive later (a session paid next week).",
+    "period": {
+      "label": "Period",
+      "1": "This month",
+      "3": "Last 3 months",
+      "12": "Last 12 months"
+    },
+    "jobs": {
+      "intake_chat": "Intake Chat",
+      "session_brief": "Session brief",
+      "assistant": "AI Assistant",
+      "new_work_interview": "New-work interview",
+      "quote_draft": "Quote draft",
+      "background": "Background job"
+    },
+    "col": {
+      "model": "Model",
+      "conversations": "Conversations",
+      "cost": "Cost",
+      "perConversation": "Per conversation",
+      "firstReply": "First reply",
+      "rate": "Rate"
+    },
+    "outcomes": {
+      "left_early": "Left early",
+      "finished": "Finished",
+      "session_booked": "Session booked",
+      "session_paid": "Session paid",
+      "answered": "Answered",
+      "handed_off": "Handed off",
+      "sent": "Sent",
+      "sent_after_edits": "Sent after edits",
+      "discarded": "Discarded"
+    },
+    "costPer": {
+      "session_booked": "Per booked session",
+      "session_paid": "Per paid session",
+      "answered": "Per answered thread",
+      "sent": "Per sent"
+    },
+    "goals": {
+      "session_booked": "Sessions booked",
+      "session_paid": "Sessions paid",
+      "answered": "Answered",
+      "sent": "Sent"
+    },
+    "notes": {
+      "intake_chat": "Each chat shows its furthest step: finished (gave an email), session booked, then session paid. A paid session also counts as booked in \"per booked session\".",
+      "assistant": "Answered: the thread was closed and the assistant never handed it to the team. Handed off: the assistant passed the question to a person.",
+      "new_work_interview": "Sent: the client sent the request to the team after the interview.",
+      "quote_draft": "Sent: the quote went out with the AI's words and lines as drafted (prices are always set by a person). Sent after edits: someone changed the title, scope or lines first. Discarded: withdrawn before sending."
+    },
+    "split": {
+      "pausedBy": {
+        "cap": "The AI is paused at the spending cap, so the split tests are paused too.",
+        "saver": "The saver model is on (spending passed the saver point), so the split tests are paused: new conversations are not being split."
+      },
+      "runningTitle": "Running tests",
+      "noneRunning": "No split test is running.",
+      "paused": "Paused",
+      "running": "Running",
+      "summary": "{share}% of new conversations go to {b}. Judged on: {goal}. Started {date}.",
+      "chance": "Chance {b} beats {a}: {chance}%",
+      "leader": "{model} leads",
+      "tooEarly": "Too early to call",
+      "verdictNote": "A leader is named only at 95% or more. The chance comes from each model's results so far (a Beta(1,1) prior, sampled).",
+      "endLabel": "End the test:",
+      "winner": "{model} wins",
+      "noWinner": "No winner",
+      "end": "End test",
+      "startTitle": "Start a split test",
+      "job": "Job",
+      "modelA": "Model A",
+      "modelB": "Model B",
+      "share": "Share to model B (%)",
+      "outcome": "Judged on",
+      "goalOption": {
+        "session_booked": "Intake Chat: sessions booked",
+        "session_paid": "Intake Chat: sessions paid",
+        "answered": "AI Assistant: answered without the team",
+        "sent": "New-work interview or quote draft: sent"
+      },
+      "start": "Start test",
+      "startNote": "One test per job at a time. Only new conversations are split; each keeps its model to the end.",
+      "endedTitle": "Ended tests",
+      "noneEnded": "No ended tests yet.",
+      "wonBy": "{model} won and became the job's model",
+      "noWinnerPicked": "Ended with no winner",
+      "endedCounts": "A {a} · B {b} conversations"
+    },
+    "notices": {
+      "ok": {
+        "testStarted": "Split test started.",
+        "testEnded": "Split test ended. The job's model did not change.",
+        "testEndedWinner": "Split test ended. The winner is now the job's model.",
+        "setSaved": "Practice set saved.",
+        "setRemoved": "Practice set removed."
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do that.",
+        "invalid": "Some of the values are not valid. Please check them.",
+        "alreadyRunning": "A split test is already running for that job. End it first.",
+        "notConfigured": "The server is not set up for AI calls yet.",
+        "noInstructions": "This job has no instructions saved yet.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "practice": {
+      "runTitle": "Practice run",
+      "job": "Job",
+      "model": "Model",
+      "set": "Replay a saved set",
+      "noSet": "None: type a message instead",
+      "message": "Or type a message as the pretend visitor",
+      "messageHint": "Hi, I run a small bakery…",
+      "running": "Running…",
+      "send": "Send",
+      "run": "Run",
+      "startOver": "Start over",
+      "runNote": "Each reply is a real AI call and counts toward the monthly cap. Nothing is saved, and no lead, booking or email is created.",
+      "transcript": "Practice conversation",
+      "backup": "backup answered",
+      "priceFlag": "names a price that is not listed",
+      "total": "This practice cost {cost}",
+      "paused": {
+        "cap": "Stopped: the AI is paused at the monthly cap.",
+        "conversation_limit": "Stopped: this conversation reached its cost limit.",
+        "unavailable": "Stopped: the model and its backup did not answer (or have no key)."
+      },
+      "errors": {
+        "notAllowed": "You are not allowed to run practice runs.",
+        "invalid": "Pick a job and a model, then a saved set or a message.",
+        "alreadyRunning": "Something went wrong. Please try again.",
+        "notConfigured": "The server is not set up for AI calls yet.",
+        "noInstructions": "This job has no instructions saved yet.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interview"
+      },
+      "setsTitle": "Saved practice sets",
+      "noSets": "No practice sets yet.",
+      "setName": "Name",
+      "setMessages": "Visitor messages, one per line (up to {max})",
+      "messageCount": "{count, plural, one {# message} other {# messages}}",
+      "saveSet": "Save",
+      "removeSet": "Remove",
+      "addSet": "Add a practice set",
+      "addSetButton": "Add set"
+    }
   }
 }

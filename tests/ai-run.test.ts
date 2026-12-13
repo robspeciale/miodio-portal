@@ -129,7 +129,7 @@ describe("picking the model", () => {
     expect(t.usage).toEqual([{
       job: "assistant", conversation_id: "conv-1", model_id: "sol",
       inputTokens: 1_000, cachedInputTokens: 6_000, outputTokens: 500, first_reply_ms: 420,
-      is_backup: false, is_saver: false,
+      is_backup: false, is_saver: false, is_practice: false,
       input_micro_usd: 2_000_000, output_micro_usd: 10_000_000, cached_micro_usd: 100_000, cost_micro_usd: 7_600,
     }]);
     expect(t.calls[0]).toMatchObject({ provider: "openai", apiModelId: "gpt-6.2-sol", apiKey: "sk-oai", instructions: "FIXED" });

@@ -12,9 +12,11 @@
 //   3. Continues the conversation, or starts one (ai_conversations). When the
 //      conversation has already cost the per-conversation limit, returns
 //      { paused: true, reason: "conversation_limit" }. No call.
-//   4. Picks the model: the one saved on the conversation, else the job's
-//      model or the fallback, else the saver from the saver point
-//      (src/lib/ai/picking.ts). The choice is saved on the conversation.
+//   4. Picks the model: the one saved on the conversation, else (for a
+//      practice run) the chosen model, else the saver from the saver point,
+//      else a side of the job's running split test, else the job's model or
+//      the fallback (src/lib/ai/picking.ts). The choice, with the split test
+//      and side, is saved on the conversation, so it sticks.
 //   5. Calls the model. A timeout, rate limit or provider error is retried
 //      once; then the backup model answers, marked as the backup.
 //   6. Writes an ai_usage row with the tokens, time to first reply and the
@@ -27,9 +29,10 @@
 // Nothing here throws for an AI problem: the caller gets either the answer
 // or { paused: true, reason }, so nobody ever sees an error.
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { costMicroUsd, centsToMicro, type ModelPrices, type TokenCounts } from "./cost";
 import { alertsSuperadmins, eventsDue, isPaused, isSaverOn, monthOf, projectMonth, projectedOver, type CapSettings } from "./cap";
-import { pickModel, type Assignment, type PickSettings } from "./picking";
+import { pickModel, type Arm, type Assignment, type PickSettings, type RunningExperiment } from "./picking";
 import { ModelCallError, type AiMessage, type CallModel, type ModelAnswer } from "./providers";
 import { spendAlert } from "./alerts";
 import { realAiDeps } from "./store";
@@ -42,7 +45,10 @@ import type { AiJob, AiProvider, UsageJob } from "./jobs";
 export type ModelRow = ModelPrices & { id: string; provider: AiProvider; api_model_id: string; name: string; active: boolean };
 export type SettingsRow = CapSettings & PickSettings & { conversation_limit_cents: number };
 export type MonthRow = { cost_micro_usd: number; events: string[] };
-export type ConversationRow = { id: string; job: AiJob; model_id: string; saver: boolean; cost_micro_usd: number };
+export type ConversationRow = {
+  id: string; job: AiJob; model_id: string; saver: boolean; cost_micro_usd: number;
+  is_practice?: boolean;   // a practice run (left out of results)
+};
 export type UsageRow = TokenCounts & {
   job: UsageJob;
   conversation_id: string | null;
@@ -50,6 +56,7 @@ export type UsageRow = TokenCounts & {
   first_reply_ms: number | null;
   is_backup: boolean;
   is_saver: boolean;
+  is_practice: boolean;
   input_micro_usd: number;
   output_micro_usd: number;
   cached_micro_usd: number;
@@ -62,8 +69,13 @@ export interface AiStore {
   loadModel(id: string): Promise<ModelRow | null>;
   loadMonth(month: string): Promise<MonthRow | null>;
   loadConversation(id: string): Promise<ConversationRow | null>;
+  // The split test running for this job, if any (public.ai_experiments).
+  // Optional so a store without split tests (older test fakes) still works.
+  loadExperiment?(job: AiJob): Promise<RunningExperiment | null>;
+  // id: made by runAiJob before saving, so the split test can hash it.
   createConversation(row: {
-    job: AiJob; model_id: string; saver: boolean;
+    id: string; job: AiJob; model_id: string; saver: boolean; is_practice: boolean;
+    experiment_id: string | null; arm: Arm | null;
     org_id: string | null; intake_session_id: string | null; thread_id: string | null;
   }): Promise<string>;
   insertUsage(row: UsageRow): Promise<void>;
@@ -80,6 +92,8 @@ export type AiDeps = {
   // Sends one alert to one person (notify() from src/lib/notifications).
   notify: (userId: string, alert: { title: string; body: string; link: string }) => Promise<unknown>;
   now?: () => Date;
+  // Makes the id of a new conversation (tests pass a fixed one).
+  newId?: () => string;
 };
 
 // ---------------------------------------------------------------------
@@ -95,6 +109,10 @@ export type RunAiJobInput = {
   messages: AiMessage[];
   maxOutputTokens?: number;
   timeoutMs?: number;
+  // A practice run (src/lib/ai/practice.ts, superadmins only): the model the
+  // superadmin chose. The conversation is marked practice: it counts toward
+  // the cap and never toward results. Never set from a visitor's input.
+  practiceModelId?: string;
 };
 
 // Why no answer came. The caller shows its friendly fallback for each:
@@ -172,12 +190,12 @@ async function callWithRetry(deps: AiDeps, model: ModelRow, input: RunAiJobInput
 
 // The price snapshot and cost for one call, as an ai_usage row.
 export function usageRow(job: UsageJob, conversationId: string | null, model: ModelRow, answer: ModelAnswer,
-  flags: { isBackup: boolean; isSaver: boolean }): UsageRow {
+  flags: { isBackup: boolean; isSaver: boolean; isPractice?: boolean }): UsageRow {
   return {
     job, conversation_id: conversationId, model_id: model.id,
     ...answer.tokens,
     first_reply_ms: answer.firstReplyMs,
-    is_backup: flags.isBackup, is_saver: flags.isSaver,
+    is_backup: flags.isBackup, is_saver: flags.isSaver, is_practice: flags.isPractice ?? false,
     input_micro_usd: model.input_micro_usd, output_micro_usd: model.output_micro_usd,
     cached_micro_usd: model.cached_micro_usd,
     cost_micro_usd: costMicroUsd(answer.tokens, model),
@@ -222,20 +240,40 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
     // An unknown id, or one from another job: start nothing, answer nothing.
     return { paused: true, reason: "unavailable" };
   }
+  // A practice conversation is continued only as practice, and a real one
+  // never as practice, so results can never mix the two.
+  const practice = !!input.practiceModelId;
+  if (saved && !!saved.is_practice !== practice) {
+    return { paused: true, reason: "unavailable" };
+  }
   if (saved && saved.cost_micro_usd >= centsToMicro(settings.conversation_limit_cents)) {
     return { paused: true, reason: "conversation_limit", conversationId: saved.id };
   }
 
-  // 4. The model.
+  // 4. The model. A new conversation gets its id first, so a running split
+  //    test can place it by hashing that id (src/lib/ai/picking.ts). Practice
+  //    runs never join a split test.
+  const saverOn = isSaverOn(spend, settings);
+  const newId = saved ? undefined : (deps.newId ?? randomUUID)();
+  const experiment = !saved && !practice && !saverOn && store.loadExperiment
+    ? await store.loadExperiment(input.job) : null;
   const pick = pickModel({
     assignment: await store.loadAssignment(input.job),
     settings,
-    saverOn: isSaverOn(spend, settings),
+    saverOn,
     saved,
+    conversationId: newId,
+    experiment,
+    practiceModelId: input.practiceModelId,
   });
   const conversationId = saved?.id ?? await store.createConversation({
-    job: input.job, model_id: pick.modelId, saver: pick.saver,
-    org_id: input.orgId ?? null, intake_session_id: input.intakeSessionId ?? null, thread_id: input.threadId ?? null,
+    id: newId!, job: input.job, model_id: pick.modelId, saver: pick.saver, is_practice: practice,
+    experiment_id: pick.experimentId, arm: pick.arm,
+    // A practice run belongs to no company, chat or thread: it creates no
+    // lead, booking or email, and no outcome hook can reach it.
+    org_id: practice ? null : input.orgId ?? null,
+    intake_session_id: practice ? null : input.intakeSessionId ?? null,
+    thread_id: practice ? null : input.threadId ?? null,
   });
 
   // 5. The call: the main model (with one retry), then the backup.
@@ -251,7 +289,9 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
 
   // 6. The cost log. (The saver flag says the saver model answered: not
   //    when the backup stood in for it.)
-  const row = usageRow(input.job, conversationId, model, answer, { isBackup, isSaver: pick.saver && !isBackup });
+  const row = usageRow(input.job, conversationId, model, answer, {
+    isBackup, isSaver: pick.saver && !isBackup, isPractice: practice,
+  });
   try {
     await store.insertUsage(row);
   } catch {
