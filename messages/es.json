@@ -1,1 +1,1052 @@
-{}
+{
+  "meta": {
+    "title": "Portal de MioDio",
+    "description": "Inicia sesión para ver tus proyectos, aprobaciones, mensajes y facturación."
+  },
+  "theme": {
+    "label": "Tema",
+    "dark": "Oscuro",
+    "light": "Claro",
+    "system": "Sistema"
+  },
+  "signIn": {
+    "eyebrow": "Acceso para clientes y equipo",
+    "title": "Hola de nuevo",
+    "subtitle": "Elige cómo quieres iniciar sesión.",
+    "google": "Continuar con Google",
+    "or": "o con tu correo",
+    "email": "Correo electrónico",
+    "emailPlaceholder": "tu@empresa.com",
+    "help": "¿Necesitas ayuda? Escribe al equipo a sales@miodiollc.com",
+    "noAccount": "¿Eres nuevo?",
+    "createAccount": "Crear una cuenta"
+  },
+  "signUp": {
+    "eyebrow": "Crea tu cuenta",
+    "title": "Empieza con MioDio",
+    "subtitle": "Registrarte es gratis. Toma alrededor de un minuto.",
+    "orEmail": "o con tu correo",
+    "fullName": "Tu nombre",
+    "fullNamePlaceholder": "Ana Pérez",
+    "companyShort": "Empresa",
+    "optional": "(opcional)",
+    "companyPlaceholder": "Tu negocio",
+    "workEmail": "Correo electrónico",
+    "choose": "¿Cómo quieres iniciar sesión?",
+    "tabPassword": "Contraseña",
+    "tabLink": "Enlace por correo",
+    "createPassword": "Crea una contraseña",
+    "showPassword": "Mostrar contraseña",
+    "hidePassword": "Ocultar contraseña",
+    "ruleTitle": "Al menos 10 caracteres, con una minúscula, una mayúscula y un número.",
+    "ruleLength": "10 o más caracteres",
+    "ruleUpper": "Una mayúscula",
+    "ruleLower": "Una minúscula",
+    "ruleNumber": "Un número",
+    "withLinkHelp": "Sin contraseñas que recordar. Cada vez que inicies sesión, te enviamos un enlace seguro por correo.",
+    "submitPassword": "Crear cuenta",
+    "submitLink": "Envíame un enlace para terminar",
+    "sentTitle": "Revisa tu bandeja de entrada",
+    "sent": "Enviamos un enlace a {email}. Ábrelo para terminar de crear tu cuenta.",
+    "legal": "Al crear una cuenta, aceptas nuestra <privacy>Política de privacidad</privacy>.",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "signIn": "Iniciar sesión",
+    "brand": {
+      "eyebrow": "Portal de clientes",
+      "title": "Cada parte de tu proyecto de IA, en un solo lugar.",
+      "oneTitle": "Ve el avance de un vistazo",
+      "oneBody": "Hitos, novedades y archivos de cada proyecto.",
+      "twoTitle": "Habla directamente con el equipo",
+      "twoBody": "Mensajes y aprobaciones sin largas cadenas de correos.",
+      "threeTitle": "Empieza gratis",
+      "threeBody": "Reserva una Clarity Session cuando estés listo."
+    }
+  },
+  "auth": {
+    "common": {
+      "signOut": "Cerrar sesión",
+      "working": "Un momento...",
+      "accountSecurity": "Seguridad de la cuenta",
+      "backHome": "Volver al inicio",
+      "codeLabel": "Código de 6 dígitos",
+      "codePlaceholder": "123456"
+    },
+    "security": {
+      "eyebrow": "Cuenta",
+      "title": "Seguridad de la cuenta",
+      "subtitle": "Elige cómo inicias sesión y protege tu cuenta.",
+      "appTitle": "App de autenticación",
+      "appBody": "Pide un código de 6 dígitos de una app en tu teléfono cada vez que inicies sesión.",
+      "appBodyTeam": "Las cuentas del equipo siempre usan una app de autenticación.",
+      "appNone": "Aún no hay ninguna app de autenticación.",
+      "appAdded": "Agregada el {date}",
+      "appAdd": "Agregar una app de autenticación",
+      "appAddDone": "App de autenticación agregada. Se te pedirá un código cada vez que inicies sesión.",
+      "appRemove": "Quitar",
+      "appRemoved": "App de autenticación quitada.",
+      "passkeyTitle": "Llaves de acceso",
+      "passkeyBody": "Inicia sesión con Face ID, una huella digital o una llave de seguridad en lugar de escribir una contraseña.",
+      "passkeyBodyTeam": "Una llave de acceso reemplaza tu contraseña. Igual tendrás que ingresar tu código de verificación en dos pasos.",
+      "passkeyNone": "Aún no hay llaves de acceso.",
+      "passkeyItem": "Llave de acceso agregada el {date}",
+      "passkeyLastUsed": "último uso el {date}",
+      "passkeyAdd": "Agregar una llave de acceso",
+      "passkeyAdded": "Llave de acceso agregada. La próxima vez, elige \"Usar una llave de acceso\" en la página de inicio de sesión.",
+      "passkeyRemove": "Quitar",
+      "passkeyRemoved": "Llave de acceso quitada.",
+      "cancel": "Cancelar",
+      "passwordTitle": "Contraseña",
+      "passwordBody": "Crea una contraseña para iniciar sesión con tu correo y contraseña, sin esperar un enlace por correo. Si ya tienes una, esta la reemplaza.",
+      "passwordButton": "Crear o cambiar tu contraseña",
+      "passwordDone": "Tu contraseña está guardada."
+    }
+  },
+  "client": {
+    "nav": {
+      "label": "Principal",
+      "home": "Inicio",
+      "projects": "Proyectos",
+      "approvals": "Aprobaciones",
+      "messages": "Mensajes",
+      "files": "Archivos",
+      "badge": "{count}",
+      "more": "Más"
+    },
+    "shell": {
+      "clientLabel": "Cliente",
+      "noOrg": "Tu portal",
+      "homeLink": "Inicio de MioDio",
+      "accountMenu": "Menú de la cuenta",
+      "security": "Seguridad",
+      "loading": "Cargando"
+    },
+    "status": {
+      "planning": "En planificación",
+      "in_progress": "En curso",
+      "waiting_on_client": "Esperando tu respuesta",
+      "live": "En funcionamiento",
+      "done": "Terminado",
+      "upcoming": "Próximo"
+    },
+    "milestone": {
+      "due": "Vence el {date}",
+      "doneOn": "Terminado el {date}",
+      "waitingOnYou": "Esperando tu respuesta",
+      "noDate": "Aún sin fecha",
+      "none": "Los pasos aparecerán aquí cuando el equipo planifique el proyecto.",
+      "progress": "{done} de {total} pasos terminados"
+    },
+    "updates": {
+      "meta": "{date} · El equipo",
+      "metaWithProject": "{date} · {project}",
+      "none": "Aún no hay novedades."
+    },
+    "files": {
+      "meta": "{size} · agregado el {date}",
+      "none": "Aún no hay archivos."
+    },
+    "home": {
+      "eyebrow": "Inicio · {date}",
+      "greeting": "Hola, {name}",
+      "summary": "{count, plural, =0 {Nada está esperando tu aprobación.} one {Un elemento está esperando tu aprobación.} other {# elementos están esperando tu aprobación.}}",
+      "noOrgSummary": "Tus proyectos, aprobaciones y mensajes aparecerán aquí.",
+      "noOrg": "Tu cuenta aún no está vinculada a una empresa. Escribe a sales@miodiollc.com y el equipo la configurará.",
+      "needsYou": "Te necesita",
+      "openCount": "{count} abiertos",
+      "approvalInbox": "Bandeja de aprobaciones",
+      "approvalsRow": "{count, plural, one {# aprobación pendiente} other {# aprobaciones pendientes}}",
+      "approvalsHint": "Aprueba o pide cambios",
+      "projectWaitingHint": "Este proyecto está esperando tu respuesta",
+      "review": "Revisar",
+      "open": "Abrir",
+      "allClear": "Estás al día. Nada te necesita en este momento.",
+      "openProject": "Abrir proyecto",
+      "latestUpdate": "Última novedad",
+      "posted": "Publicado",
+      "projects": "Proyectos",
+      "allProjects": "Todos los proyectos",
+      "noProjects": "Aún no hay proyectos. Tu primer proyecto aparecerá aquí cuando el equipo lo configure.",
+      "noActiveProjects": "No hay ningún proyecto en curso en este momento.",
+      "otherProjects": "Otros proyectos",
+      "messages": "Mensajes",
+      "newCount": "{count} nuevos",
+      "messagesBody": "{count, plural, =0 {No hay mensajes sin leer.} one {Tienes una conversación sin leer con el equipo.} other {Tienes # conversaciones sin leer con el equipo.}}",
+      "latestUpdates": "Últimas novedades",
+      "recentFiles": "Archivos recientes",
+      "allFiles": "Todos los archivos"
+    },
+    "projects": {
+      "eyebrow": "Proyectos",
+      "title": "Tus proyectos",
+      "subtitle": "Tu trabajo con el equipo, todo en un solo lugar.",
+      "empty": "Aún no hay proyectos. Tu primer proyecto aparecerá aquí cuando el equipo lo configure.",
+      "noOrg": "Tu cuenta aún no está vinculada a una empresa. Escribe a sales@miodiollc.com y el equipo la configurará.",
+      "started": "Comenzó el {date}",
+      "target": "Meta: {date}"
+    },
+    "project": {
+      "back": "Todos los proyectos",
+      "eyebrow": "Proyecto",
+      "start": "Inicio",
+      "target": "Meta",
+      "steps": "Pasos",
+      "stepsValue": "{done} de {total}",
+      "notSet": "Sin definir",
+      "milestones": "Hitos",
+      "updates": "Novedades",
+      "files": "Archivos"
+    },
+    "notFound": {
+      "title": "Proyecto no encontrado",
+      "body": "Este proyecto no existe o no forma parte de tu cuenta.",
+      "back": "Volver a proyectos"
+    }
+  },
+  "approvals": {
+    "eyebrow": "Bandeja de aprobaciones",
+    "title": "Nada sale sin tu aprobación",
+    "waitingHeading": "Esperando tu respuesta",
+    "decidedHeading": "Decididos",
+    "emptyWaiting": "Nada te está esperando en este momento.",
+    "empty": "Aún no hay nada que aprobar. Cuando el equipo te envíe algo para revisar, aparecerá aquí.",
+    "due": "Vence el {date}",
+    "comments": "{count, plural, =0 {Sin comentarios} one {# comentario} other {# comentarios}}",
+    "versionBadge": "V{n}",
+    "decidedLine": "{date} · versión {n}",
+    "status": {
+      "waiting": "Esperando tu respuesta",
+      "approved": "Aprobado",
+      "changes_requested": "Cambios solicitados",
+      "withdrawn": "Retirado"
+    },
+    "type": {
+      "design": "Diseño",
+      "copy": "Textos",
+      "document": "Documento",
+      "automation": "Automatización",
+      "other": "Otro"
+    },
+    "backToList": "Todas las aprobaciones",
+    "versionsLabel": "Versiones",
+    "versionTab": "v{n} · {date}",
+    "current": "actual",
+    "posted": "Versión {n}, publicada el {date}",
+    "changeNote": "Qué cambió: {note}",
+    "fileVersion": "Esta versión es un archivo: {name}. Puedes abrirlo desde tus archivos.",
+    "olderVersion": "Estás viendo la versión {n}. La versión actual es la {current}, y las decisiones se aplican a ella.",
+    "notFound": "Este elemento no está disponible. Puede que se haya eliminado o que no tengas acceso.",
+    "comment": {
+      "heading": "Comentarios",
+      "open": "{count} abiertos",
+      "none": "Aún no hay comentarios.",
+      "onVersion": "en la versión {n}",
+      "resolved": "Resuelto",
+      "reply": "Responder",
+      "replyPlaceholder": "Responde a este comentario",
+      "addLabel": "Agregar un comentario",
+      "addPlaceholder": "Escribe un comentario para el equipo",
+      "post": "Publicar comentario",
+      "selectHint": "Selecciona palabras del texto para comentarlas.",
+      "pinnedLabel": "Comentario sobre \"{quote}\"",
+      "pinnedPlaceholder": "¿Qué debería cambiar aquí?",
+      "cancel": "Cancelar",
+      "quote": "Sobre \"{quote}\""
+    },
+    "who": {
+      "self": "Tú",
+      "member": "Tu colega",
+      "team": "El equipo"
+    },
+    "decide": {
+      "heading": "Tu decisión",
+      "approve": "Aprobar la versión {n}",
+      "requestChanges": "Pedir cambios",
+      "noteLabel": "Nota para el equipo (opcional)",
+      "notePlaceholder": "Algo que el equipo deba saber",
+      "evidence": "Se guarda con tu nombre, la hora, tu dispositivo y esta versión exacta. Una decisión no se puede cambiar después.",
+      "readOnly": "Puedes leer y comentar este elemento, pero aprobar requiere permisos de aprobación. Pregúntale al propietario de tu cuenta.",
+      "readOnlyNoComment": "Puedes leer este elemento, pero aprobar requiere permisos de aprobación. Pregúntale al propietario de tu cuenta.",
+      "approvedBy": "Aprobado por {who} el {date}, versión {n}",
+      "changesBy": "Cambios solicitados por {who} el {date}, versión {n}",
+      "someone": "tu empresa",
+      "withdrawn": "El equipo retiró este elemento. No necesitas hacer nada.",
+      "historyHeading": "Decisiones anteriores",
+      "doneApproved": "Aprobado. Ya le avisamos al equipo.",
+      "doneChanges": "Tu solicitud está con el equipo. Publicarán una nueva versión para que la revises."
+    },
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer eso aquí.",
+      "notWaiting": "Este elemento ya no está esperando una decisión. Vuelve a cargar la página para ver lo más reciente.",
+      "commentEmpty": "Primero escribe un comentario.",
+      "tooLong": "Es demasiado largo. Acórtalo, por favor.",
+      "generic": "Algo salió mal. Inténtalo de nuevo o escribe al equipo a sales@miodiollc.com."
+    }
+  },
+  "messages": {
+    "eyebrow": "Mensajes",
+    "title": "Habla con el equipo",
+    "listHeading": "Conversaciones",
+    "empty": "Aún no hay conversaciones. El equipo iniciará una aquí cuando comience tu proyecto.",
+    "unread": "Sin leer",
+    "closed": "Cerrada",
+    "noMessages": "Aún no hay mensajes.",
+    "preview": "{who}: {body}",
+    "backToList": "Todos los mensajes",
+    "who": {
+      "self": "Tú",
+      "member": "Tu colega",
+      "team": "El equipo",
+      "assistant": "Asistente",
+      "system": "MioDio"
+    },
+    "replyLabel": "Escribe un mensaje",
+    "replyPlaceholder": "Escribe un mensaje...",
+    "send": "Enviar",
+    "sending": "Enviando...",
+    "replyHint": "El equipo suele responder en un día hábil.",
+    "readOnly": "Puedes leer esta conversación, pero no puedes responder aquí.",
+    "notFound": "Esta conversación no está disponible. Puede que se haya eliminado o que no tengas acceso.",
+    "errors": {
+      "empty": "Primero escribe un mensaje.",
+      "tooLong": "Ese mensaje es demasiado largo. Acórtalo, por favor.",
+      "notAllowed": "No tienes permiso para escribir aquí.",
+      "generic": "Tu mensaje no se envió. Inténtalo de nuevo o escribe al equipo a sales@miodiollc.com."
+    }
+  },
+  "vault": {
+    "errors": {
+      "invalid": "Revisa el nombre y el secreto. Ambos son obligatorios, y el secreto puede tener hasta 4,096 caracteres.",
+      "reason": "Escribe un motivo de al menos 10 caracteres.",
+      "not_allowed": "No tienes acceso para hacer esto en esta empresa.",
+      "fresh_two_factor": "Primero ingresa un código de tu app de autenticación. Para revelar se necesita un código de los últimos 5 minutos.",
+      "not_configured": "Los accesos guardados no están disponibles en este momento. Escribe al equipo a sales@miodiollc.com.",
+      "failed": "Algo salió mal. Inténtalo de nuevo o escribe al equipo a sales@miodiollc.com."
+    },
+    "title": "Bóveda",
+    "sealed": "Sellado · AES-256 + ML-KEM",
+    "accessLogLink": "Registro de accesos",
+    "intro": "Accesos que el equipo necesita para conectar tus herramientas. Nadie puede leer uno sin indicar un motivo y pasar una verificación en dos pasos reciente, y tú ves cada vez que se abre uno.",
+    "none": "Aún no hay accesos guardados.",
+    "footer": "Puedes reemplazar o eliminar un acceso en cualquier momento. Por tu seguridad, el portal nunca vuelve a mostrar una contraseña guardada, ni siquiera a ti. Los accesos guardados se eliminan 30 días después de que termine tu trabajo con nosotros.",
+    "item": {
+      "hint": "{type} · {hint}",
+      "hidden": "Secreto guardado, oculto",
+      "replace": "Reemplazar",
+      "lastReplaced": "Reemplazado por última vez el {date}",
+      "opened": "<strong>{name}</strong> lo abrió el {date}",
+      "someone": "Alguien del equipo",
+      "reason": "“{reason}”",
+      "neverOpened": "Nunca abierto",
+      "delete": "Eliminar",
+      "deleteLabel": "Eliminar el acceso guardado de {name}",
+      "deleteAsk": "¿Eliminar {name}?",
+      "deleteConfirm": "Eliminar",
+      "cancel": "Conservar"
+    },
+    "form": {
+      "addTitle": "Agregar un acceso",
+      "replaceTitle": "Reemplazar {name}",
+      "intro": "El equipo lo usa para conectar tus herramientas. Se sella en cuanto llega a nuestro servidor.",
+      "systemName": "Nombre del sistema",
+      "systemNamePlaceholder": "Por ejemplo: correo de la oficina",
+      "type": "Tipo",
+      "types": {
+        "login": "Usuario y contraseña",
+        "api_key": "Clave de API",
+        "other": "Otro"
+      },
+      "username": "Usuario o correo (opcional)",
+      "usernamePlaceholder": "nombre@empresa.com",
+      "secret": "Contraseña o clave",
+      "sealNote": "Después de guardar, el portal solo muestra una pista enmascarada del usuario. Nadie puede leer la contraseña sin un motivo y una verificación en dos pasos reciente.",
+      "replaceNote": "Vuelve a escribir el usuario si hay uno: la nueva contraseña reemplaza a la anterior, y el portal ya no puede abrir la anterior.",
+      "cancel": "Cancelar",
+      "addSubmit": "Guardar acceso",
+      "replaceSubmit": "Reemplazar acceso"
+    },
+    "accessLog": {
+      "title": "Quién abrió tus accesos guardados",
+      "intro": "Cada vez que el equipo abre un acceso guardado, y cada vez que un administrador de MioDio ve el portal como tú.",
+      "none": "Nadie ha abierto tus accesos guardados ni ha visto tu portal como tú.",
+      "opened": "<strong>{name}</strong> abrió {system}",
+      "viewedAs": "<strong>{name}</strong> vio tu portal como tú",
+      "someone": "Alguien del equipo",
+      "reason": "“{reason}”"
+    }
+  },
+  "notifications": {
+    "settings": {
+      "eyebrow": "Configuración",
+      "title": "Alertas",
+      "subtitle": "Elige cómo te enteras de cada tipo de evento.",
+      "event": "Evento",
+      "channels": {
+        "in_app": "En la app",
+        "email": "Correo",
+        "sms": "SMS",
+        "push": "Push"
+      },
+      "toggleLabel": "{kind}: {channel}",
+      "alwaysOn": "siempre activo",
+      "lockedLabel": "Siempre activo",
+      "notOffered": "No disponible",
+      "timingTitle": "Cuándo enviar correos",
+      "timingNote": "Las aprobaciones y la seguridad siempre se envían al instante.",
+      "instant": "Al instante",
+      "digest": "Resumen diario",
+      "digestHour": "Hora del resumen",
+      "quietTitle": "Horas de silencio para SMS",
+      "quietNote": "No se envían SMS entre estas horas.",
+      "quietFrom": "Desde",
+      "quietTo": "Hasta",
+      "timeZone": "Las horas están en tu zona horaria: {zone}.",
+      "comingSoon": "Los SMS empezarán cuando se apruebe nuestro servicio de mensajes de texto. Tus elecciones quedan guardadas para entonces.",
+      "save": "Guardar la configuración de alertas",
+      "saved": "Tu configuración de alertas está guardada.",
+      "loadFailed": "No pudimos cargar tu configuración guardada, así que se muestran los valores predeterminados.",
+      "saveFailed": "No pudimos guardar tu configuración. Inténtalo de nuevo.",
+      "invalid": "Revisa las horas e inténtalo de nuevo."
+    },
+    "kinds": {
+      "approvals": "Aprobaciones pendientes",
+      "messages": "Mensajes",
+      "billing": "Facturas y pagos",
+      "projects": "Novedades del proyecto",
+      "results": "Resultados e informes",
+      "security": "Seguridad"
+    }
+  },
+  "files": {
+    "eyebrow": "Archivos y bóveda",
+    "title": "Comparte archivos y accesos de forma segura",
+    "noOrg": "Tu cuenta aún no está vinculada a una empresa. Escribe al equipo a sales@miodiollc.com y la configurarán.",
+    "uploadButton": "Subir archivos",
+    "addLogin": "Agregar un acceso",
+    "projectFiles": "Archivos del proyecto",
+    "none": "Aún no hay archivos. Agrega uno arriba para compartirlo con el equipo.",
+    "noProject": "Sin proyecto vinculado",
+    "columns": {
+      "name": "Nombre",
+      "addedBy": "Agregado por",
+      "size": "Tamaño",
+      "date": "Fecha"
+    },
+    "meta": "{who} · {size} · {date}",
+    "addedByTeam": "El equipo de MioDio",
+    "addedBySomeone": "Alguien de tu empresa",
+    "download": "Descargar {name}",
+    "total": "{count, plural, one {# archivo} other {# archivos}} · {size}",
+    "private": "Privado para tu empresa y el equipo de MioDio",
+    "upload": {
+      "drop": "Suelta los archivos aquí o búscalos. Hasta 50 MB cada uno. Solo tu empresa y el equipo de MioDio pueden abrirlos.",
+      "projectLabel": "Agregar al proyecto",
+      "noProject": "Sin proyecto",
+      "uploading": "Subiendo {name}...",
+      "done": "{name} se subió.",
+      "failed": "{name} no se subió. {reason}"
+    },
+    "delete": {
+      "label": "Eliminar {name}",
+      "confirm": "Eliminar",
+      "cancel": "Conservar"
+    },
+    "errors": {
+      "notAllowed": "No tienes acceso para hacer esto en esta empresa.",
+      "tooBig": "Los archivos pueden pesar hasta 50 MB.",
+      "badType": "Este tipo de archivo no se acepta. Prueba con un PDF, una imagen, un archivo de Office, un CSV, un ZIP, un video o un audio.",
+      "empty": "El archivo está vacío.",
+      "notFound": "No se encontró el archivo. Inténtalo de nuevo.",
+      "inUse": "Este archivo forma parte de una aprobación, así que no se puede eliminar.",
+      "generic": "Algo salió mal. Inténtalo de nuevo o escribe al equipo a sales@miodiollc.com."
+    }
+  },
+  "pwa": {
+    "offline": {
+      "eyebrow": "Sin conexión",
+      "title": "No tienes conexión",
+      "body": "Esta página necesita conexión. Revisa tu señal o el wifi e inténtalo de nuevo.",
+      "retry": "Intentar de nuevo"
+    },
+    "phone": {
+      "title": "App para el teléfono",
+      "intro": "Recibe alertas en este teléfono o computadora, incluso con el portal cerrado.",
+      "checking": "Revisando este dispositivo...",
+      "on": "Las alertas en el teléfono están activadas en este dispositivo.",
+      "off": "Las alertas en el teléfono están desactivadas en este dispositivo.",
+      "turnOn": "Activar alertas en el teléfono",
+      "turnOff": "Desactivar alertas en el teléfono",
+      "working": "Procesando...",
+      "choosePush": "Ahora elige qué alertas llegan a tu teléfono con los interruptores Push de arriba y guarda.",
+      "notConfigured": "Las alertas en el teléfono aún no están configuradas. El equipo está trabajando en ello.",
+      "unsupported": "Este navegador no puede mostrar alertas en el teléfono. Chrome, Edge, Firefox y Safari sí pueden.",
+      "blocked": "Las alertas están bloqueadas para este sitio. Permite las notificaciones en la configuración de tu navegador y vuelve a cargar esta página.",
+      "notAllowed": "No se permitieron las alertas, así que no cambió nada.",
+      "saveFailed": "No pudimos activar las alertas en el teléfono. Inténtalo de nuevo.",
+      "removeFailed": "No pudimos desactivar las alertas en el teléfono. Inténtalo de nuevo.",
+      "iosTitle": "Primero agrégala a la pantalla de inicio",
+      "iosStep1": "En iPhone y iPad, las alertas solo funcionan en la app de tu pantalla de inicio. En Safari, toca el botón Compartir.",
+      "iosStep2": "Elige Agregar a pantalla de inicio y luego Agregar.",
+      "iosStep3": "Abre MioDio desde tu pantalla de inicio y activa aquí las alertas en el teléfono."
+    }
+  },
+  "alerts": {
+    "bell": {
+      "label": "Alertas",
+      "labelUnread": "Alertas, {count, plural, one {# sin leer} other {# sin leer}}"
+    },
+    "page": {
+      "eyebrow": "Alertas",
+      "title": "Tus alertas",
+      "subtitle": "Lo que pasó últimamente, lo más reciente primero. Elige cómo te enteras de cada tipo en tu configuración de alertas.",
+      "empty": "Aún no hay alertas. Cuando algo te necesite, aparecerá aquí.",
+      "loadFailed": "No pudimos cargar tus alertas. Inténtalo de nuevo en un momento.",
+      "viewingAs": "Las alertas son personales, así que no se muestran mientras ves el portal como un cliente.",
+      "new": "Nueva",
+      "open": "Abrir",
+      "markRead": "Marcar como leída",
+      "markAllRead": "Marcar todas como leídas",
+      "markFailed": "No pudimos marcarla como leída. Inténtalo de nuevo.",
+      "settings": "Configuración de alertas",
+      "showing": "Se muestran tus últimas {count} alertas."
+    },
+    "events": {
+      "approvalSent": {
+        "title": "El equipo te envió algo para aprobar",
+        "body": "Ábrelo para revisarlo y luego apruébalo o pide cambios."
+      },
+      "approvalVersion": {
+        "title": "El equipo publicó una nueva versión para tu aprobación",
+        "body": "Ábrela para ver qué cambió y luego apruébala o pide cambios."
+      },
+      "approvalApproved": {
+        "title": "{org} aprobó un elemento",
+        "body": "Abre el espacio de trabajo del cliente para ver la decisión."
+      },
+      "approvalChanges": {
+        "title": "{org} pidió cambios",
+        "body": "Abre el espacio de trabajo del cliente para leer su nota."
+      },
+      "teamMessage": {
+        "title": "Nuevo mensaje del equipo",
+        "body": "Abre la conversación para leerlo y responder."
+      },
+      "clientMessage": {
+        "title": "Nuevo mensaje de {org}",
+        "body": "Abre el espacio de trabajo del cliente para leerlo."
+      },
+      "teamFile": {
+        "title": "El equipo compartió un archivo nuevo",
+        "body": "Abre Archivos para verlo."
+      },
+      "loginRevealed": {
+        "title": "El equipo abrió uno de tus accesos guardados",
+        "body": "Cada vez que esto pasa, queda registrado con el motivo. Mira quién y por qué en tu página de accesos."
+      },
+      "bookingHeld": {
+        "title": "Una Clarity Session está esperando tu respuesta",
+        "body": "Envía el enlace de pago y luego confirma o rechaza la sesión en Prospectos."
+      },
+      "inviteAcceptedClient": {
+        "title": "Se aceptó tu invitación",
+        "body": "La persona que invitaste ya puede usar el portal con tu empresa."
+      },
+      "inviteAcceptedOrg": {
+        "title": "Se aceptó tu invitación a {org}",
+        "body": "Ya puede usar el portal con esa empresa."
+      },
+      "inviteAcceptedTeam": {
+        "title": "Se aceptó tu invitación al equipo",
+        "body": "Ya puede iniciar sesión en el portal del equipo."
+      },
+      "someClient": "Un cliente"
+    }
+  },
+  "billing": {
+    "nav": "Facturación",
+    "done": "Listo.",
+    "notSetUp": {
+      "title": "La facturación aún no está configurada",
+      "body": "Las facturas y los pagos aparecerán aquí cuando el equipo conecte Stripe. No hay ningún problema con tu cuenta."
+    },
+    "client": {
+      "eyebrow": "Facturación",
+      "title": "Facturación",
+      "noOrg": "Tu cuenta aún no está vinculada a una empresa, así que no hay nada que facturar.",
+      "noAccess": "No tienes acceso a la facturación de esta empresa. Pregúntale al propietario de tu empresa."
+    },
+    "banner": {
+      "title": "Un pago del plan de mantenimiento no se procesó",
+      "body": "Stripe volverá a intentarlo automáticamente. Revisa tu método de pago guardado para que tu plan siga activo.",
+      "pastDue": "Los reintentos automáticos tampoco se procesaron. Tu plan sigue activo: paga la factura abierta o actualiza tu método de pago, y el equipo se pondrá en contacto contigo.",
+      "action": "Administrar métodos de pago"
+    },
+    "invoices": {
+      "title": "Facturas",
+      "empty": "Aún no hay facturas."
+    },
+    "status": {
+      "draft": "Borrador",
+      "open": "Abierta",
+      "paid": "Pagada",
+      "uncollectible": "Incobrable",
+      "void": "Anulada",
+      "processing": "Pago en camino"
+    },
+    "kind": {
+      "clarity_session": "Clarity Session",
+      "deposit": "Anticipo",
+      "milestone": "Hito",
+      "care_plan": "Plan de mantenimiento",
+      "one_off": "Factura"
+    },
+    "invoice": {
+      "back": "Facturación",
+      "eyebrow": "Factura",
+      "title": "Factura {number}",
+      "line": "Descripción",
+      "qty": "Cant.",
+      "amount": "Importe",
+      "subtotal": "Subtotal",
+      "credit": "Crédito aplicado",
+      "tax": "Impuesto sobre las ventas",
+      "total": "Total",
+      "paid": "Pagado",
+      "amountDue": "Importe pendiente",
+      "dueOn": "Vence el {date}",
+      "paidOn": "Pagada el {date}",
+      "pdf": "Descargar PDF",
+      "processing": "Tu transferencia bancaria está en camino. Tarda unos días hábiles en acreditarse; no tienes que hacer nada más.",
+      "payments": "Historial de pagos",
+      "noPayments": "Aún no hay pagos."
+    },
+    "pay": {
+      "title": "Pagar esta factura",
+      "button": "Pagar {amount}",
+      "loading": "Preparando...",
+      "submit": "Pagar ahora",
+      "submitting": "Pagando...",
+      "bankFirstNote": "Para facturas de $1,000 o más, la transferencia bancaria aparece primero: su comisión es mucho más baja. También puedes pagar con tarjeta.",
+      "ownerOnly": "Solo el propietario de la empresa puede pagar facturas.",
+      "success": "Gracias. Tu pago se está procesando; esta página se actualizará en un momento.",
+      "failed": "El pago no se procesó. No se hizo ningún cargo."
+    },
+    "paymentKind": {
+      "payment": "Pago",
+      "offline": "Pago registrado por el equipo",
+      "refund": "Reembolso",
+      "dispute": "Disputa"
+    },
+    "paymentStatus": {
+      "processing": "En camino",
+      "succeeded": "Completado",
+      "failed": "Fallido",
+      "pending": "Pendiente",
+      "open": "Abierta",
+      "won": "Ganada",
+      "lost": "Perdida"
+    },
+    "method": {
+      "card": "Tarjeta",
+      "us_bank_account": "Transferencia bancaria",
+      "offline": "Fuera de línea",
+      "other": "Otro"
+    },
+    "plan": {
+      "title": "Plan de mantenimiento",
+      "none": "Aún no tienes un plan de mantenimiento.",
+      "renews": "Se renueva el {date}",
+      "trialEnds": "El mes gratis termina el {date}",
+      "endsAt": "Termina el {date}",
+      "choose": "Elegir un plan",
+      "change": "Cambiar de plan",
+      "changeNote": "Los cambios se aplican en la próxima renovación.",
+      "cancel": "Cancelar en la próxima renovación",
+      "cancelConfirm": "¿Cancelar el plan de mantenimiento en la próxima renovación? Seguirá activo hasta entonces.",
+      "resume": "Conservar mi plan"
+    },
+    "planStatus": {
+      "incomplete": "Esperando el primer pago",
+      "incomplete_expired": "No iniciado",
+      "trialing": "Mes gratis",
+      "active": "Activo",
+      "past_due": "Pago vencido",
+      "canceled": "Cancelado",
+      "unpaid": "Sin pagar",
+      "paused": "En pausa"
+    },
+    "methods": {
+      "title": "Métodos de pago",
+      "empty": "No hay métodos de pago guardados.",
+      "add": "Agregar una tarjeta o cuenta bancaria",
+      "remove": "Quitar",
+      "removeConfirm": "¿Quitar este método de pago?",
+      "card": "Tarjeta {brand} terminada en {last4}",
+      "bank": "Cuenta de {bank} terminada en {last4}",
+      "expires": "Vence {month}/{year}",
+      "save": "Guardar",
+      "cancel": "Cancelar",
+      "saved": "Guardado. Aparecerá aquí en un momento.",
+      "ownerOnly": "Solo el propietario de la empresa puede agregar o quitar métodos de pago."
+    },
+    "credits": {
+      "title": "Créditos",
+      "clarity_session": "Crédito de la Clarity Session",
+      "referral": "Recompensa por recomendación",
+      "goodwill": "Crédito del equipo",
+      "left": "Quedan {amount}",
+      "ends": "úsalo antes del {date}",
+      "note": "Los créditos se descuentan automáticamente de tu próxima factura."
+    },
+    "address": {
+      "title": "Dirección de facturación",
+      "missing": "Agrega la dirección de facturación de tu empresa antes de tu primer pago.",
+      "line1": "Dirección",
+      "line2": "Apartamento, oficina (opcional)",
+      "city": "Ciudad",
+      "state": "Estado (2 letras)",
+      "postal": "Código postal (ZIP)",
+      "save": "Guardar dirección",
+      "saved": "Dirección guardada."
+    },
+    "errors": {
+      "notConfigured": "La facturación aún no está configurada.",
+      "notAllowed": "No tienes permiso para hacer esto.",
+      "needsAddress": "Primero agrega la dirección de facturación de la empresa.",
+      "badAddress": "Revisa la dirección: usa una dirección de EE. UU., un estado de 2 letras y un código ZIP.",
+      "notFound": "No encontrado.",
+      "notPayable": "Esto no se puede pagar ni cambiar en este momento.",
+      "noPrice": "Esta oferta aún no tiene precio en Stripe.",
+      "taxNotActive": "Stripe Tax aún no está activo. Primero termina su configuración en Stripe.",
+      "taxNotConfirmed": "Marca la casilla para confirmar que los registros estatales están agregados en Stripe.",
+      "badInput": "Revisa los campos e inténtalo de nuevo.",
+      "stripe": "Stripe no respondió como se esperaba. Inténtalo de nuevo.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "payPage": {
+      "eyebrow": "Clarity Session",
+      "portal": "Ir al portal",
+      "done": {
+        "title": "Pago recibido",
+        "body": "Tu Clarity Session está confirmada. Tu recibo y la invitación de calendario te llegarán por correo."
+      },
+      "cancelled": {
+        "title": "Pago no completado",
+        "body": "No se hizo ningún cargo. Tu horario sigue reservado hasta que termine la reserva; usa el mismo enlace para pagar."
+      },
+      "unavailable": {
+        "title": "Este enlace no se puede pagar",
+        "body": "Puede que la sesión ya esté pagada, liberada o aún esperando aprobación. Escribe a sales@miodiollc.com si necesitas ayuda."
+      }
+    }
+  },
+  "agreements": {
+    "nav": {
+      "agreements": "Acuerdos",
+      "quotes": "Cotizaciones",
+      "templates": "Plantillas de contrato"
+    },
+    "status": {
+      "ai_draft": "Borrador de IA",
+      "draft": "Borrador",
+      "approved": "Aprobada",
+      "sent": "Enviada",
+      "accepted": "Aceptada",
+      "declined": "Rechazada",
+      "expired": "Vencida",
+      "void": "Retirada",
+      "awaiting_signature": "Esperando firma",
+      "signed": "Firmado"
+    },
+    "lines": {
+      "item": "Concepto",
+      "quantity": "Cant.",
+      "unit": "Precio unitario",
+      "amount": "Importe",
+      "toBePriced": "Por cotizar",
+      "total": "Total",
+      "deposit": "Anticipo al firmar ({percent}%)"
+    },
+    "trail": {
+      "empty": "Aún no hay nada registrado.",
+      "server": "Portal de MioDio",
+      "event": {
+        "sent": "Enviado",
+        "viewed": "Visto",
+        "consented": "Aceptó firmar electrónicamente",
+        "signed": "Firmado",
+        "downloaded": "Descargado"
+      }
+    },
+    "client": {
+      "noOrg": "Tu cuenta aún no está vinculada a una empresa.",
+      "title": "Cotizaciones y acuerdos",
+      "summary": "Lee tus cotizaciones, acéptalas y firma tus acuerdos aquí.",
+      "agreements": "Acuerdos",
+      "noAgreements": "Aún no hay acuerdos.",
+      "quotes": "Cotizaciones",
+      "noQuotes": "Aún no hay cotizaciones. Cuando el equipo te envíe una, aparecerá aquí.",
+      "buyTitle": "Empieza MioDio Command Center en línea",
+      "buySummary": "Sin llamadas: firma el acuerdo estándar y luego paga el anticipo por transferencia bancaria o con tarjeta. El trabajo empieza cuando llega el anticipo.",
+      "buyPrice": "{price} en total. {deposit} para empezar.",
+      "buyButton": "Empezar en línea",
+      "buyHomeSummary": "Puedes empezar MioDio Command Center en línea: firma el acuerdo estándar y paga el anticipo, sin llamadas.",
+      "buySeeOptions": "Ver las opciones",
+      "back": "Todas las cotizaciones y acuerdos",
+      "notFound": "Esta cotización o acuerdo no existe, o no puedes abrirlo.",
+      "validUntil": "Abierta hasta el {date}",
+      "scope": "Alcance",
+      "price": "Precio",
+      "ownerOnly": "Solo el propietario de tu empresa puede aceptar esta cotización.",
+      "openAgreement": "Abrir el acuerdo",
+      "acceptHint": "Al aceptar se abre el acuerdo para firmarlo. No se cobra nada hasta que firmes y se emita la factura del anticipo.",
+      "accept": "Aceptar cotización",
+      "decline": "Rechazar",
+      "replaced": "Este acuerdo fue reemplazado por uno más reciente antes de firmarse.",
+      "openNewer": "Abrir el acuerdo vigente",
+      "fingerprint": "Huella digital (SHA-256) de este texto: {sha}",
+      "signedTitle": "Firmado",
+      "signedBy": "Firmado por {name} el {date}.",
+      "downloadPdf": "Descargar el PDF firmado",
+      "pdfPreparing": "Se está preparando el PDF firmado. También te llegará por correo.",
+      "ownerSigns": "Solo el propietario de tu empresa puede firmar este acuerdo.",
+      "trailTitle": "Registro de firma"
+    },
+    "errors": {
+      "notAllowed": "No puedes hacer eso aquí. Solo el propietario de la empresa puede aceptar cotizaciones y firmar acuerdos.",
+      "readOnly": "Solo lectura mientras ves el portal como el cliente.",
+      "notOpen": "Esto ya no está abierto. Vuelve a cargar la página para ver su estado actual.",
+      "needsConsent": "Marca la casilla para aceptar firmar electrónicamente.",
+      "needsName": "Escribe tu nombre completo.",
+      "needsDrawing": "Dibuja tu firma o elige firmar solo con tu nombre escrito.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "sign": {
+      "heading": "Firmar este acuerdo",
+      "done": "Firmado. ¡Gracias! El PDF firmado te llegará por correo y aparecerá aquí en breve.",
+      "nameLabel": "Tu nombre completo",
+      "nameHint": "Escribir tu nombre aquí es tu firma.",
+      "methodLabel": "¿Cómo quieres firmar?",
+      "methodTyped": "Con mi nombre escrito",
+      "methodDrawn": "Con mi nombre escrito y una firma dibujada",
+      "padLabel": "Panel de firma: dibuja tu firma con el mouse, el dedo o un lápiz",
+      "clear": "Borrar",
+      "padHint": "Dibuja dentro del recuadro.",
+      "submit": "Firmar el acuerdo"
+    },
+    "consent": {
+      "title": "Consentimiento para firmar electrónicamente",
+      "points": {
+        "scope": "Aceptas firmar este acuerdo, y recibirlo junto con los documentos que lo acompañan, de forma electrónica en el portal de MioDio y por correo electrónico.",
+        "paper": "Puedes pedir una copia en papel en cualquier momento, sin costo, escribiendo a sales@miodiollc.com.",
+        "withdraw": "Puedes retirar este consentimiento antes de firmar escribiendo a la misma dirección, sin costo. En ese caso, organizaremos la firma en papel. Retirarlo no anula una firma ya hecha.",
+        "update": "Mantén tu correo electrónico actualizado en el portal para que te llegue la copia firmada.",
+        "hardware": "Necesitas un navegador web actualizado, una cuenta de correo electrónico y una forma de abrir y guardar archivos PDF.",
+        "copy": "Después de firmar, puedes descargar y guardar el PDF firmado desde esta página, y te enviamos una copia por correo."
+      },
+      "version": "Texto del consentimiento {version}",
+      "agree": "Leí esto y acepto firmar y recibir este acuerdo de forma electrónica. Mi firma electrónica es tan vinculante como una firma en papel."
+    }
+  },
+  "assistant": {
+    "message": {
+      "badge": "IA",
+      "badgeTitle": "Escrito por el Asistente de IA a partir de los datos de tu propio proyecto. No puede cambiar nada.",
+      "used": "Lo que usé:",
+      "source": {
+        "projects": "{count, plural, one {tu proyecto} other {tus # proyectos}}",
+        "milestones": "{count, plural, one {1 hito} other {# hitos}}",
+        "approvals": "{count, plural, one {1 aprobación abierta} other {# aprobaciones abiertas}}",
+        "invoices": "{count, plural, one {1 factura} other {# facturas}}"
+      },
+      "thinking": "El asistente está pensando..."
+    }
+  },
+  "help": {
+    "nav": "Ayuda",
+    "source": "{count, plural, one {1 página de ayuda} other {# páginas de ayuda}}",
+    "client": {
+      "eyebrow": "Centro de ayuda",
+      "title": "¿Cómo podemos ayudarte?",
+      "summary": "Guías breves del portal. El Asistente de IA en Mensajes responde a partir de estas mismas páginas.",
+      "searchLabel": "Buscar en el centro de ayuda",
+      "searchPlaceholder": "Por ejemplo: pagar una factura",
+      "search": "Buscar",
+      "allPages": "Todas las páginas de ayuda",
+      "resultsFor": "Resultados para “{query}”",
+      "noResults": "Ninguna página de ayuda coincide con esas palabras. Prueba con otras o pregúntale al equipo en Mensajes.",
+      "none": "Aún no hay páginas de ayuda.",
+      "stillStuck": "¿Sigues con dudas? <link>Escríbele al equipo en Mensajes</link>.",
+      "back": "Todas las páginas de ayuda",
+      "updated": "Actualizada el {date}",
+      "notFound": "Esta página de ayuda no está disponible. Puede que se haya movido o despublicado."
+    }
+  },
+  "toolkit": {
+    "nav": {
+      "toolkit": "Herramientas",
+      "content": "Contenido"
+    },
+    "page": {
+      "eyebrow": "Herramientas gratis",
+      "title": "Herramientas y plantillas",
+      "summary": "Plantillas, automatizaciones gratis y herramientas que recomendamos. Algunos enlaces son de afiliados: MioDio puede ganar una pequeña comisión, sin costo para ti.",
+      "none": "Aún no hay nada aquí. Las nuevas herramientas y plantillas aparecerán aquí.",
+      "noCategory": "Más",
+      "open": "Abrir",
+      "kind": {
+        "template": "Plantilla",
+        "automation": "Automatización",
+        "tool_link": "Herramienta"
+      }
+    }
+  },
+  "referrals": {
+    "nav": "Recomienda y gana",
+    "client": {
+      "eyebrow": "Recomendaciones",
+      "title": "Recomienda y gana",
+      "intro": "Comparte tu enlace. Cuando una empresa que recomiendas le paga a MioDio, tu empresa gana crédito en su cuenta para futuros trabajos de MioDio.",
+      "noOrg": "Las recomendaciones se habilitan cuando tu empresa esté configurada.",
+      "noAccess": "Tu rol en esta empresa no permite compartir recomendaciones.",
+      "notActive": "El programa de recomendaciones está en pausa para tu empresa. Escríbele al equipo si tienes preguntas.",
+      "link": {
+        "title": "Tu enlace y tu código",
+        "site": "Enlace al sitio de MioDio",
+        "portal": "Enlace directo al registro",
+        "code": "Tu código",
+        "codeHelp": "Las personas también pueden decir este código cuando hablen con nosotros. De 3 a 32 letras, dígitos, - o _. Tu código anterior sigue funcionando después de cambiarle el nombre.",
+        "rename": "Cambiar el código",
+        "renamed": "Código cambiado.",
+        "clicks": "{count, plural, =0 {Aún no hay visitas a través de tu enlace} one {# visita a través de tu enlace} other {# visitas a través de tu enlace}}"
+      },
+      "rates": {
+        "title": "Lo que ganas",
+        "firstPurchase": "Por el primer pedido de la empresa recomendada. Si empieza con una Clarity Session, también por el primer proyecto después de ella.",
+        "months": "Por todo lo que la empresa recomendada pague en sus primeros {months} meses.",
+        "cap": "Hasta {amount} por cada empresa recomendada.",
+        "bonus": "El crédito vale un {percent}% más.",
+        "flat": "{amount}",
+        "percent": "{percent}% de lo que paguen",
+        "other": "Todo lo demás",
+        "hold": "Cada recompensa se retiene 30 días para cubrir reembolsos y luego se suma a tu crédito.",
+        "expenses": "Los viáticos y otros gastos nunca generan recompensa."
+      },
+      "credit": {
+        "title": "Tu crédito de recompensas",
+        "balance": "Crédito disponible",
+        "form": "Las recompensas se pagan como crédito en tu cuenta. Se descuenta de tu próxima factura de MioDio.",
+        "cashLater": "Los pagos en efectivo llegarán más adelante. Cuando estén disponibles, el propietario de tu empresa podrá elegir efectivo en lugar de crédito.",
+        "cashLaterMember": "Los pagos en efectivo llegarán más adelante; el propietario de tu empresa podrá elegirlos."
+      },
+      "register": {
+        "title": "Registrar un prospecto",
+        "help": "¿Conoces una empresa que debería hablar con nosotros? Regístrala aquí. Nuestro equipo revisa cada una; un prospecto aprobado queda reservado para ti durante 90 días.",
+        "name": "Su nombre",
+        "company": "Empresa",
+        "email": "Correo electrónico",
+        "note": "Nota para nuestro equipo (opcional)",
+        "submit": "Registrar prospecto",
+        "done": "Gracias. Nuestro equipo lo revisará."
+      },
+      "referrals": {
+        "title": "Tus recomendaciones",
+        "empty": "Todavía nadie. Comparte tu enlace para empezar.",
+        "privacy": "Solo ves el nombre de pila de cada persona. Sus datos de contacto y su negocio se mantienen privados.",
+        "someone": "Alguien",
+        "earned": "{amount} ganados",
+        "pending": "{amount} retenidos",
+        "reservedUntil": "Reservado hasta el {date}",
+        "status": {
+          "registered": "Registrado",
+          "review": "En revisión",
+          "joined": "Se registró",
+          "client": "Se hizo cliente",
+          "ended": "Terminado"
+        }
+      },
+      "rewards": {
+        "title": "Recompensas",
+        "empty": "Aún no hay recompensas.",
+        "line": "{name} · {offer}",
+        "anyOffer": "una compra",
+        "payableOn": "Crédito el {date}",
+        "status": {
+          "pending": "Retenida",
+          "payable": "Por pagar",
+          "paid": "Sumada como crédito",
+          "reversed": "Revertida (reembolso)"
+        }
+      },
+      "claims": {
+        "title": "Prospectos que registraste",
+        "status": {
+          "in_review": "En revisión",
+          "approved": "Aprobado",
+          "declined": "Rechazado"
+        },
+        "reason": "Motivo: {reason}"
+      }
+    },
+    "errors": {
+      "notAllowed": "No tienes permiso para hacer esto.",
+      "badInput": "Revisa los campos e inténtalo de nuevo.",
+      "taken": "Ese código ya está en uso. Prueba con otro.",
+      "self": "No puedes recomendarte a ti mismo ni a tu propia empresa.",
+      "tooMany": "Se registraron demasiados prospectos hoy. Inténtalo de nuevo mañana.",
+      "notFound": "Ese elemento ya no está esperando esto.",
+      "reason": "Indica un motivo que verá quien recomendó.",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "done": "Listo."
+  },
+  "results": {
+    "nav": "Resultados",
+    "eyebrow": "Resultados",
+    "title": "Lo que ahorraron tus automatizaciones",
+    "subtitle": "Tareas hechas, horas ahorradas y lo que valía ese tiempo, a partir de cada ejecución registrada.",
+    "noOrg": "Tu cuenta aún no está vinculada a una empresa.",
+    "noAccess": "No tienes acceso a los resultados de tu empresa. Pregúntale al propietario de tu empresa.",
+    "tasks": "Tareas hechas",
+    "hours": "Horas ahorradas",
+    "value": "Valor",
+    "automation": "Automatización",
+    "byAutomation": "Por automatización",
+    "thisMonth": "{month} hasta ahora",
+    "soFar": "Contado hasta ahora. El informe del mes se envía el día 1.",
+    "noRunsYet": "Aún no hay ejecuciones registradas este mes.",
+    "noRuns": "No se registraron ejecuciones este mes.",
+    "trendTitle": "Últimos 6 meses",
+    "trendLine": "{hours} horas ahorradas, {tasks, plural, one {# tarea hecha} other {# tareas hechas}}",
+    "trendNote": "La altura de la barra son las horas ahorradas. Los importes usan tu tarifa por hora actual.",
+    "pickTitle": "Elige un mes",
+    "month": "Mes",
+    "show": "Mostrar",
+    "pastTitle": "Informes mensuales",
+    "pastLine": "{hours} h · {tasks} tareas",
+    "pastNote": "Tal como se enviaron por correo el día 1 de cada mes. Abre uno para verlo con las ejecuciones tardías y la tarifa de hoy.",
+    "noReports": "Aún no se ha enviado ningún informe. El primero se envía el día 1 después de que tus automatizaciones empiecen a funcionar.",
+    "how": "Las horas ahorradas son las tareas que hizo cada automatización por los minutos por tarea acordados contigo. El valor son esas horas a {rate} la hora."
+  },
+  "translation": {
+    "menu": {
+      "language": "Idioma"
+    },
+    "languageNames": {
+      "en": "English",
+      "es": "Español"
+    },
+    "settings": {
+      "eyebrow": "Configuración",
+      "title": "Idioma",
+      "subtitle": "Elige el idioma en que se muestra el portal.",
+      "label": "Idioma del portal",
+      "note": "Los textos que aún no están traducidos se muestran en inglés. Por ahora, los correos y las alertas están en inglés.",
+      "save": "Guardar",
+      "saved": "Guardado. El portal ahora usa tu idioma.",
+      "errors": {
+        "invalid": "Elige uno de los idiomas.",
+        "saveFailed": "No pudimos guardar tu elección. Inténtalo de nuevo."
+      }
+    }
+  }
+}

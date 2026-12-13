@@ -102,7 +102,9 @@ describe("fallback to English", () => {
 
   it("next-intl never shows a raw key: an untranslated text renders in English", () => {
     const messages = buildMessages(english, { "a.bye": "Adiós" });
-    const t = createTranslator({ locale: "es", messages });
+    // The app's message types describe en.json; these test messages are smaller.
+    const t = createTranslator({ locale: "es", messages }) as unknown as
+      (key: string, values?: Record<string, string | number>) => string;
     expect(t("a.bye")).toBe("Adiós");
     expect(t("a.hello", { name: "Ana" })).toBe("Hello Ana");
     expect(t("b.count", { n: 2 })).toBe("2 days");
@@ -204,7 +206,7 @@ describe("out-of-date detection", () => {
 describe("AI drafts", () => {
   const answer = (text: string): RunAiJobResult => ({
     ok: true, text, conversationId: "c1", modelId: "haiku", modelName: "Haiku 5.5", isBackup: false, isSaver: false,
-    tokens: { input_tokens: 1, cached_input_tokens: 0, output_tokens: 1 }, costMicroUsd: 1, firstReplyMs: 1,
+    tokens: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, costMicroUsd: 1, firstReplyMs: 1,
   });
   const fakeDeps = (replies: RunAiJobResult[]) => {
     const calls: { job: string; instructions: string; content: string }[] = [];

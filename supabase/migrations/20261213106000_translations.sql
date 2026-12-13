@@ -178,10 +178,15 @@ alter table public.ai_usage add constraint ai_usage_job_check check (job in
 -- Same models as the small background jobs: Haiku 5.5, backup GPT-6 Luna,
 -- and it keeps its own model when the saver is on (the saver costs far
 -- more, and every draft is reviewed by a person anyway).
+-- The audit trigger is paused for this one seed row, like the other jobs'
+-- starting rows (they were added before the trigger existed): a setup row
+-- is not a person's change.
+alter table public.llm_assignments disable trigger audit;
 insert into public.llm_assignments (job, model_id, backup_model_id, keep_own_on_saver, updated_by)
 select 'translation', m.id, b.id, true, null
   from public.llm_models m, public.llm_models b
  where m.api_model_id = 'claude-haiku-5-5' and b.api_model_id = 'gpt-6-luna';
+alter table public.llm_assignments enable trigger audit;
 
 -- The instructions, version 1. Superadmins edit them at /team/ai/prompts;
 -- each save is a new version. The server adds the exact answer format
