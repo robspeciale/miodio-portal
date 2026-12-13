@@ -1246,15 +1246,15 @@ begin
 
   -- The approval rules (step 9), seen from here too.
   if p_amount > private.payout_setting('approval_cents') and not 'over_limit' = any (v_reasons) then
-    v_reasons := v_reasons || 'over_limit';
+    v_reasons := v_reasons || 'over_limit'::text;
   end if;
   if not exists (select 1 from public.payouts where referrer_id = p_referrer and status in ('sent', 'paid'))
      and not 'first_payout' = any (v_reasons) then
-    v_reasons := v_reasons || 'first_payout';
+    v_reasons := v_reasons || 'first_payout'::text;
   end if;
   if exists (select 1 from public.reward_earnings e join public.referrals r on r.id = e.referral_id
               where e.id = any (p_earnings) and r.was_held) and not 'fraud_flag' = any (v_reasons) then
-    v_reasons := v_reasons || 'fraud_flag';
+    v_reasons := v_reasons || 'fraud_flag'::text;
   end if;
 
   insert into public.payouts (referrer_id, run_month, amount_cents, fee_cents, net_cents, method, status, approval_reasons)

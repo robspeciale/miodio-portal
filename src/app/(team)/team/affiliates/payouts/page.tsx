@@ -11,8 +11,9 @@
 //     reason. Others see them without the buttons.
 //   * all payouts, the program report (revenue each referrer brought vs the
 //     rewards paid as credit and as cash) and the 1099 report for the year
-//     (who reached the 1099-NEC threshold: $2,000 for 2026 payments), with
-//     the accountant's CSV download for billing.settings (superadmins).
+//     (who reached the 1099-NEC threshold: $2,000 for 2026 payments) for
+//     superadmins (payouts.approve or billing.settings), with the
+//     accountant's CSV download for billing.settings.
 // Needs affiliates.manage to open; the database read rules let only the
 // people who work on referrals see payouts.
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -40,7 +41,7 @@ export default async function PayoutsPage() {
   // The tax year shown: this year (the 1099s are filed early next year).
   const year = new Date().getUTCFullYear();
   const [people, runs, payouts, report, tax] = await Promise.all([
-    listAffiliates(), listRuns(), listAllPayouts(), programReport(), taxYearReport(year),
+    listAffiliates(), listRuns(), listAllPayouts(), programReport(), approve || exportAllowed ? taxYearReport(year) : Promise.resolve([]),
   ]);
   const waiting = payouts.filter((p) => p.status === "waiting_approval" || p.status === "held");
   const lines = new Map(await Promise.all(waiting.map(async (p) => [p.id, await payoutLines(p.id)] as const)));
@@ -162,7 +163,7 @@ export default async function PayoutsPage() {
           </div>
         </Panel>
 
-        <Panel title={t("taxTitle", { year })}>
+        {(approve || exportAllowed) && <Panel title={t("taxTitle", { year })}>
           <p className="mb-3 text-xs text-ink-3">{t("taxHelp", { threshold: usd(threshold1099Cents(year)) })}</p>
           {tax.length === 0 ? <p className="text-ink-2">{t("taxEmpty")}</p> : (
             <ul className="divide-y divide-hair">
@@ -186,7 +187,7 @@ export default async function PayoutsPage() {
               <p className="mt-1 text-xs text-ink-3">{t("exportNote")}</p>
             </div>
           )}
-        </Panel>
+        </Panel>}
       </div>
     </>
   );

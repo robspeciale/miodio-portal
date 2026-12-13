@@ -5,8 +5,9 @@
 // first. Until the three environment variables below are set,
 // isPayoutsConfigured() says no, the screens show "Cash payouts are not
 // switched on yet", the monthly job builds no Stripe calls (it still
-// records payouts that wait), and the webhook answers 503. Nothing here is
-// ever called by the tests: they pass a pretend provider (tests/payouts-run.test.ts).
+// records payouts that wait), and the webhook answers 503. Nothing here
+// reaches Stripe in the tests: the job gets a pretend provider and this
+// adapter runs against a fake Stripe library (tests/payouts-run.test.ts).
 //
 // Environment variables (.env.example):
 //   STRIPE_PAYOUTS_SECRET_KEY      a RESTRICTED key for Global Payouts only
