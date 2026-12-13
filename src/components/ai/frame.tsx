@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/team/parts";
 import type { AiErrorKey, AiOkKey } from "@/lib/ai/notices";
+import { Toast } from "@/components/ui/toast";
 
 export type AiTab = "providers" | "models" | "assignments" | "spending" | "costs" | "prompts"
   | "results" | "split-tests" | "practice";
@@ -51,9 +52,9 @@ export async function AiFrame({ tab, manage, notices, children }: {
         ))}
       </nav>
       {notices?.ok && (
-        <p role="status" className="mb-5 rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">
+        <Toast>
           {t(`notices.ok.${notices.ok}`)}
-        </p>
+        </Toast>
       )}
       {notices?.error && (
         <p role="alert" className="mb-5 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">

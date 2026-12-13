@@ -3926,5 +3926,43 @@
         }
       }
     }
+  },
+  "search": {
+    "button": "Search…",
+    "title": "Quick search",
+    "placeholder": "Search pages, companies and quotes",
+    "searching": "Searching…",
+    "results": "Results",
+    "typeMore": "Type at least 2 letters to search companies and quotes.",
+    "none": "Nothing found.",
+    "group": {
+      "pages": "Pages",
+      "companies": "Companies",
+      "quotes": "Quotes"
+    },
+    "status": {
+      "lead": "Lead",
+      "client": "Client"
+    }
+  },
+  "table": {
+    "search": "Search {what}",
+    "placeholder": "Filter…",
+    "count": "{shown} of {total}",
+    "noMatch": "No rows match."
+  },
+  "toast": {
+    "close": "Close"
+  },
+  "dateField": {
+    "pick": "Pick a date",
+    "pickMonth": "Pick a month",
+    "today": "Today",
+    "thisMonth": "This month",
+    "clear": "Clear",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "prevYear": "Previous year",
+    "nextYear": "Next year"
   }
 }

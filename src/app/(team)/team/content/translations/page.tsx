@@ -24,6 +24,7 @@ import { readNotices } from "@/lib/translation/notices";
 import { approveHelp, draftHelpWithAi, draftUiWithAi, saveUiText } from "@/lib/translation/actions";
 import { ContentTabs } from "@/components/toolkit/content-parts";
 import { Empty, PageHeader, Panel, Pill, buttonPrimary, buttonSecondary, input, type Tone } from "@/components/team/parts";
+import { Toast } from "@/components/ui/toast";
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 const LIVE_TONE: Record<LiveState, Tone> = { missing: "red", outdated: "amber", done: "mint" };
@@ -45,11 +46,11 @@ export default async function TranslationsPage({ searchParams }: PageProps<"/tea
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { language: t(`languages.${locale}`) })} />
       <ContentTabs open="translations" />
       {(notices.ok || notices.error) && (
-        <div className="mb-5 flex flex-col gap-2">
+        <div className={notices.error ? "mb-5 flex flex-col gap-2" : undefined}>
           {notices.ok && (
-            <p role="status" className="rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">
+            <Toast>
               {t(`notices.ok.${notices.ok}`, { drafted: notices.drafted, rejected: notices.rejected })}
-            </p>
+            </Toast>
           )}
           {notices.error && (
             <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">

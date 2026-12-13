@@ -23,6 +23,7 @@ import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ReferralForm } from "@/components/referrals/action-form";
 import { RewardChangeForm, type RulePrefill } from "@/components/referrals/reward-change-form";
 import { AffiliateTabs } from "@/components/partners/team-tabs";
+import { DataTable } from "@/components/team/data-table";
 
 export default async function AffiliatesPage() {
   await guardPage("/team/affiliates");
@@ -53,36 +54,38 @@ export default async function AffiliatesPage() {
       <div className="flex flex-col gap-6">
         <Panel title={t("people.title")}>
           {people.length === 0 ? <p className="text-ink-2">{t("people.empty")}</p> : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
-                <thead className="text-xs text-ink-3">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">{t("people.name")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.type")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.rates")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.form")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.clicks")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.referrals")}</th>
-                    <th className="py-2 pr-3 font-medium">{t("people.brought")}</th>
-                    <th className="py-2 font-medium">{t("people.rewards")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-hair">
-                  {people.map((p) => (
-                    <tr key={p.referrer_id}>
-                      <td className="py-2 pr-3">{p.name}{p.status !== "active" ? ` (${t(`people.statuses.${p.status as "paused"}`)})` : ""}</td>
-                      <td className="py-2 pr-3">{t(`people.types.${p.type}`)}</td>
-                      <td className="py-2 pr-3">{p.custom ? t("people.custom") : t("people.default")}</td>
-                      <td className="py-2 pr-3">{t(`people.forms.${p.reward_form as "credit"}`)}</td>
-                      <td className="py-2 pr-3 font-mono">{p.clicks}</td>
-                      <td className="py-2 pr-3 font-mono">{p.referrals} / {p.clients}</td>
-                      <td className="py-2 pr-3 font-mono">{money(p.revenue_cents)}</td>
-                      <td className="py-2 font-mono">{money(p.earned_cents)} / {money(p.paid_cents)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            // Sortable, searchable list of everyone who can refer.
+            <DataTable caption={t("people.title")} testId="affiliates-table" initialSort={{ col: 6, dir: "desc" }}
+              columns={[
+                { label: t("people.name") },
+                { label: t("people.type") },
+                { label: t("people.rates") },
+                { label: t("people.form") },
+                { label: t("people.clicks"), cellClass: "py-3 font-mono" },
+                { label: t("people.referrals"), cellClass: "py-3 font-mono" },
+                { label: t("people.brought"), cellClass: "py-3 font-mono" },
+                { label: t("people.rewards"), cellClass: "py-3 font-mono" },
+              ]}
+              rows={people.map((p) => {
+                const type = t(`people.types.${p.type}`);
+                return {
+                  key: p.referrer_id,
+                  // Sort values: name, type, custom first, form, then the numbers.
+                  sort: [p.name ?? null, type, p.custom ? 0 : 1, p.reward_form, p.clicks, p.referrals, p.revenue_cents, p.earned_cents],
+                  text: `${p.name ?? ""} ${type}`,
+                  cells: [
+                    `${p.name ?? "?"}${p.status !== "active" ? ` (${t(`people.statuses.${p.status as "paused"}`)})` : ""}`,
+                    type,
+                    p.custom ? t("people.custom") : t("people.default"),
+                    t(`people.forms.${p.reward_form as "credit"}`),
+                    p.clicks,
+                    `${p.referrals} / ${p.clients}`,
+                    money(p.revenue_cents),
+                    `${money(p.earned_cents)} / ${money(p.paid_cents)}`,
+                  ],
+                };
+              })}
+            />
           )}
         </Panel>
 

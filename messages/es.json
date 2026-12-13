@@ -1054,5 +1054,19 @@
         "saveFailed": "No pudimos guardar tu elección. Inténtalo de nuevo."
       }
     }
+  },
+  "toast": {
+    "close": "Cerrar"
+  },
+  "dateField": {
+    "pick": "Elegir una fecha",
+    "pickMonth": "Elegir un mes",
+    "today": "Hoy",
+    "thisMonth": "Este mes",
+    "clear": "Borrar",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "prevYear": "Año anterior",
+    "nextYear": "Año siguiente"
   }
 }

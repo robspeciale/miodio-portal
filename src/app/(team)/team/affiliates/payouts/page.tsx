@@ -27,6 +27,7 @@ import { threshold1099Cents } from "@/lib/payouts/rules";
 import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { PartnerForm } from "@/components/partners/action-form";
 import { AffiliateTabs } from "@/components/partners/team-tabs";
+import { DataTable } from "@/components/team/data-table";
 
 export default async function PayoutsPage() {
   await guardPage("/team/affiliates/payouts");
@@ -137,30 +138,22 @@ export default async function PayoutsPage() {
 
         <Panel title={t("reportTitle")}>
           <p className="mb-3 text-xs text-ink-3">{t("reportHelp")}</p>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-ink-3">
-                <tr>
-                  <th className="py-2 pr-3 font-medium">{t("colName")}</th>
-                  <th className="py-2 pr-3 font-medium">{t("colRevenue")}</th>
-                  <th className="py-2 pr-3 font-medium">{t("colEarned")}</th>
-                  <th className="py-2 pr-3 font-medium">{t("colCredit")}</th>
-                  <th className="py-2 font-medium">{t("colCash")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-hair">
-                {report.map((r) => (
-                  <tr key={r.referrer_id}>
-                    <td className="py-2 pr-3">{nameOf(r.referrer_id)}</td>
-                    <td className="py-2 pr-3 font-mono">{usd(r.revenue_cents)}</td>
-                    <td className="py-2 pr-3 font-mono">{usd(r.earned_cents)}</td>
-                    <td className="py-2 pr-3 font-mono">{usd(r.credit_paid_cents)}</td>
-                    <td className="py-2 font-mono">{usd(r.cash_paid_cents)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          {/* Sortable, searchable earnings report, biggest earners first. */}
+          <DataTable caption={t("reportTitle")} testId="payouts-report" initialSort={{ col: 2, dir: "desc" }}
+            columns={[
+              { label: t("colName") },
+              { label: t("colRevenue"), cellClass: "py-3 font-mono" },
+              { label: t("colEarned"), cellClass: "py-3 font-mono" },
+              { label: t("colCredit"), cellClass: "py-3 font-mono" },
+              { label: t("colCash"), cellClass: "py-3 font-mono" },
+            ]}
+            rows={report.map((r) => ({
+              key: r.referrer_id,
+              sort: [nameOf(r.referrer_id), r.revenue_cents, r.earned_cents, r.credit_paid_cents, r.cash_paid_cents],
+              text: nameOf(r.referrer_id),
+              cells: [nameOf(r.referrer_id), usd(r.revenue_cents), usd(r.earned_cents), usd(r.credit_paid_cents), usd(r.cash_paid_cents)],
+            }))}
+          />
         </Panel>
 
         {(approve || exportAllowed) && <Panel title={t("taxTitle", { year })}>

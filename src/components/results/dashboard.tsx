@@ -21,6 +21,7 @@ import { comparisonLine, money, monthLabel } from "@/lib/email/templates/value-r
 import type { ResultsData } from "@/lib/results/queries";
 import { TrendChart } from "@/components/charts/trend-chart";
 import { DonutChart } from "@/components/charts/donut-chart";
+import { DateField } from "@/components/ui/date-field";
 
 type Props = {
   data: ResultsData;
@@ -161,12 +162,11 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
 
       <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
         <Section id="results-pick" title={t("pickTitle")}>
-          {/* A plain GET form: picks another month, no JavaScript needed. */}
+          {/* A plain GET form: picks another month (the picker fills "month"). */}
           <form action={basePath} className="flex items-end gap-2">
             <label className="flex flex-1 flex-col gap-1">
               <span className="text-xs text-ink-3">{t("month")}</span>
-              <input type="month" name="month" defaultValue={chosen} max={max} required
-                className="w-full rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm focus:border-blue focus:outline-none" />
+              <DateField mode="month" name="month" defaultValue={chosen} max={max} required className="w-full rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm focus:border-blue focus:outline-none" />
             </label>
             <button type="submit" className="rounded-lg border border-hair bg-surface-2 px-3.5 py-2 text-sm font-medium hover:border-ink-3">
               {t("show")}

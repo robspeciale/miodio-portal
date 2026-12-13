@@ -3,6 +3,7 @@
 import { getTranslations } from "next-intl/server";
 import { isProblem, type Notice } from "@/lib/new-work/notices";
 import type { RequestStatus } from "@/lib/new-work/queries";
+import { Toast } from "@/components/ui/toast";
 
 const TONE: Record<RequestStatus, string> = {
   interviewing: "border-amber/30 bg-amber/10 text-amber",
@@ -25,5 +26,5 @@ export async function NoticeBar({ notice }: { notice?: Notice }) {
   const t = await getTranslations("newWork.notices");
   return isProblem(notice)
     ? <p role="alert" className="mb-5 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(notice)}</p>
-    : <p role="status" className="mb-5 rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">{t(notice)}</p>;
+    : <Toast>{t(notice)}</Toast>;
 }

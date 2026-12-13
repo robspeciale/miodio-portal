@@ -11,6 +11,8 @@ import { formatMicroUsd } from "@/lib/ai/cost";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Empty, Field, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
 import { DonutChart } from "@/components/charts/donut-chart";
+import { DataTable } from "@/components/team/data-table";
+import { DateField } from "@/components/ui/date-field";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -33,7 +35,7 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
       {/* The filters: a plain form that reloads the page with the choices in the address. */}
       <form method="get" action="/team/ai/costs" className="mb-5 flex flex-wrap items-end gap-3 rounded-2xl border border-hair bg-surface p-4">
         <Field label={t("month")} className="w-40">
-          <input type="month" name="month" defaultValue={filters.month.slice(0, 7)} className={input} />
+          <DateField mode="month" name="month" defaultValue={filters.month.slice(0, 7)} className={input} />
         </Field>
         <Field label={t("job")} className="w-56">
           <select name="job" defaultValue={filters.job ?? ""} className={input}>
@@ -106,42 +108,38 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
 
       <Panel title={t("callsTitle")}>
         {usage.list.length === 0 ? <Empty>{t("none")}</Empty> : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3">
-                <th className={th}>{t("col.when")}</th>
-                <th className={th}>{t("col.job")}</th>
-                <th className={th}>{t("col.model")}</th>
-                <th className={`${th} text-right`}>{t("col.input")}</th>
-                <th className={`${th} text-right`}>{t("col.cached")}</th>
-                <th className={`${th} text-right`}>{t("col.output")}</th>
-                <th className={`${th} text-right`}>{t("col.firstReply")}</th>
-                <th className="pb-3 text-right font-normal">{t("col.cost")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-hair">
-              {usage.list.map((r) => (
-                <tr key={r.id}>
-                  <td className="py-2 pr-4 font-mono text-xs text-ink-3">
-                    {format.dateTime(new Date(r.at), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
-                  </td>
-                  <td className="py-2 pr-4">{t(`jobs.${r.job}`)}</td>
-                  <td className="py-2 pr-4">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      {name(r.model_id)}
-                      {r.is_backup && <Pill tone="amber">{t("backup")}</Pill>}
-                      {r.is_saver && <Pill tone="ice">{t("saver")}</Pill>}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-4 text-right font-mono">{num(r.input_tokens)}</td>
-                  <td className="py-2 pr-4 text-right font-mono">{num(r.cached_input_tokens)}</td>
-                  <td className="py-2 pr-4 text-right font-mono">{num(r.output_tokens)}</td>
-                  <td className="py-2 pr-4 text-right font-mono">{r.first_reply_ms === null ? "–" : t("ms", { ms: num(r.first_reply_ms) })}</td>
-                  <td className="py-2 text-right font-mono">{formatMicroUsd(r.cost_micro_usd)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          // Sortable, searchable list of AI calls, newest first.
+          <DataTable caption={t("callsTitle")} testId="ai-calls-table" initialSort={{ col: 0, dir: "desc" }}
+            columns={[
+              { label: t("col.when"), cellClass: "py-2 font-mono text-xs text-ink-3" },
+              { label: t("col.job"), cellClass: "py-2" },
+              { label: t("col.model"), cellClass: "py-2" },
+              { label: t("col.input"), align: "right", cellClass: "py-2 font-mono" },
+              { label: t("col.cached"), align: "right", cellClass: "py-2 font-mono" },
+              { label: t("col.output"), align: "right", cellClass: "py-2 font-mono" },
+              { label: t("col.firstReply"), align: "right", cellClass: "py-2 font-mono" },
+              { label: t("col.cost"), align: "right", cellClass: "py-2 font-mono" },
+            ]}
+            rows={usage.list.map((r) => ({
+              key: String(r.id),
+              sort: [r.at, t(`jobs.${r.job}`), name(r.model_id), r.input_tokens, r.cached_input_tokens, r.output_tokens, r.first_reply_ms, r.cost_micro_usd],
+              text: `${t(`jobs.${r.job}`)} ${name(r.model_id)}`,
+              cells: [
+                format.dateTime(new Date(r.at), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
+                t(`jobs.${r.job}`),
+                <span key="m" className="flex flex-wrap items-center gap-1.5">
+                  {name(r.model_id)}
+                  {r.is_backup && <Pill tone="amber">{t("backup")}</Pill>}
+                  {r.is_saver && <Pill tone="ice">{t("saver")}</Pill>}
+                </span>,
+                num(r.input_tokens),
+                num(r.cached_input_tokens),
+                num(r.output_tokens),
+                r.first_reply_ms === null ? "–" : t("ms", { ms: num(r.first_reply_ms) }),
+                formatMicroUsd(r.cost_micro_usd),
+              ],
+            }))}
+          />
         )}
         {usage.list.length === USAGE_PAGE && <p className="mt-3 text-xs text-ink-3">{t("onlyNewest", { count: USAGE_PAGE })}</p>}
       </Panel>
