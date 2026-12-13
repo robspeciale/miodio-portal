@@ -3401,6 +3401,18 @@
       "exports": {
         "name": "Export files",
         "what": "A built export of a company's data."
+      },
+      "referrer_records": {
+        "name": "Referrer records",
+        "what": "A partner's or client's referral program: rewards, payouts, W-9s with their tax IDs, referrals, registered leads, codes and clicks, counted from the last reward or payout."
+      },
+      "referrer_inactive": {
+        "name": "Referrers who never earned",
+        "what": "The same records for a referrer who never earned anything, counted from the partner's last sign-in (or the company's last activity)."
+      },
+      "partner_applications": {
+        "name": "Declined partner applications",
+        "what": "Applications to the partner program that were declined, counted from the review."
       }
     },
     "periods": {
@@ -3435,7 +3447,10 @@
       "lift": "Lift hold",
       "company": "Company",
       "reason": "Reason (for example, a dispute)",
-      "set": "Put on hold"
+      "set": "Put on hold",
+      "referrer": "Partner or referring client",
+      "setReferrer": "Put referrer on hold",
+      "referrerPill": "Referrer"
     },
     "early": {
       "title": "Early deletion",

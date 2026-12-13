@@ -21,7 +21,9 @@ export function readRetentionNotices(params: Record<string, string | string[] | 
 // The kinds of data, in the order the screen lists them (the same list as
 // the database's private.retention_classes()).
 export const RETENTION_CLASSES = ["project_data", "lead_data", "records", "saved_logins", "audit_trail", "sms_consents",
-  "anonymous_chats", "stripe_events", "clicks", "exports"] as const;
+  "anonymous_chats", "stripe_events", "clicks", "exports",
+  // Added with the partner program (migration 20261213107000).
+  "referrer_records", "referrer_inactive", "partner_applications"] as const;
 export type RetentionClass = (typeof RETENTION_CLASSES)[number];
 export const isRetentionClass = (v: string): v is RetentionClass => (RETENTION_CLASSES as readonly string[]).includes(v);
 

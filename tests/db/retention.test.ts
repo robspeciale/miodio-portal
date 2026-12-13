@@ -140,7 +140,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       expect(r.longer).toEqual({});          // zero interval: in force at once
       expect(r.shorter).toBe(30);            // 30 days from now
       expect(r.audit).toBe(2);
-      expect(r.rows).toBe(12);               // 10 starting rows + 2 changes: never edited
+      expect(r.rows).toBe(15);               // 13 starting rows + 2 changes: never edited
     });
 
     it("pause and hold are audited; only retention.manage changes the retention settings row", async () => {
