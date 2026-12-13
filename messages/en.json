@@ -2922,5 +2922,121 @@
         "body": "Open Affiliates to review it."
       }
     }
+  },
+  "pipeline": {
+    "nav": "Pipeline",
+    "eyebrow": "Pipeline",
+    "title": "Pipeline",
+    "summary": "{count, plural, =0 {No deals on the board} one {# deal on the board} other {# deals on the board}}. Won and lost deals stay here for 90 days.",
+    "noAccess": "You need the right to work the pipeline to see this board.",
+    "leadsList": "Leads list",
+    "openBoard": "Open the pipeline board",
+    "editColumns": "Edit columns",
+    "hint": "Drag a card to another column, or open \"Move or assign\" on the card. Won and lost need a reason.",
+    "count": "{count}",
+    "columnValue": "{value} known value",
+    "emptyColumn": "Nothing here",
+    "outcome": {
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "sources": {
+      "site_chat": "Site chat",
+      "calculator": "Cost calculator",
+      "toolkit": "Toolkit",
+      "newsletter": "Newsletter",
+      "exit_offer": "Exit offer",
+      "referral": "Referral",
+      "new_work_request": "New work request",
+      "signup": "Signed up on the portal",
+      "manual": "Added by the team"
+    },
+    "filters": {
+      "label": "Filter the board",
+      "owner": "Owner",
+      "everyone": "Everyone",
+      "source": "Source",
+      "allSources": "All sources",
+      "apply": "Filter",
+      "clear": "Clear filters"
+    },
+    "card": {
+      "value": "Value",
+      "toQuote": "To quote",
+      "source": "Source",
+      "owner": "Owner",
+      "noOwner": "No owner",
+      "age": "In column",
+      "days": "{count, plural, =0 {Today} one {# day} other {# days}}",
+      "session": "Next session",
+      "held": "(held)",
+      "nextStep": "Next step",
+      "reason": "Reason",
+      "confirm": "Confirm session",
+      "decline": "Decline",
+      "openBrief": "Lead page and session brief",
+      "openLead": "Open lead page",
+      "actions": "Move or assign",
+      "moveTo": "Move to",
+      "pickColumn": "Pick a column",
+      "reasonLabel": "Reason (needed for won or lost)",
+      "move": "Move",
+      "setOwner": "Set owner",
+      "take": "Take this deal"
+    },
+    "closeDialog": {
+      "wonTitle": "Mark {company} as won",
+      "lostTitle": "Mark {company} as lost",
+      "reason": "Why? The team sees this on the lead's timeline.",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "stages": {
+      "title": "Pipeline columns",
+      "back": "Back to the pipeline",
+      "summary": "The board's columns, left to right. Won and lost columns close a deal.",
+      "noAccess": "Only admins can change the pipeline columns.",
+      "name": "Name",
+      "kind": "Kind",
+      "outcomes": {
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "save": "Save",
+      "deals": "{count, plural, =0 {No deals} one {# deal} other {# deals}}",
+      "left": "Left",
+      "right": "Right",
+      "leftLabel": "Move {name} left",
+      "rightLabel": "Move {name} right",
+      "delete": "Delete",
+      "lockedHint": "The portal uses this column, so it cannot be deleted.",
+      "inUseHint": "Move its deals to another column first.",
+      "addTitle": "Add a column",
+      "add": "Add column",
+      "addHint": "A new column goes at the end. Move it into place with Left."
+    },
+    "notices": {
+      "ok": {
+        "moved": "Card moved.",
+        "won": "Marked as won.",
+        "lost": "Marked as lost.",
+        "ownerSet": "Owner saved.",
+        "stageAdded": "Column added.",
+        "stageSaved": "Column saved.",
+        "stageMoved": "Column moved.",
+        "stageDeleted": "Column deleted."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Something in the form wasn't right. Please check it and try again.",
+        "reasonNeeded": "Give a reason to mark a deal won or lost.",
+        "rule": "The portal's rules don't allow that change.",
+        "stageInUse": "That column still has deals. Move them first.",
+        "stageProtected": "The portal uses that column, so it cannot be deleted.",
+        "generic": "That didn't work. Please try again."
+      }
+    }
   }
 }

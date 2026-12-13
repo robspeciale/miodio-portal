@@ -10,6 +10,7 @@ import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ContentIcon } from "@/components/toolkit/icons";
 import { ReferIcon } from "@/components/referrals/icons";
+import { PipelineIcon } from "@/components/pipeline/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
@@ -17,6 +18,8 @@ import { ReferIcon } from "@/components/referrals/icons";
 const ITEMS = [
   { href: "/team", key: "dashboard", Icon: DashboardIcon, exact: true },
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
+  // The pipeline board (label in pipeline.nav).
+  { href: "/team/pipeline", key: "pipeline", Icon: PipelineIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
   // Billing's label lives in its own "billing" message namespace.
@@ -57,9 +60,10 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const nw = useTranslations("newWork");
   const tk = useTranslations("toolkit.nav");
   const r = useTranslations("referrals");
+  const p = useTranslations("pipeline");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
-    key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
+    key === "pipeline" ? p("nav") : key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
       : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
   const pathname = usePathname();
 
