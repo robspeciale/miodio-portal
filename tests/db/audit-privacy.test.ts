@@ -251,6 +251,12 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // practice set's name (the team's own label). The practice messages are redacted.
         "ai_experiments.job", "ai_experiments.outcome", "ai_experiments.status", "ai_conversations.arm",
         "ai_conversations.draft_fingerprint", "ai_practice_sets.name", "ai_practice_sets.job",
+        // 20261213104000 data retention: fixed lists, counts and short error codes, a hold's
+        // reason (the superadmin's own justification, kept on purpose like a view-as reason)
+        // and storage paths (ids only). (A notice's company name is redacted.)
+        "retention_settings.class", "retention_holds.reason", "retention_notices.class", "retention_notices.status",
+        "retention_notices.counts", "retention_notices.pending_user_ids", "retention_runs.trigger", "retention_runs.status", "retention_runs.counts",
+        "retention_runs.errors", "data_exports.status", "data_exports.storage_path",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

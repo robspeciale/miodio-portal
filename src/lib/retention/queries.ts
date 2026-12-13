@@ -1,0 +1,89 @@
+// Reading for the Data retention screen (/team/data-retention) and the
+// export panel on Files. Every query runs with the signed-in person's own
+// token, so row-level security decides what comes back: the retention
+// tables only for retention.manage (superadmins), exports only for
+// data.export on that company.
+import "server-only";
+import { createClient } from "@/lib/supabase/server";
+import { RETENTION_CLASSES, type RetentionClass } from "./notices";
+
+export type Period = { class: RetentionClass; days: number | null; next: { days: number; from: string } | null };
+export type NoticeRow = { id: string; org_id: string; org_name: string | null; class: string; status: string; due_at: string;
+  delete_after: string; sent_at: string | null; early: boolean; done_at: string | null; counts: Record<string, number> };
+export type HoldRow = { org_id: string; reason: string; set_at: string; org_name: string | null };
+export type RunRow = { id: string; started_at: string; finished_at: string | null; trigger: string; status: string;
+  notices: number; counts: Record<string, number>; errors: { step: string; code: string }[] };
+export type ExportRow = { id: string; org_id: string; status: string; created_at: string; expires_at: string; size_bytes: number | null };
+
+// The period in force for each class, and a change waiting to take effect.
+export async function listPeriods(now = new Date()): Promise<Period[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("retention_settings").select("class, days, effective_from, created_at")
+    .order("effective_from", { ascending: false }).order("created_at", { ascending: false });
+  const rows = (data ?? []) as { class: string; days: number; effective_from: string }[];
+  return RETENTION_CLASSES.map((c) => {
+    const mine = rows.filter((r) => r.class === c);
+    const current = mine.find((r) => new Date(r.effective_from) <= now);
+    const next = mine.find((r) => new Date(r.effective_from) > now);
+    return { class: c, days: current?.days ?? null, next: next ? { days: next.days, from: next.effective_from } : null };
+  });
+}
+
+// Warnings still counting down, and the latest finished ones.
+export async function listNotices(): Promise<{ pending: NoticeRow[]; recent: NoticeRow[] }> {
+  const supabase = await createClient();
+  const cols = "id, org_id, org_name, class, status, due_at, delete_after, sent_at, early, done_at, counts";
+  const [pending, recent] = await Promise.all([
+    supabase.from("retention_notices").select(cols).eq("status", "pending").order("delete_after").limit(100),
+    supabase.from("retention_notices").select(cols).eq("status", "done").order("done_at", { ascending: false }).limit(10),
+  ]);
+  return { pending: (pending.data ?? []) as NoticeRow[], recent: (recent.data ?? []) as NoticeRow[] };
+}
+
+// Clients on hold, with their company names.
+export async function listHolds(): Promise<HoldRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("retention_holds").select("org_id, reason, set_at").order("set_at", { ascending: false });
+  const holds = (data ?? []) as Omit<HoldRow, "org_name">[];
+  const names = await orgNames(holds.map((h) => h.org_id));
+  return holds.map((h) => ({ ...h, org_name: names.get(h.org_id) ?? null }));
+}
+
+// The last few runs, newest first.
+export async function listRuns(limit = 5): Promise<RunRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("retention_runs").select("id, started_at, finished_at, trigger, status, notices, counts, errors")
+    .order("started_at", { ascending: false }).limit(limit);
+  return (data ?? []) as RunRow[];
+}
+
+// Is deletion paused? (Staff read the settings table.)
+export async function isPaused(): Promise<boolean> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("settings").select("value").eq("key", "retention").maybeSingle();
+  return (data as { value?: { paused?: boolean } } | null)?.value?.paused === true;
+}
+
+// Every company the person can see, for the hold, early-deletion and export pickers.
+export async function listCompanies(): Promise<{ id: string; name: string; status: string }[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("organizations").select("id, name, status").order("name").limit(1000);
+  return (data ?? []) as { id: string; name: string; status: string }[];
+}
+
+async function orgNames(ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const supabase = await createClient();
+  const { data } = await supabase.from("organizations").select("id, name").in("id", ids);
+  return new Map(((data ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+}
+
+// Recent exports the person may download (data.export decides which).
+export async function listExports(orgId?: string): Promise<ExportRow[]> {
+  const supabase = await createClient();
+  let query = supabase.from("data_exports").select("id, org_id, status, created_at, expires_at, size_bytes")
+    .order("created_at", { ascending: false }).limit(10);
+  if (orgId) query = query.eq("org_id", orgId);
+  const { data } = await query;
+  return (data ?? []) as ExportRow[];
+}
