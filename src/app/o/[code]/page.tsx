@@ -5,8 +5,8 @@
 // What it shows (decided in src/lib/agreements/proposal-server.ts):
 //   * an unknown, withdrawn or expired link: "not available";
 //   * no session in this browser: the code form (CodeForms);
-//   * an open session: the proposal itself. Signing and payment are added
-//     here in the next steps.
+//   * an open session: the proposal, then "Before you sign", the NDA, the
+//     Terms box and the signature (step 3). Payment is added in step 5.
 import { getFormatter, getTranslations } from "next-intl/server";
 import { loadProposalPage } from "@/lib/agreements/proposal-server";
 import { proposalLabel } from "@/lib/agreements/proposal-link";
@@ -15,6 +15,13 @@ import { Card } from "@/components/client/parts";
 import { LinesTable } from "@/components/agreements/parts";
 import { Logo } from "@/components/logo";
 import { CodeForms } from "./code-forms";
+import { SignSection } from "./sign-section";
+import { factsOf } from "@/lib/agreements/proposal-server";
+import { LegalText } from "@/components/agreements/legal-text";
+import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
+import {
+  CONSENT_STATEMENT, TERMS_PATH, TERMS_VERSION, acceptanceText, disclosureSections, fillNda, longDate, todayInNewYork,
+} from "@/lib/agreements/proposal-docs";
 
 export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]">) {
   const { code } = await params;
@@ -35,11 +42,17 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
     );
   }
 
-  // The proposal, read-only for now.
+  // The proposal, then signing (or, once signed, what comes next).
   const q = page.quote;
   const date = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
   const text = (title: string, body: string | null) =>
     body ? <Card title={title}><p className="whitespace-pre-wrap text-ink-2">{body}</p></Card> : null;
+  let ndaText: string | null = null;
+  try {
+    ndaText = fillNda(factsOf(q), todayInNewYork());
+  } catch {
+    ndaText = null; // a blank is missing: issuing checks this, so it should not happen
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 px-6 py-10">
@@ -48,9 +61,10 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
         <p className="text-sm text-ink-3">{t("eyebrow")} {proposalLabel(q.proposal_number)}</p>
         <h1 className="font-display text-2xl font-semibold tracking-tight sm:text-3xl">{q.title}</h1>
         {q.client_legal_name && <p className="text-ink-2">{t("preparedFor", { name: q.client_legal_name })}</p>}
-        {q.valid_until && <p className="text-sm text-ink-2">{t("validUntil", { date: date(q.valid_until) })}</p>}
+        {q.valid_until && !page.signed && <p className="text-sm text-ink-2">{t("validUntil", { date: date(q.valid_until) })}</p>}
         {q.is_test && <p className="text-sm font-medium text-amber">{t("testNote")}</p>}
       </div>
+      {page.signed && <Card><p className="text-ink-2" data-testid="signed-note">{t("signedNote")}</p></Card>}
       {text(t("purpose"), q.purpose)}
       {text(t("scope"), q.scope)}
       {text(t("deliverables"), q.deliverables)}
@@ -59,7 +73,23 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
         <LinesTable lines={q.quote_items ?? []} totalCents={Number(q.total_cents)} depositPercent={q.deposit_percent} />
         {q.allow_pay_in_full && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
       </Card>
-      <Card><p className="text-ink-2">{t("nextStep")}</p></Card>
+      {!page.signed && ndaText && (
+        <SignSection
+          link={code}
+          consented={page.consented}
+          disclosure={disclosureSections(CONTACT_EMAIL)}
+          consentStatement={CONSENT_STATEMENT}
+          nda={<LegalText source={ndaText} />}
+          termsHref={TERMS_PATH}
+          termsVersion={TERMS_VERSION}
+          acceptance={acceptanceText()}
+          signerName={q.signer_name ?? ""}
+          signerTitle={q.signer_title}
+          today={longDate(todayInNewYork())}
+          countersign={{ image: page.countersign?.image ?? null, date: longDate((q.countersigned_at ?? q.sent_at ?? "").slice(0, 10) || todayInNewYork()) }}
+        />
+      )}
+      {!page.signed && !ndaText && <Card><p className="text-ink-2">{t("unavailable")}</p></Card>}
     </main>
   );
 }

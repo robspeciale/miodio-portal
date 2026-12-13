@@ -1,0 +1,19 @@
+# Review: one-link proposal signing (attorney)
+
+What a client signs on the proposal link page (`/o/<code>`), and what to check.
+
+- **Before you sign** (E-SIGN consumer disclosure): wording in
+  `src/lib/agreements/proposal-docs.ts` (`disclosureSections`,
+  `CONSENT_STATEMENT`), version `erd-2026-12-11`. Check paper-copy and
+  withdrawal wording.
+- **Mutual NDA** (`proposal-docs/nda-template.ts`, version 2026-12-10) and
+  **Terms of Service** (`proposal-docs/terms-of-service.ts`, effective
+  December 1, 2026): copied word for word from miodio-sign. Rob says these
+  were already checked. Any change needs a new version string.
+- **One signature** covers the Proposal, the NDA (Exhibit A) and the Terms
+  (Exhibit B). The NDA takes effect on signing, whether or not the client pays.
+- **Countersignature**: a superadmin adopts an image once (Team > Quotes >
+  Countersignature) with an adoption statement; it is applied to each real
+  proposal when issued. Test proposals may go out with a SAMPLE mark.
+- **Card surcharge** (card price = (ACH + $0.30) / 0.971): Rob says already
+  checked; confirm state rules where clients are.

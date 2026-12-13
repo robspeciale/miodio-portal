@@ -41,3 +41,7 @@ Stage 2 choices are listed in the files below, one row per choice. All are
   no cash value, its tax treatment, the 30-day hold, self-referral rules.
 - [docs/review/report.md](review/report.md): how the monthly value report
   states hours saved and dollar value, and its email treatment.
+- [docs/review/proposal-sign.md](review/proposal-sign.md): the one-link
+  proposal page: e-records disclosure, the Mutual NDA and Terms of Service
+  (copied word for word from miodio-sign), one signature for all three,
+  the adopted countersignature, the card surcharge.

@@ -97,3 +97,93 @@ describe.skipIf(!SUPABASE_URL)("proposal link page, end to end", () => {
     await context.close();
   });
 });
+
+// Step 3: the "Before you sign" disclosure, then the NDA and Terms boxes and
+// the signature on the same page. Uses its own proposal so the tests above
+// stay independent. No countersignature is adopted here, so MioDio's box
+// shows the red SAMPLE mark (allowed for a proposal issued before adoption
+// only in tests; the database rules are proven in tests/db/proposal-sign).
+describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
+  let db: Client;
+  let browser: Browser;
+  const quoteId = randomUUID();
+  const signCode = randomBytes(32).toString("base64url");
+  const signToken = randomBytes(32).toString("base64url");
+
+  beforeAll(async () => {
+    const require = createRequire(import.meta.url);
+    const { chromium } = require("playwright");
+    browser = await chromium.launch();
+    db = new Client({ connectionString: DB_URL });
+    await db.connect();
+
+    // A sent proposal that has every field the NDA needs, its link, and an
+    // open session (as if the emailed code was already entered).
+    const org = (await db.query("insert into public.organizations (name, status) values ($1, 'client') returning id",
+      [`E2E Sign ${Date.now()}`])).rows[0].id as string;
+    await db.query("begin");
+    await db.query("alter table public.quotes disable trigger quote_guard");
+    await db.query(
+      `insert into public.quotes (id, org_id, status, title, scope, signer_name, signer_email, signer_title,
+         client_legal_name, client_entity, client_address, purpose, valid_until, sent_at)
+       values ($1, $2, 'sent', 'Booking assistant', 'An AI booking assistant.', 'Bea Owner', 'bea@example.com',
+               'Owner', 'Bea Co LLC', 'a Florida limited liability company', '1 Main St, Tampa, FL 33602',
+               'building an AI booking assistant', current_date + 10, now())`, [quoteId, org]);
+    await db.query("alter table public.quotes enable trigger quote_guard");
+    await db.query("commit");
+    await db.query(
+      `insert into public.proposal_links (quote_id, org_id, code_hash, code_sealed, vault_key)
+       values ($1, $2, $3, '{}'::jsonb, $4)`, [quoteId, org, sha(signCode), "7".repeat(64)]);
+    await db.query("insert into public.proposal_sessions (token_hash, quote_id, expires_at) values ($1, $2, now() + interval '1 hour')",
+      [sha(signToken), quoteId]);
+  }, 60_000);
+
+  afterAll(async () => {
+    await browser?.close();
+    await db?.end();
+  });
+
+  it("agree to the disclosure, read the NDA, check both boxes and sign", async () => {
+    const context = await browser.newContext();
+    await context.addCookies([{ name: "miodio_proposal", value: signToken, domain: new URL(APP).hostname, path: `/o/${signCode}` }]);
+    const page = await context.newPage();
+    await page.goto(`${APP}/o/${signCode}`);
+
+    // 1. The "Before you sign" box: its checkbox unlocks only at the end.
+    const dialog = page.getByRole("dialog");
+    await expect.poll(() => dialog.textContent()).toContain("Before you sign");
+    await dialog.locator("div[tabindex='0']").evaluate((el: HTMLElement) => {
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event("scroll"));
+    });
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Agree and continue" }).click();
+    await expect.poll(() => page.getByRole("dialog").count()).toBe(0);
+
+    // 2. The NDA box: scroll it to the end, then both boxes can be checked.
+    const main = page.locator("main");
+    expect(await main.textContent()).toContain("Bea Co LLC");
+    expect(await main.textContent()).toContain("SAMPLE");
+    await page.getByTestId("nda-box").evaluate((el: HTMLElement) => {
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event("scroll"));
+    });
+    await page.getByTestId("nda-check").check();
+    await page.getByTestId("terms-check").check();
+
+    // 3. The typed signature (name already filled in) and Sign.
+    await page.getByTestId("sign-button").click();
+    await expect.poll(() => main.textContent(), { timeout: 20_000 }).toContain("Signed. Thank you!");
+
+    // The database has the accepted quote, the signed contract and the trail.
+    const quote = (await db.query("select status from public.quotes where id = $1", [quoteId])).rows[0];
+    expect(quote.status).toBe("accepted");
+    const sig = (await db.query(
+      `select s.method, s.typed_style, s.checks->>'nda' as nda from public.signatures s
+         join public.contracts c on c.id = s.contract_id where c.quote_id = $1`, [quoteId])).rows;
+    expect(sig).toEqual([{ method: "typed", typed_style: "classic", nda: "true" }]);
+    const events = (await db.query("select event from public.proposal_events where quote_id = $1 order by id", [quoteId])).rows;
+    expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["consented", "nda_read", "signed"]));
+    await context.close();
+  }, 60_000);
+});

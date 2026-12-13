@@ -17,8 +17,8 @@ const issue = (quote: string, hash = HASH) =>
 // A priced draft quote of client A (one MCC Starter line) with the details
 // a proposal needs, made by the person running the test.
 async function draft(q: Query, withSigner = true): Promise<string> {
-  const [row] = await q(`insert into public.quotes (org_id, title${withSigner ? ", signer_name, signer_email, client_legal_name" : ""})
-    values ('${ORG.A}', 'Proposal'${withSigner ? ", 'Ann Owner', 'ann@example.com', 'Client A LLC'" : ""}) returning id`);
+  const [row] = await q(`insert into public.quotes (org_id, title${withSigner ? ", signer_name, signer_email, client_legal_name, signer_title, client_entity, client_address, purpose" : ""})
+    values ('${ORG.A}', 'Proposal'${withSigner ? ", 'Ann Owner', 'ann@example.com', 'Client A LLC', 'Owner', 'a Florida limited liability company', '1 Main St, Orlando, FL', 'A new website'" : ""}) returning id`);
   await q(`insert into public.quote_items (org_id, quote_id, offer_id)
            select '${ORG.A}', '${row.id}', id from public.offers where key = 'mcc_starter'`);
   return row.id as string;
@@ -32,7 +32,12 @@ async function refused(q: Query, sql: string): Promise<string | false> {
 }
 
 describe.skipIf(!ADMIN_URL)("proposals", () => {
-  beforeAll(() => h.setup(), 120_000);
+  beforeAll(async () => {
+    await h.setup();
+    // MioDio's adopted countersignature (a real proposal needs one; step 3).
+    await h.db.query(`insert into public.countersignatures (image_png, sha256, adoption_text)
+      values ('data:image/png;base64,AAAA', '${"c".repeat(64)}', 'I adopt this image as my signature for testing.')`);
+  }, 120_000);
   afterAll(() => h.teardown());
 
   it("numbers start at 1001, go up, and never change", async () => {
@@ -125,8 +130,9 @@ describe.skipIf(!ADMIN_URL)("proposals", () => {
     // Each test rolls back, so set the approved quote up again for each person.
     const setup = (id: string) => `
       alter table public.quotes disable trigger quote_guard;
-      insert into public.quotes (id, org_id, status, title, signer_name, signer_email, client_legal_name)
-        values ('${id}', '${ORG.A}', 'approved', 'P', 'Ann', 'ann@example.com', 'A LLC');
+      insert into public.quotes (id, org_id, status, title, signer_name, signer_email, client_legal_name,
+                                  signer_title, client_entity, client_address, purpose)
+        values ('${id}', '${ORG.A}', 'approved', 'P', 'Ann', 'ann@example.com', 'A LLC', 'Owner', 'an LLC', '1 Main St', 'Site');
       alter table public.quotes enable trigger quote_guard;`;
     expect(await as("manager1", "aal2", (q) => fails(q(issue(quote))), setup(quote))).toMatch(/Not allowed/);
     expect(await as("ownerA", "aal1", (q) => fails(q(issue(quote))), setup(quote))).toMatch(/Not allowed/);

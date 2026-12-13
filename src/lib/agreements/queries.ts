@@ -57,8 +57,11 @@ export type Quote = {
   signer_title: string | null;
   client_legal_name: string | null;
   client_address: string | null;
+  client_entity: string | null; // e.g. "a Florida limited liability company" (an NDA blank)
   allow_pay_in_full: boolean;
   is_test: boolean;
+  countersignature_id: string | null; // MioDio's signature stamped at issue (null: SAMPLE, test only)
+  countersigned_at: string | null;
   organizations?: { name: string } | null;
   quote_items?: QuoteLine[];
 };
@@ -85,7 +88,7 @@ export type SignatureEvent = {
 export const QUOTE_COLUMNS =
   "id, org_id, status, source, title, scope, total_cents, deposit_percent, contract_template_key, valid_until, " +
   "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, timeline, signer_name, " +
-  "signer_email, signer_title, client_legal_name, client_address, allow_pay_in_full, is_test";
+  "signer_email, signer_title, client_legal_name, client_address, client_entity, allow_pay_in_full, is_test, countersignature_id, countersigned_at";
 export const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
 const CONTRACT_COLUMNS = "id, quote_id, title, status, signed_at, signed_pdf_file_id, created_at";
 

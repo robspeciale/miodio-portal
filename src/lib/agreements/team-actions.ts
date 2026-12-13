@@ -71,12 +71,13 @@ export async function saveQuote(form: FormData) {
     signer_title: text(form, "signer_title"),
     client_legal_name: text(form, "client_legal_name"),
     client_address: text(form, "client_address"),
+    client_entity: text(form, "client_entity"),
   };
   if (!title || title.length > 200 || scope.length > 20000 || !Number.isInteger(deposit) || deposit < 1 || deposit > 100
       || !KEY.test(templateKey) || (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil))
       || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.timeline.length > 20000
       || proposal.signer_name.length > 200 || proposal.signer_title.length > 200 || proposal.client_legal_name.length > 300
-      || proposal.client_address.length > 1000
+      || proposal.client_address.length > 1000 || proposal.client_entity.length > 200
       || (proposal.signer_email && (proposal.signer_email.length > 320 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(proposal.signer_email)))) {
     back(quotePath(id), { error: "invalid" });
   }
@@ -256,4 +257,19 @@ export async function deleteTemplateDraft(form: FormData) {
   const { data, error } = await supabase.from("contract_templates").delete().eq("id", id).select("id");
   if (error) back(templatePath(id), { error: errorFor(error) });
   back("/team/templates", data?.length ? { ok: "templateDeleted" } : { error: "notAllowed" });
+}
+
+// A superadmin adopts MioDio's countersignature (a drawn or uploaded
+// picture) after ticking the adoption statement. The database checks the
+// role and two-factor again and keeps every adoption.
+export type AdoptState = { error?: "needsStatement" | "needsPicture" | "notAllowed" | "generic" };
+export async function adoptCountersignature(_prev: AdoptState, form: FormData): Promise<AdoptState> {
+  const image = text(form, "image");
+  const statement = text(form, "statement");
+  if (form.get("agree") !== "yes" || statement.length < 20 || statement.length > 1000) return { error: "needsStatement" };
+  if (!image.startsWith("data:image/png;base64,") || image.length > 600_000) return { error: "needsPicture" };
+  const { supabase } = await getAuth();
+  const { error } = await supabase.rpc("adopt_countersignature", { p_image_png: image, p_adoption_text: statement });
+  if (error) return { error: error.code === "42501" ? "notAllowed" : "generic" };
+  back("/team/quotes/countersignature", { ok: "countersignAdopted" });
 }

@@ -20,6 +20,7 @@ import { getContract, getQuote, listActiveTemplateKeys, listCatalog } from "@/li
 import { readNotices } from "@/lib/agreements/notices";
 import { addLine, finishSigning, issueQuote, moveQuote, rebuildContract, removeLine, saveLine, saveQuote } from "@/lib/agreements/team-actions";
 import { proposalLabel } from "@/lib/agreements/proposal-link";
+import { ndaMissing } from "@/lib/agreements/proposal-docs";
 import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CopyLink } from "@/components/agreements/copy-link";
@@ -53,7 +54,12 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const liveDetail = live ? await getContract(live.id) : null;
   // The proposal's link, once issued (opened on the server for the team).
   const link = quote.status === "sent" && mayApprove ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
-  const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name);
+  // What issuing needs: who signs, and every blank of the NDA (step 3).
+  const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name)
+    && ndaMissing({ signerTitle: quote.signer_title, clientEntity: quote.client_entity, clientAddress: quote.client_address, purpose: quote.purpose }).length === 0;
+  // MioDio's adopted countersignature (a real proposal needs one to be issued).
+  const { data: counter } = await createAdminClient().from("countersignatures").select("adopted_at")
+    .order("adopted_at", { ascending: false }).limit(1).maybeSingle();
 
   // A status step button (one small form each).
   const step = (move: "approve" | "reopen" | "void", label: string, look = buttonSecondary) => (
@@ -190,6 +196,12 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
             {!signerReady && quote.status !== "sent" && quote.status !== "accepted" && (
               <p className="mt-3 text-sm text-amber">{t("issueNeeds")}</p>
             )}
+            {!counter && !quote.is_test && (quote.status === "draft" || quote.status === "approved" || quote.status === "ai_draft") && (
+              <p className="mt-3 text-sm text-amber">
+                {t("needsCountersign")}{" "}
+                <Link href="/team/quotes/countersignature" className="text-blue hover:underline">{t("adoptCountersign")}</Link>
+              </p>
+            )}
             {!mayApprove && (quote.status === "draft" || quote.status === "ai_draft") && (
               <p className="mt-3 text-sm text-ink-3">{t("adminApproves")}</p>
             )}
@@ -257,6 +269,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
               <Field label={t("signerEmail")}><input name="signer_email" type="email" maxLength={320} defaultValue={quote.signer_email ?? ""} disabled={!editable} className={input} /></Field>
               <Field label={t("signerTitle")}><input name="signer_title" maxLength={200} defaultValue={quote.signer_title ?? ""} disabled={!editable} className={input} /></Field>
               <Field label={t("clientLegalName")}><input name="client_legal_name" maxLength={300} defaultValue={quote.client_legal_name ?? ""} disabled={!editable} className={input} /></Field>
+              <Field label={t("clientEntity")}><input name="client_entity" maxLength={200} placeholder={t("clientEntityHint")} defaultValue={quote.client_entity ?? ""} disabled={!editable} className={input} /></Field>
               <Field label={t("clientAddress")}>
                 <textarea name="client_address" rows={2} maxLength={1000} defaultValue={quote.client_address ?? ""} disabled={!editable} className={`${input} resize-y`} />
               </Field>

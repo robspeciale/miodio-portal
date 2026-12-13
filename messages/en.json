@@ -1845,7 +1845,8 @@
         "templateSaved": "Draft saved.",
         "templateActivated": "This version is now in use.",
         "templateDeleted": "Draft deleted.",
-        "issued": "Proposal issued. Copy its link below."
+        "issued": "Proposal issued. Copy its link below.",
+        "countersignAdopted": "Countersignature adopted. New proposals will carry it."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -1857,7 +1858,9 @@
         "generic": "Something went wrong. Please try again.",
         "needsSigner": "Add the signer's name and email and the client's legal name before issuing.",
         "expiredDate": "The expiry date has passed. Reopen the quote and set a new one.",
-        "notConfigured": "Proposal links need the vault keys on this server. Ask a superadmin to set them up."
+        "notConfigured": "Proposal links need the vault keys on this server. Ask a superadmin to set them up.",
+        "needsNda": "The NDA needs the signer's title, the client's entity type, address and the purpose.",
+        "needsCountersign": "Adopt MioDio's countersignature before issuing a real proposal."
       }
     },
     "team": {
@@ -1943,7 +1946,11 @@
       "allowPayInFull": "Offer pay in full",
       "isTest": "Test proposal (Stripe test mode)",
       "testPill": "Test",
-      "issueNeeds": "To issue, name the signer and the client's legal company name."
+      "issueNeeds": "To issue, fill in who signs (name, email, title), the client's legal name, entity type and address, and the purpose. The NDA needs them all.",
+      "clientEntity": "Client entity type and state",
+      "clientEntityHint": "e.g. a Florida limited liability company",
+      "needsCountersign": "A real proposal needs MioDio's countersignature, adopted once.",
+      "adoptCountersign": "Adopt it"
     },
     "templates": {
       "notAllowed": "Contract templates are managed by admins and superadmins.",
@@ -1969,6 +1976,26 @@
       "activate": "Put this version in use",
       "delete": "Delete draft",
       "back": "All templates"
+    },
+    "countersign": {
+      "eyebrow": "Quotes",
+      "title": "MioDio's countersignature",
+      "current": "In use now",
+      "imageAlt": "Signature of Robert Speciale",
+      "adoptedAt": "Adopted {date}",
+      "none": "None adopted yet. Real proposals can't be issued until one is.",
+      "adoptFirst": "Adopt the countersignature",
+      "adoptNew": "Adopt a new one",
+      "superadminOnly": "Only a superadmin can adopt it.",
+      "adopt": "Adopt",
+      "adopting": "Saving...",
+      "back": "Back to quotes",
+      "errors": {
+        "needsStatement": "Tick the adoption statement.",
+        "needsPicture": "Draw or upload the signature first.",
+        "notAllowed": "Only a superadmin, after two-factor, can adopt it.",
+        "generic": "Something went wrong. Please try again."
+      }
     }
   },
   "ai": {
@@ -3982,6 +4009,54 @@
       "wrong": "That code isn't right. Please check the email and try again.",
       "expired": "That code has expired or was used up. Send a new one.",
       "failed": "Something went wrong. Please try again."
+    },
+    "signedNote": "Signed. Thank you! We'll email you the signed copy. Payment opens on this page next.",
+    "pad": {
+      "how": "How to sign",
+      "typed": "Type",
+      "drawn": "Draw",
+      "uploaded": "Upload",
+      "style": "Handwriting style",
+      "namePlaceholder": "Your name",
+      "drawHere": "Draw your signature here",
+      "clear": "Clear",
+      "uploadError": "We couldn't read that picture. Choose a PNG or JPEG under 5 MB.",
+      "uploadedAlt": "Your uploaded signature"
+    },
+    "sign": {
+      "beforeTitle": "Before you sign",
+      "beforeIntro": "MioDio LLC sent you this proposal to sign electronically. Please read this disclosure to the end.",
+      "scrollFirst": "Scroll to the end of the disclosure to check this box.",
+      "agree": "Agree and continue",
+      "saving": "Saving...",
+      "agreeTitle": "Agree and sign",
+      "ndaTitle": "MioDio Mutual Non-Disclosure Agreement",
+      "ndaScroll": "Scroll to the end of the NDA to check its box.",
+      "ndaRead": "You reached the end of the NDA.",
+      "ndaCheck": "I have read and agree to the MioDio Mutual Non-Disclosure Agreement above. It takes effect when I sign, whether or not I pay.",
+      "termsCheckBefore": "I have read and agree to the",
+      "termsName": "MioDio Terms of Service",
+      "clientSignature": "Client signature",
+      "fullName": "Your full name",
+      "signer": "Signer",
+      "date": "Date of signing",
+      "miodioSigned": "Signed by MioDio LLC",
+      "countersignAlt": "Signature of Robert Speciale",
+      "sample": "SAMPLE",
+      "signedFor": "Signed for MioDio LLC by:",
+      "miodioDate": "Date signed by MioDio LLC:",
+      "sign": "Sign",
+      "signing": "Signing...",
+      "hintBoxes": "Check both boxes and add your signature to sign.",
+      "hintSignature": "Add your signature above to sign.",
+      "hintReady": "One signature covers the Proposal, the NDA and the Terms. We email you the signed PDF.",
+      "errors": {
+        "unavailable": "This proposal is no longer open for signing.",
+        "needsBoxes": "Read the NDA to its end and check both boxes.",
+        "needsName": "Type your full name.",
+        "needsSignature": "Add your signature: type, draw or upload it.",
+        "failed": "Something went wrong. Please try again."
+      }
     }
   },
   "search": {

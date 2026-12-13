@@ -14,7 +14,8 @@ import { hashLinkCode, isLinkCode, proposalLabel } from "./proposal-link";
 import {
   SESSION_COOKIE, SESSION_SECONDS, cleanOneTimeCode, hashOneTimeCode, hashSessionToken, makeOneTimeCode, makeSessionToken,
 } from "./proposal-access";
-import { visitor } from "./proposal-server";
+import { factsOf, readQuote, sessionKeys, sessionState, visitor } from "./proposal-server";
+import { DISCLOSURE_VERSION, signedBundle, todayInNewYork } from "./proposal-docs";
 
 export type ProposalCodeError = "unavailable" | "tooMany" | "emailFailed" | "badCode" | "wrong" | "expired" | "failed";
 export type ProposalCodeState = { sent?: boolean; error?: ProposalCodeError };
@@ -89,4 +90,79 @@ export async function verifyProposalCode(_prev: ProposalCodeState, form: FormDat
 // Names in the email are typed by our team, but escape them anyway.
 function escapeHtml(s: string): string {
   return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+// ---------------------------------------------------------------------------
+// Step 3: "Before you sign", page events, and signing
+// ---------------------------------------------------------------------------
+
+// The signer agreed to use electronic records ("Before you sign").
+export async function consentProposal(link: string): Promise<{ ok: boolean }> {
+  const keys = await sessionKeys(link);
+  if (!keys) return { ok: false };
+  const { ip, ua } = await visitor();
+  const { data, error } = await createAdminClient().rpc("proposal_consent", {
+    p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash, p_version: DISCLOSURE_VERSION, p_ip: ip, p_user_agent: ua,
+  });
+  return { ok: !error && data === true };
+}
+
+// Small events for the trail: the NDA was read to its end, the Terms opened.
+export async function noteProposal(link: string, event: "nda_read" | "terms_opened"): Promise<void> {
+  const keys = await sessionKeys(link);
+  if (!keys || (event !== "nda_read" && event !== "terms_opened")) return;
+  const { ip, ua } = await visitor();
+  await createAdminClient().rpc("proposal_note", {
+    p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash, p_event: event, p_ip: ip, p_user_agent: ua,
+  });
+}
+
+export type SignError = "unavailable" | "needsBoxes" | "needsName" | "needsSignature" | "failed";
+export type SignState = { error?: SignError };
+
+// Signs the Proposal, NDA and Terms with one signature. The form sends:
+// link, name, method (typed, drawn or uploaded), style (typed), image (a PNG
+// data URL), nda and terms ("yes" when ticked) and ndaReadAt (when the NDA
+// box reached its end, as an ISO time from the browser).
+export async function signProposal(_prev: SignState, form: FormData): Promise<SignState> {
+  const link = String(form.get("link") ?? "");
+  const keys = await sessionKeys(link);
+  if (!keys) return { error: "unavailable" };
+  const name = String(form.get("name") ?? "").trim();
+  const method = String(form.get("method") ?? "");
+  const style = String(form.get("style") ?? "");
+  const image = String(form.get("image") ?? "");
+  const ndaReadAt = String(form.get("ndaReadAt") ?? "");
+  if (form.get("nda") !== "yes" || form.get("terms") !== "yes" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(ndaReadAt)) {
+    return { error: "needsBoxes" };
+  }
+  if (name.length < 2 || name.length > 120) return { error: "needsName" };
+  if (!["typed", "drawn", "uploaded"].includes(method)
+      || (method === "typed" && !["classic", "flowing", "brush", "light"].includes(style))
+      || (image && (!image.startsWith("data:image/png;base64,") || image.length > 300_000))
+      || (method !== "typed" && !image)) {
+    return { error: "needsSignature" };
+  }
+
+  const session = await sessionState(keys);
+  const quote = session && !session.signed ? await readQuote(session.quote_id) : null;
+  if (!quote) return { error: "unavailable" };
+  let bundle: ReturnType<typeof signedBundle>;
+  try {
+    bundle = signedBundle(factsOf(quote), todayInNewYork());
+  } catch {
+    return { error: "failed" }; // an NDA blank is missing (issuing checks this, so it should not happen)
+  }
+
+  const { ip, ua } = await visitor();
+  const { error } = await createAdminClient().rpc("proposal_sign", {
+    p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash,
+    p_title: bundle.title, p_body: bundle.body, p_sha256: bundle.sha256,
+    p_method: method, p_typed_name: name, p_typed_style: method === "typed" ? style : null, p_image_png: image || null,
+    // What was ticked and read, with the versions signed (also in the text).
+    p_checks: { nda: true, terms: true, ndaReadAt, documents: bundle.versions },
+    p_ip: ip, p_user_agent: ua,
+  });
+  if (error) return { error: /not available|not open/.test(error.message) ? "unavailable" : "failed" };
+  redirect(`/o/${link}`);
 }
