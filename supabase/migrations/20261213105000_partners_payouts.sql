@@ -950,6 +950,16 @@ begin
 end;
 $$;
 
+-- The payout amounts a referrer is told about (minimum payout, instant
+-- fee, approval amount). The settings table itself is team-only.
+create function public.payout_public_settings() returns jsonb
+language sql stable security definer set search_path = ''
+as $$
+  select jsonb_build_object('min_payout_cents', private.payout_setting('min_payout_cents'),
+                            'approval_cents', private.payout_setting('approval_cents'),
+                            'instant_fee_cents', private.payout_setting('instant_fee_cents'))
+$$;
+
 -- May the signed-in person make the money choices for this referrer?
 -- (The screens ask before showing the forms; the functions check again.)
 create function public.referral_can_manage(p_referrer uuid) returns boolean
@@ -1489,6 +1499,7 @@ revoke all on function
   public.partner_register_lead(text, text, text, text), public.partner_my_referrals(), public.partner_my_rewards(),
   public.referral_set_payout_choice(uuid, text, text),
   public.referrer_tax_form_save(uuid, jsonb, text, text, jsonb), public.referral_can_manage(uuid),
+  public.payout_public_settings(),
   public.payout_approve(uuid), public.payout_hold(uuid, text), public.payout_lines(uuid),
   public.payout_tax_year_report(integer), public.payout_tax_export(integer),
   public.payout_run_start(date), public.payout_candidates(),
@@ -1507,6 +1518,7 @@ grant execute on function
   public.partner_register_lead(text, text, text, text), public.partner_my_referrals(), public.partner_my_rewards(),
   public.referral_set_payout_choice(uuid, text, text),
   public.referrer_tax_form_save(uuid, jsonb, text, text, jsonb), public.referral_can_manage(uuid),
+  public.payout_public_settings(),
   public.payout_approve(uuid), public.payout_hold(uuid, text), public.payout_lines(uuid),
   public.payout_tax_year_report(integer), public.payout_tax_export(integer)
   to authenticated;

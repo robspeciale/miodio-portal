@@ -126,7 +126,18 @@ export async function saveReferralSettingsAction(_prev: TeamReferralResult | nul
     const n = Number(form.get(name));
     return Number.isInteger(n) && n >= 1 && n <= 365 ? n : null;
   };
-  const value = { cookie_days: days("cookie_days"), reservation_days: days("reservation_days"), hold_days: days("hold_days") };
+  // Payout amounts are typed in dollars and kept in cents (whole cents only).
+  const cents = (name: string, min: number, max: number) => {
+    const dollars = Number(form.get(name));
+    const c = Math.round(dollars * 100);
+    return Number.isFinite(dollars) && Math.abs(dollars * 100 - c) < 1e-6 && c >= min && c <= max ? c : null;
+  };
+  const value = {
+    cookie_days: days("cookie_days"), reservation_days: days("reservation_days"), hold_days: days("hold_days"),
+    min_payout_cents: cents("min_payout", 100, 100000),
+    approval_cents: cents("approval", 100, 10000000),
+    instant_fee_cents: cents("instant_fee", 0, 10000),
+  };
   if (Object.values(value).some((v) => v === null)) return { ok: false, error: "badInput" };
   const { data, error } = await db.from("settings").update({ value }).eq("key", "referrals").select("key");
   if (error) return fromDb(error.code);

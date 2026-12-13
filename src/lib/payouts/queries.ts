@@ -9,6 +9,7 @@
 //     runs, payouts and what is behind each, the program and 1099 reports.
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
+import { payoutSettingsFrom, type PayoutSettings } from "./rules";
 
 async function db() {
   return createClient();
@@ -165,4 +166,10 @@ export type TaxYearRow = {
 export async function taxYearReport(year: number): Promise<TaxYearRow[]> {
   return rows<TaxYearRow>(await (await db()).rpc("payout_tax_year_report", { p_year: year }), "1099 report")
     .map((r) => ({ ...r, paid_cents: Number(r.paid_cents), fee_cents: Number(r.fee_cents), payouts: Number(r.payouts) }));
+}
+
+// The payout amounts anyone signed in may be told (minimum, fee, approval).
+export async function getPayoutSettings(): Promise<PayoutSettings> {
+  const { data } = await (await db()).rpc("payout_public_settings");
+  return payoutSettingsFrom(data as Record<string, unknown> | null);
 }
