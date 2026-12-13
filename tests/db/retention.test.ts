@@ -57,6 +57,9 @@ const asOwner = async (q: Query, sql: string) => {
   await q(sql);
   await q("set local role service_role");
 };
+// What retention_delete and retention_purge answer.
+type Res = { deleted?: boolean; done?: boolean; reason?: string; more?: boolean; counts: Record<string, number> };
+const res0 = (rows: Record<string, unknown>[]) => rows[0].r as Res;
 const count = async (q: Query, sql: string) => Number((await q(sql))[0].n);
 
 describe.skipIf(!ADMIN_URL)("data retention", () => {
@@ -64,9 +67,6 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
   afterAll(() => h.teardown());
 
   describe("who reads the retention tables", () => {
-    const seen = (user: User, aal: "aal1" | "aal2", table: string) =>
-      as(user, aal, async (q) => count(q, `select count(*) as n from public.${table}`));
-
     it("only superadmins (retention.manage, after two-factor) read periods, holds, warnings and runs", async () => {
       for (const table of ["retention_settings", "retention_holds", "retention_notices", "retention_runs"]) {
         const setup = `insert into public.retention_holds (org_id, reason) values ('${ORG.B}', 'Dispute open');
@@ -242,9 +242,9 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
         const action = await due(q);
         const assets = await q(`select bucket, path from public.retention_assets('${ORG.A}', 'project_data') where path is not null`);
         // Batches of 2: the automation runs need three calls.
-        const calls = [];
+        const calls: Res[] = [];
         for (let i = 0; i < 6; i++) {
-          const res = (await q(`select public.retention_delete('${ORG.A}', 'project_data', now(), 2) as r`))[0].r;
+          const res = res0(await q(`select public.retention_delete('${ORG.A}', 'project_data', now(), 2) as r`));
           calls.push(res);
           if (res.done) break;
         }
@@ -253,7 +253,8 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
           + (select count(*) from public.approval_items) + (select count(*) from public.files)
           + (select count(*) from public.automation_runs) + (select count(*) from public.org_members where org_id = '${ORG.A}') as n`);
         const org = await count(q, `select count(*) as n from public.organizations where id = '${ORG.A}'`);
-        const notice = (await q(`select status, pending_user_ids::text[] as users, counts from public.retention_notices`))[0];
+        const notice = (await q(`select status, pending_user_ids::text[] as users, counts from public.retention_notices`))[0] as
+          { status: string; users: string[]; counts: Record<string, number> };
         const audit = await q(`select action, details from public.audit_log where action like 'retention.%' or action like '%.delete'`);
         const usersAction = await due(q);
         return { action, assets, calls: calls.length, last, left, org, notice, audit, usersAction };
@@ -339,7 +340,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
         const first = (await q(`select sent_at is not null as sent from public.retention_notices where class = 'records'`))[0];
         await q(`update public.retention_notices set delete_after = now() - interval '1 day' where class = 'records'`);
         const ready = await due(q);
-        const res = (await q(`select public.retention_delete('${ORG.B}', 'records') as r`))[0].r;
+        const res = res0(await q(`select public.retention_delete('${ORG.B}', 'records') as r`));
         return { first, ready, res, org: await count(q, `select count(*) as n from public.organizations where id = '${ORG.B}'`),
           invoices: await count(q, `select count(*) as n from public.invoices`) };
       }, `update public.organizations set status = 'past', work_ended_at = now() - interval '8 years' where id = '${ORG.B}';
@@ -359,7 +360,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
         await due(q);
         await q(NOTICE_RAN);
         await asOwner(q, setup);
-        const res = (await q(`select public.retention_delete('${ORG.A}', 'project_data') as r`))[0].r;
+        const res = res0(await q(`select public.retention_delete('${ORG.A}', 'project_data') as r`));
         return { reason: res.reason, projects: await count(q, `select count(*) as n from public.projects`),
           files: await q(`select * from public.retention_assets('${ORG.A}', 'project_data')`) };
       }, `${PROJECT_DATA} ${A_ENDED_LONG_AGO}`);
@@ -384,7 +385,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
         const before = (await q(`select public.retention_delete('${ORG.A}', 'project_data') as r`))[0].r;
         await q(`select public.retention_notice_sent(id) from public.retention_notices`);
         await q(`update public.retention_notices set delete_after = now() - interval '1 minute'`);
-        const after = (await q(`select public.retention_delete('${ORG.A}', 'project_data') as r`))[0].r;
+        const after = res0(await q(`select public.retention_delete('${ORG.A}', 'project_data') as r`));
         return { before, after: after.done };
       }, `${PROJECT_DATA} update public.organizations set status = 'past', work_ended_at = now() where id = '${ORG.A}';`);
       expect(r.before).toEqual({ deleted: false, reason: "notice_not_sent" });
@@ -406,7 +407,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
   describe("rows that belong to no company", () => {
     it("are removed past their period and kept within it", async () => {
       const r = await as("server", "aal1", async (q) => {
-        const res = (await q(`select public.retention_purge() as r`))[0].r;
+        const res = res0(await q(`select public.retention_purge() as r`));
         await q("reset role");   // to read the private Stripe table
         return {
           res,
@@ -433,7 +434,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       expect(r.log).toBe(1);
       expect(r.res.counts).toMatchObject({ audit_log: 1, intake_sessions: 1, stripe_events: 1, sms_consents: 2 });
       // Twice is safe: nothing left to do.
-      expect(await as("server", "aal1", async (q) => (await q(`select public.retention_purge() as r`))[0].r.counts)).toEqual({});
+      expect(await as("server", "aal1", async (q) => res0(await q(`select public.retention_purge() as r`)).counts)).toEqual({});
     });
   });
 

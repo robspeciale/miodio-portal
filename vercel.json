@@ -6,6 +6,7 @@
     { "path": "/api/jobs/release-holds", "schedule": "30 8 * * *" },
     { "path": "/api/jobs/ai-projection", "schedule": "0 7 * * *" },
     { "path": "/api/jobs/value-report", "schedule": "0 14 * * *" },
-    { "path": "/api/jobs/referrals", "schedule": "0 9 * * *" }
+    { "path": "/api/jobs/referrals", "schedule": "0 9 * * *" },
+    { "path": "/api/jobs/retention", "schedule": "0 10 * * *" }
   ]
 }

@@ -22,6 +22,10 @@ import { DeleteFileButton } from "@/components/files/delete-file-button";
 import { DownloadIcon, EyeIcon, FolderIcon, KeyIcon, LockIcon, UploadIcon } from "@/components/files/icons";
 import { LoginDialog } from "@/components/vault/login-dialog";
 import { DeleteLoginButton } from "@/components/vault/delete-login-button";
+import { can } from "@/lib/auth/permissions";
+import { listExports } from "@/lib/retention/queries";
+import { readRetentionNotices } from "@/lib/retention/notices";
+import { ExportPanel } from "@/components/retention/export-panel";
 
 type Formatter = Awaited<ReturnType<typeof getFormatter>>;
 
@@ -34,7 +38,7 @@ const primaryButton =
 const outlineButton =
   "inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-hair bg-surface px-4 text-sm font-medium hover:border-ink-3";
 
-export default async function FilesPage() {
+export default async function FilesPage({ searchParams }: PageProps<"/files">) {
   await guardPage("/files");
   const t = await getTranslations("files");
   const org = await getCurrentOrg();
@@ -58,9 +62,15 @@ export default async function FilesPage() {
     );
   }
 
-  const [files, fileRights, items, vaultRights] = await Promise.all([
+  const [files, fileRights, items, vaultRights, exportRight] = await Promise.all([
     listFileGroups(org.id), filePermissions(org.id), listVaultItems(org.id), vaultPermissions(org.id),
+    can("data.export", org.id),
   ]);
+  // "Download your company's data" (the Owner: data.export), and the
+  // message after building one (src/lib/retention/actions.ts).
+  const exports = exportRight ? await listExports(org.id) : [];
+  const exportNotice = readRetentionNotices(await searchParams);
+  const tr = await getTranslations("retention");
   // The access log is read only by people allowed to (the Owner).
   const [opens, log] = vaultRights.canViewLog
     ? await Promise.all([lastOpens(org.id), accessLog(org.id)])
@@ -87,6 +97,18 @@ export default async function FilesPage() {
         <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
           <VaultCard orgId={org.id} items={items} opens={opens} rights={vaultRights} />
           {vaultRights.canViewLog && <AccessLogCard entries={log} />}
+          {exportRight && (
+            <div id="export">
+              <Card title={tr("export.clientTitle")}>
+                {(exportNotice.ok || exportNotice.error) && (
+                  <p role={exportNotice.error ? "alert" : "status"} className="mb-4 text-sm">
+                    {exportNotice.ok ? tr(`notices.ok.${exportNotice.ok}`) : tr(`notices.error.${exportNotice.error!}`)}
+                  </p>
+                )}
+                <ExportPanel orgId={org.id} exports={exports} back="/files" />
+              </Card>
+            </div>
+          )}
         </div>
       </div>
     </>

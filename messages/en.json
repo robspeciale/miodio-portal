@@ -2922,5 +2922,175 @@
         "body": "Open Affiliates to review it."
       }
     }
+  },
+  "retention": {
+    "nav": "Data retention",
+    "notAllowed": "Only a superadmin manages how long data is kept.",
+    "eyebrow": "Settings",
+    "title": "Data retention",
+    "summary": "How long each kind of data is kept, what is coming up for deletion, clients on hold and the last runs.",
+    "pausedPill": "Deletion paused",
+    "pause": "Pause deletion",
+    "resume": "Resume deletion",
+    "runNow": "Run now",
+    "someCompany": "A company",
+    "notices": {
+      "ok": {
+        "periodSaved": "Period saved. Every superadmin was told.",
+        "holdSet": "The client is on hold. Nothing of theirs will be deleted.",
+        "holdLifted": "Hold lifted. Anything overdue gets a fresh 30-day warning.",
+        "paused": "Deletion is paused. Warnings still go out.",
+        "resumed": "Deletion is running again.",
+        "earlySet": "Early deletion set. The Owner gets the warning with the export link.",
+        "runDone": "The run finished.",
+        "runFailed": "The run finished with errors. See the last runs below.",
+        "exportReady": "Your export is ready to download."
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do that.",
+        "invalid": "Please check what you typed.",
+        "rateLimited": "Three exports a day at most. Please try again tomorrow.",
+        "exportFailed": "The export could not be built. Please try again.",
+        "notConfigured": "This server is not set up for that yet.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "upcoming": {
+      "title": "Coming up for deletion",
+      "none": "Nothing is coming up.",
+      "company": "Company",
+      "class": "What",
+      "deletes": "Deleted on",
+      "warning": "Warning",
+      "early": "Early",
+      "sent": "Sent {date}",
+      "notSent": "Not sent yet"
+    },
+    "classes": {
+      "project_data": {
+        "name": "Project data",
+        "what": "Files, approvals, messages, results, run logs and accounts of a past client, counted from the day the work ended."
+      },
+      "lead_data": {
+        "name": "Lead data",
+        "what": "A lead who never became a client: the account, plan, chat and brief, counted from their last activity."
+      },
+      "records": {
+        "name": "Records",
+        "what": "Agreements, quotes, invoices, payments and credits, then the company itself, counted from the day the work ended."
+      },
+      "saved_logins": {
+        "name": "Saved logins",
+        "what": "The vault, counted from the day the work ended."
+      },
+      "audit_trail": {
+        "name": "Audit trail",
+        "what": "Audit log, vault access log, view-as sessions and AI cap events, each row from the day it was written. Never less than 7 years."
+      },
+      "sms_consents": {
+        "name": "Text-message consent",
+        "what": "Proof of permission to text, counted from the opt-out."
+      },
+      "anonymous_chats": {
+        "name": "Anonymous site chats",
+        "what": "Site chats and plans from visitors who left no confirmed email. The cost numbers stay."
+      },
+      "stripe_events": {
+        "name": "Stripe events",
+        "what": "Stripe's webhook log."
+      },
+      "clicks": {
+        "name": "Clicks",
+        "what": "Referral link and toolkit clicks."
+      },
+      "exports": {
+        "name": "Export files",
+        "what": "A built export of a company's data."
+      }
+    },
+    "periods": {
+      "title": "How long data is kept",
+      "rule": "A longer period applies at once. A shorter one applies 30 days later, so nothing is deleted without a fresh 30-day warning.",
+      "next": "Changes to {days} days on {date}",
+      "daysLabel": "Days kept",
+      "days": "days",
+      "save": "Save"
+    },
+    "runs": {
+      "title": "Last runs",
+      "none": "The job has not run yet.",
+      "status": {
+        "running": "Running",
+        "ok": "Done",
+        "failed": "Errors",
+        "paused": "Paused"
+      },
+      "trigger": {
+        "cron": "Nightly",
+        "manual": "By hand"
+      },
+      "summary": "{notices, plural, one {# warning} other {# warnings}}, {rows, plural, one {# row} other {# rows}} deleted",
+      "recentDeletions": "Recent deletions",
+      "deletion": "{company}: {what}, {date} ({rows, plural, one {# row} other {# rows}})"
+    },
+    "holds": {
+      "title": "Clients on hold",
+      "none": "No client is on hold.",
+      "since": "On hold since {date}",
+      "lift": "Lift hold",
+      "company": "Company",
+      "reason": "Reason (for example, a dispute)",
+      "set": "Put on hold"
+    },
+    "early": {
+      "title": "Early deletion",
+      "rule": "At a past client's or a lead's request: their project data and saved logins go on the day you pick, within the next 30 days. The Owner gets the export link first. Records stay.",
+      "none": "No past client or lead to choose.",
+      "on": "Delete on",
+      "submit": "Set early deletion"
+    },
+    "export": {
+      "title": "Export a company's data",
+      "clientTitle": "Download your company's data",
+      "intro": "One file with your projects, approvals, messages, results, run logs, agreements and invoices, and the list of your files. Saved logins are never included.",
+      "company": "Company",
+      "build": "Build export",
+      "limits": "Up to 3 exports a day. Each file can be downloaded for 7 days.",
+      "someCompany": "A company",
+      "built": "Built {date}",
+      "status": {
+        "building": "Building",
+        "ready": "Ready",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "download": "Download (until {date})"
+    },
+    "alerts": {
+      "projectData": {
+        "title": "Your project data will be deleted on {date}",
+        "body": "Your work with MioDio has ended, so your files, messages, approvals and results will be deleted on {date}. Download your data before then. Agreements and invoices are kept."
+      },
+      "leadData": {
+        "title": "Your MioDio account will be deleted on {date}",
+        "body": "We have not seen you for a while, so your account, saved plan and chat will be deleted on {date}. Sign in before then to keep them."
+      },
+      "savedLogins": {
+        "title": "Your saved logins will be deleted",
+        "body": "Your work with MioDio has ended, so the logins you saved for the team will be deleted on {date}."
+      },
+      "monthly": {
+        "title": "{count, plural, one {# company's records are} other {# companies' records are}} due for deletion this month",
+        "body": "Open Data retention to see the list."
+      },
+      "failing": {
+        "title": "Data retention failed three nights in a row",
+        "body": "Open Data retention to see the errors."
+      },
+      "periodChanged": {
+        "title": "A data retention period was changed",
+        "body": "Open Data retention to see the new period and when it applies."
+      }
+    }
   }
 }
