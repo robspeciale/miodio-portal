@@ -68,29 +68,29 @@ describe("model picking", () => {
   const own: Assignment = { model_id: "neon", backup_model_id: "opus", keep_own_on_saver: false };
 
   it("uses the job's model and backup", () => {
-    expect(pickModel({ assignment: own, settings, saverOn: false })).toEqual({ modelId: "neon", backupModelId: "opus", saver: false });
+    expect(pickModel({ assignment: own, settings, saverOn: false })).toEqual({ modelId: "neon", backupModelId: "opus", saver: false, experimentId: null, arm: null });
   });
 
   it("uses the settings' fallback when the job has no model (or no row)", () => {
     const empty: Assignment = { model_id: null, backup_model_id: null, keep_own_on_saver: false };
-    expect(pickModel({ assignment: empty, settings, saverOn: false })).toEqual({ modelId: "opus", backupModelId: "sonnet", saver: false });
-    expect(pickModel({ assignment: null, settings, saverOn: false })).toEqual({ modelId: "opus", backupModelId: "sonnet", saver: false });
+    expect(pickModel({ assignment: empty, settings, saverOn: false })).toEqual({ modelId: "opus", backupModelId: "sonnet", saver: false, experimentId: null, arm: null });
+    expect(pickModel({ assignment: null, settings, saverOn: false })).toEqual({ modelId: "opus", backupModelId: "sonnet", saver: false, experimentId: null, arm: null });
   });
 
   it("from the saver point a NEW conversation gets the saver model", () => {
-    expect(pickModel({ assignment: own, settings, saverOn: true })).toEqual({ modelId: "sonnet", backupModelId: "opus", saver: true });
+    expect(pickModel({ assignment: own, settings, saverOn: true })).toEqual({ modelId: "sonnet", backupModelId: "opus", saver: true, experimentId: null, arm: null });
   });
 
   it("a job flagged to keep its own model keeps it when the saver is on", () => {
     expect(pickModel({ assignment: { ...own, keep_own_on_saver: true }, settings, saverOn: true }))
-      .toEqual({ modelId: "neon", backupModelId: "opus", saver: false });
+      .toEqual({ modelId: "neon", backupModelId: "opus", saver: false, experimentId: null, arm: null });
   });
 
   it("a conversation keeps the model saved on it, saver or not", () => {
     expect(pickModel({ assignment: own, settings, saverOn: true, saved: { model_id: "neon", saver: false } }))
-      .toEqual({ modelId: "neon", backupModelId: "opus", saver: false });
+      .toEqual({ modelId: "neon", backupModelId: "opus", saver: false, experimentId: null, arm: null });
     expect(pickModel({ assignment: own, settings, saverOn: false, saved: { model_id: "sonnet", saver: true } }))
-      .toEqual({ modelId: "sonnet", backupModelId: "opus", saver: true });
+      .toEqual({ modelId: "sonnet", backupModelId: "opus", saver: true, experimentId: null, arm: null });
   });
 
   it("a backup equal to the model is no backup", () => {
