@@ -343,6 +343,7 @@ describe("sending through the alert choices", () => {
     expect(deliveries).toEqual([{ channel: "email", status: "queued" }]);
     expect(sent[0].subject).toBe("Your November 2026 value report for Client A");
     expect(sent[0].text).toContain("Value: $162.50");
+    expect(sent[0].text).toMatch(/\/results$/m);
   });
 });
 
@@ -367,6 +368,9 @@ describe("the email", () => {
     expect(email.text).toContain("Value: $937.50");
     expect(email.text).toContain("Up 25% from October, when they saved 10 hours worth $750.00.");
     expect(email.text).toContain("$75.00");
+    // The button opens the client's Results dashboard (stage 3).
+    expect(email.text).toMatch(/Open the portal: \S*\/results$/m);
+    expect(email.text).toContain("on the Results page");
     expect(email.idempotencyKey).toBe("k");
   });
 

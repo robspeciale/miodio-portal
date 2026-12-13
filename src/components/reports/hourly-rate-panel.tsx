@@ -1,5 +1,5 @@
-// The company's hourly rate on the client's Settings > Alerts page, next to
-// the "Results and reports" alert. The monthly value report values the time
+// The company's hourly rate on the client's Results page (/results). The
+// dashboard and the monthly value report value the time
 // the automations saved at this rate (default $75). Shown only to people
 // who may change it (org.settings: the client Owner), never while the team
 // views the portal as the client. The rate is saved by saveHourlyRate

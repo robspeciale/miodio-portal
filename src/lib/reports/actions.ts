@@ -1,7 +1,7 @@
 "use server";
 // Server actions for the monthly value report:
 //   * saveHourlyRate: the company's hourly rate (default $75), from the
-//     client's Settings > Alerts page or the team's report page. Needs
+//     client's Results page (/results) or the team's report page. Needs
 //     org.settings (the client Owner, admins, superadmins). Written through
 //     the person's own session, so row-level security checks it again and
 //     the audit log records THEIR name with the old and new rate.
@@ -20,7 +20,7 @@ import { monthKey, parseMonth, parseRateDollars } from "./math";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 
-// Where each form goes back to: the client's alerts page, or the team's
+// Where each form goes back to: the client's Results page, or the team's
 // report page for one company and month.
 function backTo(where: string, orgId: string, month: string | null, key: string, value: string): never {
   const query = new URLSearchParams({ [key]: value });
@@ -28,12 +28,12 @@ function backTo(where: string, orgId: string, month: string | null, key: string,
     if (month) query.set("month", month);
     redirect(`/team/clients/${orgId}/report?${query}`);
   }
-  redirect(`/account/notifications?${query}`);
+  redirect(`/results?${query}`);
 }
 
 export async function saveHourlyRate(form: FormData) {
   const orgId = text(form, "org");
-  const where = text(form, "from") === "team" ? "team" : "settings";
+  const where = text(form, "from") === "team" ? "team" : "results";
   const month = parseMonth(text(form, "month"));
   const monthValue = month ? monthKey(month).slice(0, 7) : null;
   const cents = parseRateDollars(text(form, "rate"));
