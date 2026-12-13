@@ -10,8 +10,10 @@
 //   new_work_interview  the interview for a new-work request
 //   quote_draft         a quote draft for staff to review
 //   background          small background jobs (tagging, short summaries)
+//   translation         draft translations of screen texts and help pages,
+//                       for the team to review (src/lib/translation)
 export const AI_JOBS = [
-  "intake_chat", "session_brief", "assistant", "new_work_interview", "quote_draft", "background",
+  "intake_chat", "session_brief", "assistant", "new_work_interview", "quote_draft", "background", "translation",
 ] as const;
 export type AiJob = (typeof AI_JOBS)[number];
 

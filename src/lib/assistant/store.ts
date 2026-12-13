@@ -67,11 +67,15 @@ export function supabaseAssistantStore(db: SupabaseClient): AssistantStore {
       // secret key skips the reading rules, so the audiences are named here:
       // client and public pages only (never lead-only ones, never drafts;
       // the search function returns published pages only).
-      const rows = must(await db.rpc("search_help_articles", {
-        p_query: words.slice(0, 1000), p_language: language, p_audiences: ["client", "public"], p_limit: LIMIT.help,
-      })) as { title: string; body: string; rank: number }[] | null;
-      // An empty search lists every page with rank 0: keep real matches only.
-      return (rows ?? []).filter((r) => r.rank > 0).map((r) => ({ title: r.title, body: r.body }));
+      const search = async (lang: string) => (must(await db.rpc("search_help_articles", {
+        p_query: words.slice(0, 1000), p_language: lang, p_audiences: ["client", "public"], p_limit: LIMIT.help,
+      })) as { title: string; body: string; rank: number }[] | null ?? [])
+        // An empty search lists every page with rank 0: keep real matches only.
+        .filter((r) => r.rank > 0).map((r) => ({ title: r.title, body: r.body }));
+      const found = await search(language);
+      // Nothing in the writer's language (few pages are translated yet):
+      // the English pages, which the assistant can still answer from.
+      return found.length || language === "en" ? found : search("en");
     },
 
     async loadInstructions() {

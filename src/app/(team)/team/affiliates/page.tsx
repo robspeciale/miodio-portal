@@ -1,6 +1,7 @@
 // Affiliates (/team/affiliates): the team's referral screen (plan
 // "Affiliates"; Build spec flow 8). Stage 2: client referrals that earn
-// credit. Partners, cash payouts and the Payouts tab are stage 3.
+// credit. Stage 3 adds the Partners and Payouts tabs (their own pages under
+// /team/affiliates/) and the cash payout amounts in the settings panel.
 //
 // Who sees what (each part is also guarded by its database function):
 //   affiliates.manage (admins, superadmins): the list of everyone who can
@@ -21,10 +22,12 @@ import {
 import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ReferralForm } from "@/components/referrals/action-form";
 import { RewardChangeForm, type RulePrefill } from "@/components/referrals/reward-change-form";
+import { AffiliateTabs } from "@/components/partners/team-tabs";
 
 export default async function AffiliatesPage() {
   await guardPage("/team/affiliates");
   const t = await getTranslations("referrals.team");
+  const tp = await getTranslations("partners.team");
   const format = await getFormatter();
   const [manage, rewards] = await Promise.all([can("affiliates.manage"), can("rewards.manage")]);
   const header = <PageHeader eyebrow={t("eyebrow")} title={t("title")} />;
@@ -46,6 +49,7 @@ export default async function AffiliatesPage() {
   return (
     <>
       {header}
+      <AffiliateTabs current="overview" />
       <div className="flex flex-col gap-6">
         <Panel title={t("people.title")}>
           {people.length === 0 ? <p className="text-ink-2">{t("people.empty")}</p> : (
@@ -210,7 +214,15 @@ export default async function AffiliatesPage() {
                 <label className="flex flex-col gap-1 text-sm">{t("settings.hold")}
                   <input name="hold_days" type="number" min={1} max={365} defaultValue={settings.hold_days} className={inputClass} /></label>
               </div>
-              <p className="text-xs text-ink-3">{t("settings.later")}</p>
+              {/* Cash payout amounts (partners migration): typed in dollars, kept in cents. */}
+              <div className="grid gap-3 sm:grid-cols-3">
+                <label className="flex flex-col gap-1 text-sm">{tp("settingsMin")}
+                  <input name="min_payout" type="number" min={1} step="0.01" defaultValue={settings.min_payout_cents / 100} className={inputClass} /></label>
+                <label className="flex flex-col gap-1 text-sm">{tp("settingsApproval")}
+                  <input name="approval" type="number" min={1} step="0.01" defaultValue={settings.approval_cents / 100} className={inputClass} /></label>
+                <label className="flex flex-col gap-1 text-sm">{tp("settingsFee")}
+                  <input name="instant_fee" type="number" min={0} step="0.01" defaultValue={settings.instant_fee_cents / 100} className={inputClass} /></label>
+              </div>
             </ReferralForm>
           </Panel>
         )}

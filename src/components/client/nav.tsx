@@ -11,6 +11,8 @@ import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ToolkitIcon } from "@/components/toolkit/icons";
 import { ReferIcon } from "@/components/referrals/icons";
+import { ResultsIcon } from "@/components/results/icons";
+import { PartnerIcon } from "@/components/partners/icons";
 
 // Every page in the client menu, in order.
 const ITEMS = [
@@ -31,6 +33,11 @@ const ITEMS = [
   { href: "/toolkit", key: "toolkit", Icon: ToolkitIcon },
   // Refer and earn (its label lives in referrals.nav).
   { href: "/refer", key: "refer", Icon: ReferIcon },
+  // Results: hours saved and their value (its label lives in results.nav).
+  // Not in PHONE_MAIN, so on a phone it sits in the "More" list.
+  { href: "/results", key: "results", Icon: ResultsIcon },
+  // The partner program (its label lives in partners.nav).
+  { href: "/partner", key: "partner", Icon: PartnerIcon },
 ] as const;
 
 // The pages that keep their own button on the phone bar; the rest go under "More".
@@ -51,10 +58,13 @@ export function ClientNav({ variant, badges }: Props) {
   const th = useTranslations("help");
   const tk = useTranslations("toolkit.nav");
   const r = useTranslations("referrals");
+  const rs = useTranslations("results");
+  const tp = useTranslations("partners");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
     key === "billing" ? tb("nav") : key === "agreements" ? a(key) : key === "newWork" ? nw("nav")
-      : key === "help" ? th("nav") : key === "toolkit" ? tk("toolkit") : key === "refer" ? r("nav") : t(key as "home");
+      : key === "help" ? th("nav") : key === "toolkit" ? tk("toolkit") : key === "refer" ? r("nav")
+      : key === "results" ? rs("nav") : key === "partner" ? tp("nav") : t(key as "home");
   const pathname = usePathname();
   const isOpen = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const badgeFor = (key: string) => (key === "approvals" ? badges.approvals : key === "messages" ? badges.messages : 0);

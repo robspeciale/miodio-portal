@@ -83,7 +83,7 @@ export async function sendReport(org: ReportOrg, report: ReportRow, reportId: st
     // The alert's title and line hold no private detail (they may be texted).
     const id = await deps.notify(
       userId,
-      { title: t("title", { month }), body: t("body", { company: org.name, month }), link: "/projects", orgId: org.id },
+      { title: t("title", { month }), body: t("body", { company: org.name, month }), link: "/results", orgId: org.id },
       // The idempotency key changes with each send, so "Send again" really sends.
       (to) => valueReportEmail({ to, orgName: org.name, report, idempotencyKey: `value-report/${reportId}/${sendCount}/${userId}` }),
     );

@@ -44,6 +44,7 @@ const ASSIGNMENTS: Record<AiJob, Assignment> = {
   new_work_interview: { model_id: "sol", backup_model_id: "hydrogen", keep_own_on_saver: false },
   quote_draft: { model_id: null, backup_model_id: null, keep_own_on_saver: false },
   background: { model_id: "haiku", backup_model_id: "luna", keep_own_on_saver: true },
+  translation: { model_id: "haiku", backup_model_id: "luna", keep_own_on_saver: true },
 };
 
 // An in-memory stand-in for the database, behaving like the migration:
@@ -129,7 +130,7 @@ describe("picking the model", () => {
     expect(t.usage).toEqual([{
       job: "assistant", conversation_id: "conv-1", model_id: "sol",
       inputTokens: 1_000, cachedInputTokens: 6_000, outputTokens: 500, first_reply_ms: 420,
-      is_backup: false, is_saver: false,
+      is_backup: false, is_saver: false, is_practice: false,
       input_micro_usd: 2_000_000, output_micro_usd: 10_000_000, cached_micro_usd: 100_000, cost_micro_usd: 7_600,
     }]);
     expect(t.calls[0]).toMatchObject({ provider: "openai", apiModelId: "gpt-6.2-sol", apiKey: "sk-oai", instructions: "FIXED" });

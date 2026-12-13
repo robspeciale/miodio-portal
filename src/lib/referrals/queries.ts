@@ -137,10 +137,18 @@ export async function listRateOffers(): Promise<{ id: string; key: string; name:
     .select("id, key, name").neq("offer_type", "expense").order("sort_order"), "offers");
 }
 
-export type ReferralSettings = { cookie_days: number; reservation_days: number; hold_days: number };
+// The payout amounts (cents) were added by the partners migration
+// (20261213105000) to the same settings row.
+export type ReferralSettings = {
+  cookie_days: number; reservation_days: number; hold_days: number;
+  min_payout_cents: number; approval_cents: number; instant_fee_cents: number;
+};
 export async function getReferralSettings(): Promise<ReferralSettings> {
   const { data } = await (await db()).from("settings").select("value").eq("key", "referrals").maybeSingle();
   const v = ((data as { value?: Record<string, unknown> } | null)?.value ?? {}) as Record<string, unknown>;
   const n = (x: unknown, d: number) => (typeof x === "number" ? x : d);
-  return { cookie_days: n(v.cookie_days, 90), reservation_days: n(v.reservation_days, 90), hold_days: n(v.hold_days, 30) };
+  return {
+    cookie_days: n(v.cookie_days, 90), reservation_days: n(v.reservation_days, 90), hold_days: n(v.hold_days, 30),
+    min_payout_cents: n(v.min_payout_cents, 5000), approval_cents: n(v.approval_cents, 50000), instant_fee_cents: n(v.instant_fee_cents, 250),
+  };
 }

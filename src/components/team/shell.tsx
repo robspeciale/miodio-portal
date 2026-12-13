@@ -21,7 +21,7 @@ type Props = {
   name: string;   // the team member's name (or email when no name is set)
   role: "superadmin" | "admin" | "manager" | null;
   theme: Theme;
-  show: { audit: boolean; viewAs: boolean; addClient: boolean; templates?: boolean; ai: boolean; affiliates?: boolean };
+  show: { audit: boolean; viewAs: boolean; addClient: boolean; templates?: boolean; ai: boolean; affiliates?: boolean; retention?: boolean };
   heldSessions: number;
   unreadAlerts: number;   // the number on the alerts bell
   unreadMessages?: number; // the number on "Messages" in the menu
@@ -30,6 +30,7 @@ type Props = {
 
 export async function TeamShell({ name, role, theme, show, heldSessions, unreadAlerts, unreadMessages, children }: Props) {
   const t = await getTranslations("team.shell");
+  const lang = await getTranslations("translation.menu");
   return (
     <div className="flex min-h-dvh">
       <aside className="sticky top-0 flex h-dvh w-64 shrink-0 flex-col gap-6 border-r border-hair px-4 py-5">
@@ -67,6 +68,7 @@ export async function TeamShell({ name, role, theme, show, heldSessions, unreadA
           <p className="text-sm text-ink-3">{t("portal")}</p>
           <div className="ml-auto flex items-center gap-3">
             <Link href="/account/notifications" className="text-sm text-ink-2 hover:text-ink">{t("alerts")}</Link>
+            <Link href="/account/language" className="text-sm text-ink-2 hover:text-ink">{lang("language")}</Link>
             <AlertBell href="/team/alerts" unread={unreadAlerts} />
             {show.addClient && (
               <Link href="/team/clients#new-client"

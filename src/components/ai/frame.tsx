@@ -1,5 +1,5 @@
 // The frame of every AI page (/team/ai/...): the title, the tabs, and the
-// message after a change. Superadmins (llm.manage) get all six tabs;
+// message after a change. Superadmins (llm.manage) get every tab;
 // readers with ops.view get only Spending and Cost log, read-only.
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -7,7 +7,10 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/team/parts";
 import type { AiErrorKey, AiOkKey } from "@/lib/ai/notices";
 
-export type AiTab = "providers" | "models" | "assignments" | "spending" | "costs" | "prompts";
+export type AiTab = "providers" | "models" | "assignments" | "spending" | "costs" | "prompts"
+  | "results" | "split-tests" | "practice";
+// The stage 3 tabs keep their words in the "aiResults" namespace.
+const RESULTS_TABS: readonly AiTab[] = ["results", "split-tests", "practice"];
 const TABS: { key: AiTab; manageOnly: boolean }[] = [
   { key: "spending", manageOnly: false },
   { key: "costs", manageOnly: false },
@@ -15,6 +18,9 @@ const TABS: { key: AiTab; manageOnly: boolean }[] = [
   { key: "models", manageOnly: true },
   { key: "assignments", manageOnly: true },
   { key: "prompts", manageOnly: true }, // the Intake Chat's instructions (words in "intake.prompts")
+  { key: "results", manageOnly: true },
+  { key: "split-tests", manageOnly: true },
+  { key: "practice", manageOnly: true },
 ];
 
 export async function AiFrame({ tab, manage, notices, children }: {
@@ -25,11 +31,16 @@ export async function AiFrame({ tab, manage, notices, children }: {
 }) {
   const t = await getTranslations("ai");
   const ti = await getTranslations("intake.prompts");
-  // The Instructions tab keeps its words in the intake namespace.
-  const label = (key: AiTab) => (key === "prompts" ? ti("tab") : t(`tabs.${key}`));
+  const tr = await getTranslations("aiResults");
+  // The Instructions tab keeps its words in the intake namespace, the
+  // results tabs in aiResults.
+  const label = (key: AiTab) =>
+    key === "prompts" ? ti("tab") : RESULTS_TABS.includes(key) ? tr(`tabs.${key}`) : t(`tabs.${key as "spending"}`);
+  const summary = (key: AiTab) =>
+    key === "prompts" ? ti("summary") : RESULTS_TABS.includes(key) ? tr(`summaries.${key}`) : t(`summaries.${key as "spending"}`);
   return (
     <>
-      <PageHeader eyebrow={t("eyebrow")} title={label(tab)} summary={tab === "prompts" ? ti("summary") : t(`summaries.${tab}`)} />
+      <PageHeader eyebrow={t("eyebrow")} title={label(tab)} summary={summary(tab)} />
       <nav aria-label={t("tabsLabel")} className="mb-5 flex flex-wrap gap-2">
         {TABS.filter((x) => manage || !x.manageOnly).map((x) => (
           <Link key={x.key} href={`/team/ai/${x.key}`} aria-current={x.key === tab ? "page" : undefined}

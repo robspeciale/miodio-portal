@@ -26,22 +26,38 @@ export const isSlug = (s: string) => s.length <= 80 && SLUG.test(s);
 
 // The Help screen's list: published pages in the reader's language, best
 // match first for a search, by title otherwise. At most 50.
+// A page not translated into the reader's language yet is listed in English
+// (the same slug in the reader's language wins), so a Spanish reader never
+// finds fewer pages than an English one.
 export async function searchHelp(query: string, language: string): Promise<HelpListItem[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("search_help_articles", {
-    p_query: query.slice(0, 200), p_language: language, p_audiences: null, p_limit: 50,
-  });
-  if (error) return [];
-  return (data ?? []) as HelpListItem[];
+  const search = async (lang: string) => {
+    const { data, error } = await supabase.rpc("search_help_articles", {
+      p_query: query.slice(0, 200), p_language: lang, p_audiences: null, p_limit: 50,
+    });
+    return error ? [] : ((data ?? []) as HelpListItem[]);
+  };
+  if (language === "en") return search("en");
+  // The slugs that exist in the reader's language (published, readable).
+  const [own, english, translated] = await Promise.all([
+    search(language), search("en"),
+    supabase.from("help_articles").select("slug").eq("language", language).eq("published", true),
+  ]);
+  const has = new Set(((translated.data ?? []) as { slug: string }[]).map((r) => r.slug));
+  return [...own, ...english.filter((a) => !has.has(a.slug))].slice(0, 50);
 }
 
-// One published page, or null when there is none the reader may see.
+// One published page, or null when there is none the reader may see. Falls
+// back to the English page when it is not translated yet.
 export async function getHelpArticle(slug: string, language: string): Promise<HelpArticle | null> {
   if (!isSlug(slug)) return null;
   const supabase = await createClient();
-  const { data } = await supabase.from("help_articles").select("slug, title, body, updated_at")
-    .eq("slug", slug).eq("language", language).eq("published", true).maybeSingle();
-  return (data as HelpArticle | null) ?? null;
+  const read = async (lang: string) => {
+    const { data } = await supabase.from("help_articles").select("slug, title, body, updated_at")
+      .eq("slug", slug).eq("language", lang).eq("published", true).maybeSingle();
+    return (data as HelpArticle | null) ?? null;
+  };
+  return (await read(language)) ?? (language === "en" ? null : read("en"));
 }
 
 // ---------------------------------------------------------------------------

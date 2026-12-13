@@ -247,6 +247,30 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
         "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
         "reward_earnings.status", "reward_earnings.form", "reward_earnings.reversal_reason",
+        // 20261213102000 AI results: fixed lists, a split test's side, an md5 fingerprint and a
+        // practice set's name (the team's own label). The practice messages are redacted.
+        "ai_experiments.job", "ai_experiments.outcome", "ai_experiments.status", "ai_conversations.arm",
+        "ai_conversations.draft_fingerprint", "ai_practice_sets.name", "ai_practice_sets.job",
+        // 20261213104000 data retention: fixed lists, counts and short error codes, a hold's
+        // reason (the superadmin's own justification, kept on purpose like a view-as reason)
+        // and storage paths (ids only). (A notice's company name is redacted.)
+        "retention_settings.class", "retention_holds.reason", "retention_notices.class", "retention_notices.status",
+        "retention_notices.counts", "retention_notices.pending_user_ids", "retention_runs.trigger", "retention_runs.status", "retention_runs.counts",
+        "retention_runs.errors", "data_exports.status", "data_exports.storage_path",
+        // 20261213105000 partners and payouts: fixed lists, terms versions, Stripe ids and
+        // failure codes. (Applicant details, invite emails, hold reasons and every W-9 field
+        // but its fixed lists are in private.audit_redacted_columns; the tax ID itself is
+        // only ever stored sealed, in a private table.)
+        "referrers.payout_method", "referrers.stripe_recipient_id", "referrers.recipient_status",
+        "referrers.terms_version", "partner_applications.source", "partner_applications.terms_version",
+        "partner_applications.status", "payouts.method", "payouts.status", "payouts.approval_reasons",
+        "payouts.stripe_payout_id", "payouts.failure_reason", "referrer_tax_forms.tax_classification",
+        "referrer_tax_forms.tin_type", "referrer_tax_forms.form_version", "referrer_tax_forms.signed_ip_source",
+        "referrer_tax_forms.status",
+        // 20261213106000 translations: the team's own screen texts (no personal data), their
+        // English source, keys, fixed lists, language codes and SHA-256 hashes of English text.
+        "ui_translations.language", "ui_translations.key", "ui_translations.text", "ui_translations.source_text",
+        "ui_translations.source_hash", "ui_translations.status", "help_articles.source_hash",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

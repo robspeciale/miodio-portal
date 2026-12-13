@@ -2041,7 +2041,8 @@
         "assistant": "AI Assistant",
         "new_work_interview": "New-work interviews",
         "quote_draft": "Quote drafts",
-        "background": "Small background jobs"
+        "background": "Small background jobs",
+        "translation": "Translations"
       },
       "hints": {
         "intake_chat": "The site chat with visitors",
@@ -2049,7 +2050,8 @@
         "assistant": "Answers in client threads",
         "new_work_interview": "Interviews a client about new work",
         "quote_draft": "Drafts quotes for the team to review",
-        "background": "Tagging, short summaries, sorting"
+        "background": "Tagging, short summaries, sorting",
+        "translation": "Draft translations for the team to review"
       }
     },
     "spending": {
@@ -2120,7 +2122,8 @@
         "new_work_interview": "New-work interview",
         "quote_draft": "Quote draft",
         "background": "Background job",
-        "key_test": "Key test"
+        "key_test": "Key test",
+        "translation": "Translation"
       }
     },
     "alerts": {
@@ -2267,6 +2270,10 @@
       "quoteDraft": {
         "title": "Quote draft from a new-work request",
         "hint": "How the AI turns a request's scope into quote lines for the team. Quoted offers are left unpriced for a person to price."
+      },
+      "translation": {
+        "title": "Translations",
+        "hint": "How the AI drafts translations of screen texts and help pages for the team to review. Placeholders in curly braces must stay as written."
       }
     },
     "briefTemplate": {
@@ -2297,7 +2304,7 @@
       "compareDown": "Down {percent}% from {month}, when they saved {hours} hours worth {value}.",
       "compareSame": "About the same as {month}, when they saved {hours} hours worth {value}.",
       "compareNone": "There is nothing to compare with in {month}.",
-      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal under Settings > Alerts.",
+      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal on the Results page.",
       "open": "Open the portal"
     },
     "alert": {
@@ -2920,6 +2927,981 @@
       "registered": {
         "title": "A referrer registered a lead",
         "body": "Open Affiliates to review it."
+      }
+    }
+  },
+  "results": {
+    "nav": "Results",
+    "eyebrow": "Results",
+    "title": "What your automations saved",
+    "subtitle": "Tasks done, hours saved and what that time was worth, from every logged run.",
+    "noOrg": "Your account is not linked to a company yet.",
+    "noAccess": "You don't have access to your company's results. Ask your company's Owner.",
+    "tasks": "Tasks done",
+    "hours": "Hours saved",
+    "value": "Value",
+    "automation": "Automation",
+    "byAutomation": "By automation",
+    "thisMonth": "{month} so far",
+    "soFar": "Counted up to now. The month's report goes out on the 1st.",
+    "noRunsYet": "No runs logged yet this month.",
+    "noRuns": "No runs were logged this month.",
+    "trendTitle": "Last 6 months",
+    "trendLine": "{hours} hours saved, {tasks, plural, one {# task} other {# tasks}} done",
+    "trendNote": "Bar height is hours saved. The amounts use your current hourly rate.",
+    "pickTitle": "Pick a month",
+    "month": "Month",
+    "show": "Show",
+    "pastTitle": "Monthly reports",
+    "pastLine": "{hours} h · {tasks} tasks",
+    "pastNote": "As emailed on the 1st of each month. Open one to see it with any late runs and today's rate.",
+    "noReports": "No reports sent yet. The first one goes out on the 1st after your automations start running.",
+    "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at {rate} an hour.",
+    "team": {
+      "link": "Results",
+      "back": "Back to the client",
+      "eyebrow": "Results",
+      "title": "Results",
+      "intro": "What the client sees on their Results page.",
+      "report": "Value report"
+    }
+  },
+  "ops": {
+    "nav": "Ops dashboard",
+    "eyebrow": "Ops",
+    "title": "Ops dashboard",
+    "summary": "{count, plural, =0 {Nothing needs attention right now.} one {# thing needs attention.} other {# things need attention.}}",
+    "ownSummary": "Your own workload: clients, open deals, approvals waiting and this week's sessions.",
+    "noCompany": "No company yet",
+    "open": "Open",
+    "attention": {
+      "title": "Needs attention",
+      "count": "{count, plural, one {# item} other {# items}}",
+      "none": "Nothing is overdue, no payment has failed and no quote is waiting.",
+      "overdue_approval": "Overdue approval",
+      "failed_payment": "Failed payment",
+      "quote_waiting": "Quote waiting",
+      "overdueHint": "Waiting on the client past the reminder limit or due date",
+      "failedHint": "Open invoices whose last payment attempt failed",
+      "quotesHint": "Drafts waiting for an admin to approve and send",
+      "waited": "{count, plural, =0 {Since today} one {Waiting # day} other {Waiting # days}}"
+    },
+    "money": {
+      "mrr": "Recurring revenue",
+      "mrrHint": "{paying, plural, one {# paying care plan} other {# paying care plans}} · {trialing} in their free month",
+      "unpriced": "{count, plural, one {# plan has no price and is not counted} other {# plans have no price and are not counted}}",
+      "thisMonth": "Collected this month",
+      "change": "{sign}{change}% vs last month to this day",
+      "noCompare": "Nothing collected last month to this day",
+      "returned": "After {amount} refunded or disputed",
+      "lastMonth": "Collected last month",
+      "lastHint": "{amount} by this day last month"
+    },
+    "renewals": {
+      "title": "Renewals in the next 14 days",
+      "none": "No care plan renews in the next 14 days.",
+      "noPlan": "Care plan",
+      "ending": "Ends",
+      "trialEnds": "Free month ends",
+      "pastDue": "Past due"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "all": "Leads",
+      "open": "{count, plural, one {# open deal} other {# open deals}} · {value}",
+      "thisMonth": "this month",
+      "unpriced": "{count, plural, one {# deal has no price yet} other {# deals have no price yet}}",
+      "unpricedNote": "* Some deals have no price yet (To quote) and are not in the value."
+    },
+    "sessions": {
+      "title": "This week's sessions and calls",
+      "none": "No sessions or calls booked this week.",
+      "held": "Held",
+      "types": {
+        "clarity_remote": "Clarity Session (remote)",
+        "clarity_onsite": "Clarity Session (on site)",
+        "kickoff": "Kickoff call"
+      }
+    },
+    "workload": {
+      "title": "Manager workload",
+      "ownTitle": "Your workload",
+      "none": "No workload to show.",
+      "person": "Team member",
+      "clients": "Clients",
+      "deals": "Open deals",
+      "approvals": "Approvals waiting",
+      "overdue": "Overdue",
+      "sessions": "Sessions this week"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager"
+    }
+  },
+  "pipeline": {
+    "nav": "Pipeline",
+    "eyebrow": "Pipeline",
+    "title": "Pipeline",
+    "summary": "{count, plural, =0 {No deals on the board} one {# deal on the board} other {# deals on the board}}. Won and lost deals stay here for 90 days.",
+    "noAccess": "You need the right to work the pipeline to see this board.",
+    "leadsList": "Leads list",
+    "openBoard": "Open the pipeline board",
+    "editColumns": "Edit columns",
+    "hint": "Drag a card to another column, or open \"Move or assign\" on the card. Won and lost need a reason.",
+    "count": "{count}",
+    "columnValue": "{value} known value",
+    "emptyColumn": "Nothing here",
+    "outcome": {
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost"
+    },
+    "sources": {
+      "site_chat": "Site chat",
+      "calculator": "Cost calculator",
+      "toolkit": "Toolkit",
+      "newsletter": "Newsletter",
+      "exit_offer": "Exit offer",
+      "referral": "Referral",
+      "new_work_request": "New work request",
+      "signup": "Signed up on the portal",
+      "manual": "Added by the team"
+    },
+    "filters": {
+      "label": "Filter the board",
+      "owner": "Owner",
+      "everyone": "Everyone",
+      "source": "Source",
+      "allSources": "All sources",
+      "apply": "Filter",
+      "clear": "Clear filters"
+    },
+    "card": {
+      "value": "Value",
+      "toQuote": "To quote",
+      "source": "Source",
+      "owner": "Owner",
+      "noOwner": "No owner",
+      "age": "In column",
+      "days": "{count, plural, =0 {Today} one {# day} other {# days}}",
+      "session": "Next session",
+      "held": "(held)",
+      "nextStep": "Next step",
+      "reason": "Reason",
+      "confirm": "Confirm session",
+      "decline": "Decline",
+      "openBrief": "Lead page and session brief",
+      "openLead": "Open lead page",
+      "actions": "Move or assign",
+      "moveTo": "Move to",
+      "pickColumn": "Pick a column",
+      "reasonLabel": "Reason (needed for won or lost)",
+      "move": "Move",
+      "setOwner": "Set owner",
+      "take": "Take this deal"
+    },
+    "closeDialog": {
+      "wonTitle": "Mark {company} as won",
+      "lostTitle": "Mark {company} as lost",
+      "reason": "Why? The team sees this on the lead's timeline.",
+      "cancel": "Cancel",
+      "save": "Save"
+    },
+    "stages": {
+      "title": "Pipeline columns",
+      "back": "Back to the pipeline",
+      "summary": "The board's columns, left to right. Won and lost columns close a deal.",
+      "noAccess": "Only admins can change the pipeline columns.",
+      "name": "Name",
+      "kind": "Kind",
+      "outcomes": {
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost"
+      },
+      "save": "Save",
+      "deals": "{count, plural, =0 {No deals} one {# deal} other {# deals}}",
+      "left": "Left",
+      "right": "Right",
+      "leftLabel": "Move {name} left",
+      "rightLabel": "Move {name} right",
+      "delete": "Delete",
+      "lockedHint": "The portal uses this column, so it cannot be deleted.",
+      "inUseHint": "Move its deals to another column first.",
+      "addTitle": "Add a column",
+      "add": "Add column",
+      "addHint": "A new column goes at the end. Move it into place with Left."
+    },
+    "notices": {
+      "ok": {
+        "moved": "Card moved.",
+        "won": "Marked as won.",
+        "lost": "Marked as lost.",
+        "ownerSet": "Owner saved.",
+        "stageAdded": "Column added.",
+        "stageSaved": "Column saved.",
+        "stageMoved": "Column moved.",
+        "stageDeleted": "Column deleted."
+      },
+      "error": {
+        "notAllowed": "You can't do that.",
+        "invalid": "Something in the form wasn't right. Please check it and try again.",
+        "reasonNeeded": "Give a reason to mark a deal won or lost.",
+        "rule": "The portal's rules don't allow that change.",
+        "stageInUse": "That column still has deals. Move them first.",
+        "stageProtected": "The portal uses that column, so it cannot be deleted.",
+        "generic": "That didn't work. Please try again."
+      }
+    }
+  },
+  "aiResults": {
+    "tabs": {
+      "results": "Results",
+      "split-tests": "Split tests",
+      "practice": "Practice"
+    },
+    "summaries": {
+      "results": "What each model costs and brings in, per AI job. Practice runs are left out.",
+      "split-tests": "Send a share of one job's new conversations to a second model and compare. You pick the winner; nothing switches by itself.",
+      "practice": "Try a model as a pretend visitor before it meets a real one. Practice counts toward the cap, never toward results."
+    },
+    "unknownModel": "Unknown model",
+    "none": "No conversations in this period.",
+    "ms": "{ms} ms",
+    "rateLabel": "{outcome} rate for {model}",
+    "practiceLine": "Practice runs in this period: {count} conversations costing {cost}. They count toward the cap and are left out of every result below.",
+    "volumeNote": "Cost and speed are clear within days. Differences in bookings need roughly 100 to 250 chats per model to show. Each row counts conversations started in the period; an outcome can still arrive later (a session paid next week).",
+    "period": {
+      "label": "Period",
+      "1": "This month",
+      "3": "Last 3 months",
+      "12": "Last 12 months"
+    },
+    "jobs": {
+      "intake_chat": "Intake Chat",
+      "session_brief": "Session brief",
+      "assistant": "AI Assistant",
+      "new_work_interview": "New-work interview",
+      "quote_draft": "Quote draft",
+      "background": "Background job",
+      "translation": "Translation"
+    },
+    "col": {
+      "model": "Model",
+      "conversations": "Conversations",
+      "cost": "Cost",
+      "perConversation": "Per conversation",
+      "firstReply": "First reply",
+      "rate": "Rate"
+    },
+    "outcomes": {
+      "left_early": "Left early",
+      "finished": "Finished",
+      "session_booked": "Session booked",
+      "session_paid": "Session paid",
+      "answered": "Answered",
+      "handed_off": "Handed off",
+      "sent": "Sent",
+      "sent_after_edits": "Sent after edits",
+      "discarded": "Discarded"
+    },
+    "costPer": {
+      "session_booked": "Per booked session",
+      "session_paid": "Per paid session",
+      "answered": "Per answered thread",
+      "sent": "Per sent"
+    },
+    "goals": {
+      "session_booked": "Sessions booked",
+      "session_paid": "Sessions paid",
+      "answered": "Answered",
+      "sent": "Sent"
+    },
+    "notes": {
+      "intake_chat": "Each chat shows its furthest step: finished (gave an email), session booked, then session paid. A paid session also counts as booked in \"per booked session\".",
+      "assistant": "Answered: the thread was closed and the assistant never handed it to the team. Handed off: the assistant passed the question to a person.",
+      "new_work_interview": "Sent: the client sent the request to the team after the interview.",
+      "quote_draft": "Sent: the quote went out with the AI's words and lines as drafted (prices are always set by a person). Sent after edits: someone changed the title, scope or lines first. Discarded: withdrawn before sending."
+    },
+    "split": {
+      "pausedBy": {
+        "cap": "The AI is paused at the spending cap, so the split tests are paused too.",
+        "saver": "The saver model is on (spending passed the saver point), so the split tests are paused: new conversations are not being split."
+      },
+      "runningTitle": "Running tests",
+      "noneRunning": "No split test is running.",
+      "paused": "Paused",
+      "running": "Running",
+      "summary": "{share}% of new conversations go to {b}. Judged on: {goal}. Started {date}.",
+      "chance": "Chance {b} beats {a}: {chance}%",
+      "leader": "{model} leads",
+      "tooEarly": "Too early to call",
+      "verdictNote": "A leader is named only at 95% or more. The chance comes from each model's results so far (a Beta(1,1) prior, sampled).",
+      "endLabel": "End the test:",
+      "winner": "{model} wins",
+      "noWinner": "No winner",
+      "end": "End test",
+      "startTitle": "Start a split test",
+      "job": "Job",
+      "modelA": "Model A",
+      "modelB": "Model B",
+      "share": "Share to model B (%)",
+      "outcome": "Judged on",
+      "goalOption": {
+        "session_booked": "Intake Chat: sessions booked",
+        "session_paid": "Intake Chat: sessions paid",
+        "answered": "AI Assistant: answered without the team",
+        "sent": "New-work interview or quote draft: sent"
+      },
+      "start": "Start test",
+      "startNote": "One test per job at a time. Only new conversations are split; each keeps its model to the end.",
+      "endedTitle": "Ended tests",
+      "noneEnded": "No ended tests yet.",
+      "wonBy": "{model} won and became the job's model",
+      "noWinnerPicked": "Ended with no winner",
+      "endedCounts": "A {a} · B {b} conversations"
+    },
+    "notices": {
+      "ok": {
+        "testStarted": "Split test started.",
+        "testEnded": "Split test ended. The job's model did not change.",
+        "testEndedWinner": "Split test ended. The winner is now the job's model.",
+        "setSaved": "Practice set saved.",
+        "setRemoved": "Practice set removed."
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do that.",
+        "invalid": "Some of the values are not valid. Please check them.",
+        "alreadyRunning": "A split test is already running for that job. End it first.",
+        "notConfigured": "The server is not set up for AI calls yet.",
+        "noInstructions": "This job has no instructions saved yet.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "practice": {
+      "runTitle": "Practice run",
+      "job": "Job",
+      "model": "Model",
+      "set": "Replay a saved set",
+      "noSet": "None: type a message instead",
+      "message": "Or type a message as the pretend visitor",
+      "messageHint": "Hi, I run a small bakery…",
+      "running": "Running…",
+      "send": "Send",
+      "run": "Run",
+      "startOver": "Start over",
+      "runNote": "Each reply is a real AI call and counts toward the monthly cap. Nothing is saved, and no lead, booking or email is created.",
+      "transcript": "Practice conversation",
+      "backup": "backup answered",
+      "priceFlag": "names a price that is not listed",
+      "total": "This practice cost {cost}",
+      "paused": {
+        "cap": "Stopped: the AI is paused at the monthly cap.",
+        "conversation_limit": "Stopped: this conversation reached its cost limit.",
+        "unavailable": "Stopped: the model and its backup did not answer (or have no key)."
+      },
+      "errors": {
+        "notAllowed": "You are not allowed to run practice runs.",
+        "invalid": "Pick a job and a model, then a saved set or a message.",
+        "alreadyRunning": "Something went wrong. Please try again.",
+        "notConfigured": "The server is not set up for AI calls yet.",
+        "noInstructions": "This job has no instructions saved yet.",
+        "generic": "Something went wrong. Please try again."
+      },
+      "jobs": {
+        "intake_chat": "Intake Chat",
+        "assistant": "AI Assistant",
+        "new_work_interview": "New-work interview"
+      },
+      "setsTitle": "Saved practice sets",
+      "noSets": "No practice sets yet.",
+      "setName": "Name",
+      "setMessages": "Visitor messages, one per line (up to {max})",
+      "messageCount": "{count, plural, one {# message} other {# messages}}",
+      "saveSet": "Save",
+      "removeSet": "Remove",
+      "addSet": "Add a practice set",
+      "addSetButton": "Add set"
+    }
+  },
+  "retention": {
+    "nav": "Data retention",
+    "notAllowed": "Only a superadmin manages how long data is kept.",
+    "eyebrow": "Settings",
+    "title": "Data retention",
+    "summary": "How long each kind of data is kept, what is coming up for deletion, clients on hold and the last runs.",
+    "pausedPill": "Deletion paused",
+    "pause": "Pause deletion",
+    "resume": "Resume deletion",
+    "runNow": "Run now",
+    "someCompany": "A company",
+    "notices": {
+      "ok": {
+        "periodSaved": "Period saved. Every superadmin was told.",
+        "holdSet": "The client is on hold. Nothing of theirs will be deleted.",
+        "holdLifted": "Hold lifted. Anything overdue gets a fresh 30-day warning.",
+        "paused": "Deletion is paused. Warnings still go out.",
+        "resumed": "Deletion is running again.",
+        "earlySet": "Early deletion set. The Owner gets the warning with the export link.",
+        "runDone": "The run finished.",
+        "runFailed": "The run finished with errors. See the last runs below.",
+        "exportReady": "Your export is ready to download."
+      },
+      "error": {
+        "notAllowed": "You are not allowed to do that.",
+        "invalid": "Please check what you typed.",
+        "rateLimited": "Three exports a day at most. Please try again tomorrow.",
+        "exportFailed": "The export could not be built. Please try again.",
+        "notConfigured": "This server is not set up for that yet.",
+        "generic": "Something went wrong. Please try again."
+      }
+    },
+    "upcoming": {
+      "title": "Coming up for deletion",
+      "none": "Nothing is coming up.",
+      "company": "Company",
+      "class": "What",
+      "deletes": "Deleted on",
+      "warning": "Warning",
+      "early": "Early",
+      "sent": "Sent {date}",
+      "notSent": "Not sent yet"
+    },
+    "classes": {
+      "project_data": {
+        "name": "Project data",
+        "what": "Files, approvals, messages, results, run logs and accounts of a past client, counted from the day the work ended."
+      },
+      "lead_data": {
+        "name": "Lead data",
+        "what": "A lead who never became a client: the account, plan, chat and brief, counted from their last activity."
+      },
+      "records": {
+        "name": "Records",
+        "what": "Agreements, quotes, invoices, payments and credits, then the company itself, counted from the day the work ended."
+      },
+      "saved_logins": {
+        "name": "Saved logins",
+        "what": "The vault, counted from the day the work ended."
+      },
+      "audit_trail": {
+        "name": "Audit trail",
+        "what": "Audit log, vault access log, view-as sessions and AI cap events, each row from the day it was written. Never less than 7 years."
+      },
+      "sms_consents": {
+        "name": "Text-message consent",
+        "what": "Proof of permission to text, counted from the opt-out."
+      },
+      "anonymous_chats": {
+        "name": "Anonymous site chats",
+        "what": "Site chats and plans from visitors who left no confirmed email. The cost numbers stay."
+      },
+      "stripe_events": {
+        "name": "Stripe events",
+        "what": "Stripe's webhook log."
+      },
+      "clicks": {
+        "name": "Clicks",
+        "what": "Referral link and toolkit clicks."
+      },
+      "exports": {
+        "name": "Export files",
+        "what": "A built export of a company's data."
+      },
+      "referrer_records": {
+        "name": "Referrer records",
+        "what": "A partner's or client's referral program: rewards, payouts, W-9s with their tax IDs, referrals, registered leads, codes and clicks, counted from the last reward or payout."
+      },
+      "referrer_inactive": {
+        "name": "Referrers who never earned",
+        "what": "The same records for a referrer who never earned anything, counted from the partner's last sign-in (or the company's last activity)."
+      },
+      "partner_applications": {
+        "name": "Declined partner applications",
+        "what": "Applications to the partner program that were declined, counted from the review."
+      }
+    },
+    "periods": {
+      "title": "How long data is kept",
+      "rule": "A longer period applies at once. A shorter one applies 30 days later, so nothing is deleted without a fresh 30-day warning.",
+      "next": "Changes to {days} days on {date}",
+      "daysLabel": "Days kept",
+      "days": "days",
+      "save": "Save"
+    },
+    "runs": {
+      "title": "Last runs",
+      "none": "The job has not run yet.",
+      "status": {
+        "running": "Running",
+        "ok": "Done",
+        "failed": "Errors",
+        "paused": "Paused"
+      },
+      "trigger": {
+        "cron": "Nightly",
+        "manual": "By hand"
+      },
+      "summary": "{notices, plural, one {# warning} other {# warnings}}, {rows, plural, one {# row} other {# rows}} deleted",
+      "recentDeletions": "Recent deletions",
+      "deletion": "{company}: {what}, {date} ({rows, plural, one {# row} other {# rows}})"
+    },
+    "holds": {
+      "title": "Clients on hold",
+      "none": "No client is on hold.",
+      "since": "On hold since {date}",
+      "lift": "Lift hold",
+      "company": "Company",
+      "reason": "Reason (for example, a dispute)",
+      "set": "Put on hold",
+      "referrer": "Partner or referring client",
+      "setReferrer": "Put referrer on hold",
+      "referrerPill": "Referrer"
+    },
+    "early": {
+      "title": "Early deletion",
+      "rule": "At a past client's or a lead's request: their project data and saved logins go on the day you pick, within the next 30 days. The Owner gets the export link first. Records stay.",
+      "none": "No past client or lead to choose.",
+      "on": "Delete on",
+      "submit": "Set early deletion"
+    },
+    "export": {
+      "title": "Export a company's data",
+      "clientTitle": "Download your company's data",
+      "intro": "One file with your projects, approvals, messages, results, run logs, agreements and invoices, and the list of your files. Saved logins are never included.",
+      "company": "Company",
+      "build": "Build export",
+      "limits": "Up to 3 exports a day. Each file can be downloaded for 7 days.",
+      "someCompany": "A company",
+      "built": "Built {date}",
+      "status": {
+        "building": "Building",
+        "ready": "Ready",
+        "failed": "Failed",
+        "expired": "Expired"
+      },
+      "download": "Download (until {date})"
+    },
+    "alerts": {
+      "projectData": {
+        "title": "Your project data will be deleted on {date}",
+        "body": "Your work with MioDio has ended, so your files, messages, approvals and results will be deleted on {date}. Download your data before then. Agreements and invoices are kept."
+      },
+      "leadData": {
+        "title": "Your MioDio account will be deleted on {date}",
+        "body": "We have not seen you for a while, so your account, saved plan and chat will be deleted on {date}. Sign in before then to keep them."
+      },
+      "savedLogins": {
+        "title": "Your saved logins will be deleted",
+        "body": "Your work with MioDio has ended, so the logins you saved for the team will be deleted on {date}."
+      },
+      "monthly": {
+        "title": "{count, plural, one {# company's records are} other {# companies' records are}} due for deletion this month",
+        "body": "Open Data retention to see the list."
+      },
+      "failing": {
+        "title": "Data retention failed three nights in a row",
+        "body": "Open Data retention to see the errors."
+      },
+      "periodChanged": {
+        "title": "A data retention period was changed",
+        "body": "Open Data retention to see the new period and when it applies."
+      }
+    }
+  },
+  "partners": {
+    "nav": "Partner program",
+    "teamTabs": {
+      "label": "Affiliates sections",
+      "overview": "Referrals and rewards",
+      "partners": "Partners",
+      "payouts": "Payouts"
+    },
+    "notSwitchedOn": "Cash payouts are not switched on yet. Stripe still has to open MioDio's payout account. Cash rewards stay safe as payable and go out once payouts start.",
+    "apply": {
+      "eyebrow": "Partner program",
+      "title": "Become a MioDio partner",
+      "intro": "Partners share MioDio with people who need it and earn a reward when a referred company pays. You get your own link and code, see who joined, and are paid by bank transfer on the 1st of each month.",
+      "name": "Your name",
+      "brand": "Brand or business name (optional)",
+      "website": "Website or profile (optional)",
+      "promotion": "How will you tell people about MioDio? (optional)",
+      "accept": "I have read and accept the partner terms below.",
+      "submit": "Apply",
+      "done": "Thanks! The MioDio team will review your application.",
+      "waiting": "Your application is waiting for review. We will email you once it is decided.",
+      "declined": "Your application was declined: {reason}",
+      "again": "You can apply again below.",
+      "staff": "Team members cannot join the partner program.",
+      "paused": "Your partner account is paused. Contact sales@miodiollc.com if you have questions.",
+      "removed": "Your partner account was closed."
+    },
+    "terms": {
+      "title": "Partner terms",
+      "draft": "Draft {version}, waiting for attorney review.",
+      "s1": "Who can join. Partners are people or businesses that MioDio approves. MioDio may pause or close a partner account at any time, for example for breaking these terms. Rewards already earned under these terms stay payable unless they came from a breach.",
+      "s2": "Say that you earn a commission. Whenever you share your link or code, or recommend MioDio, you must clearly say that you earn a reward if people buy, in words people will notice (for example: \"I earn a commission if you sign up through my link\"). The share kit gives you ready wording.",
+      "s3": "No ads on the MioDio name. You may not bid on, buy or run ads on the words MioDio, MioDio Command Center or similar names, misspellings or domains, in search engines or social networks. You may not pretend to be MioDio or make promises on MioDio's behalf.",
+      "s4": "Rewards. You earn the rates shown in your dashboard on what a referred company pays. One company has one referrer. A company already in touch with MioDio cannot be claimed. Self-referrals earn nothing, and a referral that shares your email domain or payment method is held for review.",
+      "s5": "Holds and reversals. A reward is held for 30 days for refunds and disputes. A refund or chargeback later reverses the reward and is taken off your next payout or credit.",
+      "s6": "Payouts. Cash is paid by bank transfer on the 1st of each month once it reaches the minimum (now $50); a smaller balance carries over. A standard transfer is free. An instant transfer costs a fee (now $2.50) taken off the payout. Some payouts wait for approval. You must sign a W-9 before your first cash payout; MioDio files a 1099 where the law requires. Cash payouts go to US bank accounts.",
+      "s7": "Credit instead of cash. You can switch to MioDio credit at any time. Credit has no cash value. Switching never changes rewards already paid or credited.",
+      "s8": "Changes. MioDio may change rates and these terms going forward with notice in your dashboard. Rewards already earned never change. Questions: sales@miodiollc.com."
+    },
+    "dashboard": {
+      "eyebrow": "Partner program",
+      "title": "Your partner dashboard",
+      "linkTitle": "Your link and code",
+      "site": "Website link",
+      "portal": "Portal sign-up link",
+      "clicks": "{count, plural, =0 {No visits yet} one {# visit} other {# visits}} through your links",
+      "code": "Your code",
+      "codeHelp": "3 to 32 letters, digits, - or _. Your old code keeps working.",
+      "rename": "Save code",
+      "renamed": "Code saved.",
+      "disclosure": "Remember to say that you earn a commission whenever you share this link.",
+      "registerTitle": "Register a lead",
+      "registerHelp": "Know someone who needs MioDio? Register them and the team will reserve them for you for 90 days once approved.",
+      "registerName": "Their name",
+      "registerCompany": "Company",
+      "registerEmail": "Email",
+      "registerNote": "Note for the team (optional)",
+      "registerSubmit": "Register lead",
+      "registerDone": "Sent to the team for review.",
+      "referralsTitle": "People you referred",
+      "referralsPrivacy": "You see each person's first name, their city and what they bought. Everything else about their business stays private.",
+      "referralsEmpty": "No referrals yet.",
+      "someone": "Someone",
+      "noCity": "City not given",
+      "bought": "Bought: {list}",
+      "boughtNothing": "Nothing bought yet",
+      "earned": "{amount} earned",
+      "pending": "{amount} on hold",
+      "rewardsTitle": "Your rewards",
+      "rewardsEmpty": "No rewards yet.",
+      "rewardLine": "{name}: {offer}",
+      "anyOffer": "a purchase",
+      "payableOn": "payable on {date}",
+      "ratesTitle": "What you earn",
+      "claimsTitle": "Leads you registered",
+      "claimReason": "Reason: {reason}"
+    },
+    "status": {
+      "registered": "Reserved",
+      "review": "Under review",
+      "joined": "Joined",
+      "client": "Client",
+      "ended": "Ended",
+      "pending": "On hold",
+      "payable": "Payable",
+      "paid": "Paid",
+      "reversed": "Reversed",
+      "in_review": "In review",
+      "approved": "Approved",
+      "declined": "Declined"
+    },
+    "payout": {
+      "title": "How you are paid",
+      "credit": "MioDio credit",
+      "creditHelp": "Comes off your next MioDio invoice.",
+      "creditBonus": "Credit is worth {percent}% more than cash.",
+      "cash": "Cash by bank transfer",
+      "cashHelp": "Paid on the 1st of each month once you have at least {min}.",
+      "methodLabel": "Transfer speed",
+      "standard": "Standard bank transfer (free, 1 to 3 business days)",
+      "instant": "Instant transfer (within minutes, {fee} fee taken off the payout)",
+      "save": "Save choice",
+      "saved": "Saved.",
+      "converted": "{count, plural, one {# payable cash reward was} other {# payable cash rewards were}} turned into credit.",
+      "ownerOnly": "Only your company's Owner can choose between credit and cash.",
+      "current": "Now: {form}",
+      "steps": "Before your first cash payout:",
+      "stepBank": "Add your bank account (Stripe's secure form)",
+      "stepBankPending": "Bank account: Stripe is still checking it",
+      "stepBankReady": "Bank account added",
+      "stepW9": "Sign your W-9 tax form",
+      "stepW9Done": "W-9 on file (tax ID ending {last4})",
+      "connect": "Add bank account",
+      "update": "Update bank account",
+      "balanceTitle": "Cash balance",
+      "payable": "Payable now",
+      "pending": "On hold (30 days)",
+      "historyTitle": "Payouts",
+      "historyEmpty": "No payouts yet.",
+      "line": "{month}: {amount}",
+      "fee": "{fee} instant fee",
+      "statuses": {
+        "waiting_approval": "Waiting for approval",
+        "approved": "Going out",
+        "sent": "Sent",
+        "paid": "Paid",
+        "failed": "Failed: back in your balance",
+        "held": "On hold",
+        "cancelled": "Carried over"
+      }
+    },
+    "w9": {
+      "title": "W-9 tax form",
+      "intro": "US tax law asks us for your W-9 before we pay you cash. Your tax ID is encrypted as soon as you send it; only the last 4 digits are shown in the portal.",
+      "replace": "Sign a new W-9 (replaces the one on file)",
+      "legalName": "Name (as shown on your income tax return)",
+      "businessName": "Business name, if different (optional)",
+      "classification": "Federal tax classification",
+      "classes": {
+        "individual": "Individual or sole proprietor",
+        "c_corp": "C corporation",
+        "s_corp": "S corporation",
+        "partnership": "Partnership",
+        "trust_estate": "Trust or estate",
+        "llc_c": "LLC taxed as a C corporation",
+        "llc_s": "LLC taxed as an S corporation",
+        "llc_p": "LLC taxed as a partnership",
+        "other": "Other"
+      },
+      "other": "If other, describe",
+      "address1": "Address",
+      "address2": "Apartment, suite (optional)",
+      "city": "City",
+      "state": "State (2 letters)",
+      "zip": "ZIP code",
+      "tinType": "Tax ID type",
+      "ssn": "Social Security number",
+      "ein": "Employer ID number",
+      "tin": "Tax ID (9 digits)",
+      "certify": "Under penalties of perjury, I certify that: (1) the number shown on this form is my correct taxpayer identification number; (2) I am not subject to backup withholding because I am exempt, or I have not been notified by the IRS that I am subject to backup withholding, or the IRS has told me I am no longer subject to it; (3) I am a U.S. citizen or other U.S. person; and (4) any FATCA code entered is correct.",
+      "signName": "Type your full name to sign",
+      "submit": "Sign and send W-9",
+      "done": "W-9 saved."
+    },
+    "team": {
+      "partnersTitle": "Partner applications",
+      "partnersEmpty": "No applications waiting.",
+      "applied": "Applied {date} · {source}",
+      "sources": {
+        "portal": "in the portal",
+        "site": "on the website"
+      },
+      "approve": "Approve",
+      "decline": "Decline",
+      "reason": "Reason the applicant sees",
+      "listTitle": "Partners",
+      "listEmpty": "No partners yet.",
+      "waitingAccount": "Waiting for first sign-in",
+      "pause": "Pause",
+      "remove": "Remove",
+      "activate": "Activate",
+      "recentTitle": "Recently decided",
+      "payoutsTitle": "Payouts",
+      "runTitle": "Payout runs",
+      "runEmpty": "No payout run yet. The first one is built on the 1st of next month.",
+      "runLine": "{month}: {count, plural, one {# payout} other {# payouts}}, {amount}",
+      "nextRun": "Next run: {date}",
+      "waitingTitle": "Waiting for approval",
+      "waitingEmpty": "Nothing waiting.",
+      "reasons": {
+        "over_limit": "Above the approval amount",
+        "first_payout": "First payout",
+        "fraud_flag": "A referral was held by the fraud checks"
+      },
+      "approvePayout": "Approve and send",
+      "hold": "Hold",
+      "holdReason": "Why it is held",
+      "superOnly": "Only superadmins approve or hold payouts.",
+      "behind": "Clients and payments behind it",
+      "clawback": "reversed, taken back",
+      "allTitle": "All payouts",
+      "allEmpty": "No payouts yet.",
+      "net": "{net} to the bank",
+      "reportTitle": "Program report",
+      "reportHelp": "What each referrer's clients paid MioDio, against the rewards earned and paid.",
+      "colName": "Referrer",
+      "colRevenue": "Revenue brought",
+      "colEarned": "Rewards earned",
+      "colCredit": "Paid as credit",
+      "colCash": "Paid as cash",
+      "taxTitle": "1099 report {year}",
+      "taxHelp": "Cash paid to each referrer this year. The accountant files a 1099-NEC for anyone at or above {threshold}.",
+      "taxEmpty": "No cash paid this year.",
+      "reaches": "Reaches the 1099 threshold",
+      "noW9": "No W-9 on file",
+      "w9": "W-9 on file (…{last4})",
+      "export": "Download totals and W-9s for the accountant (CSV)",
+      "exportNote": "Includes full tax IDs. Each download is recorded in the audit log.",
+      "settingsMin": "Minimum cash payout ($)",
+      "settingsApproval": "Approval above ($)",
+      "settingsFee": "Instant transfer fee ($)"
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "badInput": "Please check the fields and try again.",
+      "taken": "That code is taken. Try another.",
+      "self": "You cannot refer yourself.",
+      "tooMany": "Too many leads registered today. Try again tomorrow.",
+      "notFound": "That item is no longer waiting for this.",
+      "reason": "Please give a reason.",
+      "already": "You already applied or are already a partner.",
+      "confirmEmail": "Please confirm your email address first.",
+      "terms": "Please accept the partner terms.",
+      "notConfigured": "Cash payouts are not switched on yet.",
+      "vault": "Tax forms cannot be saved right now. Please try again later.",
+      "generic": "Something went wrong. Please try again."
+    },
+    "alerts": {
+      "joined": {
+        "title": "Someone you referred joined MioDio",
+        "body": "Open your partner dashboard to see your referrals."
+      },
+      "earned": {
+        "title": "You earned a referral reward",
+        "body": "It is held for 30 days, then becomes payable."
+      },
+      "sent": {
+        "title": "A referral payout is on its way",
+        "body": "Open your dashboard to see the payout."
+      },
+      "applied": {
+        "title": "Someone applied to the partner program",
+        "body": "Open Affiliates > Partners to review it."
+      },
+      "waiting": {
+        "title": "Referral payouts wait for your approval",
+        "body": "Open Affiliates > Payouts to approve or hold them."
+      },
+      "failed": {
+        "title": "A referral payout failed",
+        "body": "The money is back in the referrer's balance. Open Affiliates > Payouts."
+      },
+      "statement": {
+        "title": "Your monthly referral statement",
+        "body": "Your {month} statement is ready."
+      }
+    },
+    "email": {
+      "statementSubject": "Your MioDio referral statement for {month}",
+      "statementHeading": "Referral statement: {month}",
+      "statementIntro": "Here is what happened with your MioDio referrals in {month}.",
+      "earned": "Rewards earned",
+      "credited": "Added as credit",
+      "cashPaid": "Paid out in cash",
+      "pending": "On hold (30 days)",
+      "payable": "Payable cash waiting",
+      "payout": "This month's payout",
+      "payoutNone": "None this month",
+      "needW9": "Sign your W-9 in the portal so your cash can be paid.",
+      "open": "Open your dashboard",
+      "approvedSubject": "Welcome to the MioDio partner program",
+      "approvedHeading": "You are a MioDio partner",
+      "approvedBody": "Your application was approved. Your referral code is {code}. Sign in to the portal with this email address to get your link, see your referrals and set up payouts.",
+      "approvedOpen": "Open your partner dashboard"
+    }
+  },
+  "translation": {
+    "menu": {
+      "language": "Language"
+    },
+    "languageNames": {
+      "en": "English",
+      "es": "Español"
+    },
+    "settings": {
+      "eyebrow": "Settings",
+      "title": "Language",
+      "subtitle": "Choose the language the portal is shown in.",
+      "label": "Portal language",
+      "note": "Texts that are not translated yet show in English. Emails and alerts are in English for now.",
+      "save": "Save",
+      "saved": "Saved. The portal now uses your language.",
+      "errors": {
+        "invalid": "Choose one of the languages.",
+        "saveFailed": "We could not save your choice. Please try again."
+      }
+    },
+    "team": {
+      "tab": "Translations",
+      "eyebrow": "Content",
+      "title": "Translations",
+      "summary": "Screen texts and help pages in {language}. Only approved translations are shown in the portal; anything else shows in English.",
+      "notAllowed": "Only admins and superadmins manage translations.",
+      "languages": {
+        "es": "Spanish"
+      },
+      "partsLabel": "What to translate",
+      "parts": {
+        "ui": "Screen texts",
+        "help": "Help pages"
+      },
+      "ui": {
+        "overview": "Screen texts by area",
+        "overviewHint": "Out of date means the English changed after the translation was made. Open an area to review, edit and approve its texts.",
+        "col": {
+          "namespace": "Area",
+          "missing": "Missing",
+          "outdated": "Out of date",
+          "review": "Waiting for review",
+          "total": "Texts"
+        },
+        "back": "All areas",
+        "aiDraft": "Draft with AI",
+        "aiDraftHint": "Drafts up to 50 missing or out-of-date texts. Nothing is shown to clients until you approve it.",
+        "showAll": "Show every text",
+        "showTodo": "Show only texts that need work",
+        "allDone": "Every text in this area is translated and up to date.",
+        "state": {
+          "missing": "Missing",
+          "outdated": "Out of date",
+          "done": "Up to date"
+        },
+        "from": {
+          "database": "Approved here",
+          "file": "From the message file"
+        },
+        "aiDraftPill": "AI draft",
+        "draftPill": "Draft",
+        "draftOutdated": "Draft from older English",
+        "english": "English:",
+        "live": "Shown now:",
+        "textLabel": "Translation of {key}",
+        "approve": "Approve",
+        "saveDraft": "Save as draft",
+        "discard": "Throw draft away"
+      },
+      "help": {
+        "title": "Help pages",
+        "hint": "Each English help page and its translation (same address, other language). A draft is not shown until you approve it; readers see the English page meanwhile. Drafting a published page again takes it back to draft until you approve it.",
+        "none": "There are no English help pages yet.",
+        "state": {
+          "missing": "Not translated",
+          "review": "Waiting for review",
+          "outdated": "Out of date",
+          "done": "Up to date"
+        },
+        "edit": "Edit translation",
+        "aiDraft": "Draft with AI",
+        "aiRedraft": "Draft again with AI",
+        "redraftWarning": "The page goes back to draft until you approve it.",
+        "approve": "Approve and publish"
+      },
+      "notices": {
+        "ok": {
+          "saved": "Draft saved.",
+          "approved": "Approved. It shows in the portal within a minute.",
+          "discarded": "Draft thrown away.",
+          "drafted": "The AI drafted {drafted, plural, one {# text} other {# texts}}. {rejected, plural, =0 {} one {# text could not be used and needs a person.} other {# texts could not be used and need a person.}} Review and approve them below.",
+          "helpDrafted": "The AI drafted the page. Read it, edit it if needed, then approve it.",
+          "helpApproved": "Approved and published."
+        },
+        "error": {
+          "notAllowed": "You are not allowed to do that.",
+          "invalid": "Something in the form is not right. Please check it and try again.",
+          "englishChanged": "The English changed while you were working. Check the new English, then save again.",
+          "placeholders": "The translation must keep every part in curly braces and every tag exactly as in the English (for example {count}).",
+          "price": "The translation states a dollar amount that is not in the English. Please remove it.",
+          "paused": "The AI is not available right now (the monthly cap may be reached). Please translate by hand or try later.",
+          "nothingToDraft": "Nothing here needs a draft.",
+          "generic": "Something went wrong. Please try again."
+        }
       }
     }
   }
