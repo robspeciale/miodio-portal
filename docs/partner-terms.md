@@ -1,0 +1,14 @@
+# MioDio partner terms (DRAFT, waiting for attorney review)
+
+Version `2026-12-draft`. This is the text the portal shows on the partner application (`messages/en.json` > `partners.terms`) and the version stored with each application (`partner_applications.terms_version`, `referrers.terms_version`). **It has not been reviewed by an attorney.** When the reviewed text is ready, change the words in `messages/en.json`, give it a new version in `src/lib/payouts/validate.ts` (`PARTNER_TERMS_VERSION`) and tell the website team the new version (`docs/partners-api.md`).
+
+1. **Who can join.** Partners are people or businesses that MioDio approves. MioDio may pause or close a partner account at any time, for example for breaking these terms. Rewards already earned under these terms stay payable unless they came from a breach.
+2. **Say that you earn a commission.** Whenever you share your link or code, or recommend MioDio, you must clearly say that you earn a reward if people buy, in words people will notice (for example: "I earn a commission if you sign up through my link"). The share kit gives you ready wording.
+3. **No ads on the MioDio name.** You may not bid on, buy or run ads on the words MioDio, MioDio Command Center or similar names, misspellings or domains, in search engines or social networks. You may not pretend to be MioDio or make promises on MioDio's behalf.
+4. **Rewards.** You earn the rates shown in your dashboard on what a referred company pays. One company has one referrer. A company already in touch with MioDio cannot be claimed. Self-referrals earn nothing, and a referral that shares your email domain or payment method is held for review.
+5. **Holds and reversals.** A reward is held for 30 days for refunds and disputes. A refund or chargeback later reverses the reward and is taken off your next payout or credit.
+6. **Payouts.** Cash is paid by bank transfer on the 1st of each month once it reaches the minimum (now $50); a smaller balance carries over. A standard transfer is free. An instant transfer costs a fee (now $2.50) taken off the payout. Some payouts wait for approval. You must sign a W-9 before your first cash payout; MioDio files a 1099 where the law requires. Cash payouts go to US bank accounts.
+7. **Credit instead of cash.** You can switch to MioDio credit at any time. Credit has no cash value. Switching never changes rewards already paid or credited.
+8. **Changes.** MioDio may change rates and these terms going forward with notice in your dashboard. Rewards already earned never change. Questions: sales@miodiollc.com.
+
+Topics the attorney may want to add: governing law, independent-contractor status, confidentiality, liability limits, FTC endorsement guide wording, ending the agreement and what happens to unpaid rewards, and data protection for leads a partner registers.

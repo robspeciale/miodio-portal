@@ -17,8 +17,15 @@ export async function attributeReferral(db: SupabaseClient, orgId: string, userI
       p_org: orgId, p_user: userId, p_cookie_code: parseCode(refCode),
     });
     if (error) throw Object.assign(new Error("attribution"), { code: error.code });
-    const result = data as { referrer_org?: string | null } | null;
+    const result = data as { referral_id?: string; referrer_org?: string | null } | null;
     if (result?.referrer_org) alertAfter({ type: "referralJoined", referrerOrgId: result.referrer_org });
+    else if (result?.referral_id) {
+      // A partner's referral (a partner has no company): look up the
+      // partner and alert them (stage 3, src/lib/payouts/alerts.ts).
+      const { data: row } = await db.from("referrals").select("referrer_id").eq("id", result.referral_id).maybeSingle();
+      const referrerId = (row as { referrer_id?: string } | null)?.referrer_id;
+      if (referrerId) alertAfter({ type: "partnerReferralJoined", referrerId });
+    }
   } catch (error) {
     console.error("referral attribution failed", (error as { code?: string })?.code ?? "unknown");
   }

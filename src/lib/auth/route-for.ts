@@ -39,7 +39,7 @@ export const VIEW_AS_PAGE = "/team/view-as";
 // sent to their dashboard instead (they have /team/alerts).
 // "/help" is the signed-in help center; signed-out visitors (the marketing
 // site) read public help pages through GET /api/help instead.
-export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files", "/alerts", "/billing", "/agreements", "/new-work", "/help", "/toolkit", "/refer", "/results"] as const;
+export const CLIENT_AREAS = [CLIENT_HOME, "/projects", "/approvals", "/messages", "/files", "/alerts", "/billing", "/agreements", "/new-work", "/help", "/toolkit", "/refer", "/results", "/partner"] as const;
 
 // True when path is `base` itself or a page under it ("/team" and "/team/x", not "/teams").
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);

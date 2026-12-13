@@ -4,8 +4,9 @@
 // What it shows (the database decides what this person may read):
 //   * their link and code (the code can be renamed; the old one keeps working)
 //   * what they earn (the rule they follow: the client default, or their own)
-//   * their reward credit, paid as credit; a note that cash comes later and
-//     will be the Owner's choice (referrals.payout_choice)
+//   * their reward credit, and "How you are paid" (stage 3): credit or cash,
+//     the Owner's choice (referrals.payout_choice); for cash the bank
+//     account, W-9, balance and payouts (src/components/partners/payout-panel.tsx)
 //   * "Register a lead" (name, company, email, note) for the team to review
 //   * their referrals by first name and status only, the rewards, and the
 //     leads they registered (with the reason when one was declined)
@@ -17,12 +18,15 @@ import { can } from "@/lib/auth/permissions";
 import { getCurrentOrg } from "@/lib/client/queries";
 import { portalUrl } from "@/lib/email/templates/layout";
 import {
-  getProgram, listLiveRules, listMyClaims, listMyReferrals, listMyRewards, referralCreditLeft, type RuleView,
+  getProgram, listLiveRules, listMyClaims, listMyReferrals, listMyRewards, referralCreditLeft,
 } from "@/lib/referrals/queries";
+import { getPayoutSettings, getReferrerMoney } from "@/lib/payouts/queries";
 import { registerLeadAction, renameCodeAction } from "@/lib/referrals/actions";
 import { SITE_URL } from "@/lib/referrals/code";
 import { Money, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ReferralForm } from "@/components/referrals/action-form";
+import { RatesPanel } from "@/components/referrals/rates-panel";
+import { PayoutPanel } from "@/components/partners/payout-panel";
 
 export default async function ReferPage() {
   await guardPage("/refer");
@@ -38,9 +42,9 @@ export default async function ReferPage() {
   if (!program) return note(t("noAccess"));
   if (program.status !== "active") return note(t("notActive"));
 
-  const [referrals, rewards, claims, rules, credit, isOwner] = await Promise.all([
+  const [referrals, rewards, claims, rules, credit, payout, payoutSettings] = await Promise.all([
     listMyReferrals(org.id), listMyRewards(org.id), listMyClaims(program.referrer_id), listLiveRules(),
-    referralCreditLeft(org.id), can("referrals.payout_choice", org.id),
+    referralCreditLeft(org.id), getReferrerMoney(program.referrer_id), getPayoutSettings(),
   ]);
   // Their own custom rule if they have one, otherwise the client default.
   const rule = rules.find((r) => r.scope === "referrer") ?? rules.find((r) => r.scope === "client_default");
@@ -125,9 +129,9 @@ export default async function ReferPage() {
           <Panel title={t("credit.title")}>
             <p className="text-sm text-ink-3">{t("credit.balance")}</p>
             <p className="mt-1 text-3xl font-semibold"><Money cents={credit} /></p>
-            <p className="mt-4 text-sm text-ink-2">{t("credit.form")}</p>
-            <p className="mt-2 text-xs text-ink-3">{isOwner ? t("credit.cashLater") : t("credit.cashLaterMember")}</p>
           </Panel>
+
+          {payout && <PayoutPanel referrerId={program.referrer_id} money={payout} settings={payoutSettings} back="refer" />}
 
           {rule && <RatesPanel rule={rule} />}
 
@@ -167,33 +171,5 @@ export default async function ReferPage() {
         </div>
       </div>
     </>
-  );
-}
-
-// The rates of the rule this company follows.
-async function RatesPanel({ rule }: { rule: RuleView }) {
-  const t = await getTranslations("referrals.client.rates");
-  const format = await getFormatter();
-  const money = (cents: number) => format.number(cents / 100, { style: "currency", currency: "USD" });
-  return (
-    <Panel title={t("title")}>
-      <ul className="flex flex-col gap-2 text-sm">
-        {rule.rates.map((r, i) => (
-          <li key={i} className="flex justify-between gap-3">
-            <span className="text-ink-2">{r.offer_id === null ? t("other") : r.offer_name ?? "?"}</span>
-            <span className="font-mono">
-              {r.kind === "flat" ? t("flat", { amount: money(r.flat_cents ?? 0) }) : t("percent", { percent: (r.percent_bps ?? 0) / 100 })}
-            </span>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-4 flex flex-col gap-1 text-xs text-ink-3">
-        <p>{rule.duration === "months" ? t("months", { months: rule.months ?? 0 }) : t("firstPurchase")}</p>
-        {rule.cap_cents && <p>{t("cap", { amount: money(rule.cap_cents) })}</p>}
-        {rule.credit_bonus_percent && <p>{t("bonus", { percent: rule.credit_bonus_percent })}</p>}
-        <p>{t("expenses")}</p>
-        <p>{t("hold")}</p>
-      </div>
-    </Panel>
   );
 }
