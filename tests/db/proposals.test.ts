@@ -101,6 +101,21 @@ describe.skipIf(!ADMIN_URL)("proposals", () => {
     expect(out.badHash).toMatch(/not valid/);
   });
 
+  it("a test proposal cannot be accepted in the portal (that would make a real invoice)", async () => {
+    const setup = `
+      alter table public.quotes disable trigger quote_guard;
+      insert into public.quotes (id, org_id, status, title, is_test, sent_at)
+        values ('dd000000-0000-4000-8000-000000000001', '${ORG.B}', 'sent', 'Test P', true, now()),
+               ('dd000000-0000-4000-8000-000000000002', '${ORG.B}', 'sent', 'Real P', false, now());
+      alter table public.quotes enable trigger quote_guard;`;
+    const out = await as("ownerB", "aal1", async (q) => ({
+      test: await refused(q, "select public.accept_quote('dd000000-0000-4000-8000-000000000001')"),
+      real: await fails(q("select public.accept_quote('dd000000-0000-4000-8000-000000000002')")),
+    }), setup);
+    expect(out.test).toMatch(/only through its proposal link/);
+    expect(out.real).toBe(false);
+  });
+
   it("a manager and a client cannot issue", async () => {
     const quote = await as("admin", "aal2", async (q) => {
       const id = await draft(q);

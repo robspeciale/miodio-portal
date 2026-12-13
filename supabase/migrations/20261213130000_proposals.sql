@@ -87,6 +87,15 @@ begin
     new.valid_until := current_date + 30;
   end if;
 
+  -- A test proposal never goes through the portal's own accept-and-sign
+  -- steps, which make a real deposit invoice. Only the one-link proposal
+  -- flow (step 2), which switches on "app.proposal_flow" for its own
+  -- transaction and keeps test mode, may accept it.
+  if new.is_test and old.status = 'sent' and new.status = 'accepted'
+     and coalesce(current_setting('app.proposal_flow', true), '') <> 'on' then
+    raise exception 'A test proposal is accepted only through its proposal link' using errcode = 'check_violation';
+  end if;
+
   -- Same rule as the rest of the quote: content changes only as a draft.
   if old.status not in ('ai_draft', 'draft')
      and (new.purpose, new.deliverables, new.timeline, new.signer_name, new.signer_email, new.signer_title,
