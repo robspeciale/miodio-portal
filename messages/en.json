@@ -2922,5 +2922,79 @@
         "body": "Open Affiliates to review it."
       }
     }
+  },
+  "ops": {
+    "nav": "Ops dashboard",
+    "eyebrow": "Ops",
+    "title": "Ops dashboard",
+    "summary": "{count, plural, =0 {Nothing needs attention right now.} one {# thing needs attention.} other {# things need attention.}}",
+    "ownSummary": "Your own workload: clients, open deals, approvals waiting and this week's sessions.",
+    "noCompany": "No company yet",
+    "open": "Open",
+    "attention": {
+      "title": "Needs attention",
+      "count": "{count, plural, one {# item} other {# items}}",
+      "none": "Nothing is overdue, no payment has failed and no quote is waiting.",
+      "overdue_approval": "Overdue approval",
+      "failed_payment": "Failed payment",
+      "quote_waiting": "Quote waiting",
+      "overdueHint": "Waiting on the client past the reminder limit or due date",
+      "failedHint": "Open invoices whose last payment attempt failed",
+      "quotesHint": "Drafts waiting for an admin to approve and send",
+      "waited": "{count, plural, =0 {Since today} one {Waiting # day} other {Waiting # days}}"
+    },
+    "money": {
+      "mrr": "Recurring revenue",
+      "mrrHint": "{paying, plural, one {# paying care plan} other {# paying care plans}} · {trialing} in their free month",
+      "unpriced": "{count, plural, one {# plan has no price and is not counted} other {# plans have no price and are not counted}}",
+      "thisMonth": "Collected this month",
+      "change": "{sign}{change}% vs last month to this day",
+      "noCompare": "Nothing collected last month to this day",
+      "returned": "After {amount} refunded or disputed",
+      "lastMonth": "Collected last month",
+      "lastHint": "{amount} by this day last month"
+    },
+    "renewals": {
+      "title": "Renewals in the next 14 days",
+      "none": "No care plan renews in the next 14 days.",
+      "noPlan": "Care plan",
+      "ending": "Ends",
+      "trialEnds": "Free month ends",
+      "pastDue": "Past due"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "all": "Leads",
+      "open": "{count, plural, one {# open deal} other {# open deals}} · {value}",
+      "thisMonth": "this month",
+      "unpriced": "{count, plural, one {# deal has no price yet} other {# deals have no price yet}}",
+      "unpricedNote": "* Some deals have no price yet (To quote) and are not in the value."
+    },
+    "sessions": {
+      "title": "This week's sessions and calls",
+      "none": "No sessions or calls booked this week.",
+      "held": "Held",
+      "types": {
+        "clarity_remote": "Clarity Session (remote)",
+        "clarity_onsite": "Clarity Session (on site)",
+        "kickoff": "Kickoff call"
+      }
+    },
+    "workload": {
+      "title": "Manager workload",
+      "ownTitle": "Your workload",
+      "none": "No workload to show.",
+      "person": "Team member",
+      "clients": "Clients",
+      "deals": "Open deals",
+      "approvals": "Approvals waiting",
+      "overdue": "Overdue",
+      "sessions": "Sessions this week"
+    },
+    "roles": {
+      "superadmin": "Superadmin",
+      "admin": "Admin",
+      "manager": "Manager"
+    }
   }
 }

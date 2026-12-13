@@ -10,11 +10,15 @@ import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ContentIcon } from "@/components/toolkit/icons";
 import { ReferIcon } from "@/components/referrals/icons";
+import { OpsIcon } from "@/components/ops/icons";
 
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
 // settings until the team settings page exists.
 const ITEMS = [
+  // The ops dashboard (label in ops.nav). Every team member gets it: admins
+  // see the whole business there, a manager only their own workload.
+  { href: "/team/dashboard", key: "ops", Icon: OpsIcon },
   { href: "/team", key: "dashboard", Icon: DashboardIcon, exact: true },
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
@@ -57,9 +61,10 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
   const nw = useTranslations("newWork");
   const tk = useTranslations("toolkit.nav");
   const r = useTranslations("referrals");
+  const o = useTranslations("ops");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
-    key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
+    key === "ops" ? o("nav") : key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
       : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
   const pathname = usePathname();
 
