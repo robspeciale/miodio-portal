@@ -6,6 +6,7 @@
 // the company's hourly rate) live in src/lib/reports/math.ts and are reused
 // here unchanged, so the dashboard and the monthly email always agree.
 import { localDate, monthKey, previousMonth, type Month } from "../reports/math";
+import { niceTicks } from "../charts/ticks";
 
 // How many months the trend bars cover (this month included).
 export const TREND_MONTHS = 6;
@@ -65,17 +66,5 @@ export function trendBars(points: TrendPoint[]): TrendBar[] {
   });
 }
 
-// Gridlines for the hours scale: three or four round steps (1, 2, 5, 10,
-// 20, 50 ... hours) that cover the busiest month.
-export function hourTicks(maxHours: number): number[] {
-  if (maxHours <= 0) return [1];
-  const steps = [1, 2, 5];
-  let step = 1;
-  for (let mag = 1; ; mag *= 10) {
-    const found = steps.map((x) => x * mag).find((x) => maxHours / x <= 4);
-    if (found) { step = found; break; }
-  }
-  const out: number[] = [];
-  for (let v = step; v < maxHours + step; v += step) out.push(v);
-  return out;
-}
+// Gridlines for the hours scale (see src/lib/charts/ticks.ts).
+export const hourTicks = (maxHours: number): number[] => niceTicks(maxHours);

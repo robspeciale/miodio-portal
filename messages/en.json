@@ -2086,7 +2086,12 @@
       "saverModel": "Saver model",
       "none": "None",
       "pauseNote": "At 100% of the cap the AI pauses: no call is made, and each feature shows its friendly fallback.",
-      "save": "Save settings"
+      "save": "Save settings",
+      "dailyTitle": "Day by day",
+      "dailyChart": "AI spending so far this month, as a running total per day. Use the arrow keys to move between days.",
+      "today": "Today",
+      "monthToDate": "Month to date",
+      "thatDay": "That day"
     },
     "costs": {
       "month": "Month",
@@ -2127,7 +2132,9 @@
       },
       "shareTitle": "Cost by model",
       "shareChart": "AI cost by model this month",
-      "shareTotal": "This month"
+      "shareTotal": "Total",
+      "jobShareTitle": "Cost by job",
+      "jobShareChart": "AI cost by job this month"
     },
     "alerts": {
       "threshold": {
@@ -3004,7 +3011,13 @@
       "noCompare": "Nothing collected last month to this day",
       "returned": "After {amount} refunded or disputed",
       "lastMonth": "Collected last month",
-      "lastHint": "{amount} by this day last month"
+      "lastHint": "{amount} by this day last month",
+      "trendTitle": "Money collected, last 6 months",
+      "trendChart": "Net money collected per month. Use the arrow keys to move between months.",
+      "trendSoFar": "So far",
+      "net": "Net",
+      "collected": "Collected",
+      "returnedShort": "Refunds and disputes"
     },
     "renewals": {
       "title": "Renewals in the next 14 days",

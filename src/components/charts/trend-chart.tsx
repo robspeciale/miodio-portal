@@ -93,6 +93,9 @@ export function TrendChart({ points, ticks, label, lastIsPartial = false, partia
 
   if (points.length === 0) return null;
 
+  // Every how many points a label is shown: about 8 labels at most.
+  const labelStep = Math.max(1, Math.ceil(points.length / 8));
+
   // The card sits beside the crosshair, never on it, and flips sides past the middle.
   const at = pct(index);
   const cardLeft = at > 50 ? `max(0px, calc(${at}% - 12rem - 12px))` : `min(calc(100% - 12rem), calc(${at}% + 12px))`;
@@ -180,9 +183,11 @@ export function TrendChart({ points, ticks, label, lastIsPartial = false, partia
         </div>
       </div>
 
-      {/* Point labels along the bottom; mr-13 = the tick column (w-10) + gap-3. */}
+      {/* Point labels along the bottom; mr-13 = the tick column (w-10) + gap-3.
+          With many points (days of a month) only every few get a label,
+          counted back from the last, so they never run into each other. */}
       <div aria-hidden="true" className="relative mr-13 mt-2.5 h-4 text-[11px] text-ink-3">
-        {inBrowser && points.map((p, i) => (
+        {inBrowser && points.map((p, i) => ((last - i) % labelStep !== 0 && i !== index) ? null : (
           <span key={i} style={{ left: `${pct(i)}%` }}
             className={`absolute whitespace-nowrap ${i === last ? "-translate-x-full" : i === 0 ? "" : "-translate-x-1/2"} ${i === index ? "font-medium text-ink" : ""}`}>
             {i === last && lastIsPartial && partialLabel ? partialLabel : p.label}

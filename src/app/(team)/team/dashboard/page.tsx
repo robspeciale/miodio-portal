@@ -11,8 +11,8 @@
 // 20261213101000_ops_dashboard.sql), so this page only decides which
 // sections to ask for; it never filters rows itself.
 //
-// Visuals stay simple on purpose: number tiles, small tables and plain CSS
-// bars, in the same parts as the other team pages.
+// Visuals stay simple on purpose: number tiles, small tables, plain CSS
+// bars and one line chart of money per month (src/components/charts).
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -20,12 +20,14 @@ import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { dollars } from "@/lib/team/format";
 import {
-  getMoney, listAttention, listPipeline, listRenewals, listSessions, listWorkload,
+  getMoney, listAttention, listMoneyByMonth, listPipeline, listRenewals, listSessions, listWorkload,
   type AttentionItem, type Workload,
 } from "@/lib/ops/queries";
 import { barPercent, changePercent, countByKind, groupByDay, netCents, openPipeline } from "@/lib/ops/math";
 import { Empty, PageHeader, Panel, Pill, StatTile, type Tone } from "@/components/team/parts";
 import { CssSize } from "@/components/charts/css-size";
+import { TrendChart } from "@/components/charts/trend-chart";
+import { niceTicks } from "@/lib/charts/ticks";
 
 // The zone "this week" and "this month" are counted in (same as the database).
 const ZONE = "America/New_York";
@@ -59,9 +61,11 @@ export default async function OpsDashboard() {
     );
   }
 
-  const [attention, money, renewals, pipeline, sessions, workload] = await Promise.all([
-    listAttention(), getMoney(), listRenewals(), listPipeline(), listSessions(), listWorkload(),
+  const [attention, money, renewals, pipeline, sessions, workload, moneyMonths] = await Promise.all([
+    listAttention(), getMoney(), listRenewals(), listPipeline(), listSessions(), listWorkload(), listMoneyByMonth(6),
   ]);
+  // Net money per month for the line chart, in whole dollars.
+  const netDollars = moneyMonths.map((m) => netCents(m.collectedCents, m.returnedCents) / 100);
   const counts = countByKind(attention);
   const netThis = netCents(money.thisMonth.collected, money.thisMonth.returned);
   const netLast = netCents(money.lastMonth.collected, money.lastMonth.returned);
@@ -123,6 +127,35 @@ export default async function OpsDashboard() {
         <MoneyTile testId="ops-last-month" label={t("money.lastMonth")} value={usd(netLast)}
           hint={t("money.lastHint", { amount: usd(netLastToDate) })} />
       </div>
+
+      {/* Money collected per month: the line follows the net amount (what
+          came in minus refunds and lost disputes); pointing at a month shows
+          all three. This month is dashed: it is still running. */}
+      <Panel title={t("money.trendTitle")} className="mb-5">
+        <TrendChart
+          testId="ops-money-trend"
+          label={t("money.trendChart")}
+          lastIsPartial
+          partialLabel={t("money.trendSoFar")}
+          ticks={niceTicks(Math.max(0, ...netDollars)).map((v) => ({
+            value: v, label: format.number(v, { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 1 }),
+          }))}
+          points={moneyMonths.map((m, i) => {
+            const when = new Date(`${m.month}T12:00:00Z`);
+            return {
+              // A month that lost money is drawn at zero; the card still shows the real number.
+              value: Math.max(0, netDollars[i]),
+              label: format.dateTime(when, { month: "short", timeZone: "UTC" }),
+              title: format.dateTime(when, { month: "long", year: "numeric", timeZone: "UTC" }),
+              rows: [
+                [t("money.net"), usd(netCents(m.collectedCents, m.returnedCents))],
+                [t("money.collected"), usd(m.collectedCents)],
+                [t("money.returnedShort"), usd(m.returnedCents)],
+              ],
+            };
+          })}
+        />
+      </Panel>
 
       <div className="mb-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
         <Panel title={t("renewals.title")}

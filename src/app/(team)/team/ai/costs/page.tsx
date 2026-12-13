@@ -1,6 +1,6 @@
 // /team/ai/costs: the cost log. Every AI call of one month (newest 200
 // listed), filterable by job and model, with the totals per model for the
-// whole month (with a donut of the cost per model). Each row's cost was worked out at the prices in force when
+// whole month (with donuts of the cost per model and per job). Each row's cost was worked out at the prices in force when
 // the call was made. llm.manage or ops.view; read-only for everyone.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -24,6 +24,9 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
   const [models, usage] = await Promise.all([listModels(), listUsage(filters)]);
   const name = (id: string) => models.find((m) => m.id === id)?.name ?? t("unknownModel");
   const th = "pb-3 pr-4 font-normal";
+  // The per-job donut: hidden when one job is picked (it would be one slice).
+  const jobs = filters.job ? [] : usage.byJob.filter((j) => j.cost_micro_usd > 0);
+  const jobsTotal = jobs.reduce((sum, j) => sum + j.cost_micro_usd, 0);
 
   return (
     <AiFrame tab="costs" manage={access.manage}>
@@ -51,12 +54,24 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
       <Panel title={t("totalsTitle")} pill={<Pill tone="blue">{formatMicroUsd(usage.total)}</Pill>} className="mb-5">
         {usage.byModel.length === 0 ? <Empty>{t("none")}</Empty> : (
           <>
-          {/* Share of the month's cost per model (donut), above the
-              exact numbers. Shown only when there is more than one model. */}
-          {usage.byModel.filter((m) => m.cost_micro_usd > 0).length > 1 && (
-            <div className="mb-5 border-b border-hair pb-5">
-              <DonutChart label={t("shareChart")} testId="ai-cost-share" total={formatMicroUsd(usage.total)} totalLabel={t("shareTotal")}
-                slices={usage.byModel.map((m) => ({ label: name(m.model_id), value: m.cost_micro_usd, display: formatMicroUsd(m.cost_micro_usd) }))} />
+          {/* Where the month's money went: per model and per job (donuts),
+              above the exact numbers. A donut shows only with two or more parts. */}
+          {(usage.byModel.filter((m) => m.cost_micro_usd > 0).length > 1 || jobs.length > 1) && (
+            <div className="mb-5 grid gap-6 border-b border-hair pb-5 lg:grid-cols-2">
+              {usage.byModel.filter((m) => m.cost_micro_usd > 0).length > 1 && (
+                <div>
+                  <h3 className="mb-3 text-sm font-medium text-ink-2">{t("shareTitle")}</h3>
+                  <DonutChart label={t("shareChart")} testId="ai-cost-share" total={formatMicroUsd(usage.total)} totalLabel={t("shareTotal")}
+                    slices={usage.byModel.map((m) => ({ label: name(m.model_id), value: m.cost_micro_usd, display: formatMicroUsd(m.cost_micro_usd) }))} />
+                </div>
+              )}
+              {jobs.length > 1 && (
+                <div>
+                  <h3 className="mb-3 text-sm font-medium text-ink-2">{t("jobShareTitle")}</h3>
+                  <DonutChart label={t("jobShareChart")} testId="ai-job-share" total={formatMicroUsd(jobsTotal)} totalLabel={t("shareTotal")}
+                    slices={jobs.map((j) => ({ label: t(`jobs.${j.job}`), value: j.cost_micro_usd, display: formatMicroUsd(j.cost_micro_usd) }))} />
+                </div>
+              )}
             </div>
           )}
           <div className="overflow-x-auto">

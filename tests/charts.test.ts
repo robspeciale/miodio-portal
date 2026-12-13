@@ -74,3 +74,18 @@ describe("donut segments stay on the ring", () => {
     it(`segment ${start.toFixed(2)} to ${end.toFixed(2)}`, () => onRing(segment(start, end)));
   }
 });
+
+describe("runningByDay", () => {
+  it("fills empty days with zero and adds up to today", async () => {
+    const { runningByDay } = await import("@/lib/charts/series");
+    const out = runningByDay("2026-12-01", [{ day: "2026-12-02", amount: 5, calls: 1 }, { day: "2026-12-04", amount: 2, calls: 3 }],
+      new Date("2026-12-04T15:00:00Z"));
+    expect(out.map((d) => [d.day.slice(8), d.amount, d.running])).toEqual([["01", 0, 0], ["02", 5, 5], ["03", 0, 5], ["04", 2, 7]]);
+  });
+
+  it("a finished month runs to its last day; a future month has no days", async () => {
+    const { runningByDay } = await import("@/lib/charts/series");
+    expect(runningByDay("2026-11-01", [], new Date("2026-12-04T00:00:00Z"))).toHaveLength(30);
+    expect(runningByDay("2027-01-01", [], new Date("2026-12-04T00:00:00Z"))).toEqual([]);
+  });
+});

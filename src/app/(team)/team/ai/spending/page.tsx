@@ -1,11 +1,12 @@
 // /team/ai/spending: this month's AI spending against the cap (calendar
-// month, UTC), with a simple bar and the projected month total, and the
+// month, UTC), with a simple bar, the projected month total and a line of
+// the running total day by day, and the
 // spending settings: the cap, the alert points, the saver point, the limit
 // per conversation, and the fallback and saver models.
 // llm.manage changes the settings; ops.view reads the page only.
 import { getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
-import { aiAccess, getMonth, getSettings, listModels } from "@/lib/ai/queries";
+import { aiAccess, getMonth, getSettings, listModels, usageByDay } from "@/lib/ai/queries";
 import { readAiNotices } from "@/lib/ai/notices";
 import { saveSpendingAction } from "@/lib/ai/actions";
 import { centsToMicro, formatMicroUsd } from "@/lib/ai/cost";
@@ -13,6 +14,9 @@ import { isPaused, isSaverOn } from "@/lib/ai/cap";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Field, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
 import { CssSize } from "@/components/charts/css-size";
+import { TrendChart } from "@/components/charts/trend-chart";
+import { niceTicks } from "@/lib/charts/ticks";
+import { runningByDay } from "@/lib/charts/series";
 
 const cents = (c: number) => (c / 100).toFixed(2);
 
@@ -23,6 +27,10 @@ export default async function SpendingPage({ searchParams }: PageProps<"/team/ai
   const t = await getTranslations("ai.spending");
   const [settings, month, models] = await Promise.all([getSettings(), getMonth(), listModels()]);
   if (!settings) return <AiNotAllowed />;
+  // The month so far, day by day, as a running total (for the line chart).
+  const days = runningByDay(month.month, (await usageByDay(month.month)).map((d) => ({ day: d.day, amount: d.cost, calls: d.calls })));
+  const dayFmt = (day: string, opts: Intl.DateTimeFormatOptions) =>
+    new Date(`${day}T12:00:00Z`).toLocaleDateString("en-US", { ...opts, timeZone: "UTC" });
 
   const cap = centsToMicro(settings.monthly_cap_cents);
   const share = cap > 0 ? Math.min(month.spend / cap, 1) : 0;
@@ -55,6 +63,30 @@ export default async function SpendingPage({ searchParams }: PageProps<"/team/ai
             </dl>
             <p className="mt-4 text-xs text-ink-3">{t("projectionNote")}</p>
           </Panel>
+
+          {/* The month so far: the line is the running total, so it climbs
+              toward the cap; pointing at a day shows that day's spend. */}
+          {days.length > 1 && (
+            <Panel title={t("dailyTitle")}>
+              <TrendChart
+                testId="ai-spend-trend"
+                label={t("dailyChart")}
+                lastIsPartial
+                partialLabel={t("today")}
+                ticks={niceTicks(Math.max(0, ...days.map((d) => d.running / 1_000_000))).map((v) => ({ value: v, label: `$${v}` }))}
+                points={days.map((d) => ({
+                  value: d.running / 1_000_000,
+                  label: dayFmt(d.day, { day: "numeric" }),
+                  title: dayFmt(d.day, { weekday: "short", month: "short", day: "numeric" }),
+                  rows: [
+                    [t("monthToDate"), formatMicroUsd(d.running)],
+                    [t("thatDay"), formatMicroUsd(d.amount)],
+                    [t("calls"), String(d.calls)],
+                  ],
+                }))}
+              />
+            </Panel>
+          )}
 
           <Panel title={t("eventsTitle")}>
             {month.events.length === 0 ? <p className="text-sm text-ink-3">{t("noEvents")}</p> : (
