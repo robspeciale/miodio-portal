@@ -10,7 +10,9 @@ import { RETENTION_CLASSES, type RetentionClass } from "./notices";
 export type Period = { class: RetentionClass; days: number | null; next: { days: number; from: string } | null };
 export type NoticeRow = { id: string; org_id: string; org_name: string | null; class: string; status: string; due_at: string;
   delete_after: string; sent_at: string | null; early: boolean; done_at: string | null; counts: Record<string, number> };
-export type HoldRow = { org_id: string; reason: string; set_at: string; org_name: string | null };
+// A hold is on a company (org_id) or on a referrer (referrer_id), never both.
+export type HoldRow = { org_id: string | null; referrer_id: string | null; reason: string; set_at: string; name: string | null };
+export type ReferrerOption = { id: string; name: string };
 export type RunRow = { id: string; started_at: string; finished_at: string | null; trigger: string; status: string;
   notices: number; counts: Record<string, number>; errors: { step: string; code: string }[] };
 export type ExportRow = { id: string; org_id: string; status: string; created_at: string; expires_at: string; size_bytes: number | null };
@@ -40,13 +42,29 @@ export async function listNotices(): Promise<{ pending: NoticeRow[]; recent: Not
   return { pending: (pending.data ?? []) as NoticeRow[], recent: (recent.data ?? []) as NoticeRow[] };
 }
 
-// Clients on hold, with their company names.
+// Clients and referrers on hold, with their names.
 export async function listHolds(): Promise<HoldRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("retention_holds").select("org_id, reason, set_at").order("set_at", { ascending: false });
-  const holds = (data ?? []) as Omit<HoldRow, "org_name">[];
-  const names = await orgNames(holds.map((h) => h.org_id));
-  return holds.map((h) => ({ ...h, org_name: names.get(h.org_id) ?? null }));
+  const { data } = await supabase.from("retention_holds").select("org_id, referrer_id, reason, set_at").order("set_at", { ascending: false });
+  const holds = (data ?? []) as Omit<HoldRow, "name">[];
+  const [names, referrers] = await Promise.all([
+    orgNames(holds.flatMap((h) => (h.org_id ? [h.org_id] : []))),
+    listReferrers(),
+  ]);
+  const refNames = new Map(referrers.map((r) => [r.id, r.name]));
+  return holds.map((h) => ({ ...h, name: (h.org_id ? names.get(h.org_id) : refNames.get(h.referrer_id ?? "")) ?? null }));
+}
+
+// Every referrer (partners and client companies' referral programs), for
+// the referrer hold picker. A partner shows its brand name; a client
+// company its company name. Staff read referrers (row-level security).
+export async function listReferrers(): Promise<ReferrerOption[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("referrers").select("id, type, brand_name, org_id").order("created_at").limit(1000);
+  const rows = (data ?? []) as { id: string; type: string; brand_name: string | null; org_id: string | null }[];
+  const names = await orgNames(rows.flatMap((r) => (r.org_id ? [r.org_id] : [])));
+  // No brand and no company: the first 8 characters of the id tell partners apart.
+  return rows.map((r) => ({ id: r.id, name: r.brand_name ?? (r.org_id ? names.get(r.org_id) : null) ?? `${r.type} ${r.id.slice(0, 8)}` }));
 }
 
 // The last few runs, newest first.

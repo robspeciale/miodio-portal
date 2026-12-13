@@ -1,8 +1,9 @@
 // /team/data-retention (superadmins: retention.manage). The plan's Data
 // retention screen: how long each kind of data is kept, what is coming up
-// for deletion and whether its warning has gone out, the clients on hold,
-// and what the last runs did. From here a superadmin changes a period,
-// puts a client on hold or lifts it, pauses all deletion, asks for an
+// for deletion and whether its warning has gone out, the clients and
+// referrers (partners, client referral programs) on hold, and what the last
+// runs did. From here a superadmin changes a period, puts a client or a
+// referrer on hold or lifts it, pauses all deletion, asks for an
 // early deletion, runs the job now, and builds a company export.
 // Every change asks for a fresh two-factor code (the database checks it)
 // and writes an audit entry. Admins (data.export without retention.manage)
@@ -11,8 +12,9 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { readRetentionNotices } from "@/lib/retention/notices";
-import { isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listRuns } from "@/lib/retention/queries";
-import { liftHoldAction, requestEarlyAction, runNowAction, setHoldAction, setPausedAction, setPeriodAction } from "@/lib/retention/actions";
+import { isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listReferrers, listRuns } from "@/lib/retention/queries";
+import { liftHoldAction, requestEarlyAction, runNowAction, setHoldAction, setPausedAction, setPeriodAction,
+  setReferrerHoldAction } from "@/lib/retention/actions";
 import { ExportPanel } from "@/components/retention/export-panel";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
@@ -43,10 +45,11 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
   const format = await getFormatter();
   const day = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", year: "numeric" });
   const dateTime = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const [periods, { pending, recent }, holds, runs, paused, companies, exports] = await Promise.all([
-    listPeriods(), listNotices(), listHolds(), listRuns(), isPaused(), listCompanies(), listExports(),
+  const [periods, { pending, recent }, holds, runs, paused, companies, exports, referrers] = await Promise.all([
+    listPeriods(), listNotices(), listHolds(), listRuns(), isPaused(), listCompanies(), listExports(), listReferrers(),
   ]);
-  const held = new Set(holds.map((h) => h.org_id));
+  const held = new Set(holds.flatMap((h) => [h.org_id, h.referrer_id]));
+  const referrersNotHeld = referrers.filter((r) => !held.has(r.id));
   const notHeld = companies.filter((c) => !held.has(c.id));
   const closed = companies.filter((c) => c.status !== "client" && !held.has(c.id));
   const total = (counts: Record<string, number>) => Object.values(counts ?? {}).reduce((a, b) => a + (Number(b) || 0), 0);
@@ -160,14 +163,16 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
             {holds.length === 0 ? <Empty>{t("holds.none")}</Empty> : (
               <ul className="mb-4 flex flex-col divide-y divide-hair">
                 {holds.map((h) => (
-                  <li key={h.org_id} className="flex items-start gap-3 py-2.5 text-sm">
+                  <li key={h.org_id ?? h.referrer_id} className="flex items-start gap-3 py-2.5 text-sm">
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium">{h.org_name ?? t("someCompany")}</p>
+                      <p className="font-medium">{h.name ?? t("someCompany")}
+                        {h.referrer_id && <> <Pill tone="ice">{t("holds.referrerPill")}</Pill></>}</p>
                       <p className="text-ink-2">{h.reason}</p>
                       <p className="text-xs text-ink-3">{t("holds.since", { date: day(h.set_at) })}</p>
                     </div>
                     <form action={liftHoldAction}>
-                      <input type="hidden" name="org" value={h.org_id} />
+                      {/* A company's hold or a referrer's: the action picks by the field's name. */}
+                      <input type="hidden" name={h.referrer_id ? "referrer" : "org"} value={h.referrer_id ?? h.org_id ?? ""} />
                       <button type="submit" className={buttonSecondary}>{t("holds.lift")}</button>
                     </form>
                   </li>
@@ -185,6 +190,20 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
               </Field>
               <div><button type="submit" className={buttonPrimary}>{t("holds.set")}</button></div>
             </form>
+            {/* A referrer on hold keeps its referral records, payouts and W-9s. */}
+            {referrersNotHeld.length > 0 && (
+              <form action={setReferrerHoldAction} className="mt-5 flex flex-col gap-3 border-t border-hair pt-4">
+                <Field label={t("holds.referrer")}>
+                  <select name="referrer" required className={input}>
+                    {referrersNotHeld.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
+                  </select>
+                </Field>
+                <Field label={t("holds.reason")}>
+                  <input name="reason" required minLength={5} maxLength={500} className={input} />
+                </Field>
+                <div><button type="submit" className={buttonPrimary}>{t("holds.setReferrer")}</button></div>
+              </form>
+            )}
           </Panel>
 
           {/* Early deletion at a client's request. */}

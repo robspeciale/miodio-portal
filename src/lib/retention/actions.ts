@@ -87,9 +87,21 @@ export async function setHoldAction(form: FormData): Promise<void> {
   await act("retention_set_hold", { p_org: org, p_reason: reason }, "holdSet");
 }
 
-// Lifts a hold. Form: org.
+// Puts a referrer (a partner, or a client company's referral program) on
+// hold: its referral records, payouts and W-9s are not deleted. Form:
+// referrer, reason.
+export async function setReferrerHoldAction(form: FormData): Promise<void> {
+  const referrer = text(form, "referrer");
+  const reason = text(form, "reason");
+  if (!isUuid(referrer) || reason.length < 5 || reason.length > 500) back(PAGE, { error: "invalid" });
+  await act("retention_set_referrer_hold", { p_referrer: referrer, p_reason: reason }, "holdSet");
+}
+
+// Lifts a hold. Form: org (a company's hold) or referrer (a referrer's).
 export async function liftHoldAction(form: FormData): Promise<void> {
   const org = text(form, "org");
+  const referrer = text(form, "referrer");
+  if (isUuid(referrer)) await act("retention_lift_referrer_hold", { p_referrer: referrer }, "holdLifted");
   if (!isUuid(org)) back(PAGE, { error: "invalid" });
   await act("retention_lift_hold", { p_org: org }, "holdLifted");
 }
