@@ -72,6 +72,8 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
         { job: "new_work_interview", model: "gpt-6.2-sol", backup: "gemini-4-hydrogen", keep: false },
         { job: "quote_draft", model: null, backup: null, keep: false },
         { job: "session_brief", model: "gemini-4-neon", backup: "claude-opus-5-5", keep: false },
+        // Added by 20261213106000_translations.sql: the same models as background jobs.
+        { job: "translation", model: "claude-haiku-5-5", backup: "gpt-6-luna", keep: true },
       ]);
     });
 
@@ -89,7 +91,7 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
   describe("models, assignments, settings and prompts", () => {
     it("the team reads them after two-factor; clients and visitors do not", async () => {
       expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_models")))).toBe(8);
-      expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_assignments")))).toBe(6);
+      expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_assignments")))).toBe(7);
       expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.ai_settings")))).toBe(1);
       expect(await h.as("manager2", "aal1", (q) => count(q("select 1 from public.llm_models")))).toBe(0);
       expect(await h.as("ownerA", "aal1", (q) => count(q("select 1 from public.llm_models")))).toBe(0);

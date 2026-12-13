@@ -7,7 +7,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { locales } from "@/i18n/request";
+import { locales } from "@/i18n/locales";
 import { listAllHelp } from "@/lib/help/queries";
 import { readNotices } from "@/lib/help/notices";
 import { createHelpArticle } from "@/lib/help/actions";

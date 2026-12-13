@@ -85,6 +85,7 @@ export async function ClientShell({ orgName, email, theme, badges, unreadAlerts,
 // Built on <details>, so it opens and closes without any JavaScript.
 async function AccountMenu({ email, theme }: { email: string; theme: Theme }) {
   const t = await getTranslations("client.shell");
+  const lang = await getTranslations("translation.menu");
   return (
     <details className="group relative">
       <summary
@@ -99,6 +100,9 @@ async function AccountMenu({ email, theme }: { email: string; theme: Theme }) {
         <p className="truncate px-3 pt-2 pb-3 text-sm text-ink-3">{email}</p>
         <Link href="/account/security" className="rounded-xl px-3 py-2 text-sm hover:bg-surface-2">
           {t("security")}
+        </Link>
+        <Link href="/account/language" className="rounded-xl px-3 py-2 text-sm hover:bg-surface-2">
+          {lang("language")}
         </Link>
         <div className="px-3 py-2 sm:hidden">
           <ThemeSwitcher initial={theme} />

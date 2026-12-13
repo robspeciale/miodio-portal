@@ -44,6 +44,7 @@ const ASSIGNMENTS: Record<AiJob, Assignment> = {
   new_work_interview: { model_id: "sol", backup_model_id: "hydrogen", keep_own_on_saver: false },
   quote_draft: { model_id: null, backup_model_id: null, keep_own_on_saver: false },
   background: { model_id: "haiku", backup_model_id: "luna", keep_own_on_saver: true },
+  translation: { model_id: "haiku", backup_model_id: "luna", keep_own_on_saver: true },
 };
 
 // An in-memory stand-in for the database, behaving like the migration:

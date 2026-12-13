@@ -24,7 +24,7 @@ export type Outcome = (typeof OUTCOMES)[number];
 const isOutcome = (v: unknown): v is Outcome => typeof v === "string" && (OUTCOMES as readonly string[]).includes(v);
 
 // The outcomes each job can reach, in the order the screen shows them.
-// Session briefs and background jobs have none: only cost and speed.
+// Session briefs, background jobs and translations have none: only cost and speed.
 export const JOB_OUTCOMES: Record<AiJob, readonly Outcome[]> = {
   intake_chat: ["left_early", "finished", "session_booked", "session_paid"],
   session_brief: [],
@@ -32,6 +32,7 @@ export const JOB_OUTCOMES: Record<AiJob, readonly Outcome[]> = {
   new_work_interview: ["sent"],
   quote_draft: ["sent", "sent_after_edits", "discarded"],
   background: [],
+  translation: [],
 };
 
 // What a job is judged on (a "goal"), and which outcomes count as reaching

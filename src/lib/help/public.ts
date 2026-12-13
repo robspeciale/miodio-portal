@@ -8,7 +8,7 @@
 // The server's secret key is never used here.
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
-import { locales } from "@/i18n/request";
+import { locales } from "@/i18n/locales";
 import { corsHeaders } from "@/lib/capture/cors";
 import { excerpt } from "./markdown";
 import { isSlug } from "./queries";

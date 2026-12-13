@@ -2041,7 +2041,8 @@
         "assistant": "AI Assistant",
         "new_work_interview": "New-work interviews",
         "quote_draft": "Quote drafts",
-        "background": "Small background jobs"
+        "background": "Small background jobs",
+        "translation": "Translations"
       },
       "hints": {
         "intake_chat": "The site chat with visitors",
@@ -2049,7 +2050,8 @@
         "assistant": "Answers in client threads",
         "new_work_interview": "Interviews a client about new work",
         "quote_draft": "Drafts quotes for the team to review",
-        "background": "Tagging, short summaries, sorting"
+        "background": "Tagging, short summaries, sorting",
+        "translation": "Draft translations for the team to review"
       }
     },
     "spending": {
@@ -2120,7 +2122,8 @@
         "new_work_interview": "New-work interview",
         "quote_draft": "Quote draft",
         "background": "Background job",
-        "key_test": "Key test"
+        "key_test": "Key test",
+        "translation": "Translation"
       }
     },
     "alerts": {
@@ -2267,6 +2270,10 @@
       "quoteDraft": {
         "title": "Quote draft from a new-work request",
         "hint": "How the AI turns a request's scope into quote lines for the team. Quoted offers are left unpriced for a person to price."
+      },
+      "translation": {
+        "title": "Translations",
+        "hint": "How the AI drafts translations of screen texts and help pages for the team to review. Placeholders in curly braces must stay as written."
       }
     },
     "briefTemplate": {
@@ -3178,7 +3185,8 @@
       "assistant": "AI Assistant",
       "new_work_interview": "New-work interview",
       "quote_draft": "Quote draft",
-      "background": "Background job"
+      "background": "Background job",
+      "translation": "Translation"
     },
     "col": {
       "model": "Model",
@@ -3787,6 +3795,114 @@
       "approvedHeading": "You are a MioDio partner",
       "approvedBody": "Your application was approved. Your referral code is {code}. Sign in to the portal with this email address to get your link, see your referrals and set up payouts.",
       "approvedOpen": "Open your partner dashboard"
+    }
+  },
+  "translation": {
+    "menu": {
+      "language": "Language"
+    },
+    "languageNames": {
+      "en": "English",
+      "es": "Español"
+    },
+    "settings": {
+      "eyebrow": "Settings",
+      "title": "Language",
+      "subtitle": "Choose the language the portal is shown in.",
+      "label": "Portal language",
+      "note": "Texts that are not translated yet show in English. Emails and alerts are in English for now.",
+      "save": "Save",
+      "saved": "Saved. The portal now uses your language.",
+      "errors": {
+        "invalid": "Choose one of the languages.",
+        "saveFailed": "We could not save your choice. Please try again."
+      }
+    },
+    "team": {
+      "tab": "Translations",
+      "eyebrow": "Content",
+      "title": "Translations",
+      "summary": "Screen texts and help pages in {language}. Only approved translations are shown in the portal; anything else shows in English.",
+      "notAllowed": "Only admins and superadmins manage translations.",
+      "languages": {
+        "es": "Spanish"
+      },
+      "partsLabel": "What to translate",
+      "parts": {
+        "ui": "Screen texts",
+        "help": "Help pages"
+      },
+      "ui": {
+        "overview": "Screen texts by area",
+        "overviewHint": "Out of date means the English changed after the translation was made. Open an area to review, edit and approve its texts.",
+        "col": {
+          "namespace": "Area",
+          "missing": "Missing",
+          "outdated": "Out of date",
+          "review": "Waiting for review",
+          "total": "Texts"
+        },
+        "back": "All areas",
+        "aiDraft": "Draft with AI",
+        "aiDraftHint": "Drafts up to 50 missing or out-of-date texts. Nothing is shown to clients until you approve it.",
+        "showAll": "Show every text",
+        "showTodo": "Show only texts that need work",
+        "allDone": "Every text in this area is translated and up to date.",
+        "state": {
+          "missing": "Missing",
+          "outdated": "Out of date",
+          "done": "Up to date"
+        },
+        "from": {
+          "database": "Approved here",
+          "file": "From the message file"
+        },
+        "aiDraftPill": "AI draft",
+        "draftPill": "Draft",
+        "draftOutdated": "Draft from older English",
+        "english": "English:",
+        "live": "Shown now:",
+        "textLabel": "Translation of {key}",
+        "approve": "Approve",
+        "saveDraft": "Save as draft",
+        "discard": "Throw draft away"
+      },
+      "help": {
+        "title": "Help pages",
+        "hint": "Each English help page and its translation (same address, other language). A draft is not shown until you approve it; readers see the English page meanwhile. Drafting a published page again takes it back to draft until you approve it.",
+        "none": "There are no English help pages yet.",
+        "state": {
+          "missing": "Not translated",
+          "review": "Waiting for review",
+          "outdated": "Out of date",
+          "done": "Up to date"
+        },
+        "edit": "Edit translation",
+        "aiDraft": "Draft with AI",
+        "aiRedraft": "Draft again with AI",
+        "redraftWarning": "The page goes back to draft until you approve it.",
+        "approve": "Approve and publish"
+      },
+      "notices": {
+        "ok": {
+          "saved": "Draft saved.",
+          "approved": "Approved. It shows in the portal within a minute.",
+          "discarded": "Draft thrown away.",
+          "drafted": "The AI drafted {drafted, plural, one {# text} other {# texts}}. {rejected, plural, =0 {} one {# text could not be used and needs a person.} other {# texts could not be used and need a person.}} Review and approve them below.",
+          "helpDrafted": "The AI drafted the page. Read it, edit it if needed, then approve it.",
+          "helpApproved": "Approved and published."
+        },
+        "error": {
+          "notAllowed": "You are not allowed to do that.",
+          "invalid": "Something in the form is not right. Please check it and try again.",
+          "englishChanged": "The English changed while you were working. Check the new English, then save again.",
+          "placeholders": "The translation must keep every part in curly braces and every tag exactly as in the English (for example {count}).",
+          "price": "The translation states a dollar amount that is not in the English. Please remove it.",
+          "paused": "The AI is not available right now (the monthly cap may be reached). Please translate by hand or try later.",
+          "nothingToDraft": "Nothing here needs a draft.",
+          "generic": "Something went wrong. Please try again."
+        }
+      }
     }
   }
 }
