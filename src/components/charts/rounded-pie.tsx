@@ -47,16 +47,36 @@ const at = (angle: number, radius: number) => [SIZE / 2 + radius * Math.sin(angl
 // The slice shape, pulled in by the corner radius plus half the gap. A thick
 // stroke of the same colour with round joins grows it back out, which
 // rounds every corner and keeps the gaps the same width.
-function wedge(start: number, end: number) {
+//
+// Two cases need care, or the shape shoots far outside the circle:
+//   * a thin slice (a few percent) has no room for rounded corners, so it
+//     is drawn as a plain wedge with no thick stroke ("round: false");
+//   * a slice over half the circle has its inner corner near the middle,
+//     so that corner is kept close to the centre.
+// Exported for the tests, which check every shape stays inside the chart.
+export function wedge(start: number, end: number): { d: string; round: boolean } {
   const sweep = end - start;
+  const half = sweep / 2;
   const inset = ROUND + GAP / 2;
   const r = R - ROUND;
-  const apex = at(start + sweep / 2, inset / Math.sin(Math.min(sweep, 2 * Math.PI - 1e-6) / 2));
   const trim = Math.asin(Math.min(1, inset / r));
+  // How far from the centre the inner corner sits.
+  const apexDistance = sweep >= Math.PI ? inset / Math.max(Math.sin(half), 0.7) : inset / Math.sin(Math.max(half, 1e-6));
+
+  if (half <= trim * 1.2 || apexDistance > r * 0.55) {
+    // Thin slice: a plain wedge from the centre, edges pulled in by half the gap.
+    const g = Math.min(GAP / 2 / R, half / 3);
+    const a = at(start + g, R);
+    const b = at(end - g, R);
+    const c = at(start + half, Math.min(GAP, R / 4));
+    return { d: `M${c[0]},${c[1]} L${a[0]},${a[1]} A${R},${R} 0 0 1 ${b[0]},${b[1]} Z`, round: false };
+  }
+
+  const apex = at(start + half, apexDistance);
   const a = at(start + trim, r);
   const b = at(end - trim, r);
   const large = sweep - 2 * trim > Math.PI ? 1 : 0;
-  return `M${apex[0]},${apex[1]} L${a[0]},${a[1]} A${r},${r} 0 ${large} 1 ${b[0]},${b[1]} Z`;
+  return { d: `M${apex[0]},${apex[1]} L${a[0]},${a[1]} A${r},${r} 0 ${large} 1 ${b[0]},${b[1]} Z`, round: true };
 }
 
 export function RoundedPie({ slices, label, testId }: Props) {
@@ -104,7 +124,7 @@ export function RoundedPie({ slices, label, testId }: Props) {
               className="transition-[transform,opacity] duration-200 ease-out motion-reduce:transition-none"
               style={active === null ? undefined : { transform: on ? `translate(${s.lift[0]}px, ${s.lift[1]}px)` : undefined, opacity: on ? 1 : 0.5 }}>
               {s.path ? (
-                <path d={s.path} className={s.shade.fill} strokeWidth={ROUND * 2} strokeLinejoin="round" />
+                <path d={s.path.d} className={s.shade.fill} strokeWidth={s.path.round ? ROUND * 2 : 0} strokeLinejoin="round" />
               ) : (
                 <circle cx={SIZE / 2} cy={SIZE / 2} r={R} className={s.shade.fill} strokeWidth={0} />
               )}

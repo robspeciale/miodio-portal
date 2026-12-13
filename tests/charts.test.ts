@@ -8,7 +8,7 @@ import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { TrendChart } from "@/components/charts/trend-chart";
-import { RoundedPie } from "@/components/charts/rounded-pie";
+import { RoundedPie, wedge } from "@/components/charts/rounded-pie";
 import { CssSize } from "@/components/charts/css-size";
 import { hourTicks } from "@/lib/results/math";
 
@@ -57,5 +57,39 @@ describe("hourTicks", () => {
     expect(hourTicks(7)).toEqual([2, 4, 6, 8]);
     expect(hourTicks(12)).toEqual([5, 10, 15]);
     expect(hourTicks(130)).toEqual([50, 100, 150]);
+  });
+});
+
+describe("pie slice shapes stay inside the chart", () => {
+  // Every number pair in a path is a point; with the rounding stroke (13
+  // units) added, it must stay inside the 240-unit box.
+  const inside = (d: string, pad: number) => {
+    const n = d.match(/-?\d+(\.\d+)?(e-?\d+)?/g)!.map(Number);
+    // Skip the arc's radius and flag values: check only M, L and arc end points.
+    const pts = d.split(/[MLAZ]/).filter(Boolean).map((part) => part.trim().split(/[ ,]+/).map(Number)).map((v) => v.slice(-2));
+    expect(n.length).toBeGreaterThan(0);
+    for (const [x, y] of pts) {
+      expect(x).toBeGreaterThanOrEqual(-pad);
+      expect(x).toBeLessThanOrEqual(240 + pad);
+      expect(y).toBeGreaterThanOrEqual(-pad);
+      expect(y).toBeLessThanOrEqual(240 + pad);
+      // And within the circle (radius 112 around the centre) plus the stroke.
+      expect(Math.hypot(x - 120, y - 120)).toBeLessThanOrEqual(112 + 0.5);
+    }
+  };
+  for (const split of [[99, 1], [95, 5], [50, 50], [75, 25], [60, 30, 9, 1], [999, 1]]) {
+    it(`split ${split.join("/")}`, () => {
+      const total = split.reduce((a, b) => a + b, 0);
+      let cursor = 0;
+      for (const v of split) {
+        const start = (cursor / total) * 2 * Math.PI;
+        cursor += v;
+        inside(wedge(start, (cursor / total) * 2 * Math.PI).d, 0);
+      }
+    });
+  }
+  it("thin slices are drawn without the rounding stroke", () => {
+    expect(wedge(0, 0.02 * 2 * Math.PI).round).toBe(false);
+    expect(wedge(0, 0.3 * 2 * Math.PI).round).toBe(true);
   });
 });
