@@ -59,7 +59,8 @@ export type ValueReportEmailInput = {
 export function valueReportEmail({ to, orgName, report, idempotencyKey }: ValueReportEmailInput): Email {
   const month = monthLabel(report.month);
   const subject = t("subject", { month, company: orgName });
-  const url = portalUrl("/projects");
+  // The button opens the client's Results dashboard (the same numbers).
+  const url = portalUrl("/results");
   const totals: [string, string][] = [
     [t("tasks"), count(report.tasks_done)],
     [t("hours"), hours(report.minutes_saved)],

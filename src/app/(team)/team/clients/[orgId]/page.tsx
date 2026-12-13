@@ -34,6 +34,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
   const c = await getTranslations("team.clients.status");
   const m = await getTranslations("teamInbox.workspace");
   const r = await getTranslations("valueReport.team");
+  const res = await getTranslations("results.team");
   const format = await getFormatter();
   const managed = ws.managers.map((m) => m.name).join(", ");
 
@@ -65,6 +66,8 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
         <Link href={`/team/clients/${ws.org.id}/vault`} className={headerLink}>{m("vault")}</Link>
         {/* The monthly value report: preview, send again, hourly rate (./report). */}
         <Link href={`/team/clients/${ws.org.id}/report`} className={headerLink}>{r("link")}</Link>
+        {/* The client's Results dashboard, as they see it (./results). */}
+        <Link href={`/team/clients/${ws.org.id}/results`} className={headerLink}>{res("link")}</Link>
         <Link href={`/team/messages/new?org=${ws.org.id}`} className={headerLink}>
           <ChatIcon />
           {m("message")}

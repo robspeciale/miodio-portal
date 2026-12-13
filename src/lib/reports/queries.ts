@@ -1,5 +1,5 @@
 // Reads for the team's value report preview (/team/clients/<id>/report) and
-// the hourly rate on the client's Settings > Alerts page. Everything is read
+// the hourly rate on the Results page (/results). Everything is read
 // with the signed-in person's own session, so row-level security decides
 // what they see: a person without results.view gets no runs and no reports.
 import "server-only";

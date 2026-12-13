@@ -2297,7 +2297,7 @@
       "compareDown": "Down {percent}% from {month}, when they saved {hours} hours worth {value}.",
       "compareSame": "About the same as {month}, when they saved {hours} hours worth {value}.",
       "compareNone": "There is nothing to compare with in {month}.",
-      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal under Settings > Alerts.",
+      "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at your hourly rate of {rate}, which your company's Owner can change in the portal on the Results page.",
       "open": "Open the portal"
     },
     "alert": {
@@ -2921,6 +2921,42 @@
         "title": "A referrer registered a lead",
         "body": "Open Affiliates to review it."
       }
+    }
+  },
+  "results": {
+    "nav": "Results",
+    "eyebrow": "Results",
+    "title": "What your automations saved",
+    "subtitle": "Tasks done, hours saved and what that time was worth, from every logged run.",
+    "noOrg": "Your account is not linked to a company yet.",
+    "noAccess": "You don't have access to your company's results. Ask your company's Owner.",
+    "tasks": "Tasks done",
+    "hours": "Hours saved",
+    "value": "Value",
+    "automation": "Automation",
+    "byAutomation": "By automation",
+    "thisMonth": "{month} so far",
+    "soFar": "Counted up to now. The month's report goes out on the 1st.",
+    "noRunsYet": "No runs logged yet this month.",
+    "noRuns": "No runs were logged this month.",
+    "trendTitle": "Last 6 months",
+    "trendLine": "{hours} hours saved, {tasks, plural, one {# task} other {# tasks}} done",
+    "trendNote": "Bar height is hours saved. The amounts use your current hourly rate.",
+    "pickTitle": "Pick a month",
+    "month": "Month",
+    "show": "Show",
+    "pastTitle": "Monthly reports",
+    "pastLine": "{hours} h · {tasks} tasks",
+    "pastNote": "As emailed on the 1st of each month. Open one to see it with any late runs and today's rate.",
+    "noReports": "No reports sent yet. The first one goes out on the 1st after your automations start running.",
+    "how": "Hours saved are the tasks each automation did times the minutes per task agreed with you. Value is those hours at {rate} an hour.",
+    "team": {
+      "link": "Results",
+      "back": "Back to the client",
+      "eyebrow": "Results",
+      "title": "Results",
+      "intro": "What the client sees on their Results page.",
+      "report": "Value report"
     }
   }
 }
