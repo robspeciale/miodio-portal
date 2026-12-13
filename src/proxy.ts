@@ -8,6 +8,9 @@
 //    database whether that session is still live. If it is, the superadmin
 //    is shown the client's pages; if not (ended, expired, someone else's),
 //    the cookie is removed so nothing keeps sending a dead session id.
+// 5) Language: on a device with no "locale" cookie yet, a signed-in person's
+//    saved language (user_settings.language, chosen at /account/language)
+//    is copied into the cookie, once. src/i18n/request.ts reads the cookie.
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { buildCsp } from "@/lib/csp";
@@ -15,6 +18,7 @@ import { authCookieOptions } from "@/lib/supabase/cookie-options";
 import { routeFor, type AuthState } from "@/lib/auth/route-for";
 import { readPortalClaims } from "@/lib/auth/claims";
 import { VIEW_AS_COOKIE, viewAsHeaders } from "@/lib/view-as/cookie";
+import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 
 export async function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
@@ -74,6 +78,30 @@ export async function proxy(request: NextRequest) {
           if (["cache-control", "expires", "pragma"].includes(k)) next.headers.set(k, v);
         });
         next.cookies.delete(VIEW_AS_COOKIE);
+        response = next;
+      }
+    }
+
+    // Language: only when this device has no cookie yet, so it costs one
+    // small query per device. Team members before two-factor cannot read
+    // their settings yet (the database's rule), so they are asked again
+    // after it. No saved row: English, remembered so we do not ask again.
+    if (state.signedIn && !request.cookies.get(LOCALE_COOKIE)
+        && (!state.staffRole || state.aal === "aal2") && typeof data?.claims?.sub === "string") {
+      const { data: row, error } = await supabase.from("user_settings")
+        .select("language").eq("user_id", data.claims.sub).maybeSingle();
+      if (!error) {
+        const saved = isLocale(row?.language) ? row.language : "en";
+        // Into this request (so this very page is in the right language)...
+        request.cookies.set(LOCALE_COOKIE, saved);
+        requestHeaders.set("cookie", request.cookies.toString());
+        const next = NextResponse.next({ request: { headers: requestHeaders } });
+        response.cookies.getAll().forEach((c) => next.cookies.set(c));
+        response.headers.forEach((v, k) => {
+          if (["cache-control", "expires", "pragma"].includes(k)) next.headers.set(k, v);
+        });
+        // ...and into the browser for a year.
+        next.cookies.set(LOCALE_COOKIE, saved, { path: "/", maxAge: 31_536_000, sameSite: "lax", secure: true });
         response = next;
       }
     }

@@ -12,7 +12,7 @@
 //      from the form.
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
-import { locales } from "@/i18n/request";
+import { locales } from "@/i18n/locales";
 import { AUDIENCES, isSlug, isUuid, type Audience } from "./queries";
 import { ERROR_KEYS, OK_KEYS, errorFor, type ErrorKey, type OkKey } from "./notices";
 

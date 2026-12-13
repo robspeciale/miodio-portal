@@ -267,6 +267,10 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "payouts.stripe_payout_id", "payouts.failure_reason", "referrer_tax_forms.tax_classification",
         "referrer_tax_forms.tin_type", "referrer_tax_forms.form_version", "referrer_tax_forms.signed_ip_source",
         "referrer_tax_forms.status",
+        // 20261213106000 translations: the team's own screen texts (no personal data), their
+        // English source, keys, fixed lists, language codes and SHA-256 hashes of English text.
+        "ui_translations.language", "ui_translations.key", "ui_translations.text", "ui_translations.source_text",
+        "ui_translations.source_hash", "ui_translations.status", "help_articles.source_hash",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col
