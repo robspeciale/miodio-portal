@@ -1,6 +1,6 @@
 // /team/ai/costs: the cost log. Every AI call of one month (newest 200
 // listed), filterable by job and model, with the totals per model for the
-// whole month. Each row's cost was worked out at the prices in force when
+// whole month (with a pie of the cost per model). Each row's cost was worked out at the prices in force when
 // the call was made. llm.manage or ops.view; read-only for everyone.
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
@@ -10,6 +10,7 @@ import { USAGE_JOBS } from "@/lib/ai/jobs";
 import { formatMicroUsd } from "@/lib/ai/cost";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Empty, Field, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
+import { RoundedPie } from "@/components/charts/rounded-pie";
 
 const num = (n: number) => n.toLocaleString("en-US");
 
@@ -49,6 +50,16 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
 
       <Panel title={t("totalsTitle")} pill={<Pill tone="blue">{formatMicroUsd(usage.total)}</Pill>} className="mb-5">
         {usage.byModel.length === 0 ? <Empty>{t("none")}</Empty> : (
+          <>
+          {/* Share of the month's cost per model (Panelo-style pie), above the
+              exact numbers. Shown only when there is more than one model. */}
+          {usage.byModel.filter((m) => m.cost_micro_usd > 0).length > 1 && (
+            <div className="mb-5 border-b border-hair pb-5">
+              <RoundedPie label={t("shareChart")} testId="ai-cost-share"
+                slices={usage.byModel.map((m) => ({ label: name(m.model_id), value: m.cost_micro_usd, display: formatMicroUsd(m.cost_micro_usd) }))} />
+            </div>
+          )}
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="text-left font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3">
@@ -73,6 +84,8 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
               ))}
             </tbody>
           </table>
+          </div>
+          </>
         )}
       </Panel>
 

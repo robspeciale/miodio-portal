@@ -25,6 +25,7 @@ import {
 } from "@/lib/ops/queries";
 import { barPercent, changePercent, countByKind, groupByDay, netCents, openPipeline } from "@/lib/ops/math";
 import { Empty, PageHeader, Panel, Pill, StatTile, type Tone } from "@/components/team/parts";
+import { CssSize } from "@/components/charts/css-size";
 
 // The zone "this week" and "this month" are counted in (same as the database).
 const ZONE = "America/New_York";
@@ -158,8 +159,8 @@ export default async function OpsDashboard() {
                 </span>
                 {/* A plain CSS bar: its width is this column's share of the busiest column. */}
                 <span className="h-2 rounded-full bg-surface-2" aria-hidden="true">
-                  <span className={`block h-2 rounded-full ${s.outcome === "won" ? "bg-mint" : s.outcome === "lost" ? "bg-ink-3" : "bg-blue"}`}
-                    style={{ width: `${barPercent(s.deals, maxDeals)}%` }} />
+                  <CssSize percent={barPercent(s.deals, maxDeals)}
+                    className={`block h-2 rounded-full ${s.outcome === "won" ? "bg-mint" : s.outcome === "lost" ? "bg-ink-3" : "bg-blue"}`} />
                 </span>
                 <span className="text-right font-mono">{s.deals}</span>
                 <span className="text-right font-mono text-xs text-ink-2"

@@ -12,6 +12,7 @@ import { centsToMicro, formatMicroUsd } from "@/lib/ai/cost";
 import { isPaused, isSaverOn } from "@/lib/ai/cap";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Field, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
+import { CssSize } from "@/components/charts/css-size";
 
 const cents = (c: number) => (c / 100).toFixed(2);
 
@@ -41,10 +42,9 @@ export default async function SpendingPage({ searchParams }: PageProps<"/team/ai
             {/* The bar: how much of the cap is used, with marks at the alert and saver points. */}
             <div className="relative mt-4 h-3 rounded-full bg-surface-2" role="meter" aria-valuemin={0} aria-valuemax={100}
               aria-valuenow={Math.round(share * 100)} aria-label={t("barLabel")}>
-              <div className={`h-3 rounded-full ${status === "paused" ? "bg-red" : status === "saver" ? "bg-amber" : "bg-blue"}`}
-                style={{ width: `${share * 100}%` }} />
+              <CssSize percent={share * 100} className={`block h-3 rounded-full ${status === "paused" ? "bg-red" : status === "saver" ? "bg-amber" : "bg-blue"}`} />
               {[...settings.alert_percents, settings.saver_percent].map((p, i) => (
-                <span key={`${p}-${i}`} aria-hidden="true" className="absolute top-0 h-3 w-px bg-ink-3" style={{ left: `${p}%` }} />
+                <CssSize key={`${p}-${i}`} percent={p} prop="left" className="absolute top-0 h-3 w-px bg-ink-3" />
               ))}
             </div>
             <dl className="mt-5 grid grid-cols-2 gap-4 text-sm md:grid-cols-3">

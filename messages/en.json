@@ -2124,7 +2124,9 @@
         "background": "Background job",
         "key_test": "Key test",
         "translation": "Translation"
-      }
+      },
+      "shareTitle": "Cost by model",
+      "shareChart": "AI cost by model this month"
     },
     "alerts": {
       "threshold": {
@@ -2948,7 +2950,7 @@
     "noRuns": "No runs were logged this month.",
     "trendTitle": "Last 6 months",
     "trendLine": "{hours} hours saved, {tasks, plural, one {# task} other {# tasks}} done",
-    "trendNote": "Bar height is hours saved. The amounts use your current hourly rate.",
+    "trendNote": "The line follows hours saved; point at a month to see its numbers. The amounts use your current hourly rate.",
     "pickTitle": "Pick a month",
     "month": "Month",
     "show": "Show",
@@ -2964,7 +2966,12 @@
       "title": "Results",
       "intro": "What the client sees on their Results page.",
       "report": "Value report"
-    }
+    },
+    "trendChart": "Hours saved per month. Use the arrow keys to move between months.",
+    "trendSoFar": "So far",
+    "hoursShort": "{hours} h",
+    "shareTitle": "Where the value came from",
+    "shareChart": "Value by automation"
   },
   "ops": {
     "nav": "Ops dashboard",
