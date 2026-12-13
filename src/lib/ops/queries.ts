@@ -190,3 +190,18 @@ export async function listWorkload(): Promise<Workload[]> {
     sessionsThisWeek: num(r.sessions_this_week),
   }));
 }
+
+// ---------------------------------------------------------------------------
+// Money collected per month (the line chart on the dashboard)
+// ---------------------------------------------------------------------------
+// The last 6 New York months, oldest first; this month counts up to now.
+export type MoneyMonth = { month: string; collectedCents: number; returnedCents: number };
+
+export async function listMoneyByMonth(months = 6): Promise<MoneyMonth[]> {
+  const list = await call<Record<string, unknown>>("ops_money_by_month", { p_months: months });
+  return list.map((r) => ({
+    month: String(r.month),
+    collectedCents: num(r.collected_cents),
+    returnedCents: num(r.returned_cents),
+  }));
+}

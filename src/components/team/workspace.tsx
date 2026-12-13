@@ -15,6 +15,7 @@ import {
 } from "@/lib/team/actions";
 import { Empty, Field, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input, summaryLink, type Tone } from "./parts";
 import { PlusIcon } from "./icons";
+import { DateField } from "@/components/ui/date-field";
 
 const PROJECT_STATUSES = ["planning", "in_progress", "waiting_on_client", "live", "done"] as const;
 const MILESTONE_STATUSES = ["upcoming", "in_progress", "waiting_on_client", "done"] as const;
@@ -50,10 +51,10 @@ async function ProjectFields({ project }: { project?: Project }) {
           </select>
         </Field>
         <Field label={t("start")}>
-          <input type="date" name="start_date" defaultValue={project?.start_date ?? ""} className={input} />
+          <DateField name="start_date" defaultValue={project?.start_date ?? ""} className={input} />
         </Field>
         <Field label={t("due")}>
-          <input type="date" name="due_date" defaultValue={project?.due_date ?? ""} className={input} />
+          <DateField name="due_date" defaultValue={project?.due_date ?? ""} className={input} />
         </Field>
       </div>
       <Field label={t("summary")}>
@@ -126,7 +127,7 @@ async function ProjectCard({ project, orgId, canEdit, updates }: {
                 <Org id={orgId} />
                 <input type="hidden" name="milestone" value={m.id} />
                 <input name="title" required maxLength={200} defaultValue={m.title} aria-label={t("milestoneTitle")} className={input} />
-                <input type="date" name="due_date" defaultValue={m.due_date ?? ""} aria-label={t("milestoneDue")} className={input} />
+                <DateField name="due_date" defaultValue={m.due_date ?? ""} aria-label={t("milestoneDue")} className={input} />
                 <select name="status" defaultValue={m.status} aria-label={t("milestoneStatus")} className={input}>
                   {MILESTONE_STATUSES.map((v) => <option key={v} value={v}>{ms(v)}</option>)}
                 </select>
@@ -151,7 +152,7 @@ async function ProjectCard({ project, orgId, canEdit, updates }: {
               <input name="title" required maxLength={200} className={input} />
             </Field>
             <div className="flex gap-2">
-              <input type="date" name="due_date" aria-label={t("milestoneDue")} className={input} />
+              <DateField name="due_date" aria-label={t("milestoneDue")} className={input} />
               <button type="submit" className={buttonSecondary}>{t("addMilestone")}</button>
             </div>
           </form>
@@ -230,7 +231,7 @@ export async function ApprovalsPanel({ ws }: { ws: Workspace }) {
                 </select>
               </Field>
               <Field label={t("due")}>
-                <input type="date" name="due_date" className={input} />
+                <DateField name="due_date" className={input} />
               </Field>
             </div>
             <Field label={t("content")}>

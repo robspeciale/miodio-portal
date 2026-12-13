@@ -6,6 +6,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { ErrorKey, OkKey } from "@/lib/team/notices";
 import { ArrowIcon } from "@/components/client/icons";
+import { Toast } from "@/components/ui/toast";
 
 // Compact form styles (team screens are dense, unlike the client's).
 export const input =
@@ -110,10 +111,11 @@ export function Empty({ children }: { children: ReactNode }) {
 export async function Notices({ ok, error }: { ok?: OkKey; error?: ErrorKey }) {
   if (!ok && !error) return null;
   const t = await getTranslations("team.notices");
+  // The ok message floats as a pop-up, so only an error needs room here.
   return (
-    <div className="mb-5 flex flex-col gap-2">
+    <div className={error ? "mb-5 flex flex-col gap-2" : undefined}>
       {ok && (
-        <p role="status" className="rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">{t(`ok.${ok}`)}</p>
+        <Toast>{t(`ok.${ok}`)}</Toast>
       )}
       {error && (
         <p role="alert" className="rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(`error.${error}`)}</p>

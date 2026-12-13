@@ -20,6 +20,7 @@ import { formatCents } from "@/lib/agreements/merge";
 import { Empty, Field, PageHeader, Panel, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { EventTrail, LinesTable, StatusPill } from "@/components/agreements/parts";
 import { AgreementNotices } from "@/components/agreements/notices";
+import { DateField } from "@/components/ui/date-field";
 
 // Cents as a plain amount for a price box ("1250.00"), or "" when empty.
 const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
@@ -201,7 +202,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 </select>
               </Field>
               <Field label={t("validUntil")}>
-                <input name="valid_until" type="date" defaultValue={quote.valid_until ?? ""} disabled={!editable} className={input} />
+                <DateField name="valid_until" defaultValue={quote.valid_until ?? ""} disabled={!editable} className={input} />
               </Field>
               {editable && <button type="submit" className={buttonPrimary}>{t("saveQuote")}</button>}
             </form>

@@ -13,6 +13,7 @@ import { savePromptAction, type IntakeNotice } from "@/lib/intake/actions";
 import { stamp } from "@/lib/team/format";
 import { AiFrame, AiNotAllowed } from "@/components/ai/frame";
 import { Empty, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
+import { Toast } from "@/components/ui/toast";
 
 const NOTICES: IntakeNotice[] = ["promptSaved", "notAllowed", "invalid", "generic"];
 
@@ -38,9 +39,10 @@ export default async function PromptsPage({ searchParams }: PageProps<"/team/ai/
 
   return (
     <AiFrame tab="prompts" manage>
-      {notice && (
-        <p role={notice === "promptSaved" ? "status" : "alert"}
-          className="mb-5 rounded-xl border border-blue/40 bg-blue/10 px-4 py-2.5 text-sm">
+      {/* Saved: a pop-up. Anything else: a red bar that stays. */}
+      {notice === "promptSaved" && <Toast clear={["notice"]}>{t(`notices.${notice}`)}</Toast>}
+      {notice && notice !== "promptSaved" && (
+        <p role="alert" className="mb-5 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">
           {t(`notices.${notice}`)}
         </p>
       )}

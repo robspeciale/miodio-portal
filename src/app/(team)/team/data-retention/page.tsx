@@ -17,6 +17,8 @@ import { liftHoldAction, requestEarlyAction, runNowAction, setHoldAction, setPau
   setReferrerHoldAction } from "@/lib/retention/actions";
 import { ExportPanel } from "@/components/retention/export-panel";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
+import { Toast } from "@/components/ui/toast";
+import { DateField } from "@/components/ui/date-field";
 
 export default async function DataRetentionPage({ searchParams }: PageProps<"/team/data-retention">) {
   await guardPage("/team/data-retention");
@@ -26,12 +28,12 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
     return <Panel><p className="text-sm text-ink-2">{t("notAllowed")}</p></Panel>;
   }
   const notices = readRetentionNotices(await searchParams);
-  const noticeBar = (notices.ok || notices.error) && (
-    <p role={notices.error ? "alert" : "status"}
-      className={`mb-5 rounded-xl border px-4 py-2.5 text-sm ${notices.error ? "border-red/40 bg-red/10 text-red" : "border-blue/40 bg-blue/10"}`}>
-      {notices.ok ? t(`notices.ok.${notices.ok}`) : t(`notices.error.${notices.error!}`)}
+  // Done: a pop-up. A problem: a red bar that stays.
+  const noticeBar = notices.error ? (
+    <p role="alert" className="mb-5 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">
+      {t(`notices.error.${notices.error}`)}
     </p>
-  );
+  ) : notices.ok ? <Toast>{t(`notices.ok.${notices.ok}`)}</Toast> : null;
   if (!manage) {
     const [companies, exports] = await Promise.all([listCompanies(), listExports()]);
     return (
@@ -217,7 +219,7 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
                   </select>
                 </Field>
                 <Field label={t("early.on")}>
-                  <input type="date" name="on" required className={input} />
+                  <DateField name="on" required className={input} />
                 </Field>
                 <div><button type="submit" className={buttonDanger}>{t("early.submit")}</button></div>
               </form>

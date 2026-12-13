@@ -1017,7 +1017,7 @@
     "noRuns": "No se registraron ejecuciones este mes.",
     "trendTitle": "Últimos 6 meses",
     "trendLine": "{hours} horas ahorradas, {tasks, plural, one {# tarea hecha} other {# tareas hechas}}",
-    "trendNote": "La altura de la barra son las horas ahorradas. Los importes usan tu tarifa por hora actual.",
+    "trendNote": "La línea sigue las horas ahorradas; señala un mes para ver sus cifras. Los importes usan tu tarifa por hora actual.",
     "pickTitle": "Elige un mes",
     "month": "Mes",
     "show": "Mostrar",
@@ -1025,7 +1025,13 @@
     "pastLine": "{hours} h · {tasks} tareas",
     "pastNote": "Tal como se enviaron por correo el día 1 de cada mes. Abre uno para verlo con las ejecuciones tardías y la tarifa de hoy.",
     "noReports": "Aún no se ha enviado ningún informe. El primero se envía el día 1 después de que tus automatizaciones empiecen a funcionar.",
-    "how": "Las horas ahorradas son las tareas que hizo cada automatización por los minutos por tarea acordados contigo. El valor son esas horas a {rate} la hora."
+    "how": "Las horas ahorradas son las tareas que hizo cada automatización por los minutos por tarea acordados contigo. El valor son esas horas a {rate} la hora.",
+    "trendChart": "Horas ahorradas por mes. Usa las flechas para moverte entre meses.",
+    "trendSoFar": "Hasta ahora",
+    "hoursShort": "{hours} h",
+    "shareTitle": "De dónde vino el valor",
+    "shareChart": "Valor por automatización",
+    "shareTotal": "Valor total"
   },
   "translation": {
     "menu": {
@@ -1048,5 +1054,19 @@
         "saveFailed": "No pudimos guardar tu elección. Inténtalo de nuevo."
       }
     }
+  },
+  "toast": {
+    "close": "Cerrar"
+  },
+  "dateField": {
+    "pick": "Elegir una fecha",
+    "pickMonth": "Elegir un mes",
+    "today": "Hoy",
+    "thisMonth": "Este mes",
+    "clear": "Borrar",
+    "prevMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "prevYear": "Año anterior",
+    "nextYear": "Año siguiente"
   }
 }

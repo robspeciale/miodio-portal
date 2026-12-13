@@ -6,6 +6,7 @@
 // the company's hourly rate) live in src/lib/reports/math.ts and are reused
 // here unchanged, so the dashboard and the monthly email always agree.
 import { localDate, monthKey, previousMonth, type Month } from "../reports/math";
+import { niceTicks } from "../charts/ticks";
 
 // How many months the trend bars cover (this month included).
 export const TREND_MONTHS = 6;
@@ -64,3 +65,6 @@ export function trendBars(points: TrendPoint[]): TrendBar[] {
     return { ...p, heightPercent: Math.max(4, Math.round((p.minutesHundredths / max) * 100)) };
   });
 }
+
+// Gridlines for the hours scale (see src/lib/charts/ticks.ts).
+export const hourTicks = (maxHours: number): number[] => niceTicks(maxHours);

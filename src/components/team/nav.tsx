@@ -16,7 +16,7 @@ import { PipelineIcon } from "@/components/pipeline/icons";
 // The entries. Audit log and View as client are built in their own pages
 // (another part of the portal); Settings opens the person's own account
 // settings until the team settings page exists.
-const ITEMS = [
+export const ITEMS = [
   // The ops dashboard (label in ops.nav). Every team member gets it: admins
   // see the whole business there, a manager only their own workload.
   { href: "/team/dashboard", key: "ops", Icon: OpsIcon },
@@ -57,7 +57,10 @@ type Props = {
   unreadMessages?: number;
 };
 
-export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
+// The menu entries this person gets, with their labels. Shared with the
+// quick search (src/components/search/quick-search.tsx), which lists the
+// same pages.
+export function useNavEntries(show: Props["show"]) {
   const t = useTranslations("team.nav");
   const tb = useTranslations("billing");
   // The quote and template entries keep their words in the agreements namespace,
@@ -74,13 +77,20 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
     key === "ops" ? o("nav") : key === "pipeline" ? p("nav") : key === "dataRetention" ? dr("nav")
       : key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
       : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
+  return ITEMS.filter((item) => !("needs" in item) || show[item.needs as keyof typeof show])
+    .map((item) => ({ ...item, label: label(item.key) }));
+}
+
+export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
+  const t = useTranslations("team.nav");
+  const entries = useNavEntries(show);
   const pathname = usePathname();
 
   return (
     <nav aria-label={t("label")}>
       <ul className="flex flex-col gap-0.5">
-        {ITEMS.filter((item) => !("needs" in item) || show[item.needs as keyof typeof show]).map((item) => {
-          const { href, key, Icon } = item;
+        {entries.map((item) => {
+          const { href, key, Icon, label } = item;
           const open = "exact" in item ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
           const badge = key === "leads" ? heldSessions : key === "messages" ? unreadMessages : 0;
           return (
@@ -95,7 +105,7 @@ export function TeamNav({ show, heldSessions, unreadMessages = 0 }: Props) {
                 {/* The thin blue bar on the left edge marks the open page. */}
                 {open && <span aria-hidden="true" className="absolute -left-4 top-2 bottom-2 w-0.5 rounded-full bg-blue" />}
                 <Icon />
-                <span className="flex-1">{label(key)}</span>
+                <span className="flex-1">{label}</span>
                 {badge > 0 && (
                   <span className="min-w-5 rounded-full border border-amber/30 bg-amber/10 px-1.5 text-center font-mono text-xs leading-5 text-amber">
                     {t("badge", { count: badge })}
