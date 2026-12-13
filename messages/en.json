@@ -2126,7 +2126,8 @@
         "translation": "Translation"
       },
       "shareTitle": "Cost by model",
-      "shareChart": "AI cost by model this month"
+      "shareChart": "AI cost by model this month",
+      "shareTotal": "This month"
     },
     "alerts": {
       "threshold": {
@@ -2971,7 +2972,8 @@
     "trendSoFar": "So far",
     "hoursShort": "{hours} h",
     "shareTitle": "Where the value came from",
-    "shareChart": "Value by automation"
+    "shareChart": "Value by automation",
+    "shareTotal": "Total value"
   },
   "ops": {
     "nav": "Ops dashboard",

@@ -1030,7 +1030,8 @@
     "trendSoFar": "Hasta ahora",
     "hoursShort": "{hours} h",
     "shareTitle": "De dónde vino el valor",
-    "shareChart": "Valor por automatización"
+    "shareChart": "Valor por automatización",
+    "shareTotal": "Valor total"
   },
   "translation": {
     "menu": {

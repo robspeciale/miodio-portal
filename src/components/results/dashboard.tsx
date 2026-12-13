@@ -9,8 +9,8 @@
 //     comparison with the month before and one line per automation;
 //   * the last 6 months as a line chart that shows each month's numbers
 //     when pointed at (src/components/charts/trend-chart.tsx);
-//   * for a month with two or more automations, a pie of where the value
-//     came from (src/components/charts/rounded-pie.tsx);
+//   * for a month with two or more automations, a donut of where the value
+//     came from (src/components/charts/donut-chart.tsx);
 //   * the past monthly reports, as they were emailed.
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -20,7 +20,7 @@ import { hourTicks } from "@/lib/results/math";
 import { comparisonLine, money, monthLabel } from "@/lib/email/templates/value-report";
 import type { ResultsData } from "@/lib/results/queries";
 import { TrendChart } from "@/components/charts/trend-chart";
-import { RoundedPie } from "@/components/charts/rounded-pie";
+import { DonutChart } from "@/components/charts/donut-chart";
 
 type Props = {
   data: ResultsData;
@@ -72,7 +72,7 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
   const share = (row: ReportRow) => row.by_automation.filter((a) => a.value_cents > 0).length < 2 ? null : (
     <div className="mt-2 border-t border-hair pt-4">
       <h3 className="mb-3 text-sm font-medium text-ink-2">{t("shareTitle")}</h3>
-      <RoundedPie label={t("shareChart")} testId="results-share"
+      <DonutChart label={t("shareChart")} testId="results-share" total={money(row.value_cents)} totalLabel={t("shareTotal")}
         slices={row.by_automation.map((a) => ({ label: a.name, value: a.value_cents, display: money(a.value_cents) }))} />
     </div>
   );
