@@ -178,6 +178,12 @@ describe("sending one payout", () => {
     expect(f.provider.send).not.toHaveBeenCalled();
   });
 
+  it("a paused or removed partner's payout is not sent and waits", async () => {
+    const f = fakeDeps({ prepareSend: async () => ({ send: false, reason: "not_active" }) });
+    expect(await sendOnePayout("p1", f.deps)).toBe(false);
+    expect(f.provider.send).not.toHaveBeenCalled();
+  });
+
   it("a Stripe error leaves it approved for the next run (not marked sent)", async () => {
     const f = fakeDeps();
     (f.provider.send as ReturnType<typeof vi.fn>).mockRejectedValueOnce(Object.assign(new Error("down"), { code: "api_error" }));

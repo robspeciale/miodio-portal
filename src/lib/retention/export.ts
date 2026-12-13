@@ -40,7 +40,10 @@ const TABLES: { table: string; omit?: string[]; keep?: (row: Record<string, unkn
   { table: "automations" },
   { table: "automation_runs" },
   { table: "value_reports" },
-  { table: "quotes" },
+  // Only quotes the team has sent: a draft (or an AI draft) is not the
+  // client's yet, the same rule the "quotes: read" policy keeps. Their lines
+  // are filtered to the sent quotes below, in buildExportDocument.
+  { table: "quotes", keep: (row) => row.sent_at != null },
   { table: "quote_items" },
   { table: "contracts" },
   { table: "invoices" },
@@ -74,6 +77,10 @@ export async function buildExportDocument(read: ReadPage, orgId: string, company
       return copy;
     });
   }
+  // A quote's lines go with it: keep only the lines of quotes kept above
+  // (quotes come before quote_items in TABLES, so they are read by now).
+  const sentQuoteIds = new Set((data.quotes ?? []).map((row) => row.id));
+  data.quote_items = (data.quote_items ?? []).filter((row) => sentQuoteIds.has(row.quote_id));
   return { format: "miodio-company-export", version: 1, created_at: now.toISOString(), company, data };
 }
 

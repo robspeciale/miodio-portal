@@ -1299,7 +1299,9 @@ as $$ select p.id from public.payouts p where p.status = 'approved' and p.stripe
 -- worked out again. Under the minimum now: the payout is cancelled and its
 -- rewards are free for next month. Answers
 --   {"send": true, "net_cents", "amount_cents", "fee_cents", "method", "recipient", "referrer_id"}
---   or {"send": false, "reason": "not_approved" | "cancelled" | "no_recipient"}.
+--   or {"send": false, "reason": "not_approved" | "cancelled" | "no_recipient" | "not_active"}.
+-- A paused or removed partner's payout stays approved and waits ("not_active"):
+-- it is sent once they are active again.
 create function public.payout_prepare_send(p_payout uuid) returns jsonb
 language plpgsql security definer set search_path = ''
 as $$
@@ -1326,6 +1328,10 @@ begin
   end if;
   if v_ref.stripe_recipient_id is null or v_ref.recipient_status <> 'ready' then
     return jsonb_build_object('send', false, 'reason', 'no_recipient');
+  end if;
+  -- Paused or removed since the run was built: the money waits.
+  if v_ref.status <> 'active' then
+    return jsonb_build_object('send', false, 'reason', 'not_active');
   end if;
   if v_sum - v_back <> v_pay.amount_cents then
     update public.payouts set amount_cents = v_sum - v_back, net_cents = v_sum - v_back - fee_cents where id = p_payout;

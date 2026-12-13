@@ -207,6 +207,18 @@ describe("the company export", () => {
     expect(pages.some((p) => /vault|deals|crm|brief|intake/.test(p))).toBe(false);
     expect(doc).toMatchObject({ format: "miodio-company-export", version: 1, company: { name: "Acme" } });
   });
+
+  it("holds only quotes the team has sent, with only their lines", async () => {
+    // q1 was sent; q2 is a draft (or an AI draft) the client never saw.
+    const read = async (table: string) => {
+      if (table === "quotes") return [{ id: "q1", sent_at: "2026-12-01T00:00:00Z" }, { id: "q2", sent_at: null }];
+      if (table === "quote_items") return [{ id: "i1", quote_id: "q1" }, { id: "i2", quote_id: "q2" }];
+      return [];
+    };
+    const doc = await buildExportDocument(read, "org-1", { name: "Acme", status: "active" }, new Date());
+    expect(doc.data.quotes.map((row) => row.id)).toEqual(["q1"]);
+    expect(doc.data.quote_items.map((row) => row.id)).toEqual(["i1"]);
+  });
 });
 
 describe("screen helpers", () => {

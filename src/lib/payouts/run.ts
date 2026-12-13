@@ -30,7 +30,7 @@ import { monthName, statementEmail, type StatementNumbers } from "./emails";
 
 export type PrepareResult =
   | { send: true; referrer_id: string; net_cents: number; method: "standard" | "instant"; recipient: string }
-  | { send: false; reason: "not_approved" | "cancelled" | "no_recipient" };
+  | { send: false; reason: "not_approved" | "cancelled" | "no_recipient" | "not_active" };
 
 export interface PayoutDeps {
   settings(): Promise<PayoutSettings>;
@@ -119,7 +119,8 @@ export async function runPayoutJob(now: Date, deps: PayoutDeps): Promise<JobResu
 export async function sendOnePayout(payoutId: string, deps: Pick<PayoutDeps, "prepareSend" | "markSent" | "alert" | "provider">): Promise<boolean> {
   if (!deps.provider) return false;
   const ready = await deps.prepareSend(payoutId);
-  if (!ready.send) return ready.reason !== "no_recipient";
+  // No bank account yet, or the partner is paused or removed: it waits (false).
+  if (!ready.send) return ready.reason !== "no_recipient" && ready.reason !== "not_active";
   try {
     const stripeId = await deps.provider.send({ payoutId, recipientId: ready.recipient, netCents: ready.net_cents, method: ready.method });
     await deps.markSent(payoutId, stripeId);

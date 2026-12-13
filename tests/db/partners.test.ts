@@ -448,6 +448,17 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
       expect(failed.p).toEqual([{ status: "failed", failure_reason: "account_closed" }]);
     });
 
+    it("a partner paused after approval: the payout waits, still approved", async () => {
+      const r = await as("server", "aal1", async (q) => {
+        const [{ r: prep }] = await q(`select public.payout_prepare_send(${payout}) as r`);
+        const p = await q("select status from public.payouts");
+        return { prep, p };
+      }, `${built} update public.payouts set status = 'approved' where referrer_id = '${R1}';
+          update public.referrers set status = 'paused' where id = '${R1}';`);
+      expect(r.prep).toEqual({ send: false, reason: "not_active" });
+      expect(r.p).toEqual([{ status: "approved" }]);
+    });
+
     it("payouts are never deleted", async () => {
       expect(await as("server", "aal1", async (q) => {
         await q("reset role");
