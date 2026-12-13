@@ -1,5 +1,6 @@
-// Leads list (/team/leads): the simple stage 1 list of lead companies (the
-// full pipeline board is stage 3). One row per lead: its deal's stage, where
+// Leads list (/team/leads): the simple stage 1 list of lead companies. The
+// pipeline board (/team/pipeline) shows the same deals as cards in columns;
+// a link at the top opens it. One row per lead: its deal's stage, where
 // it came from, its booking and when anything last happened.
 // A manager sees only their own leads; admins see all (the database decides).
 import Link from "next/link";
@@ -16,12 +17,14 @@ export default async function LeadsPage({ searchParams }: PageProps<"/team/leads
   const notices = readNotices(await searchParams);
   const t = await getTranslations("team.leads");
   const d = await getTranslations("team.dashboard");
+  const p = await getTranslations("pipeline");
   const format = await getFormatter();
   const leads = await listLeads();
 
   return (
     <>
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { count: leads.length })} />
+      <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { count: leads.length })}
+        right={<Link href="/team/pipeline" className="text-sm font-medium text-blue hover:underline">{p("openBoard")}</Link>} />
       <Notices {...notices} />
       <Panel>
         {leads.length === 0 ? <Empty>{t("none")}</Empty> : (
