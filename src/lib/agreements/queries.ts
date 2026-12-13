@@ -82,11 +82,11 @@ export type SignatureEvent = {
   ip_source: string | null;
 };
 
-const QUOTE_COLUMNS =
+export const QUOTE_COLUMNS =
   "id, org_id, status, source, title, scope, total_cents, deposit_percent, contract_template_key, valid_until, " +
   "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, timeline, signer_name, " +
   "signer_email, signer_title, client_legal_name, client_address, allow_pay_in_full, is_test";
-const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
+export const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
 const CONTRACT_COLUMNS = "id, quote_id, title, status, signed_at, signed_pdf_file_id, created_at";
 
 const sortLines = (q: Quote): Quote => ({ ...q, quote_items: [...(q.quote_items ?? [])].sort((a, b) => a.position - b.position) });

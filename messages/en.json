@@ -3930,5 +3930,36 @@
         }
       }
     }
+  },
+  "proposal": {
+    "eyebrow": "Proposal",
+    "unavailableTitle": "This link is not available",
+    "unavailable": "It may have been withdrawn, already accepted, or past its date. Please contact MioDio for a new link.",
+    "codeTitle": "Open proposal {number}",
+    "codeIntro": "To keep it private, we email a 6-digit code to {email}.",
+    "sendCode": "Email me a code",
+    "sendAgain": "Send a new code",
+    "codeSent": "Code sent. It works for 10 minutes.",
+    "codeLabel": "6-digit code",
+    "open": "Open proposal",
+    "preparedFor": "Prepared for {name}",
+    "validUntil": "Valid until {date}",
+    "testNote": "Test proposal: it can't be accepted or paid for real.",
+    "purpose": "Purpose",
+    "scope": "Scope",
+    "deliverables": "Deliverables",
+    "timeline": "Timeline",
+    "price": "Price",
+    "payInFull": "You can pay the deposit now or pay in full.",
+    "nextStep": "Signing and payment will open on this page.",
+    "errors": {
+      "unavailable": "This proposal is not available any more.",
+      "tooMany": "Too many tries. Please wait a while and try again.",
+      "emailFailed": "We couldn't send the email just now. Please try again.",
+      "badCode": "Enter the 6 digits from the email.",
+      "wrong": "That code isn't right. Please check the email and try again.",
+      "expired": "That code has expired or was used up. Send a new one.",
+      "failed": "Something went wrong. Please try again."
+    }
   }
 }
