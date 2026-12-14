@@ -43,7 +43,7 @@ export function wantedPrice(offer: OfferRow, productId: string, method: PlanPayM
     tax_behavior: "exclusive",
     ...(isCarePlan ? { recurring: { interval: "month" as const } } : {}),
     // pay_method tells the two care plan prices apart in Stripe's dashboard.
-    metadata: { offer_id: offer.id, ...(isCarePlan ? { pay_method: method } : {}) },
+    metadata: { offer_id: offer.id, ...(isCarePlan ? { pay_method: method, base_cents: String(base) } : {}) },
   };
 }
 

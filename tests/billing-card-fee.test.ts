@@ -224,4 +224,52 @@ describe("webhook", () => {
     w.stripe.invoices.set("in_renew2", draft);
     expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBe("allowBank");
   });
+
+  it("a switch made after the renewal draft exists fixes that draft too, both ways", async () => {
+    const w = await setup();
+    const sub = await startCarePlan(w.deps, { orgId: ORG_A, offerId: OFFER_CARE });
+    w.stripe.subscriptions.get(sub)!.status = "active";
+    const draft = w.stripe.invoice("in_renew3", {
+      customer: w.customer, billing_reason: "subscription_cycle", total: BANK,
+      parent: { subscription_details: { subscription: sub } },
+      lines: { object: "list", has_more: false, data: [{ id: "il_3", amount: BANK, quantity: 1, metadata: {}, pricing: { price_details: { price: w.offer.stripe_price_id } } }] },
+    });
+    w.stripe.invoices.set("in_renew3", draft);
+    // invoice.created already ran: nothing to do while bank pays.
+    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBe("none");
+    // Now the client picks a card: the draft gets the card fee line.
+    savePm(w, "pm_card1", "card");
+    await choosePlanMethod(w.deps, ORG_A, "pm_card1");
+    const lines = () => (w.stripe.invoices.get("in_renew3")!.lines as { data: { metadata: Record<string, string>; amount: number }[] }).data;
+    expect(lines().filter((l) => l.metadata.card_fee === "true").map((l) => l.amount)).toEqual([CARD - BANK]);
+    // Running it again adds no second fee line.
+    await adjustDraftRenewal(w.deps, w.stripe.invoices.get("in_renew3") as unknown as Stripe.Invoice);
+    expect(lines().filter((l) => l.metadata.card_fee === "true")).toHaveLength(1);
+    // And back to the bank account: the fee line comes off.
+    savePm(w, "pm_bank1", "us_bank_account");
+    await choosePlanMethod(w.deps, ORG_A, "pm_bank1");
+    expect(lines().filter((l) => l.metadata.card_fee === "true")).toHaveLength(0);
+  });
+
+  it("a plan still on an older price keeps its own amount when the way to pay changes", async () => {
+    const w = await setup();
+    const sub = await startCarePlan(w.deps, { orgId: ORG_A, offerId: OFFER_CARE });
+    w.stripe.subscriptions.get(sub)!.status = "active";
+    // The catalog price goes up; the running plan keeps $299.
+    w.offer.list_price_cents = 39_900;
+    await syncOffer(w.deps, OFFER_CARE);
+    savePm(w, "pm_card1", "card");
+    await choosePlanMethod(w.deps, ORG_A, "pm_card1");
+    let req = lastSubUpdate(w, sub)!;
+    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(CARD));
+    expect(req.body["payment_settings[payment_method_types][0]"]).toBe("card");
+    // The mirror still knows the plan's offer.
+    expect(w.db.subscriptions.find((r) => r.stripe_subscription_id === sub)!.offer_id).toBe(OFFER_CARE);
+    // Back to bank: $299 again, bank only.
+    savePm(w, "pm_bank1", "us_bank_account");
+    await choosePlanMethod(w.deps, ORG_A, "pm_bank1");
+    req = lastSubUpdate(w, sub)!;
+    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(BANK));
+    expect(req.body["payment_settings[payment_method_types][0]"]).toBe("us_bank_account");
+  });
 });

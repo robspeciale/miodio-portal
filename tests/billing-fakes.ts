@@ -52,13 +52,14 @@ export function fakeStripe() {
   });
 
   // Adds one line to an invoice held in memory and updates its totals.
-  function addLine(invoiceId: string, body: Record<string, string>) {
+  function addLine(invoiceId: string, body: Record<string, string>, invoiceItem?: string) {
     const inv = invoices.get(invoiceId)!;
     const qty = Number(body.quantity ?? 1);
     const amount = body.amount ? Number(body.amount) : Number(body["price_data[unit_amount]"]) * qty;
     const meta = Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v]));
     const lines = inv.lines as { data: unknown[] };
-    lines.data.push({ id: next("il"), amount, quantity: qty, description: body.description, metadata: meta, taxes: [], discount_amounts: [] });
+    lines.data.push({ id: next("il"), amount, quantity: qty, description: body.description, metadata: meta, taxes: [], discount_amounts: [],
+      parent: invoiceItem ? { type: "invoice_item_details", invoice_item_details: { invoice_item: invoiceItem } } : null });
     inv.subtotal = (inv.subtotal as number) + amount;
     inv.total = inv.subtotal;
     inv.amount_remaining = inv.total;
@@ -76,7 +77,8 @@ export function fakeStripe() {
     if ((m = path.match(/^\/v1\/products\/([^/]+)$/))) return [200, { id: m[1], object: "product" }];
     if (method === "POST" && path === "/v1/prices") {
       const p = { id: next("price"), object: "price", active: true, product: body.product, currency: body.currency,
-        unit_amount: Number(body.unit_amount), recurring: body["recurring[interval]"] ? { interval: body["recurring[interval]"] } : null };
+        unit_amount: Number(body.unit_amount), recurring: body["recurring[interval]"] ? { interval: body["recurring[interval]"] } : null,
+        metadata: meta };
       prices.set(p.id, p);
       return [200, p];
     }
@@ -92,9 +94,24 @@ export function fakeStripe() {
       invoices.set(inv.id, inv);
       return [200, inv];
     }
+    if (method === "GET" && path === "/v1/invoices") {
+      const list = [...invoices.values()].filter((i) => (!body.status || i.status === body.status)
+        && (!body.subscription || (i.parent as { subscription_details?: { subscription?: string } } | null)?.subscription_details?.subscription === body.subscription));
+      return [200, { object: "list", has_more: false, data: list }];
+    }
+    if ((m = path.match(/^\/v1\/invoiceitems\/([^/]+)$/)) && method === "DELETE") {
+      // Takes the line made from this invoice item off its invoice.
+      for (const inv of invoices.values()) {
+        const lines = inv.lines as { data: { parent?: { invoice_item_details?: { invoice_item?: string } }; amount: number }[] };
+        const i = lines.data.findIndex((l) => l.parent?.invoice_item_details?.invoice_item === m![1]);
+        if (i >= 0) { inv.total = (inv.total as number) - lines.data[i].amount; lines.data.splice(i, 1); }
+      }
+      return [200, { id: m[1], deleted: true }];
+    }
     if (method === "POST" && path === "/v1/invoiceitems") {
-      if (invoices.has(body.invoice)) addLine(body.invoice, body);
-      return [200, { id: next("ii"), object: "invoiceitem" }];
+      const ii = next("ii");
+      if (invoices.has(body.invoice)) addLine(body.invoice, body, ii);
+      return [200, { id: ii, object: "invoiceitem" }];
     }
     if ((m = path.match(/^\/v1\/invoices\/([^/]+)\/(finalize|send|void|pay)$/))) {
       const inv = invoices.get(m[1])!;
@@ -134,6 +151,13 @@ export function fakeStripe() {
       if (method === "POST" && body["items[0][price]"]) {
         const items = s.items as { data: { price: { id: string } }[] };
         items.data[0].price = { id: body["items[0][price]"] };
+      }
+      if (method === "POST" && body["items[0][price_data][unit_amount]"]) {
+        // An inline price: Stripe makes a price just for this plan.
+        const p = { id: next("price"), object: "price", active: false, product: body["items[0][price_data][product]"], currency: "usd",
+          unit_amount: Number(body["items[0][price_data][unit_amount]"]), recurring: { interval: "month" }, metadata: {} };
+        prices.set(p.id, p);
+        (s.items as { data: { price: { id: string } }[] }).data[0].price = { id: p.id };
       }
       if (method === "POST" && body.default_payment_method) s.default_payment_method = body.default_payment_method;
       if (method === "POST" && Object.keys(meta).length) s.metadata = meta;
