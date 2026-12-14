@@ -146,6 +146,9 @@ export type SubscriptionRow = {
   trial_end: string | null;
   cancel_at_period_end: boolean;
   automatic_tax: boolean;
+  // How it is paid and its monthly price before tax, from Stripe (card fee).
+  pay_method?: "ach" | "card" | null;
+  amount_cents?: number | null;
   payment_failed_at?: string | null;
   retries_exhausted_at?: string | null;
 };

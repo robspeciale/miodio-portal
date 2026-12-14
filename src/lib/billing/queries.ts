@@ -72,6 +72,8 @@ export type SubscriptionItem = {
   stripe_subscription_id: string;
   // The plan's Stripe price: its offer's bank or card price (card fee).
   stripe_price_id: string | null;
+  pay_method: "ach" | "card" | null;
+  amount_cents: number | null;
   status: string;
   current_period_end: string | null;
   trial_end: string | null;
@@ -142,7 +144,7 @@ export const listPayments = cache(async (limit = 100): Promise<PaymentListItem[]
 export const listSubscriptions = cache(async (orgId: string): Promise<SubscriptionItem[]> => {
   const { supabase } = await getAuth();
   return must(await supabase.from("subscriptions")
-    .select("id, org_id, offer_id, stripe_subscription_id, stripe_price_id, status, current_period_end, trial_end, cancel_at_period_end, payment_failed_at, retries_exhausted_at")
+    .select("id, org_id, offer_id, stripe_subscription_id, stripe_price_id, pay_method, amount_cents, status, current_period_end, trial_end, cancel_at_period_end, payment_failed_at, retries_exhausted_at")
     .eq("org_id", orgId).order("created_at", { ascending: false })) as SubscriptionItem[];
 });
 

@@ -205,22 +205,29 @@ export default async function BillingPage() {
   );
 }
 
-// What the care plan costs: how it is paid now, and both prices (bank
-// transfer has no card fee; card is (price + $0.30) / 0.971).
+// What the care plan costs: how it is paid now and what it really costs a
+// month (from Stripe: a plan keeps its price when the catalog changes),
+// and both prices for its base (bank transfer has no card fee; card is
+// (price + $0.30) / 0.971).
 function PlanPrice({ plan, offer, usd, tb }: {
-  plan: { stripe_price_id: string | null; status: string };
-  offer: { list_price_cents: number | null; founding_price_cents: number | null; stripe_card_price_id: string | null } | undefined;
+  plan: { pay_method: "ach" | "card" | null; amount_cents: number | null; status: string };
+  offer: { list_price_cents: number | null; founding_price_cents: number | null } | undefined;
   usd: (cents: number) => string;
   tb: (key: "plan.prices" | "plan.paidByCard" | "plan.paidByBank", values: Record<string, string>) => string;
 }) {
-  const base = offer ? currentPriceCents(offer) : null;
-  if (!offer || base === null || plan.status === "canceled") return null;
-  const card = cardCents(base);
-  const byCard = !!plan.stripe_price_id && plan.stripe_price_id === offer.stripe_card_price_id;
+  if (plan.status === "canceled") return null;
+  const byCard = plan.pay_method === "card";
+  const catalog = offer ? currentPriceCents(offer) : null;
+  // The plan's own bank price: its amount when paid by bank. A card-paid
+  // plan's bank price is the catalog price only if its card amount matches.
+  const base = !byCard ? plan.amount_cents ?? catalog
+    : catalog !== null && (plan.amount_cents === null || cardCents(catalog) === plan.amount_cents) ? catalog : null;
+  const paid = plan.amount_cents ?? (base === null ? null : byCard ? cardCents(base) : base);
+  if (paid === null) return null;
   return (
     <div className="text-sm text-ink-2">
-      <p className="font-medium text-ink">{byCard ? tb("plan.paidByCard", { amount: usd(card) }) : tb("plan.paidByBank", { amount: usd(base) })}</p>
-      <p className="text-xs text-ink-3">{tb("plan.prices", { bank: usd(base), card: usd(card) })}</p>
+      <p className="font-medium text-ink">{byCard ? tb("plan.paidByCard", { amount: usd(paid) }) : tb("plan.paidByBank", { amount: usd(paid) })}</p>
+      {base !== null && <p className="text-xs text-ink-3">{tb("plan.prices", { bank: usd(base), card: usd(cardCents(base)) })}</p>}
     </div>
   );
 }

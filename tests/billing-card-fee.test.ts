@@ -263,13 +263,18 @@ describe("webhook", () => {
     let req = lastSubUpdate(w, sub)!;
     expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(CARD));
     expect(req.body["payment_settings[payment_method_types][0]"]).toBe("card");
-    // The mirror still knows the plan's offer.
-    expect(w.db.subscriptions.find((r) => r.stripe_subscription_id === sub)!.offer_id).toBe(OFFER_CARE);
+    // The mirror still knows the plan's offer, and what it really costs.
+    const row = () => w.db.subscriptions.find((r) => r.stripe_subscription_id === sub)!;
+    expect(row().offer_id).toBe(OFFER_CARE);
+    expect(row().pay_method).toBe("card");
+    expect(row().amount_cents).toBe(CARD);
     // Back to bank: $299 again, bank only.
     savePm(w, "pm_bank1", "us_bank_account");
     await choosePlanMethod(w.deps, ORG_A, "pm_bank1");
     req = lastSubUpdate(w, sub)!;
     expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(BANK));
     expect(req.body["payment_settings[payment_method_types][0]"]).toBe("us_bank_account");
+    expect(row().pay_method).toBe("ach");
+    expect(row().amount_cents).toBe(BANK);
   });
 });

@@ -312,7 +312,15 @@ export async function mirrorSubscription(deps: BillingDeps, sub: Stripe.Subscrip
   if (!orgId) return;
   const item = sub.items?.data?.[0];
   const priceId = idOf(item?.price ?? null);
-  const offer = priceId ? await deps.store.offerByPrice(priceId) : null;
+  const offer = (priceId ? await deps.store.offerByPrice(priceId) : null)
+    ?? (UUID.test(sub.metadata?.offer_id ?? "") ? await deps.store.offer(sub.metadata!.offer_id) : null);
+  // What it really costs and how it is paid (a plan keeps its price when
+  // the catalog changes, so the Billing page reads these).
+  const ref = item?.price as Stripe.Price | string | undefined;
+  const price = typeof ref === "object" && typeof ref.unit_amount === "number" ? ref
+    : priceId ? await deps.stripe.prices.retrieve(priceId).catch(() => null) : null;
+  const payMethod: PlanPayMethod = sub.metadata?.pay_method === "card" || price?.metadata?.pay_method === "card"
+    || (!!priceId && priceId === offer?.stripe_card_price_id) ? "card" : "ach";
   await deps.store.upsertSubscription({
     org_id: orgId,
     offer_id: offer?.id ?? existing?.offer_id ?? null,
@@ -324,6 +332,8 @@ export async function mirrorSubscription(deps: BillingDeps, sub: Stripe.Subscrip
     trial_end: iso(sub.trial_end),
     cancel_at_period_end: sub.cancel_at_period_end,
     automatic_tax: sub.automatic_tax?.enabled === true,
+    pay_method: payMethod,
+    amount_cents: typeof price?.unit_amount === "number" ? price.unit_amount * Math.max(1, item?.quantity ?? 1) : null,
   });
 }
 

@@ -16,3 +16,16 @@ alter table public.offers
 
 comment on column public.offers.stripe_card_price_id is
   'Care plans only: the monthly Stripe price charged when the company pays by card ((price + $0.30) / 0.971). Filled in by the server.';
+
+-- What each running plan really costs a month, and how it is paid, copied
+-- from Stripe by the server (mirrorSubscription). A plan keeps its price
+-- when the catalog price changes later, so the Billing page shows these,
+-- not the catalog's price.
+alter table public.subscriptions
+  add column pay_method text check (pay_method in ('ach', 'card')),
+  add column amount_cents integer check (amount_cents >= 0);
+
+comment on column public.subscriptions.pay_method is
+  'How the plan is paid: ach (bank, listed price) or card (with the card fee). From Stripe.';
+comment on column public.subscriptions.amount_cents is
+  'The plan''s monthly price in cents before tax, as Stripe charges it. From Stripe.';
