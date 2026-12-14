@@ -94,7 +94,10 @@ describe.skipIf(!SUPABASE_URL)("alerts, end to end in a browser", () => {
     await db.query("insert into public.staff_members (user_id, role, email, full_name) values ($1, 'manager', $2, 'Alert Manager')",
       [ids.manager, emails.manager]);
     await db.query("insert into public.org_assignments (org_id, staff_user_id) values ($1, $2)", [ids.org, ids.manager]);
-    ids.thread = await one("insert into public.threads (org_id, subject, created_by) values ($1, 'Site launch', $2) returning id",
+    // The AI Assistant is switched off in this thread: with it on (the
+    // default), its "needs a person" alert can land before or after the
+    // reply alert, which made this test pass or fail by timing alone.
+    ids.thread = await one("insert into public.threads (org_id, subject, created_by, assistant_on) values ($1, 'Site launch', $2, false) returning id",
       [ids.org, ids.owner]);
 
     browser = await chromium.launch();
