@@ -78,4 +78,4 @@ export function checkPrices(answer: string, allowedCents: Iterable<number>, pers
 // The fixed line shown instead of an answer that failed twice.
 export const QUOTED_PRICE_FALLBACK =
   "Our team prices this for your business after a short conversation, so I can't give a number here. " +
-  "A Clarity Session is the best next step, and I'm happy to help you book one.";
+  "A Strategy Session is the best next step, and I'm happy to help you book one.";

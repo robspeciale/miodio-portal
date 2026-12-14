@@ -50,7 +50,7 @@ type Props = {
   // Entries that only some roles get (audit.view, impersonate.view_as,
   // content.manage for templates, llm.manage or ops.view for the AI pages).
   show: { audit: boolean; viewAs: boolean; templates?: boolean; ai: boolean; affiliates?: boolean; retention?: boolean };
-  // The small number on Leads: held Clarity Sessions waiting for a decision.
+  // The small number on Leads: held Strategy Sessions waiting for a decision.
   heldSessions: number;
   // The small number on Messages: conversations with something new for
   // this person (src/lib/team-inbox/queries.ts). Optional, 0 when absent.

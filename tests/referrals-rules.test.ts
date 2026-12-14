@@ -121,7 +121,7 @@ describe("computeRewards", () => {
     expect(run(rule(), [s, build], build.id, asPrior(first))).toMatchObject([{ baseCents: 350_000, amountCents: 35_000 }]);
   });
 
-  it("first_purchase: a second, later order earns nothing (no Clarity Session first)", () => {
+  it("first_purchase: a second, later order earns nothing (no Strategy Session first)", () => {
     const a = inv({ quoteId: "q1", kind: "deposit", paidAt: "2027-01-01T00:00:00Z", lines: [["fibers", 100_000]] });
     const b = inv({ quoteId: "q2", kind: "deposit", paidAt: "2027-05-01T00:00:00Z", lines: [["fibers", 100_000]] });
     expect(run(rule(), [a, b], b.id)).toEqual([]);

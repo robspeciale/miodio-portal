@@ -1,6 +1,6 @@
 "use server";
 // Server actions for the team screens: confirming or declining a held
-// Clarity Session, notes on a lead, creating and archiving client companies,
+// Strategy Session, notes on a lead, creating and archiving client companies,
 // managers, invitations, projects, milestones, updates and approval items.
 //
 // How every action works:
@@ -73,7 +73,7 @@ async function session() {
 // Leads
 // ---------------------------------------------------------------------------
 
-// Confirm or decline a held Clarity Session (stage 1: by hand, after the
+// Confirm or decline a held Strategy Session (stage 1: by hand, after the
 // team sent the payment link). Form: booking, decision ("confirm" or
 // "decline"), org (the lead, for the way back; may be empty).
 // The database function public.decide_held_booking checks crm.manage for

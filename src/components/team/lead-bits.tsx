@@ -1,5 +1,5 @@
 // Small pieces for the leads screens: the deal-stage pill, the booking
-// status pill and the Confirm / Decline buttons for a held Clarity Session.
+// status pill and the Confirm / Decline buttons for a held Strategy Session.
 import { getTranslations } from "next-intl/server";
 import type { BookingStatus, Stage } from "@/lib/team/queries";
 import { decideBooking } from "@/lib/team/actions";
@@ -17,7 +17,7 @@ export async function BookingPill({ status }: { status: BookingStatus }) {
   return <Pill tone={tone}>{t(status)}</Pill>;
 }
 
-// Confirm or Decline a held Clarity Session. Two small forms that run the
+// Confirm or Decline a held Strategy Session. Two small forms that run the
 // decideBooking server action (it works without JavaScript).
 export async function DecideButtons({ bookingId, orgId }: { bookingId: string; orgId: string | null }) {
   const t = await getTranslations("team.booking");

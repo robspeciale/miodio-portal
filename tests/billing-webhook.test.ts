@@ -1,4 +1,4 @@
-// The Stripe webhook (processWebhook) and the Clarity Session hold flow:
+// The Stripe webhook (processWebhook) and the Strategy Session hold flow:
 // signature check, each event handled once, Checkout completed / expired,
 // care plan payment failures (banner, Owner alert, past_due and a manager
 // alert after the last retry, nothing switched off), deposits turning a
@@ -23,12 +23,12 @@ function delivery(type: string, object: Record<string, unknown>, id = `evt_${++s
 }
 const send = (w: ReturnType<typeof fakeDeps>, d: ReturnType<typeof delivery>) => processWebhook(d.payload, d.signature, SECRET, w.deps);
 
-// A paid Clarity Session Checkout, with the invoice Checkout made for it.
+// A paid Strategy Session Checkout, with the invoice Checkout made for it.
 function paidCheckout(w: ReturnType<typeof fakeDeps>) {
   w.stripe.invoices.set("in_cs", w.stripe.invoice("in_cs", {
     status: "paid", customer: "cus_new", subtotal: 49_700, total: 49_700, amount_paid: 49_700,
     metadata: { booking_id: BOOKING_ID, kind: "clarity_session" },
-    lines: { data: [{ id: "il_cs", amount: 49_700, quantity: 1, description: "Clarity Session", metadata: {}, taxes: [], discount_amounts: [] }], has_more: false },
+    lines: { data: [{ id: "il_cs", amount: 49_700, quantity: 1, description: "Strategy Session", metadata: {}, taxes: [], discount_amounts: [] }], has_more: false },
   }));
   w.db.bookings[0].stripe_checkout_session_id = "cs_1";
   return {
@@ -75,7 +75,7 @@ describe("signature and replay", () => {
   });
 });
 
-describe("Clarity Session Checkout", () => {
+describe("Strategy Session Checkout", () => {
   it("the session is cards only, ends in about 30 minutes, carries the booking id and makes an invoice", async () => {
     const w = fakeDeps();
     const url = await startClarityCheckout(w.deps, BOOKING_ID, "https://app.example.test");

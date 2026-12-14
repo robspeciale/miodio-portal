@@ -267,7 +267,7 @@ export function offer(over: Partial<OfferRow> & Pick<OfferRow, "id" | "key">): O
 export const ADDRESS = { line1: "1 Main St", city: "Austin", state: "TX", postal_code: "78701", country: "US" };
 
 // The usual sample world: client A with an address, a lead company, the
-// catalog, and one held remote Clarity Session.
+// catalog, and one held remote Strategy Session.
 export function fakeDeps(opts: { taxOn?: boolean; calcom?: (uid: string) => CalcomResult } = {}) {
   const s = fakeStripe();
   const { store, db } = memoryStore({ settings: { salesTaxEnabled: opts.taxOn ?? false } });

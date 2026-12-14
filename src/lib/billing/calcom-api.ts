@@ -1,6 +1,6 @@
 // Confirming or declining a held Cal.com booking, through Cal.com's API v2.
 //
-// Why: a Clarity Session is placed in Cal.com as a booking that needs
+// Why: a Strategy Session is placed in Cal.com as a booking that needs
 // confirmation, so Cal.com keeps the time blocked while it is "held"
 // (flow 1, step 6). Paying confirms it; an unpaid hold is declined
 // (flow 2, steps 4 and 7). The portal had no Cal.com API client before

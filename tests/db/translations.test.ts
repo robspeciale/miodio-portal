@@ -165,10 +165,12 @@ describe.skipIf(!ADMIN_URL)("translations", () => {
     });
 
     it("has versioned instructions", async () => {
-      const { rows } = await h.db.query("select version, body from public.ai_prompts where key = 'translation.instructions'");
-      expect(rows).toHaveLength(1);
-      expect(rows[0].version).toBe(1);
+      // Version 1, then version 2 from the Strategy Session rename.
+      const { rows } = await h.db.query("select version, body from public.ai_prompts where key = 'translation.instructions' order by version");
+      expect(rows.map((r) => r.version)).toEqual([1, 2]);
       expect(rows[0].body).toContain("placeholder");
+      expect(rows[1].body).toContain("Strategy Session");
+      expect(rows[1].body).not.toContain("Clarity Session");
     });
   });
 

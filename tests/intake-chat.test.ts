@@ -216,9 +216,9 @@ describe("one chat turn", () => {
 
   it("an invented price is asked for once more; a clean second answer is used", async () => {
     const { store, audits } = makeStore();
-    const runAi = runAiWith(ok(answer("AI Fibers start at $1,800.", {})), ok(answer("The team quotes AI Fibers after a Clarity Session.", {})));
+    const runAi = runAiWith(ok(answer("AI Fibers start at $1,800.", {})), ok(answer("The team quotes AI Fibers after a Strategy Session.", {})));
     const result = await chatTurn(turn("How much are AI Fibers?"), { store, runAi, scheduleBrief: vi.fn() });
-    expect(result).toMatchObject({ mode: "ai", reply: "The team quotes AI Fibers after a Clarity Session." });
+    expect(result).toMatchObject({ mode: "ai", reply: "The team quotes AI Fibers after a Strategy Session." });
     expect(calls).toHaveLength(2);
     expect(calls[1].conversationId).toBe("conv-1");
     expect(calls[1].messages.at(-1)?.content).toMatch(/Note from the MioDio portal/);

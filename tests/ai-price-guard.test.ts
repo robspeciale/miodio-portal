@@ -24,7 +24,7 @@ describe("findAmounts", () => {
 
 describe("checkPrices", () => {
   it("passes listed prices", () => {
-    expect(checkPrices("A Clarity Session is $1,500 and Starter is $2,500.", LISTED, "")).toEqual({ ok: true });
+    expect(checkPrices("A Strategy Session is $1,500 and Starter is $2,500.", LISTED, "")).toEqual({ ok: true });
   });
 
   it("fails an invented price for a quoted offer", () => {
@@ -38,6 +38,6 @@ describe("checkPrices", () => {
   });
 
   it("an answer with no amounts passes", () => {
-    expect(checkPrices("The team will quote that after a Clarity Session.", LISTED, "")).toEqual({ ok: true });
+    expect(checkPrices("The team will quote that after a Strategy Session.", LISTED, "")).toEqual({ ok: true });
   });
 });

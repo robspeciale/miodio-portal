@@ -1,5 +1,5 @@
 // Team billing (/team/billing): invoices across clients, payments with
-// refunds, on-site Clarity Session requests, and starting a care plan.
+// refunds, on-site Strategy Session requests, and starting a care plan.
 //
 // Rights (checked again by every server action, src/lib/billing/team-actions.ts):
 //   invoices.manage  create, send, void, record an offline payment (admins, superadmins)

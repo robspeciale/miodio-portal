@@ -13,7 +13,7 @@
 //   * a signed Cal.com booking for that lead is held, linked and noted on the
 //     deal; a bad signature is refused; a repeat changes nothing; a
 //     cancellation releases the hold;
-//   * a Clarity Session from someone with no account emails them a link,
+//   * a Strategy Session from someone with no account emails them a link,
 //     and following it creates their lead account with the booking linked.
 //
 // Skipped unless E2E_SUPABASE_URL is set. To run it (see auth-flow.test.ts):
@@ -206,7 +206,7 @@ describe.skipIf(!SUPABASE_URL)("public capture routes, end to end", () => {
     expect((await db.query("select org_id, status from public.bookings where cal_booking_uid = $1", [uid])).rows).toEqual([
       { org_id: org.id, status: "held" },
     ]);
-    const notes = await db.query("select body from public.crm_activities where org_id = $1 and body like 'Clarity Session requested%'", [org.id]);
+    const notes = await db.query("select body from public.crm_activities where org_id = $1 and body like 'Strategy Session requested%'", [org.id]);
     expect(notes.rows).toHaveLength(1);
     expect((await db.query(
       "select s.key from public.deals d join public.pipeline_stages s on s.id = d.stage_id where d.org_id = $1", [org.id])).rows).toEqual([
@@ -217,7 +217,7 @@ describe.skipIf(!SUPABASE_URL)("public capture routes, end to end", () => {
     expect((await db.query("select status from public.bookings where cal_booking_uid = $1", [uid])).rows).toEqual([{ status: "released" }]);
   }, 30_000);
 
-  it("a Clarity Session from someone with no account emails them a link that creates their lead account", async () => {
+  it("a Strategy Session from someone with no account emails them a link that creates their lead account", async () => {
     const uid = `e2e-${run}-2`;
     expect((await calcom("BOOKING_CREATED", clarity(uid, walkIn))).status).toBe(200);
     expect((await db.query("select org_id, status from public.bookings where cal_booking_uid = $1", [uid])).rows).toEqual([

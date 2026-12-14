@@ -221,7 +221,7 @@ function Card({ card, columns, staff, me, filters, dragging, onDragStart, onDrag
         )}
       </dl>
 
-      {/* A held Clarity Session: confirm or decline right here (crm.manage). */}
+      {/* A held Strategy Session: confirm or decline right here (crm.manage). */}
       {card.session?.held && (
         <div className="flex gap-2">
           {(["confirm", "decline"] as const).map((decision) => (
