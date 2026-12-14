@@ -87,7 +87,11 @@ export function fillNda(p: ProposalFacts, effectiveDate: string): string {
       "",
     ].join("\n");
   }
-  for (const [blank, value] of Object.entries(replacements)) {
+  for (const [blank, raw] of Object.entries(replacements)) {
+    // Each blank sits inside one line of bold text, so a value typed on
+    // several lines (an address) is joined with commas: a line break would
+    // end the bold early and show stray ** marks.
+    const value = raw.trim().split(/\s*\n\s*/).filter(Boolean).join(", ");
     if (!value.trim()) throw new Error(`NDA blank left unfilled: ${blank}`);
     text = text.split(blank).join(value);
   }

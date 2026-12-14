@@ -37,6 +37,11 @@ describe("the NDA", () => {
     expect(nda).toContain("the one electronic signature of Ann Owner, Owner");
   });
 
+  it("joins an address typed on several lines, so the bold text stays whole", () => {
+    const nda = fillNda({ ...facts, clientAddress: "111 Main Street\r\n\nOrlando, FL 32801 " }, "2026-12-13");
+    expect(nda).toContain("with an address at **111 Main Street, Orlando, FL 32801**, acting through");
+  });
+
   it("refuses to fill with a blank left", () => {
     expect(() => fillNda({ ...facts, clientEntity: null }, "2026-12-13")).toThrow(/ENTITY TYPE/);
     expect(ndaMissing({ signerTitle: "", clientEntity: null, clientAddress: "x", purpose: " " }))
