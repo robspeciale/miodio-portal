@@ -42,3 +42,30 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   Owner. Clarity Session checkouts also stopped asking Stripe for an
   invoice. Stripe's receipt email needs Settings > Customer emails >
   "Successful payments" on (live mode).
+
+## pay.miodiollc.com (step 7)
+
+Proposal links open on pay.miodiollc.com. It is the portal app itself, added
+as a second address on the portal's Vercel project. src/lib/pay-host.ts
+decides what each address serves:
+
+- pay.miodiollc.com serves only `/o/<code>` (the link page and its sealed
+  PDF), `/verify` and `/terms`, plus files such as icons. Any other page or
+  API call there is redirected (308) to the same path on the portal.
+- On the portal's own address, a `/o/<code>` link is redirected to the pay
+  address, but only when `PAY_URL` is set (so preview copies keep working).
+- When `PAY_URL` and `PORTAL_URL` are the same address (the test site), nothing
+  is split.
+
+Setup at launch, on the live portal's Vercel project:
+
+1. Settings > Domains: add `pay.miodiollc.com` next to `app.miodiollc.com`.
+2. At the DNS host for miodiollc.com: one CNAME record, name `pay`, value
+   as Vercel shows it (usually `cname.vercel-dns.com`).
+3. Environment variables: `PAY_URL=https://pay.miodiollc.com` and
+   `PORTAL_URL=https://app.miodiollc.com`, then redeploy.
+4. Supabase Auth: nothing to add. The client never signs in on the pay
+   address; the one-time code is the portal's own, not a Supabase sign-in.
+
+The test site sets `PAY_URL` to its own address (scripts/setup-staging.ts),
+so links made there open there.
