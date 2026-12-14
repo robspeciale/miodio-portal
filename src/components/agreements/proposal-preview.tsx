@@ -96,27 +96,34 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
       {part("price", (
         <>
           <h2 className="mb-2 font-display text-base font-semibold">{t("price")}</h2>
+          {/* The same columns as the client's page (LinesTable): item, qty, unit price, amount. */}
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
+            <thead className="text-xs text-ink-3">
+              <tr><th className="py-2 pr-3 font-normal">{tl("item")}</th><th className="py-2 pr-3 font-normal">{tl("quantity")}</th>
+                <th className="py-2 pr-3 text-right font-normal">{tl("unit")}</th><th className="py-2 text-right font-normal">{tl("amount")}</th></tr>
+            </thead>
             <tbody>
               {data.lines.map((l) => (
-                <tr key={l.id} className="border-t border-hair align-top first:border-t-0">
+                <tr key={l.id} className="border-t border-hair align-top">
                   <td className="py-2 pr-3">
                     <span className="font-medium">{l.name}</span>
                     {l.description && <span className="block text-ink-2">{l.description}</span>}
                   </td>
-                  <td className="py-2 text-right font-mono">
-                    {l.unitCents === null ? tl("toBePriced") : formatCents(l.unitCents * l.quantity)}
-                  </td>
+                  <td className="py-2 pr-3 font-mono">{l.quantity}</td>
+                  <td className="py-2 pr-3 text-right font-mono">{l.unitCents === null ? tl("toBePriced") : formatCents(l.unitCents)}</td>
+                  <td className="py-2 text-right font-mono">{l.unitCents === null ? "–" : formatCents(l.unitCents * l.quantity)}</td>
                 </tr>
               ))}
             </tbody>
             <tfoot>
-              <tr className="border-t border-hair"><td className="py-2 pr-3 text-right">{tl("total")}</td>
+              <tr className="border-t border-hair"><td colSpan={3} className="py-2 pr-3 text-right">{tl("total")}</td>
                 <td className="py-2 text-right font-mono font-semibold">{formatCents(data.totalCents)}</td></tr>
-              <tr><td className="py-1 pr-3 text-right text-ink-2">{tl("deposit", { percent: data.depositPercent })}</td>
+              <tr><td colSpan={3} className="py-1 pr-3 text-right text-ink-2">{tl("deposit", { percent: data.depositPercent })}</td>
                 <td className="py-1 text-right font-mono text-ink-2">{formatCents(deposit)}</td></tr>
             </tfoot>
           </table>
+          </div>
           {data.allowPayInFull && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
         </>
       ), card)}

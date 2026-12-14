@@ -2004,12 +2004,12 @@
         "dueAtSigning": "Due at signing",
         "agreement": "Agreement",
         "whatHappens": "What happens when you press Issue",
-        "happensLink": "A private link is made for the signer (you can copy it here after).",
-        "happensEmail": "The signer gets an email with the link. They open it with a one-time code.",
+        "happensLink": "A private link is made for the signer. It shows on this page right after.",
+        "happensEmail": "Nothing is emailed yet: you copy the link and send it to the signer yourself. They open it with a one-time code we email them.",
         "happensLock": "The proposal is locked, so prices and terms can't change.",
         "happensSign": "The signer reads, signs and pays the deposit by bank or card.",
         "issueTest": "Test proposal: payments run in Stripe test mode.",
-        "issueSend": "Issue and email the signer",
+        "issueSend": "Issue proposal",
         "backToEditing": "Back to editing"
       }
     },

@@ -95,6 +95,7 @@ export function ProposalWorkspace({ formId, data, toc, main, side, strip }: {
           case "deposit": { const n = Number(v); return Number.isFinite(n) && n >= 1 && n <= 100 ? { ...d, depositPercent: n } : d; }
           case "allow_pay_in_full": return { ...d, allowPayInFull: Boolean(v) };
           case "is_test": return { ...d, isTest: Boolean(v) };
+          case "valid_until": return { ...d, validUntil: blank(String(v)) };
           default: return d;
         }
       });
