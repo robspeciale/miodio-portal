@@ -1,5 +1,5 @@
 // GET /api/billing/clarity-checkout?booking=<id>: sends a visitor to Stripe
-// to pay their held Clarity Session (flow 2, part A, step 2).
+// to pay their held Strategy Session (flow 2, part A, step 2).
 //
 // The chat, the lead account, the site and the on-site approval email all
 // link here. It makes the Checkout Session (or reuses the open one) and

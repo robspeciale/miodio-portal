@@ -24,7 +24,7 @@ async function audience(org: string, who: string, keys: string[], setup?: string
   return rows.map((r) => name(r.user_id)).sort();
 }
 
-// A held Clarity Session for the lead (lead@example.test), hosted by host.
+// A held Strategy Session for the lead (lead@example.test), hosted by host.
 async function heldBooking(q: Query, host: string | null, email = "lead@example.test") {
   const rows = await q(
     `select public.capture_record_booking('BOOKING_REQUESTED', $1, null, 'clarity_remote', '9001',
@@ -124,7 +124,7 @@ describe.skipIf(!ADMIN_URL)("alert recipients", () => {
     });
   });
 
-  describe("a held Clarity Session (alert_booking_recipient)", () => {
+  describe("a held Strategy Session (alert_booking_recipient)", () => {
     it("goes to the deal's owner (here the host, who owns the new deal)", async () => {
       expect(await as("server", "aal1", async (q) => bookingRecipient(q, await heldBooking(q, "m1@example.test"))))
         .toBe("manager1");

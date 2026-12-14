@@ -28,7 +28,7 @@ export type DraftLine = {
 };
 
 // Spreads a credit over an invoice's lines, first line first, skipping
-// expense lines (a Clarity Session credit or a referral reward never pays
+// expense lines (a Strategy Session credit or a referral reward never pays
 // for travel). Returns the credit put on each line (same order) and the
 // total used, which is never more than the credit or the eligible amount.
 export function allocateCredit(lines: Pick<DraftLine, "amountCents" | "isExpense">[], creditCents: number) {

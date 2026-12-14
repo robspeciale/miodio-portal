@@ -1,4 +1,4 @@
-// Where a visitor lands after Stripe Checkout for a Clarity Session
+// Where a visitor lands after Stripe Checkout for a Strategy Session
 // (flow 2, part A): /pay/done after paying, /pay/cancelled when they left
 // the payment page, /pay/unavailable when the link cannot be paid (already
 // paid, released, waiting for approval, or billing not set up).

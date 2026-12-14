@@ -59,7 +59,7 @@
       "twoTitle": "Talk to the team directly",
       "twoBody": "Messages and approvals without long email chains.",
       "threeTitle": "Start free",
-      "threeBody": "Book a Clarity Session whenever you're ready."
+      "threeBody": "Book a Strategy Session whenever you're ready."
     }
   },
   "auth": {
@@ -650,7 +650,7 @@
     "dashboard": {
       "eyebrow": "Dashboard · {date}",
       "title": "Team dashboard",
-      "summary": "Hi {name}. {approvals, plural, =0 {No approvals are} one {One approval is} other {# approvals are}} waiting on clients, {unread, plural, =0 {no client messages are} one {one client message is} other {# client messages are}} unread and {held, plural, =0 {no Clarity Sessions are} one {one Clarity Session is} other {# Clarity Sessions are}} held.",
+      "summary": "Hi {name}. {approvals, plural, =0 {No approvals are} one {One approval is} other {# approvals are}} waiting on clients, {unread, plural, =0 {no client messages are} one {one client message is} other {# client messages are}} unread and {held, plural, =0 {no Strategy Sessions are} one {one Strategy Session is} other {# Strategy Sessions are}} held.",
       "stats": {
         "approvals": "Approvals waiting",
         "approvalsHint": "{count, plural, =0 {None waiting more than 3 days} one {One waiting more than 3 days} other {# waiting more than 3 days}}",
@@ -665,7 +665,7 @@
         "title": "Needs attention",
         "count": "{count} open",
         "none": "Nothing needs the team right now.",
-        "heldTitle": "Clarity Session held",
+        "heldTitle": "Strategy Session held",
         "heldMeta": "{when} · {who} ({email})",
         "held": "Held",
         "decide": "Decide",
@@ -732,8 +732,8 @@
         "cancelled": "Cancelled"
       },
       "types": {
-        "clarity_remote": "Clarity Session (remote)",
-        "clarity_onsite": "Clarity Session (on site)",
+        "clarity_remote": "Strategy Session (remote)",
+        "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call"
       }
     },
@@ -1318,7 +1318,7 @@
         "body": "Every time this happens it is recorded with the reason. See who and why on your access page."
       },
       "bookingHeld": {
-        "title": "A Clarity Session is waiting on you",
+        "title": "A Strategy Session is waiting on you",
         "body": "Send the payment link, then confirm or decline the session in Leads."
       },
       "inviteAcceptedClient": {
@@ -1461,7 +1461,7 @@
       "processing": "Payment on its way"
     },
     "kind": {
-      "clarity_session": "Clarity Session",
+      "clarity_session": "Strategy Session",
       "deposit": "Deposit",
       "milestone": "Milestone",
       "care_plan": "Care plan",
@@ -1558,7 +1558,7 @@
     },
     "credits": {
       "title": "Credits",
-      "clarity_session": "Clarity Session credit",
+      "clarity_session": "Strategy Session credit",
       "referral": "Referral reward",
       "goodwill": "Credit from the team",
       "left": "{amount} left",
@@ -1681,28 +1681,28 @@
         "body": "The last automatic retry failed. Please contact the client. Nothing was switched off."
       },
       "confirmFailed": {
-        "title": "A paid Clarity Session needs confirming",
+        "title": "A paid Strategy Session needs confirming",
         "body": "The visitor paid, but Cal.com did not confirm the booking. Please confirm it by hand."
       }
     },
     "email": {
       "released": {
-        "subject": "Your Clarity Session time was released",
+        "subject": "Your Strategy Session time was released",
         "body": "The time you picked was held for you but not paid in time, so it is free again. Nothing was charged. Pick a new time whenever you like.",
         "button": "Pick a time"
       },
       "onsite": {
-        "subject": "Your on-site Clarity Session is approved",
+        "subject": "Your on-site Strategy Session is approved",
         "body": "Pay within 24 hours to confirm your time. After that the time is released.",
         "button": "Pay and confirm"
       }
     },
     "payPage": {
-      "eyebrow": "Clarity Session",
+      "eyebrow": "Strategy Session",
       "portal": "Go to the portal",
       "done": {
         "title": "Payment received",
-        "body": "Your Clarity Session is confirmed. Your receipt and calendar invite are on their way by email."
+        "body": "Your Strategy Session is confirmed. Your receipt and calendar invite are on their way by email."
       },
       "cancelled": {
         "title": "Payment not finished",
@@ -2269,7 +2269,7 @@
     "brief": {
       "title": "Brief for the session host",
       "version": "Version {version}",
-      "none": "No brief yet. It is written once the visitor confirms their email or books a Clarity Session.",
+      "none": "No brief yet. It is written once the visitor confirms their email or books a Strategy Session.",
       "writtenBy": "Written by {model} · {prompt} · {date}",
       "template": "Filled from the template (the AI was paused) · {date}",
       "recommended": "Recommended",
@@ -2315,7 +2315,7 @@
       },
       "brief": {
         "title": "Brief for the session host",
-        "hint": "How the AI writes the private brief for the Clarity Session host. Recommendations, budget and contact details come from the chat's saved data."
+        "hint": "How the AI writes the private brief for the Strategy Session host. Recommendations, budget and contact details come from the chat's saved data."
       },
       "notices": {
         "promptSaved": "Saved as a new version.",
@@ -2350,7 +2350,7 @@
     },
     "alerts": {
       "briefReady": {
-        "title": "A brief is ready for your Clarity Session lead",
+        "title": "A brief is ready for your Strategy Session lead",
         "body": "Open the lead to read the brief and add your notes."
       }
     }
@@ -2789,7 +2789,7 @@
       },
       "rates": {
         "title": "What you earn",
-        "firstPurchase": "On the referred company's first order. When they start with a Clarity Session, also on the first project after it.",
+        "firstPurchase": "On the referred company's first order. When they start with a Strategy Session, also on the first project after it.",
         "months": "On everything the referred company pays in its first {months} months.",
         "cap": "Up to {amount} for each referred company.",
         "bonus": "Credit is worth {percent}% more.",
@@ -3094,8 +3094,8 @@
       "none": "No sessions or calls booked this week.",
       "held": "Held",
       "types": {
-        "clarity_remote": "Clarity Session (remote)",
-        "clarity_onsite": "Clarity Session (on site)",
+        "clarity_remote": "Strategy Session (remote)",
+        "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call"
       }
     },

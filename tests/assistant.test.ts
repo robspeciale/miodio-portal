@@ -222,7 +222,7 @@ describe("the price guard", () => {
     const { store, log } = fakeStore({
       history: [{ kind: "client", body: "My budget is $9,000. What do I owe?", is_internal_note: false }],
     });
-    const ai = fakeAi("Invoice INV-7 is $1,234.00. A Clarity Session is $500. Your budget of $9,000 is noted.");
+    const ai = fakeAi("Invoice INV-7 is $1,234.00. A Strategy Session is $500. Your budget of $9,000 is noted.");
     expect(await answerInThread(input, deps(store, ai).d)).toBe("answered");
     expect(ai.calls).toHaveLength(1);
     expect(log.audits).toEqual([]);

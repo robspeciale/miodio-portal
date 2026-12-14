@@ -39,7 +39,7 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   lines at their share and the card fee as its own line (never earns a
   referral reward). A lead company becomes a client, the CRM deal is marked
   won, the referral reward is worked out, and the signer is invited as an
-  Owner. Clarity Session checkouts also stopped asking Stripe for an
+  Owner. Strategy Session checkouts also stopped asking Stripe for an
   invoice. Stripe's receipt email needs Settings > Customer emails >
   "Successful payments" on (live mode).
 

@@ -7,7 +7,7 @@
 //     payment_method_types card + us_bank_account;
 //   * every line carries its offer's Stripe product (so its tax code is
 //     used once tax is on) and tax_behavior "exclusive";
-//   * an open credit (a Clarity Session credit, later a referral reward
+//   * an open credit (a Strategy Session credit, later a referral reward
 //     taken as credit) comes off first, as a one-time Stripe coupon applied
 //     before tax. Only one credit per invoice; expense lines (travel) never
 //     take credit (money.ts, allocateCredit);

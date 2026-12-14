@@ -95,7 +95,7 @@ describe.skipIf(!ADMIN_URL)("recording a paid proposal", () => {
     expect(out.nothing).toEqual([]);
   });
 
-  it("a Clarity Session paid at Checkout gets one portal paid record with its lines", async () => {
+  it("a Strategy Session paid at Checkout gets one portal paid record with its lines", async () => {
     const out = await as("server", "aal1", async (q) => {
       await q("reset role");
       const [b] = await q(`insert into public.bookings (org_id, booking_type, cal_booking_uid, starts_at, ends_at, attendee_name, attendee_email)
@@ -103,7 +103,7 @@ describe.skipIf(!ADMIN_URL)("recording a paid proposal", () => {
         returning id`);
       await q("set local role service_role");
       const lines = JSON.stringify([
-        { offer_id: null, description: "Clarity Session", amount_cents: 150000, is_expense: false },
+        { offer_id: null, description: "Strategy Session", amount_cents: 150000, is_expense: false },
         { offer_id: null, description: "On-site travel", amount_cents: 100000, is_expense: true },
       ]);
       const [first] = await q(`select public.server_record_booking_paid('${b.id}', '${lines}'::jsonb) as id`);

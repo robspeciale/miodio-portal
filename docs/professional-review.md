@@ -20,7 +20,7 @@ Stage 2 choices are listed in the files below, one row per choice. All are
 "To review" until the attorney or accountant signs off:
 
 - [docs/review/billing.md](review/billing.md): sales tax off at launch and the
-  switch that turns it on, refunds, the Clarity Session credit, payment holds,
+  switch that turns it on, refunds, the Strategy Session credit, payment holds,
   the bank-transfer (ACH) mandate wording, failed payments, offline payments,
   invoice terms.
 - [docs/review/agreements.md](review/agreements.md): the two DRAFT contract

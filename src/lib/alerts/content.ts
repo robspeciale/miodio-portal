@@ -57,7 +57,7 @@ export const content = {
     return { kind: "security", title: t("loginRevealed.title"), body: t("loginRevealed.body"), link: "/account/access", orgId: e.orgId };
   },
 
-  // To the deal's owner: a held Clarity Session needs the payment link.
+  // To the deal's owner: a held Strategy Session needs the payment link.
   bookingHeld(e: { orgId: string | null }): AlertContent {
     return {
       kind: "projects", title: t("bookingHeld.title"), body: t("bookingHeld.body"),

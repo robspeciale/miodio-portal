@@ -13,7 +13,7 @@
 //   billingPlanPastDue    Stripe's last automatic retry failed too: the
 //                         company's assigned managers get a task (flow 6).
 //                         Nothing is switched off automatically.
-//   billingConfirmFailed  a Clarity Session was paid but Cal.com did not
+//   billingConfirmFailed  a Strategy Session was paid but Cal.com did not
 //                         confirm it: the deal's owner or the session's host
 //                         confirms it by hand (the visitor has paid).
 import { createTranslator } from "next-intl";

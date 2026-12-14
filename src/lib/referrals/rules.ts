@@ -16,17 +16,17 @@
 //     and milestones included).
 //   * A flat amount is earned once per purchase, on its first payment.
 //   * A "purchase" (an order) is: all invoices of one quote (deposit and
-//     milestones), one Clarity Session booking, one care plan, or else one
+//     milestones), one Strategy Session booking, one care plan, or else one
 //     invoice on its own.
 //   * first_purchase: only the client's first order earns. When that order
-//     is a Clarity Session alone, the next order earns too. A care plan that
+//     is a Strategy Session alone, the next order earns too. A care plan that
 //     starts right after (or with) the earning orders earns once, on its first
 //     paid month.
 //   * months: every payment within N months of the client's first payment
 //     earns.
 //   * Moving to a larger offer (same product family, e.g. mcc_starter then
 //     mcc_full): the flat reward is the difference between the two flat rates.
-//   * When a Clarity Session fee was credited to this order, the reward
+//   * When a Strategy Session fee was credited to this order, the reward
 //     already earned on the session is taken off this order's flat reward,
 //     never below zero (so MCC Full after a $1,500 session earns $500 in all,
 //     not $650). A percentage needs nothing: it is taken after the credit.
@@ -64,7 +64,7 @@ export type PaidInvoice = {
   kind: "clarity_session" | "deposit" | "milestone" | "care_plan" | "one_off";
   quoteId: string | null;
   bookingId: string | null;
-  // A Clarity Session credit was applied to this invoice.
+  // A Strategy Session credit was applied to this invoice.
   clarityCreditApplied: boolean;
   lines: Line[];
 };
@@ -88,7 +88,7 @@ export type NewEarning = {
   upgradeOffsetCents: number;
 };
 
-// Clarity Session offers have keys starting with "clarity_".
+// Strategy Session offers have keys starting with "clarity_".
 const isClarity = (offer: Offer | undefined) => !!offer && offer.key.startsWith("clarity_");
 // The product family of an offer: its key up to the first "_" ("mcc").
 const family = (offer: Offer | undefined) => (offer ? offer.key.split("_")[0] : null);
@@ -104,7 +104,7 @@ export function purchaseKey(inv: PaidInvoice, offers: Map<string, Offer>): strin
   return `invoice:${inv.id}`;
 }
 
-// Is this order a Clarity Session alone (every non-expense line a session)?
+// Is this order a Strategy Session alone (every non-expense line a session)?
 function clarityOnly(inv: PaidInvoice, offers: Map<string, Offer>): boolean {
   const lines = inv.lines.filter((l) => !lineIsExpense(l, offers));
   return lines.length > 0 && lines.every((l) => isClarity(l.offerId ? offers.get(l.offerId) : undefined));
@@ -194,7 +194,7 @@ export function computeRewards(input: {
         .reduce((s, p) => s + p.amountCents, 0);
       upgradeOffset = Math.min(amount, smaller);
       amount -= upgradeOffset;
-      // The Clarity Session reward counts toward this order.
+      // The Strategy Session reward counts toward this order.
       clarityOffset = Math.min(amount, clarityPool);
       amount -= clarityOffset;
       clarityPool -= clarityOffset;

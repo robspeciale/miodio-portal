@@ -1,4 +1,4 @@
-// GET /api/jobs/release-holds: every 5 minutes, ends Clarity Session holds
+// GET /api/jobs/release-holds: every 5 minutes, ends Strategy Session holds
 // whose time ran out unpaid (flow 2, step 7), after checking in Stripe that
 // the Checkout Session is not complete. A paid hold is never released: it
 // is confirmed instead (and confirming is retried here if Cal.com failed).

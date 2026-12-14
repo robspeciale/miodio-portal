@@ -142,7 +142,7 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
     for (const item of items.data) {
       const offer = item.price?.id ? await store.offerByPrice(item.price.id) : null;
       lines.push({
-        offer_id: offer?.id ?? null, description: (item.description || offer?.name || "Clarity Session").slice(0, 500),
+        offer_id: offer?.id ?? null, description: (item.description || offer?.name || "Strategy Session").slice(0, 500),
         amount_cents: item.amount_total, is_expense: offer?.offer_type === "expense",
       });
     }

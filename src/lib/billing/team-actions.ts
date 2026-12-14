@@ -7,7 +7,7 @@
 // concerned, BEFORE it touches Stripe or the database:
 //   invoices.manage   create, send, void an invoice; record an offline payment
 //   refunds.issue     refund a payment (never automatic)
-//   crm.manage        approve an on-site Clarity Session request
+//   crm.manage        approve an on-site Strategy Session request
 //   billing.manage_plan  start a care plan for a client
 //   billing.settings  the sales tax switch (superadmins)
 //   offers.manage     the offer catalog (superadmins)
@@ -142,7 +142,7 @@ export async function refundAction(_prev: TeamActionResult | null, form: FormDat
   }
 }
 
-// Approves an on-site Clarity Session request and sends the payment link.
+// Approves an on-site Strategy Session request and sends the payment link.
 export async function approveOnsiteAction(_prev: TeamActionResult | null, form: FormData): Promise<TeamActionResult> {
   try {
     const bookingId = form.get("booking");

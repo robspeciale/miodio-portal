@@ -69,7 +69,7 @@ export const teamFileRecipients = (db: RecipientDb, e: OrgEvent & { actorIsStaff
 export const loginRevealedRecipients = (db: RecipientDb, e: OrgEvent) =>
   audience(db, e.orgId, "owners", ["vault.view_log"], e.actorId);
 
-// A held Clarity Session: the deal's owner, or else the session's host.
+// A held Strategy Session: the deal's owner, or else the session's host.
 export async function bookingHeldRecipients(db: RecipientDb, e: { bookingId: string }): Promise<string[]> {
   const id = await call(db, "alert_booking_recipient", { p_booking: e.bookingId });
   return without([typeof id === "string" ? id : null], null);

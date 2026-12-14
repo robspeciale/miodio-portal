@@ -39,23 +39,27 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
   afterAll(() => h.teardown());
 
   describe("the editable instructions", () => {
-    it("both start at version 1 and use the new offer name", async () => {
-      const rows = await as("super1", "aal2", (q) => q("select key, version, body from public.ai_prompts where key like 'intake_chat.%' order by key"));
-      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.fit_rules v1"]);
-      const fit = String(rows[1].body);
+    // Version 1 of each, then version 2 from the Strategy Session rename
+    // (migration 20261214100000), which only swaps the session's name.
+    it("start at version 1, with version 2 using the Strategy Session name", async () => {
+      const rows = await as("super1", "aal2", (q) => q("select key, version, body from public.ai_prompts where key like 'intake_chat.%' order by key, version"));
+      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2"]);
+      const fit = String(rows[3].body);
       expect(fit).toContain("MioDio Command Center");
+      expect(fit).toContain("Strategy Session");
+      expect(fit).not.toContain("Clarity Session");
       expect(fit).toContain("budget comfort range");
     });
 
     it("a superadmin saves a new version, which is audited; nobody else can", async () => {
       const result = await as("super1", "aal2", async (q) => {
         const [{ v }] = await q(`select public.intake_prompt_save('intake_chat.fit_rules', '  New rules  ') as v`);
-        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 2`);
+        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 3`);
         await q("reset role");
         const audit = await q(`select action from public.audit_log where target_table = 'ai_prompts' and at = now()`);
         return { v, body: row.body, audit: audit.map((a) => a.action) };
       });
-      expect(result).toEqual({ v: 2, body: "New rules", audit: ["ai_prompts.insert"] });
+      expect(result).toEqual({ v: 3, body: "New rules", audit: ["ai_prompts.insert"] });
 
       const save = "select public.intake_prompt_save('intake_chat.brief', 'x')";
       expect(await as("super1", "aal1", (q) => fails(q(save)))).toMatch(/Not allowed/); // no two-factor yet

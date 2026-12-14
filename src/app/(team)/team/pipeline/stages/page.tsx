@@ -3,7 +3,7 @@
 // add a new one at the end. Needs settings.manage (admins and superadmins);
 // the database checks it again on every change.
 // Two columns are used by the portal itself (where new leads start, and where
-// a booked Clarity Session moves a deal): they can be renamed and moved but
+// a booked Strategy Session moves a deal): they can be renamed and moved but
 // not deleted or closed. A column that holds deals cannot be deleted.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";

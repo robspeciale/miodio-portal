@@ -8,7 +8,7 @@ the screen `/team/data-retention` and the export panel on `/files`.
 
 | Area | Choice made | Reviewer | Status |
 | --- | --- | --- | --- |
-| Records period | Agreements, signatures, quotes, invoices, payments, credits, care plans and referral rewards are kept 2,557 days (7 years) after the day the client's work ended, then deleted with the company row. A lead's paid Clarity Session counts from the session's date. | Accountant | To review |
+| Records period | Agreements, signatures, quotes, invoices, payments, credits, care plans and referral rewards are kept 2,557 days (7 years) after the day the client's work ended, then deleted with the company row. A lead's paid Strategy Session counts from the session's date. | Accountant | To review |
 | Audit trail period | Audit log, vault access log, view-as sessions and AI spending-cap events are kept 7 years per row. The audit log refuses any removal younger than 7 years, even if the setting is shortened. | Attorney, accountant | To review |
 | Project data period | A past client's files, approvals, messages, results, run logs, bookings, people and accounts are deleted 730 days (2 years) after the work ended; a lead who never bought, 2 years after their last sign-in or message. | Attorney | To review |
 | When work "ends" | The daily job marks a client "past" when it has had projects, all are done, there is no active care plan, no quote waiting for an answer and no confirmed session ahead. The end date is the day the job notices (at most a day late). New work after that turns it back into a client and clears the date. | Attorney | To review |

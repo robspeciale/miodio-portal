@@ -1,4 +1,4 @@
-// The brief for the Clarity Session host (plan, "Brief for the session
+// The brief for the Strategy Session host (plan, "Brief for the session
 // host"; Build spec flow 1 step 8 and "AI specifics > Session briefs").
 //
 // writeBrief(intakeSessionId) writes a NEW version of the lead's brief to
@@ -27,7 +27,7 @@
 //
 // Called after the response (Next.js after()) from: the email confirmation
 // that turns a chat into a lead account (src/lib/capture/writes.ts), a new
-// Clarity Session booking for an existing lead (Cal.com webhook), and each
+// Strategy Session booking for an existing lead (Cal.com webhook), and each
 // new chat answer from a lead (src/lib/intake/chat.ts).
 import "server-only";
 import { after } from "next/server";

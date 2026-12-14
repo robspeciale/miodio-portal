@@ -59,7 +59,7 @@
       "twoTitle": "Habla directamente con el equipo",
       "twoBody": "Mensajes y aprobaciones sin largas cadenas de correos.",
       "threeTitle": "Empieza gratis",
-      "threeBody": "Reserva una Clarity Session cuando estés listo."
+      "threeBody": "Reserva una Strategy Session cuando estés listo."
     }
   },
   "auth": {
@@ -543,7 +543,7 @@
         "body": "Cada vez que esto pasa, queda registrado con el motivo. Mira quién y por qué en tu página de accesos."
       },
       "bookingHeld": {
-        "title": "Una Clarity Session está esperando tu respuesta",
+        "title": "Una Strategy Session está esperando tu respuesta",
         "body": "Envía el enlace de pago y luego confirma o rechaza la sesión en Prospectos."
       },
       "inviteAcceptedClient": {
@@ -593,7 +593,7 @@
       "processing": "Pago en camino"
     },
     "kind": {
-      "clarity_session": "Clarity Session",
+      "clarity_session": "Strategy Session",
       "deposit": "Anticipo",
       "milestone": "Hito",
       "care_plan": "Plan de mantenimiento",
@@ -690,7 +690,7 @@
     },
     "credits": {
       "title": "Créditos",
-      "clarity_session": "Crédito de la Clarity Session",
+      "clarity_session": "Crédito de la Strategy Session",
       "referral": "Recompensa por recomendación",
       "goodwill": "Crédito del equipo",
       "left": "Quedan {amount}",
@@ -723,11 +723,11 @@
       "generic": "Algo salió mal. Inténtalo de nuevo."
     },
     "payPage": {
-      "eyebrow": "Clarity Session",
+      "eyebrow": "Strategy Session",
       "portal": "Ir al portal",
       "done": {
         "title": "Pago recibido",
-        "body": "Tu Clarity Session está confirmada. Tu recibo y la invitación de calendario te llegarán por correo."
+        "body": "Tu Strategy Session está confirmada. Tu recibo y la invitación de calendario te llegarán por correo."
       },
       "cancelled": {
         "title": "Pago no completado",
@@ -921,7 +921,7 @@
       },
       "rates": {
         "title": "Lo que ganas",
-        "firstPurchase": "Por el primer pedido de la empresa recomendada. Si empieza con una Clarity Session, también por el primer proyecto después de ella.",
+        "firstPurchase": "Por el primer pedido de la empresa recomendada. Si empieza con una Strategy Session, también por el primer proyecto después de ella.",
         "months": "Por todo lo que la empresa recomendada pague en sus primeros {months} meses.",
         "cap": "Hasta {amount} por cada empresa recomendada.",
         "bonus": "El crédito vale un {percent}% más.",

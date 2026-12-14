@@ -1,5 +1,5 @@
 // The "brief is ready" alert (Build spec flow 1 step 8): once a lead's
-// brief is written, and again when their Clarity Session is confirmed.
+// brief is written, and again when their Strategy Session is confirmed.
 // Who: the host of the confirmed session; until a session is confirmed, and
 // when there is no booking, the owner of the lead's deal
 // (public.intake_brief_recipient decides, migration 20261212105000).
