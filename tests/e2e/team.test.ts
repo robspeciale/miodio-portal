@@ -5,10 +5,10 @@
 //   * a manager must pass two-factor before any team page opens;
 //   * the dashboard shows the real counts for the manager's own clients
 //     only (one approval waiting, one unread client message, one held
-//     Clarity Session, one new lead), and nothing of a client they do not
+//     Strategy Session, one new lead), and nothing of a client they do not
 //     manage;
 //   * the leads list shows the lead, its page shows the Live plan, and
-//     Confirm turns a held Clarity Session into a confirmed one;
+//     Confirm turns a held Strategy Session into a confirmed one;
 //   * an admin creates a client company with its first Owner invitation and
 //     a manager;
 //   * the admin creates a project, a milestone, an update and an approval
@@ -180,7 +180,7 @@ describe.skipIf(!SUPABASE_URL)("team screens, end to end in a browser", () => {
       "insert into public.messages (org_id, thread_id, author_id, kind, body) values ($1, $2, $3, 'client', 'Can we go live Friday?')",
       [client, thread, userIds.client]);
 
-    // The lead: a deal, its Live plan, a held Clarity Session and a note.
+    // The lead: a deal, its Live plan, a held Strategy Session and a note.
     const deal = (await one(
       `insert into public.deals (org_id, stage_id, title, source)
        select $1, id, $2, 'site_chat' from public.pipeline_stages where key = 'session_booked' returning id`,

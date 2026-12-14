@@ -230,7 +230,7 @@ export interface BillingStore {
 
   // Open credits of a company with what is left on each, oldest first.
   openCredits(orgId: string, now: Date): Promise<{ id: string; remaining_cents: number; kind: string }[]>;
-  // Inserts a credit. One Clarity Session credit per booking: a second one
+  // Inserts a credit. One Strategy Session credit per booking: a second one
   // for the same booking is ignored (answer false).
   insertCredit(row: CreditRow): Promise<boolean>;
 

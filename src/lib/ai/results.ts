@@ -36,7 +36,7 @@ export const JOB_OUTCOMES: Record<AiJob, readonly Outcome[]> = {
 };
 
 // What a job is judged on (a "goal"), and which outcomes count as reaching
-// it. A booked Clarity Session counts once it is paid too.
+// it. A booked Strategy Session counts once it is paid too.
 export const GOALS = {
   session_booked: ["session_booked", "session_paid"],
   session_paid: ["session_paid"],

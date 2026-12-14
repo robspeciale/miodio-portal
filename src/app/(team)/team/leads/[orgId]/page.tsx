@@ -1,7 +1,7 @@
 // One lead (/team/leads/<company id>): what the site chat recommended (the
 // live plan and the budget range), the session host's brief with staff
 // notes (src/components/intake/brief-panel.tsx), the bookings with Confirm / Decline for a
-// held Clarity Session, the deal, and its activity timeline with a note form.
+// held Strategy Session, the deal, and its activity timeline with a note form.
 // A lead the person does not work on is shown as "not found": the database
 // hides it, so there is nothing to show.
 import Link from "next/link";

@@ -26,7 +26,7 @@ const seed = `
     ('${T_A}', '${ORG.A}', 'Starter build', '${U.ownerA}', now() - interval '1 day'),
     ('${T_A2}', '${ORG.A}', 'Billing', '${U.ownerA}', now() - interval '1 day'),
     ('${T_B}', '${ORG.B}', 'Logo', '${U.ownerB}', now() - interval '1 day'),
-    ('${T_L}', '${ORG.L}', 'Clarity Session', '${U.lead}', now() - interval '1 day');
+    ('${T_L}', '${ORG.L}', 'Strategy Session', '${U.lead}', now() - interval '1 day');
   insert into public.messages (org_id, thread_id, author_id, kind, body, is_internal_note, created_at) values
     ('${ORG.A}', '${T_A}', '${U.ownerA}', 'client', 'When does it go live?', false, now() - interval '3 hours'),
     ('${ORG.A}', '${T_A}', '${U.manager1}', 'staff', 'Team only: check the calendar', true, now() - interval '1 hour'),

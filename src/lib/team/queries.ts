@@ -6,7 +6,7 @@
 // decides what comes back:
 //   * admins and superadmins see every company;
 //   * a manager sees the companies assigned to them, plus any lead whose deal
-//     they own or whose Clarity Session they host;
+//     they own or whose Strategy Session they host;
 //   * nobody on the team sees anything before passing two-factor.
 // The secret key is never used here. So a manager's dashboard counts only
 // their own clients, without any extra filtering in this file.
@@ -212,7 +212,7 @@ const toBooking = (r: BookingRow, orgs: Map<string, OrgInfo>): Booking => ({
   hostName: r.host_name, decidedAt: r.decided_at, createdAt: r.created_at,
 });
 
-// Held Clarity Sessions: the team must send the payment link by hand and
+// Held Strategy Sessions: the team must send the payment link by hand and
 // then confirm or decline (stage 1 has no timer). Soonest first.
 export const listHeldSessions = cache(async (): Promise<Booking[]> => {
   const { supabase } = await viewer();

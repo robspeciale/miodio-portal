@@ -188,7 +188,7 @@ export const orgNames = cache(async (): Promise<Map<string, string>> => {
   return new Map(rows.map((r) => [r.id, r.name]));
 });
 
-// On-site Clarity Session requests waiting for a decision (crm.manage).
+// On-site Strategy Session requests waiting for a decision (crm.manage).
 export const listOnsiteRequests = cache(async () => {
   const { supabase } = await getAuth();
   return must(await supabase.from("bookings").select("id, org_id, attendee_name, starts_at, approved_at, status")

@@ -6,7 +6,7 @@
 //   * saved payment methods are seen by the Owner and the team only;
 //   * a Stripe event is handled once, and only the server may ask;
 //   * a paid booking linked to its new company carries its money rows along,
-//     and a rescheduled booking moves its Clarity Session credit;
+//     and a rescheduled booking moves its Strategy Session credit;
 //   * the two safety locks exist on every new table.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ADMIN_URL, ORG, createHarness, fails } from "./harness";
@@ -57,7 +57,7 @@ describe.skipIf(!ADMIN_URL)("billing tables", () => {
       `insert into public.credits (org_id, kind, amount_cents) values ($1, 'goodwill', 1000), ($2, 'goodwill', 2000)`,
       [ORG.A, ORG.B],
     );
-    // A Clarity Session paid before the buyer confirmed their email: no
+    // A Strategy Session paid before the buyer confirmed their email: no
     // company on the booking or its money rows yet.
     await h.db.query(
       `insert into public.bookings (id, booking_type, cal_booking_uid, starts_at, ends_at, attendee_name, attendee_email, status, paid_at)
@@ -252,7 +252,7 @@ describe.skipIf(!ADMIN_URL)("billing tables", () => {
       expect(ends.toISOString()).toBe("2027-03-31T15:00:00.000Z");
     });
 
-    it("only one Clarity Session credit per booking", async () => {
+    it("only one Strategy Session credit per booking", async () => {
       const err = await h.as("server", "aal1", (q) => fails(q(
         `insert into public.credits (booking_id, kind, amount_cents) values ($1, 'clarity_session', 49700)`, [BOOKING])));
       expect(err).toMatch(/credits_one_per_booking/);

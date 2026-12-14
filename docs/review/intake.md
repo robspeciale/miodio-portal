@@ -1,6 +1,6 @@
 # Review items: AI Intake Chat and the session-host brief (stage 2)
 
-These are choices made while building the site chat's AI back end, the brief for the Clarity Session host and the team screens. The lead merges these rows into docs/professional-review.md.
+These are choices made while building the site chat's AI back end, the brief for the Strategy Session host and the team screens. The lead merges these rows into docs/professional-review.md.
 
 | Area | Choice made | Reviewer | Status |
 |------|-------------|----------|--------|

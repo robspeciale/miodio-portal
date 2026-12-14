@@ -12,13 +12,13 @@
 // body; process each event once; answer fast.
 //   1. The signature must match (src/lib/capture/calcom.ts), or 401.
 //   2. The event is saved to bookings and linked to the lead by the
-//      attendee's email; a note goes on the lead's deal. A Clarity Session
+//      attendee's email; a note goes on the lead's deal. A Strategy Session
 //      starts "held": in stage 1 that note is the alert to the deal's owner,
 //      who sends a Stripe payment link by hand and then confirms or declines
 //      the booking from the leads list (public.decide_held_booking). The
 //      deal's owner (or else the host) also gets an alert in the portal and
 //      by the channels they chose (src/lib/alerts), after the answer.
-//   3. A Clarity Session from someone with no account gets a "set up your
+//   3. A Strategy Session from someone with no account gets a "set up your
 //      account" email; confirming it creates their free lead account and
 //      links the booking (plan, flow 1: "Confirming the email, from the plan
 //      or from a booking...").
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       p_host_email: b.hostEmail,
       p_host_name: b.hostName,
     });
-    // A new Clarity Session is held: alert the deal's owner. The database
+    // A new Strategy Session is held: alert the deal's owner. The database
     // decides who that is, and checks the booking is still held.
     if (saved.result === "created" && saved.booking_id
         && (b.bookingType === "clarity_remote" || b.bookingType === "clarity_onsite")) {

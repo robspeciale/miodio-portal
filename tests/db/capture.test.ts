@@ -255,7 +255,7 @@ describe.skipIf(!ADMIN_URL)("capture: public routes and Cal.com webhook", () => 
         expect(await q("select 1 from public.audit_log where action = 'capture.lead_account' and org_id = $1", [org])).toHaveLength(1);
       }, waiting));
 
-    it("with a held Clarity Session: deal in 'Session booked', owned by the host, with the held alert", () =>
+    it("with a held Strategy Session: deal in 'Session booked', owned by the host, with the held alert", () =>
       server(async (q) => {
         const org = await finish(q);
         expect(await one(q, "select org_id, status from public.bookings")).toEqual({ org_id: org, status: "held" });
@@ -291,7 +291,7 @@ describe.skipIf(!ADMIN_URL)("capture: public routes and Cal.com webhook", () => 
   });
 
   describe("Cal.com bookings", () => {
-    it("a new Clarity Session from a lead is held, linked, and alerts the deal's owner", () =>
+    it("a new Strategy Session from a lead is held, linked, and alerts the deal's owner", () =>
       server(async (q) => {
         const r = await booking(q);
         expect(r).toMatchObject({ result: "created", org_id: ORG.L, needs_account: false });
@@ -305,7 +305,7 @@ describe.skipIf(!ADMIN_URL)("capture: public routes and Cal.com webhook", () => 
         const note = await one(q, "select kind, body, author_id from public.crm_activities where deal_id = $1", [deal.id]);
         expect(note).toEqual({
           kind: "note", author_id: null,
-          body: "Clarity Session requested for 2026-12-15 15:00 UTC and held. Send the payment link by hand, then confirm or decline the booking in the leads list.",
+          body: "Strategy Session requested for 2026-12-15 15:00 UTC and held. Send the payment link by hand, then confirm or decline the booking in the leads list.",
         });
       }));
 
@@ -355,7 +355,7 @@ describe.skipIf(!ADMIN_URL)("capture: public routes and Cal.com webhook", () => 
         expect((await one(q, "select status from public.bookings where cal_booking_uid = 'kick-1'")).status).toBe("cancelled");
       }));
 
-    it("a Clarity Session from someone with no account waits for one (needs_account)", () =>
+    it("a Strategy Session from someone with no account waits for one (needs_account)", () =>
       server(async (q) => {
         const r = await booking(q, { email: "stranger@example.test", host: null });
         expect(r).toMatchObject({ result: "created", org_id: null, needs_account: true });

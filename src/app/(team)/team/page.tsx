@@ -1,5 +1,5 @@
 // Team dashboard (/team), stage 1 parts of the mockup (14-team-dashboard.png):
-// what needs the team now (held Clarity Sessions, approvals waiting on
+// what needs the team now (held Strategy Sessions, approvals waiting on
 // clients, unread client messages), new leads this week and recent activity.
 // Money and AI numbers arrive with billing and the AI in later stages.
 //

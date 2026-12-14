@@ -115,7 +115,7 @@ export function seedSql(id: Record<string, string>, seedEmail: string): string {
         (bright, thr, '${id.dana}', 'client', 'Can the reminders start before the holidays?', now() - interval '5 hours'),
         (bright, thr, '${id.maya}', 'staff',  'Yes. Once you approve the lead reply email, we can switch reminders on this week.', now() - interval '2 hours');
 
-      -- The lead: a deal with a Clarity Session booked.
+      -- The lead: a deal with a Strategy Session booked.
       insert into public.deals (org_id, stage_id, title, source)
       select summit, id, 'Summit Property Care', 'site_chat' from public.pipeline_stages where key = 'session_booked'
       returning id into deal;

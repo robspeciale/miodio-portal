@@ -1,9 +1,9 @@
 // The billing emails the portal sends itself (Stripe sends receipts and
 // invoice emails on its own). Words: messages/en.json "billing.email".
 //
-//   releasedEmail   an unpaid Clarity Session hold ended: a link to pick a
+//   releasedEmail   an unpaid Strategy Session hold ended: a link to pick a
 //                   time again (flow 2, step 7)
-//   onsiteLinkEmail an on-site Clarity Session was approved: the link to pay
+//   onsiteLinkEmail an on-site Strategy Session was approved: the link to pay
 //                   (flow 2, step 8; the link is good for 24 hours)
 // Like every email, they never carry private content: no amounts of other
 // people, no card data.
@@ -15,7 +15,7 @@ import { buttonHtml, renderLayout } from "@/lib/email/templates/layout";
 
 const t = createTranslator({ locale: "en", messages, namespace: "billing.email" });
 
-// Where a visitor picks a Clarity Session time: the website's booking page
+// Where a visitor picks a Strategy Session time: the website's booking page
 // (CLARITY_BOOKING_URL), or the site's home page when it is not set.
 export function bookingPageUrl(): string {
   const url = process.env.CLARITY_BOOKING_URL || "https://miodiollc.com";

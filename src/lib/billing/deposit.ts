@@ -16,7 +16,7 @@
 // What it does:
 //   * each line is billed at depositPercent of its amount (rounded to the
 //     cent), named "Deposit (50%): <description>";
-//   * an open credit (the Clarity Session credit) comes off first;
+//   * an open credit (the Strategy Session credit) comes off first;
 //   * the invoice is finalized and emailed at once, and the Owner pays it in
 //     the portal (Billing) by card or bank transfer;
 //   * when Stripe reports it paid, the webhook turns a lead company into a

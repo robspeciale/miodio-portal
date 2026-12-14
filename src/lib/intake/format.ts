@@ -56,7 +56,7 @@ export function catalogText(offers: OfferInfo[]): string {
   const lines = offers.map((o) => {
     const price = o.pricing === "listed" && o.priceCents !== null
       ? `Listed price: ${money(o.priceCents)}.`
-      : "Quoted by the team after a Clarity Session: never give a price.";
+      : "Quoted by the team after a Strategy Session: never give a price.";
     return `- ${o.key}: ${o.name}. ${o.description ?? ""} ${price}`.replace(/\s+/g, " ").trim();
   });
   return ["OFFER CATALOG (use these keys in the JSON block)", ...lines].join("\n");
@@ -74,7 +74,7 @@ Rules for the JSON block:
 - Use only keys from the offer catalog. Never put a price or any amount in a reason.
 - "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
 - "askBudget": true when this reply asks for the budget comfort range.
-- "offerBooking": true when this reply offers to book a Clarity Session.
+- "offerBooking": true when this reply offers to book a Strategy Session.
 - The JSON block is never shown to the visitor.`;
 
 // The full fixed instructions for the Intake Chat.
