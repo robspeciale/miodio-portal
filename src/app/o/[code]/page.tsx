@@ -18,6 +18,7 @@ import { Logo } from "@/components/logo";
 import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
 import { PaySection } from "./pay-section";
+import { ScrollTop } from "./scroll-top";
 import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
 import { LegalText } from "@/components/agreements/legal-text";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
@@ -70,6 +71,8 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       </div>
       {page.signed && (
         <Card>
+          {/* After signing, show the top of the page (the payment choices). */}
+          <ScrollTop />
           <p className="text-ink-2" data-testid="signed-note">{t("signedNote")}</p>
           {/* The sealed PDF is made a few seconds after signing. */}
           <p className="mt-2 text-sm">
