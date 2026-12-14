@@ -24,3 +24,12 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   but "identity unknown" until a trusted certificate is bought
   (`SEAL_P12_BASE64` + `SEAL_P12_PASSWORD`). `SEAL_TIMESTAMP_URL` can set
   other services or `off`. Anyone can check a copy at `/verify`.
+- **Paying** (step 5): after signing, the same page offers the deposit
+  (the quote's deposit percent), or paying in full when the quote allows,
+  by bank (ACH, no fee) or card (with the card fee above), through Stripe
+  Checkout. The balance is paid later from the same link; nothing is ever
+  charged automatically. Prices are worked out by the database from the
+  saved quote. Test proposals can only be paid with Stripe test keys.
+  Stripe setup: the webhook endpoint must also send
+  `checkout.session.async_payment_succeeded` and
+  `checkout.session.async_payment_failed` (bank payments clear days later).

@@ -6,7 +6,8 @@
 //   * an unknown, withdrawn or expired link: "not available";
 //   * no session in this browser: the code form (CodeForms);
 //   * an open session: the proposal, then "Before you sign", the NDA, the
-//     Terms box and the signature (step 3). Payment is added in step 5.
+//     Terms box and the signature (step 3); once signed, the pay card
+//     (step 5). Stripe sends the client back here with ?paid=<Checkout id>.
 import { getFormatter, getTranslations } from "next-intl/server";
 import { loadProposalPage } from "@/lib/agreements/proposal-server";
 import { proposalLabel } from "@/lib/agreements/proposal-link";
@@ -16,15 +17,17 @@ import { LinesTable } from "@/components/agreements/parts";
 import { Logo } from "@/components/logo";
 import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
-import { factsOf } from "@/lib/agreements/proposal-server";
+import { PaySection } from "./pay-section";
+import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
 import { LegalText } from "@/components/agreements/legal-text";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import {
   CONSENT_STATEMENT, TERMS_PATH, TERMS_VERSION, acceptanceText, disclosureSections, fillNda, longDate, todayInNewYork,
 } from "@/lib/agreements/proposal-docs";
 
-export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]">) {
+export default async function ProposalLinkPage({ params, searchParams }: PageProps<"/o/[code]">) {
   const { code } = await params;
+  const { paid } = await searchParams;
   const t = await getTranslations("proposal");
   const format = await getFormatter();
   const page = await loadProposalPage(code);
@@ -44,6 +47,7 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
 
   // The proposal, then signing (or, once signed, what comes next).
   const q = page.quote;
+  const pay = page.signed ? await loadPayView(code, typeof paid === "string" ? paid : undefined) : null;
   const date = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
   const text = (title: string, body: string | null) =>
     body ? <Card title={title}><p className="whitespace-pre-wrap text-ink-2">{body}</p></Card> : null;
@@ -73,6 +77,11 @@ export default async function ProposalLinkPage({ params }: PageProps<"/o/[code]"
             {" · "}
             <a href="/verify" className="text-blue hover:underline">{t("verifyLink")}</a>
           </p>
+        </Card>
+      )}
+      {pay && (
+        <Card title={t("pay.title")}>
+          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} />
         </Card>
       )}
       {text(t("purpose"), q.purpose)}

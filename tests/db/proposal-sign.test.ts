@@ -158,7 +158,7 @@ describe.skipIf(!ADMIN_URL)("proposal signing", () => {
     });
     expect(out.trail.map((e) => e.event)).toEqual(["sent", "consented", "signed"]);
     expect(out.events.map((e) => e.event)).toEqual(["consented", "nda_read", "signed"]);
-    expect(out.again).toMatch(/not available/);
+    expect(out.again).toMatch(/not open for signing/);
   });
 
   it("browsers cannot run the signing functions", async () => {

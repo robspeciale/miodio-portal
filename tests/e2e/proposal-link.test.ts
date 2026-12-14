@@ -185,6 +185,16 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
     const events = (await db.query("select event from public.proposal_events where quote_id = $1 order by id", [quoteId])).rows;
     expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["consented", "nda_read", "signed"]));
 
+    // Step 5: the pay card. CI has no Stripe keys, so it shows the deposit
+    // is due but online payment is not open yet. (The quote's price is set
+    // here directly; the test proposal was made without lines.)
+    await db.query("alter table public.quotes disable trigger user");
+    await db.query("update public.quotes set total_cents = 100000, deposit_percent = 50 where id = $1", [quoteId]);
+    await db.query("alter table public.quotes enable trigger user");
+    await page.reload();
+    await expect.poll(() => page.getByTestId("pay-section").count(), { timeout: 15_000 }).toBe(1);
+    expect(await page.getByTestId("pay-not-set-up").textContent()).toContain("Online payment opens here soon");
+
     // Step 4: a few seconds later the sealed PDF exists, with its seal facts.
     const sealedRow = async () => (await db.query(
       `select f.sha256, s.cert_sha256 from public.contracts c

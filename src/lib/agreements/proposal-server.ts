@@ -5,7 +5,7 @@
 //     page asks for the emailed code;
 //   * "open": a session is open, so the page shows the proposal: first the
 //     "Before you sign" box (until agreed), then the documents and the
-//     signature; once signed, a "signed" note (payment comes next).
+//     signature; once signed, a "signed" note and the pay card (step 5).
 // All database calls use the server key, through functions that only the
 // server may run (migrations 20261213131000 and 20261213132000).
 import "server-only";
@@ -16,6 +16,8 @@ import { hashLinkCode, isLinkCode } from "./proposal-link";
 import { SESSION_COOKIE, hashSessionToken, isSessionToken, maskEmail } from "./proposal-access";
 import { LINE_COLUMNS, QUOTE_COLUMNS, type Quote } from "./queries";
 import type { ProposalFacts } from "./proposal-docs";
+import { applyProposalCheckout } from "./proposal-pay";
+import { getStripe, isBillingConfigured } from "@/lib/billing/config";
 
 export type ProposalPage =
   | { state: "unavailable" }
@@ -112,4 +114,34 @@ export async function loadProposalPage(code: string): Promise<ProposalPage> {
   const row = (data as { proposal_number: number; signer_email: string }[] | null)?.[0];
   if (error || !row) return { state: "unavailable" };
   return { state: "code", proposalNumber: row.proposal_number, maskedEmail: maskEmail(row.signer_email) };
+}
+
+// ---------------------------------------------------------------------------
+// Step 5: what the pay card shows.
+// ---------------------------------------------------------------------------
+
+export type PayOption = { part: "full" | "deposit" | "balance"; ach: number; card: number };
+export type PayRecord = { part: string; method: "ach" | "card"; amount: number; status: "processing" | "paid" | "failed"; paid_at: string | null };
+export type PayView = { configured: boolean; options: PayOption[]; payments: PayRecord[] };
+
+// The parts open now (with bank and card prices) and the payments so far.
+// When Stripe sent the client back (?paid=<Checkout id>), its answer is
+// recorded first, so the page is right even before the webhook arrives.
+export async function loadPayView(code: string, returnedSession?: string): Promise<PayView | null> {
+  const keys = await sessionKeys(code);
+  if (!keys) return null;
+  const db = createAdminClient();
+  const configured = isBillingConfigured();
+  if (configured && returnedSession && /^cs_[A-Za-z0-9_]{1,200}$/.test(returnedSession)) {
+    try {
+      const session = await getStripe().checkout.sessions.retrieve(returnedSession, { expand: ["payment_intent"] });
+      await applyProposalCheckout(db, session);
+    } catch {
+      // Stripe is slow or the id is not ours: the webhook will record it.
+    }
+  }
+  const { data } = await db.rpc("proposal_pay_state", { p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash });
+  const row = (data as { payable: PayOption[]; payments: PayRecord[] }[] | null)?.[0];
+  if (!row) return null;
+  return { configured, options: row.payable, payments: row.payments };
 }

@@ -1,0 +1,63 @@
+"use client";
+// The pay card on the proposal link page, shown once the proposal is signed.
+//   * Payments so far (paid, clearing, or failed).
+//   * What can be paid now, each with its bank (ACH) and card price: the
+//     deposit and, when allowed, everything at once; after the deposit, the
+//     balance. Picking one and pressing "Continue to payment" opens
+//     Stripe's secure payment page; Stripe sends the client back here.
+//   * Nothing left to pay: a thank-you.
+// Prices come from the server (the database works them out); this only
+// shows them.
+import { useActionState } from "react";
+import { useTranslations } from "next-intl";
+import { payProposal, type PayState } from "@/lib/agreements/proposal-actions";
+import type { PayView } from "@/lib/agreements/proposal-server";
+import { formatCents } from "@/lib/billing/money";
+import { ErrorNote, Notice, primaryButton } from "@/components/auth/form-bits";
+
+export function PaySection({ link, view, depositPercent }: { link: string; view: PayView; depositPercent: number }) {
+  const t = useTranslations("proposal.pay");
+  const c = useTranslations("auth.common");
+  const [state, act, pending] = useActionState(payProposal, {} as PayState);
+  const partName = (part: string) => t(`part.${part}`, { percent: depositPercent });
+  const clearing = view.payments.some((p) => p.status === "processing");
+  const paidUp = view.options.length === 0 && !clearing && view.payments.some((p) => p.status === "paid");
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="pay-section">
+      {view.payments.length > 0 && (
+        <ul className="flex flex-col gap-1 text-sm text-ink-2" data-testid="pay-history">
+          {view.payments.map((p, i) => (
+            <li key={i}>
+              {t(`status.${p.status}`, { part: partName(p.part), method: t(`method.${p.method}`), amount: formatCents(Number(p.amount)) })}
+            </li>
+          ))}
+        </ul>
+      )}
+      {clearing && <Notice>{t("clearing")}</Notice>}
+      {paidUp && <p className="font-medium" data-testid="paid-up">{t("paidUp")}</p>}
+
+      {view.options.length > 0 && !view.configured && <p className="text-ink-2" data-testid="pay-not-set-up">{t("notSetUp")}</p>}
+      {view.options.length > 0 && view.configured && (
+        <form action={act} className="flex flex-col gap-3">
+          <input type="hidden" name="link" value={link} />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="mb-1 text-sm font-medium">{t("choose")}</legend>
+            {view.options.flatMap((o, i) => (["ach", "card"] as const).map((m) => (
+              <label key={`${o.part}:${m}`} className="flex items-start gap-2 rounded-xl border border-line p-3 text-sm">
+                <input type="radio" name="choice" value={`${o.part}:${m}`} defaultChecked={i === 0 && m === "ach"} className="mt-1" />
+                <span>
+                  <span className="font-medium">{partName(o.part)}, {t(`method.${m}`)}: {formatCents(m === "ach" ? o.ach : o.card)}</span>
+                  <span className="block text-ink-3">{t(`hint.${m}`)}</span>
+                </span>
+              </label>
+            )))}
+          </fieldset>
+          {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
+          <button type="submit" disabled={pending} className={primaryButton}>{pending ? c("working") : t("continue")}</button>
+          <p className="text-xs text-ink-3">{t("secure")}</p>
+        </form>
+      )}
+    </div>
+  );
+}

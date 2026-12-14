@@ -1,12 +1,12 @@
 "use server";
-// The two buttons on the proposal link page (/o/<link code>):
+// The buttons on the proposal link page (/o/<link code>):
 //   * sendProposalCode: emails a fresh 6-digit code to the proposal's signer;
 //   * verifyProposalCode: checks a typed code and, when right, opens an
 //     8-hour session in this browser (a cookie only the server can read).
 // Both are public (the client has no account yet), so both are rate
 // limited per visitor on top of the database's own limits.
 import { after } from "next/server";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
@@ -18,6 +18,8 @@ import {
 } from "./proposal-access";
 import { factsOf, readQuote, sessionKeys, sessionState, visitor } from "./proposal-server";
 import { DISCLOSURE_VERSION, signedBundle, todayInNewYork } from "./proposal-docs";
+import { ProposalPayError, startProposalCheckout, type PayMethod, type PayPart } from "./proposal-pay";
+import { getStripe, isBillingConfigured } from "@/lib/billing/config";
 
 export type ProposalCodeError = "unavailable" | "tooMany" | "emailFailed" | "badCode" | "wrong" | "expired" | "failed";
 export type ProposalCodeState = { sent?: boolean; error?: ProposalCodeError };
@@ -177,4 +179,44 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
     }
   });
   redirect(`/o/${link}`);
+}
+
+// ---------------------------------------------------------------------------
+// Step 5: paying
+// ---------------------------------------------------------------------------
+
+export type PayError = "unavailable" | "choose" | "notSetUp" | "notOpen" | "tooMany" | "failed";
+export type PayState = { error?: PayError };
+
+// "Pay now": the form sends link and choice ("deposit:ach", "full:card",
+// "balance:ach" ...). The price is worked out by the database; this only
+// passes on what was picked, then sends the browser to Stripe's page.
+export async function payProposal(_prev: PayState, form: FormData): Promise<PayState> {
+  const link = String(form.get("link") ?? "");
+  const keys = await sessionKeys(link);
+  if (!keys) return { error: "unavailable" };
+  const [part, method] = String(form.get("choice") ?? "").split(":");
+  if (!["full", "deposit", "balance"].includes(part) || !["ach", "card"].includes(method)) return { error: "choose" };
+  if (!isBillingConfigured()) return { error: "notSetUp" };
+
+  const db = createAdminClient();
+  const { ip, ua } = await visitor();
+  try {
+    if (!(await underLimit(db, "proposal_pay", ip))) return { error: "tooMany" };
+  } catch {
+    return { error: "failed" };
+  }
+  // This page's own address (the link page), for Stripe's return trip.
+  const h = await headers();
+  const origin = h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
+  let url: string;
+  try {
+    url = await startProposalCheckout(getStripe(), db, {
+      linkHash: keys.linkHash, tokenHash: keys.tokenHash, part: part as PayPart, method: method as PayMethod,
+      pageUrl: `${origin}/o/${link}`, origin, ip, userAgent: ua,
+    });
+  } catch (e) {
+    return { error: e instanceof ProposalPayError && e.key === "notOpen" ? "notOpen" : "failed" };
+  }
+  redirect(url);
 }

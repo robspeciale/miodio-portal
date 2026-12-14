@@ -3984,7 +3984,7 @@
   "proposal": {
     "eyebrow": "Proposal",
     "unavailableTitle": "This link is not available",
-    "unavailable": "It may have been withdrawn, already accepted, or past its date. Please contact MioDio for a new link.",
+    "unavailable": "It may have been withdrawn or past its date. Please contact MioDio for a new link.",
     "codeTitle": "Open proposal {number}",
     "codeIntro": "To keep it private, we email a 6-digit code to {email}.",
     "sendCode": "Email me a code",
@@ -4011,7 +4011,7 @@
       "expired": "That code has expired or was used up. Send a new one.",
       "failed": "Something went wrong. Please try again."
     },
-    "signedNote": "Signed. Thank you! We'll email you the signed copy. Payment opens on this page next.",
+    "signedNote": "Signed. Thank you! We'll email you the signed copy.",
     "pad": {
       "how": "How to sign",
       "typed": "Type",
@@ -4060,7 +4060,42 @@
       }
     },
     "downloadPdf": "Download the signed PDF",
-    "verifyLink": "Check a copy is genuine"
+    "verifyLink": "Check a copy is genuine",
+    "pay": {
+      "title": "Payment",
+      "choose": "What would you like to pay?",
+      "part": {
+        "deposit": "Deposit ({percent}%)",
+        "full": "Pay in full",
+        "balance": "Balance"
+      },
+      "method": {
+        "ach": "bank transfer (ACH)",
+        "card": "card"
+      },
+      "hint": {
+        "ach": "No fee. Takes about 4 business days to clear.",
+        "card": "Includes the card processing fee. Clears right away."
+      },
+      "continue": "Continue to payment",
+      "secure": "You'll pay on Stripe's secure page, then come back here.",
+      "notSetUp": "Online payment opens here soon. MioDio will email you when it's ready.",
+      "clearing": "Your bank payment is on its way. This page shows when it arrives, usually within 4 business days.",
+      "paidUp": "Paid in full. Thank you!",
+      "status": {
+        "paid": "{part} paid by {method}: {amount}",
+        "processing": "{part} by {method} on its way: {amount}",
+        "failed": "{part} by {method} didn't go through ({amount}). Please try again."
+      },
+      "errors": {
+        "unavailable": "This proposal is not available any more.",
+        "choose": "Pick what you'd like to pay.",
+        "notSetUp": "Online payment isn't open yet.",
+        "notOpen": "That payment isn't open any more. Please reload the page.",
+        "tooMany": "Too many tries. Please wait a while and try again.",
+        "failed": "We couldn't open the payment page just now. Please try again."
+      }
+    }
   },
   "search": {
     "button": "Search…",

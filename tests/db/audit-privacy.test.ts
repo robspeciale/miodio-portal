@@ -219,7 +219,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "quotes.contract_template_key",
         // 20261213131000 proposal access: the trail's fixed list of events
         "proposal_events.event", "countersignatures.sha256", "proposal_sessions.consent_version", "signatures.typed_style", "signatures.checks",
-    "seal_keys.cert_sha256", "contract_seals.cert_sha256", "contract_seals.timestamp_authority", "quote_items.pricing", "contracts.template_key", "contracts.title",
+    "seal_keys.cert_sha256", "contract_seals.cert_sha256", "contract_seals.timestamp_authority",
+      "proposal_payments.part", "proposal_payments.method", "proposal_payments.status",
+      "proposal_payments.stripe_checkout_session_id", "proposal_payments.stripe_payment_intent_id", "quote_items.pricing", "contracts.template_key", "contracts.title",
         "contracts.sha256", "contracts.status", "signatures.method", "signatures.consent_version",
         "signatures.contract_sha256", "signatures.ip_source", "signature_events.event",
         "signature_events.consent_version", "signature_events.ip_source",

@@ -25,6 +25,7 @@ export const LIMITS = {
   proposal_code: { limit: 10, windowSeconds: 3600 }, // 10 "send me a code" per hour per IP (/o/<code>)
   proposal_verify: { limit: 30, windowSeconds: 3600 }, // 30 typed codes per hour per IP (/o/<code>)
   document_verify: { limit: 30, windowSeconds: 600 }, // 30 file checks per 10 minutes per IP (/verify)
+  proposal_pay: { limit: 20, windowSeconds: 3600 }, // 20 "pay now" per hour per IP (/o/<code>)
 } as const;
 export type Bucket = keyof typeof LIMITS;
 
