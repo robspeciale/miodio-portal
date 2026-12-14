@@ -145,6 +145,8 @@ const methodOf = (type: string | null | undefined): PaymentRow["method"] =>
 
 // A payment attempt moved: succeeded, on its way (a bank transfer), or failed.
 async function paymentIntent(deps: BillingDeps, pi: Stripe.PaymentIntent, eventId: string): Promise<void> {
+  // A proposal link payment is recorded by its own steps (proposal-paid.ts).
+  if (pi.metadata?.kind === "proposal_payment") return;
   const invoiceId = await invoiceOfPayment(deps, pi.id);
   const invoice = invoiceId ? await deps.store.invoice(invoiceId) : null;
   const customer = idOf(pi.customer);

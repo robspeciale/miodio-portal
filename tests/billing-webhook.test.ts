@@ -76,7 +76,7 @@ describe("signature and replay", () => {
 });
 
 describe("Clarity Session Checkout", () => {
-  it("the session is cards only, ends in about 30 minutes, carries the booking id and makes an invoice", async () => {
+  it("the session is cards only, ends in about 30 minutes, carries the booking id and makes no Stripe invoice", async () => {
     const w = fakeDeps();
     const url = await startClarityCheckout(w.deps, BOOKING_ID, "https://app.example.test");
     expect(url).toMatch(/^https:\/\//);
@@ -84,8 +84,9 @@ describe("Clarity Session Checkout", () => {
     expect(body["allowed_payment_method_types[0]"]).toBe("card");
     expect(body["allowed_payment_method_types[1]"]).toBeUndefined();
     expect(body["metadata[booking_id]"]).toBe(BOOKING_ID);
-    expect(body["invoice_creation[enabled]"]).toBe("true");
-    expect(body["invoice_creation[invoice_data][metadata][booking_id]"]).toBe(BOOKING_ID);
+    // Rob (2026-12-14): no Stripe invoice fees, so no post-payment invoice.
+    expect(body["invoice_creation[enabled]"]).toBeUndefined();
+    expect(body["payment_intent_data[receipt_email]"]).toBe("pat@example.test");
     const minutes = (Number(body.expires_at) * 1000 - w.now.value.getTime()) / 60_000;
     expect(minutes).toBeGreaterThanOrEqual(30);
     expect(minutes).toBeLessThanOrEqual(31);
@@ -107,6 +108,29 @@ describe("Clarity Session Checkout", () => {
     expect(w.db.invoices[0]).toMatchObject({ kind: "clarity_session", booking_id: BOOKING_ID, status: "paid", total_cents: 49_700 });
     expect(w.db.payments[0]).toMatchObject({ kind: "payment", status: "succeeded", amount_cents: 49_700, stripe_payment_intent_id: "pi_cs" });
     expect(w.db.credits[0]).toMatchObject({ kind: "clarity_session", amount_cents: 49_700, ends_at: "2027-02-09T15:00:00.000Z" });
+  });
+
+  it("completed without a Stripe invoice: the portal's own paid record from the Checkout's lines, payment, credit and referral", async () => {
+    const w = fakeDeps();
+    const rewarded: string[] = [];
+    w.deps.referrals = { invoicePaid: async (id) => { rewarded.push(id); }, refunded: async () => 0, disputeLost: async () => 0 };
+    w.db.offers.find((o) => o.key === "clarity_remote")!.stripe_price_id = "price_remote";
+    w.stripe.state.lineItems = [{ id: "li_1", object: "item", description: "Clarity Session", amount_total: 49_700, price: { id: "price_remote" }, quantity: 1 }];
+    w.db.bookings[0].stripe_checkout_session_id = "cs_2";
+    const session = { id: "cs_2", object: "checkout.session", status: "complete", payment_status: "paid", amount_total: 49_700,
+      metadata: { booking_id: BOOKING_ID, kind: "clarity_session" }, invoice: null, payment_intent: "pi_2", customer: null };
+    await send(w, delivery("checkout.session.completed", session));
+    expect(w.db.bookings[0]).toMatchObject({ status: "confirmed" });
+    expect(w.db.invoices).toHaveLength(1);
+    expect(w.db.invoices[0]).toMatchObject({ kind: "clarity_session", booking_id: BOOKING_ID, status: "paid", total_cents: 49_700, stripe_invoice_id: null });
+    expect(w.db.items[0]).toMatchObject({ offer_id: w.db.offers.find((o) => o.key === "clarity_remote")!.id, amount_cents: 49_700, is_expense: false });
+    expect(w.db.payments[0]).toMatchObject({ invoice_id: w.db.invoices[0].id, amount_cents: 49_700, stripe_payment_intent_id: "pi_2" });
+    expect(w.db.credits[0]).toMatchObject({ kind: "clarity_session", amount_cents: 49_700 });
+    expect(rewarded).toEqual([w.db.invoices[0].id]);
+    // The hold job running it again records nothing new.
+    await send(w, delivery("checkout.session.completed", session));
+    expect(w.db.invoices).toHaveLength(1);
+    expect(w.db.payments).toHaveLength(1);
   });
 
   it("if Cal.com cannot confirm, the paid booking stays held (never released) and the host is alerted", async () => {

@@ -84,7 +84,7 @@ export async function sendInvoiceAction(_prev: TeamActionResult | null, form: Fo
     await guard("invoices.manage", invoice.org_id);
     const deps = billingDeps();
     const row = await deps.store.invoice(invoice.id);
-    if (!row || row.status !== "draft") throw new BillingError("notPayable");
+    if (!row || row.status !== "draft" || !row.stripe_invoice_id) throw new BillingError("notPayable");
     await mirrorInvoice(deps, await sendInvoice(deps, row.stripe_invoice_id));
     refresh();
     return { ok: true };

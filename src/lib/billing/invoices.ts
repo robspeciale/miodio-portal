@@ -284,7 +284,8 @@ export async function mirrorInvoice(
 export async function voidInvoice(deps: BillingDeps, invoiceId: string): Promise<void> {
   const row = await deps.store.invoice(invoiceId);
   if (!row) throw new BillingError("notFound");
-  if (row.status !== "open" && row.status !== "draft") throw new BillingError("notPayable");
+  // A portal-only record (a paid proposal payment) has no Stripe invoice and is never voided here.
+  if ((row.status !== "open" && row.status !== "draft") || !row.stripe_invoice_id) throw new BillingError("notPayable");
   if (row.status === "draft") {
     await deps.stripe.invoices.del(row.stripe_invoice_id);
     await deps.store.upsertInvoice({ ...row, status: "void", voided_at: deps.now().toISOString() });
@@ -298,7 +299,7 @@ export async function voidInvoice(deps: BillingDeps, invoiceId: string): Promise
 export async function recordOfflinePayment(deps: BillingDeps, invoiceId: string, note: string, recordedBy: string): Promise<void> {
   const row = await deps.store.invoice(invoiceId);
   if (!row) throw new BillingError("notFound");
-  if (row.status !== "open") throw new BillingError("notPayable");
+  if (row.status !== "open" || !row.stripe_invoice_id) throw new BillingError("notPayable");
   const paid = await deps.stripe.invoices.pay(row.stripe_invoice_id, { paid_out_of_band: true });
   await mirrorInvoice(deps, paid);
   await deps.store.insertPayment({
@@ -315,7 +316,9 @@ export async function recordOfflinePayment(deps: BillingDeps, invoiceId: string,
 export async function preparePayment(deps: BillingDeps, invoiceId: string): Promise<{ clientSecret: string; amountDueCents: number; bankFirst: boolean }> {
   const row = await deps.store.invoice(invoiceId);
   if (!row) throw new BillingError("notFound");
-  if (row.status !== "open" || row.amount_due_cents <= 0 || row.payment_processing) throw new BillingError("notPayable");
+  if (row.status !== "open" || row.amount_due_cents <= 0 || row.payment_processing || !row.stripe_invoice_id) {
+    throw new BillingError("notPayable");
+  }
   const inv = await deps.stripe.invoices.retrieve(row.stripe_invoice_id, { expand: ["confirmation_secret"] });
   const secret = inv.confirmation_secret?.client_secret;
   if (inv.status !== "open" || !secret) throw new BillingError("notPayable");

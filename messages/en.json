@@ -4095,6 +4095,23 @@
         "tooMany": "Too many tries. Please wait a while and try again.",
         "failed": "We couldn't open the payment page just now. Please try again."
       }
+    },
+    "paidEmail": {
+      "subject": "Payment received for MioDio proposal {label}",
+      "hello": "Hi {name},",
+      "helloNoName": "Hi,",
+      "body": "Thank you! We received your payment of {amount} ({part}) for proposal {label}: {title}.",
+      "part": {
+        "deposit": "deposit",
+        "full": "paid in full",
+        "balance": "balance"
+      },
+      "bank": "Stripe will also email you its receipt for the bank payment.",
+      "card": "Stripe will also email you its receipt for the card payment.",
+      "invited": "We've set up your MioDio portal account. Look for a separate email to sign in, where you'll see your payments and project.",
+      "portal": "You can see it in your MioDio portal under Billing.",
+      "open": "Open Billing",
+      "contact": "Questions? Write to {email}."
     }
   },
   "search": {

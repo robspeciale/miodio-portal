@@ -80,7 +80,8 @@ export type InvoiceRow = {
   booking_id: string | null;
   quote_id: string | null;
   credit_id: string | null;
-  stripe_invoice_id: string;
+  // Null for a portal-only paid record of a proposal payment (no Stripe invoice).
+  stripe_invoice_id: string | null;
   stripe_customer_id: string | null;
   number: string | null;
   kind: InvoiceKind;
@@ -102,11 +103,13 @@ export type InvoiceRow = {
   payment_processing?: boolean;
 };
 
+export type BookingPaidLine = { offer_id: string | null; description: string; amount_cents: number; is_expense: boolean };
+
 export type InvoiceItemRow = {
   invoice_id: string;
   org_id: string | null;
   offer_id: string | null;
-  stripe_line_id: string;
+  stripe_line_id: string | null; // null on a portal-only record
   description: string | null;
   quantity: number;
   amount_cents: number;
@@ -203,10 +206,14 @@ export interface BillingStore {
   invoiceByStripeId(stripeInvoiceId: string): Promise<InvoiceRow | null>;
   // The deposit invoice already made for a quote that is still open or paid
   // (not void), so asking twice never bills the client twice.
-  depositInvoiceForQuote(quoteId: string): Promise<(InvoiceRow & { id: string }) | null>;
+  // A Stripe deposit invoice only (a portal-only proposal record is not one).
+  depositInvoiceForQuote(quoteId: string): Promise<(InvoiceRow & { id: string; stripe_invoice_id: string }) | null>;
   invoice(invoiceId: string): Promise<InvoiceRow | null>;
   // Inserts or updates by stripe_invoice_id. Returns the row's id.
   upsertInvoice(row: InvoiceRow): Promise<string>;
+  // The portal's own paid record of a booking paid at Checkout (no Stripe
+  // invoice). Returns its id; the same id again on a second call.
+  recordBookingPaid(bookingId: string, lines: BookingPaidLine[]): Promise<string>;
   setInvoiceProcessing(invoiceId: string, processing: boolean): Promise<void>;
   // Replaces the stored lines of one invoice with these.
   replaceInvoiceItems(invoiceId: string, items: InvoiceItemRow[]): Promise<void>;
@@ -330,7 +337,7 @@ export function supabaseStore(db: SupabaseClient): BillingStore {
     },
     async depositInvoiceForQuote(quoteId) {
       return must(await db.from("invoices").select("*").eq("quote_id", quoteId).eq("kind", "deposit")
-        .neq("status", "void").order("created_at", { ascending: false }).limit(1).maybeSingle()) as (InvoiceRow & { id: string }) | null;
+        .not("stripe_invoice_id", "is", null).neq("status", "void").order("created_at", { ascending: false }).limit(1).maybeSingle()) as (InvoiceRow & { id: string; stripe_invoice_id: string }) | null;
     },
     async invoice(id) {
       return must(await db.from("invoices").select("*").eq("id", id).maybeSingle()) as InvoiceRow | null;
@@ -338,6 +345,11 @@ export function supabaseStore(db: SupabaseClient): BillingStore {
     async upsertInvoice(row) {
       const data = must(await db.from("invoices").upsert(row, { onConflict: "stripe_invoice_id" }).select("id").single()) as { id: string };
       return data.id;
+    },
+    async recordBookingPaid(bookingId, lines) {
+      const { data, error } = await db.rpc("server_record_booking_paid", { p_booking: bookingId, p_lines: lines });
+      if (error) throw new StoreError(error.code ?? "rpc");
+      return data as string;
     },
     async setInvoiceProcessing(invoiceId, processing) {
       must(await db.from("invoices").update({ payment_processing: processing }).eq("id", invoiceId));

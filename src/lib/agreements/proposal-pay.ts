@@ -13,8 +13,9 @@
 //      succeeded or _failed a few days later. The webhook, and the link page
 //      when the client comes back, call applyProposalCheckout(), which
 //      records the outcome (only forward moves count).
-// Step 6 will turn a paid payment into the portal's invoice, account, CRM
-// deal and referral reward.
+// Step 6 (proposal-paid.ts) then records a paid payment in the portal
+// (no Stripe invoice), the client, the CRM deal, the referral reward and
+// the signer's Owner invitation.
 import "server-only";
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -120,7 +121,10 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
       success_url: `${args.pageUrl}?paid={CHECKOUT_SESSION_ID}`,
       cancel_url: args.pageUrl,
       metadata,
-      payment_intent_data: { description: `MioDio LLC proposal ${label}: ${row.title}, ${part}`.slice(0, 1000), metadata },
+      payment_intent_data: {
+        // Stripe emails its receipt here once the payment succeeds (live mode).
+        ...(row.signer_email ? { receipt_email: row.signer_email } : {}),
+        description: `MioDio LLC proposal ${label}: ${row.title}, ${part}`.slice(0, 1000), metadata },
       // We pick the payment methods ourselves (above), so Stripe's Managed
       // Payments stays off for this page.
       managed_payments: { enabled: false },
@@ -144,8 +148,11 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
 // Step 3: records what Stripe says about a proposal Checkout. Returns the
 // proposal's quote id when something changed (null when it is not ours or
 // nothing moved). Safe to run more than once.
+// When the payment is paid, afterPaid (step 6: src/lib/agreements/proposal-paid.ts)
+// runs too, every time, since it is safe to repeat and may have failed before.
 export async function applyProposalCheckout(
   db: SupabaseClient, session: Stripe.Checkout.Session, event?: string,
+  afterPaid?: (checkoutSessionId: string) => Promise<unknown>,
 ): Promise<string | null> {
   if (session.metadata?.kind !== PROPOSAL_PAYMENT_KIND) return null;
   const status = checkoutStatusOf(session, event);
@@ -155,5 +162,6 @@ export async function applyProposalCheckout(
     p_checkout_session: session.id, p_status: status, p_payment_intent: intent,
   });
   if (error) throw new Error(`proposal_pay_update: ${error.code ?? "failed"}`);
+  if (status === "paid" && afterPaid) await afterPaid(session.id);
   return (data as string | null) ?? null;
 }

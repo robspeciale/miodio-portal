@@ -17,6 +17,7 @@ import { SESSION_COOKIE, hashSessionToken, isSessionToken, maskEmail } from "./p
 import { LINE_COLUMNS, QUOTE_COLUMNS, type Quote } from "./queries";
 import type { ProposalFacts } from "./proposal-docs";
 import { applyProposalCheckout } from "./proposal-pay";
+import { afterProposalPaid, realAfterPaidDeps } from "./proposal-paid";
 import { getStripe, isBillingConfigured } from "@/lib/billing/config";
 
 export type ProposalPage =
@@ -135,7 +136,7 @@ export async function loadPayView(code: string, returnedSession?: string): Promi
   if (configured && returnedSession && /^cs_[A-Za-z0-9_]{1,200}$/.test(returnedSession)) {
     try {
       const session = await getStripe().checkout.sessions.retrieve(returnedSession, { expand: ["payment_intent"] });
-      await applyProposalCheckout(db, session);
+      await applyProposalCheckout(db, session, undefined, (id) => afterProposalPaid(realAfterPaidDeps(db), id));
     } catch {
       // Stripe is slow or the id is not ours: the webhook will record it.
     }
