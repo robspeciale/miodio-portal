@@ -8,6 +8,11 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Never announce which framework we run (small security hygiene).
   poweredByHeader: false,
+  // The signed-PDF fonts are read from disk on the server
+  // (src/lib/agreements/pdf-design.ts), so every server route carries them.
+  outputFileTracingIncludes: {
+    "/**": ["./src/assets/fonts/Geist*.ttf"],
+  },
   // The portal has no public home page: send visitors straight to sign-in.
   // (Done here instead of in a page so the browser gets a real 307 redirect.)
   async redirects() {
