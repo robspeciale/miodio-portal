@@ -101,7 +101,7 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
         countersign: bundle.countersign,
         seal: certSha256 && deps.verifyUrl ? { certSha256, verifyUrl: deps.verifyUrl } : undefined,
       });
-      const fileName = `Signed agreement ${bundle.contractId.slice(0, 8)}.pdf`;
+      const fileName = signedFileName(bundle.title, bundle.contractId);
       let bytes: Uint8Array;
       if (sealing) {
         const sealed = await sealing(doc);
@@ -290,4 +290,13 @@ export function realAfterSignDeps(): AfterSignDeps {
       });
     },
   };
+}
+
+// The signed PDF's file name, from the agreement's title, such as
+// "Proposal MD-1001, NDA and Terms of Service - signed.pdf". Characters that
+// file systems refuse (/ \ : * ? " < > |) are dropped. A title with nothing
+// left falls back to the agreement id.
+export function signedFileName(title: string, contractId: string): string {
+  const clean = title.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
+  return clean ? `${clean} - signed.pdf` : `Signed agreement ${contractId.slice(0, 8)}.pdf`;
 }

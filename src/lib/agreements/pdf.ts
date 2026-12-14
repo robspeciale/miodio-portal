@@ -58,6 +58,7 @@ export function pdfSafe(text: string): string {
   for (const ch of text) {
     const code = ch.codePointAt(0)!;
     if (ch === "\t") out += "    ";
+    else if (ch === "\r") continue; // a Windows line end's first half: nothing to draw
     else if ((code >= 0x20 && code <= 0x7e) || (code >= 0xa0 && code <= 0xff) || WIN_ANSI_EXTRA.has(ch)) out += ch;
     else out += "?";
   }
@@ -91,7 +92,7 @@ export function wrap(text: string, font: PDFFont, size: number, width: number): 
 }
 
 // Writes text top to bottom, adding pages as needed.
-class Writer {
+export class Writer {
   page!: PDFPage;
   y = 0;
   constructor(private doc: PDFDocument, private fonts: { regular: PDFFont; bold: PDFFont }, private footer: string) {
@@ -116,6 +117,92 @@ class Writer {
       this.page.drawText(line, { x: MARGIN, y: this.y, size, font, color: rgb(0.08, 0.09, 0.1) });
     }
     this.y -= gap;
+  }
+  // One line of the agreement text, which is written in simple Markdown:
+  // "**bold**" words are drawn bold and the "**" marks are left out. The
+  // line is wrapped to the page width word by word. A word can be part bold
+  // ("**Agreement**\"" has a plain quote mark after it), so each word is
+  // kept as pieces, each with its own font. `indent` moves the paragraph
+  // right (list items).
+  rich(text: string, { size = 10, gap = 4, indent = 0, allBold = false } = {}) {
+    type Piece = { text: string; bold: boolean; w: number };
+    const lineHeight = size * 1.35;
+    const width = WIDTH - indent;
+    const font = (b: boolean) => (b ? this.fonts.bold : this.fonts.regular);
+    const measure = (t: string, b: boolean) => font(b).widthOfTextAtSize(t, size);
+    const space = measure(" ", false);
+
+    // 1. Words, each a list of pieces. Every "**" flips bold on or off.
+    const words: Piece[][] = [];
+    let bold = false;
+    for (const raw of pdfSafe(text).split(" ")) {
+      const word: Piece[] = [];
+      raw.split("**").forEach((part, i) => {
+        if (i > 0) bold = !bold;
+        const b = allBold || bold;
+        if (!part) return;
+        // A piece wider than a whole line is cut with the plain wrap.
+        for (const cut of wrap(part, font(b), size, width)) word.push({ text: cut, bold: b, w: measure(cut, b) });
+      });
+      if (word.length) words.push(word);
+    }
+
+    // 2. Lines: words go on the current line while they fit.
+    const lines: Piece[][][] = [[]];
+    let used = 0;
+    for (const word of words) {
+      const w = word.reduce((sum, p) => sum + p.w, 0);
+      const line = lines[lines.length - 1];
+      if (line.length && used + space + w > width) {
+        lines.push([word]);
+        used = w;
+      } else {
+        used += (line.length ? space : 0) + w;
+        line.push(word);
+      }
+    }
+
+    // 3. Draw them.
+    for (const line of lines) {
+      if (this.y - lineHeight < MARGIN) this.newPage();
+      this.y -= lineHeight;
+      let x = MARGIN + indent;
+      for (const word of line) {
+        for (const piece of word) {
+          this.page.drawText(piece.text, { x, y: this.y, size, font: font(piece.bold), color: rgb(0.08, 0.09, 0.1) });
+          x += piece.w;
+        }
+        x += space;
+      }
+    }
+    this.y -= gap;
+  }
+  // A thin line across the page ("---" in the text).
+  rule() {
+    this.space(8);
+    this.page.drawLine({ start: { x: MARGIN, y: this.y }, end: { x: PAGE[0] - MARGIN, y: this.y }, thickness: 0.5, color: rgb(0.7, 0.7, 0.7) });
+    this.space(10);
+  }
+}
+
+// Draws one line of the agreement text. The text is simple Markdown, so:
+//   "# Title" / "## Section" / "### Part" become bold headings;
+//   "---" becomes a thin line;
+//   "- item" becomes a bullet point;
+//   "**words**" become bold (see Writer.rich).
+// Only the drawing changes: the text and its fingerprint stay as signed.
+export function drawMarkdownLine(w: Writer, line: string) {
+  const heading = /^(#{1,3})\s+(.*)$/.exec(line);
+  if (heading) {
+    const level = heading[1].length;
+    w.space(level === 1 ? 10 : 6);
+    w.rich(heading[2], { size: level === 1 ? 14 : level === 2 ? 12 : 11, allBold: true, gap: 6 });
+  } else if (/^\s*(-{3,}|\*{3,})\s*$/.test(line)) {
+    w.rule();
+  } else if (/^\s*[-*]\s+/.test(line)) {
+    w.rich(`•  ${line.replace(/^\s*[-*]\s+/, "")}`, { indent: 10 });
+  } else {
+    w.rich(line);
   }
 }
 
@@ -163,9 +250,9 @@ export async function buildSignedPdfDocument(input: PdfInput): Promise<PDFDocume
 
   // 1. The agreement text, line by line as frozen. Empty lines stay.
   w.paragraph(input.title, { size: 14, bold: true, gap: 10 });
-  for (const paragraph of input.body.split("\n")) {
+  for (const paragraph of input.body.split(/\r?\n/)) {
     if (!paragraph.trim()) w.space(6);
-    else w.paragraph(paragraph);
+    else drawMarkdownLine(w, paragraph);
   }
 
   // 2. The signature block.

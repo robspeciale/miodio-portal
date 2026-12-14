@@ -2,7 +2,8 @@
 // has the text pages plus the signing-record page, takes a drawn signature,
 // and never fails on characters the built-in fonts cannot draw.
 import { describe, expect, it } from "vitest";
-import { PDFDocument, StandardFonts } from "pdf-lib";
+import { PDFDocument, PDFPage, StandardFonts } from "pdf-lib";
+import { vi } from "vitest";
 import { buildSignedPdf, pdfSafe, wrap, type PdfInput } from "../src/lib/agreements/pdf";
 
 // A real 1 x 1 pixel PNG.
@@ -55,4 +56,31 @@ describe("signed agreement PDF", () => {
     for (const l of lines) expect(font.widthOfTextAtSize(l, 10)).toBeLessThanOrEqual(200);
     expect(wrap("x".repeat(300), font, 10, 100).every((l) => font.widthOfTextAtSize(l, 10) <= 100)).toBe(true);
   });
+});
+
+describe("agreement text written in Markdown", () => {
+  it("draws headings, bold words, bullets and lines without the Markdown marks", async () => {
+    // Catch every piece of text drawn on the pages.
+    const drawn: string[] = [];
+    const spy = vi.spyOn(PDFPage.prototype, "drawText").mockImplementation(function (this: PDFPage, text: string) {
+      drawn.push(text);
+    });
+    try {
+      await buildSignedPdf({
+        ...input,
+        body: "# MUTUAL NDA\r\n## 1. Definitions\n**1.1 Communication.** A \"**Communication**\" is any exchange.\n- first item\n---\nEnd.",
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    const text = drawn.join(" ");
+    expect(text).not.toContain("**");
+    expect(text).not.toMatch(/(^| )#/);
+    expect(text).not.toContain("---");
+    expect(text).not.toContain("?"); // the Windows line end is not drawn as "?"
+    expect(drawn).toContain("MUTUAL");
+    expect(drawn).toContain("Communication");
+    expect(drawn).toContain("•");
+  });
+
 });

@@ -28,9 +28,10 @@ export async function GET(_request: Request, { params }: { params: Promise<{ cod
   const file = contract?.files as unknown as { storage_path: string; name: string } | null;
   if (!file) return notFound();
 
-  // 3. A short-lived download link; "download" saves it under its name.
+  // 3. A short-lived link. Without the "download" option the browser opens
+  // the PDF in a tab (its own Download button keeps the file).
   const { data: link } = await admin.storage.from("org-files")
-    .createSignedUrl(file.storage_path, LINK_SECONDS, { download: file.name });
+    .createSignedUrl(file.storage_path, LINK_SECONDS);
   if (!link?.signedUrl) return notFound();
   return new Response(null, { status: 303, headers: { location: link.signedUrl, "cache-control": "no-store" } });
 }
