@@ -17,7 +17,9 @@ import { isBillingConfigured, publishableKey } from "@/lib/billing/config";
 import {
   clientRights, getBillingAddress, listCredits, listInvoices, listMethods, listOffers, listSubscriptions,
 } from "@/lib/billing/queries";
-import { cancelPlanAction, changePlanAction, removeMethodAction, saveAddressAction, startAddMethod } from "@/lib/billing/actions";
+import { cancelPlanAction, changePlanAction, removeMethodAction, saveAddressAction, startAddMethod, choosePlanMethodAction } from "@/lib/billing/actions";
+import { cardCents } from "@/lib/billing/card-fee";
+import { currentPriceCents } from "@/lib/billing/offers";
 import { InvoiceStatus, Money, NotSetUp, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ActionForm } from "@/components/billing/action-form";
 import { StripeForm } from "@/components/billing/stripe-form";
@@ -43,6 +45,8 @@ export default async function BillingPage() {
   const failing = plans.find((p) => p.payment_failed_at && p.status !== "canceled");
   const carePlans = offers.filter((o) => o.offer_type === "care_plan" && o.active);
   const key = publishableKey();
+  const usd = (cents: number) => format.number(cents / 100, { style: "currency", currency: "USD" });
+  const runningPlans = plans.filter((p) => p.status !== "canceled" && p.status !== "incomplete_expired");
 
   return (
     <>
@@ -89,6 +93,7 @@ export default async function BillingPage() {
                     : p.status === "trialing" && p.trial_end ? tb("plan.trialEnds", { date: date(p.trial_end) })
                     : p.current_period_end ? tb("plan.renews", { date: date(p.current_period_end) }) : null}
                 </p>
+                <PlanPrice plan={p} offer={offers.find((o) => o.id === p.offer_id)} usd={usd} tb={tb} />
                 {rights.canManagePlan && p.status !== "canceled" && (
                   <div className="flex flex-col gap-4 border-t border-hair pt-4">
                     {carePlans.length > 1 && (
@@ -150,6 +155,14 @@ export default async function BillingPage() {
                               : tb("methods.bank", { bank: m.brand ?? "", last4: m.last4 ?? "" })}
                             {m.exp_month && m.exp_year ? <span className="block text-xs text-ink-3">{tb("methods.expires", { month: m.exp_month, year: m.exp_year })}</span> : null}
                           </span>
+                          {runningPlans.length > 0 && (
+                            <ActionForm action={choosePlanMethodAction} submitLabel={tb("methods.usePlan")} variant="outline"
+                              successText={tb("methods.usePlanSaved")}
+                              confirmText={m.type === "card" ? tb("methods.usePlanCardConfirm") : undefined}>
+                              <input type="hidden" name="org" value={org.id} />
+                              <input type="hidden" name="method" value={m.stripe_payment_method_id} />
+                            </ActionForm>
+                          )}
                           <ActionForm action={removeMethodAction} submitLabel={tb("methods.remove")} variant="danger" confirmText={tb("methods.removeConfirm")}>
                             <input type="hidden" name="org" value={org.id} />
                             <input type="hidden" name="method" value={m.stripe_payment_method_id} />
@@ -189,6 +202,26 @@ export default async function BillingPage() {
         </div>
       </div>
     </>
+  );
+}
+
+// What the care plan costs: how it is paid now, and both prices (bank
+// transfer has no card fee; card is (price + $0.30) / 0.971).
+function PlanPrice({ plan, offer, usd, tb }: {
+  plan: { stripe_price_id: string | null; status: string };
+  offer: { list_price_cents: number | null; founding_price_cents: number | null; stripe_card_price_id: string | null } | undefined;
+  usd: (cents: number) => string;
+  tb: (key: "plan.prices" | "plan.paidByCard" | "plan.paidByBank", values: Record<string, string>) => string;
+}) {
+  const base = offer ? currentPriceCents(offer) : null;
+  if (!offer || base === null || plan.status === "canceled") return null;
+  const card = cardCents(base);
+  const byCard = !!plan.stripe_price_id && plan.stripe_price_id === offer.stripe_card_price_id;
+  return (
+    <div className="text-sm text-ink-2">
+      <p className="font-medium text-ink">{byCard ? tb("plan.paidByCard", { amount: usd(card) }) : tb("plan.paidByBank", { amount: usd(base) })}</p>
+      <p className="text-xs text-ink-3">{tb("plan.prices", { bank: usd(base), card: usd(card) })}</p>
+    </div>
   );
 }
 

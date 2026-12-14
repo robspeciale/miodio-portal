@@ -38,7 +38,11 @@ export function fakeStripe() {
   let n = 0;
   const next = (prefix: string) => `${prefix}_${++n}`;
   // Values a test sets to steer the answers.
-  const state = { taxStatus: "pending", defaultPaymentMethod: null as string | null };
+  const state = {
+    taxStatus: "pending", defaultPaymentMethod: null as string | null,
+    // Saved payment methods the fake knows: id -> its type and customer.
+    paymentMethods: new Map<string, { type: "card" | "us_bank_account"; customer: string }>(),
+  };
 
   const invoice = (id: string, extra: Record<string, unknown> = {}) => ({
     id, object: "invoice", status: "draft", customer: "cus_1", metadata: {}, number: null,
@@ -60,11 +64,12 @@ export function fakeStripe() {
     inv.amount_remaining = inv.total;
   }
 
-  function route(method: string, path: string, body: Record<string, string>): [number, unknown] {
+  function route(method: string, path: string, body: Record<string, string>, u_customer: string | null = null): [number, unknown] {
     const meta = Object.fromEntries(Object.entries(body).filter(([k]) => /^metadata\[[^\]]+\]$/.test(k)).map(([k, v]) => [k.slice(9, -1), v]));
     let m: RegExpMatchArray | null;
     if (method === "POST" && path === "/v1/customers") return [200, { id: next("cus"), object: "customer" }];
     if ((m = path.match(/^\/v1\/customers\/([^/]+)$/))) {
+      if (method === "POST" && body["invoice_settings[default_payment_method]"]) state.defaultPaymentMethod = body["invoice_settings[default_payment_method]"];
       return [200, { id: m[1], object: "customer", invoice_settings: { default_payment_method: state.defaultPaymentMethod } }];
     }
     if (method === "POST" && path === "/v1/products") return [200, { id: next("prod"), object: "product" }];
@@ -88,7 +93,7 @@ export function fakeStripe() {
       return [200, inv];
     }
     if (method === "POST" && path === "/v1/invoiceitems") {
-      addLine(body.invoice, body);
+      if (invoices.has(body.invoice)) addLine(body.invoice, body);
       return [200, { id: next("ii"), object: "invoiceitem" }];
     }
     if ((m = path.match(/^\/v1\/invoices\/([^/]+)\/(finalize|send|void|pay)$/))) {
@@ -126,8 +131,25 @@ export function fakeStripe() {
       const s = subscriptions.get(m[1]) ?? { id: m[1], object: "subscription", status: "active", customer: "cus_1", metadata: {},
         cancel_at_period_end: false, trial_end: null, automatic_tax: { enabled: false }, items: { data: [{ id: "si_x", price: { id: "price_x" } }] } };
       if (method === "POST" && body["automatic_tax[enabled]"]) s.automatic_tax = { enabled: body["automatic_tax[enabled]"] === "true" };
+      if (method === "POST" && body["items[0][price]"]) {
+        const items = s.items as { data: { price: { id: string } }[] };
+        items.data[0].price = { id: body["items[0][price]"] };
+      }
+      if (method === "POST" && body.default_payment_method) s.default_payment_method = body.default_payment_method;
+      if (method === "POST" && Object.keys(meta).length) s.metadata = meta;
+      if (method === "POST" && body["payment_settings[payment_method_types][0]"]) {
+        s.payment_settings = { payment_method_types: Object.entries(body).filter(([k]) => k.startsWith("payment_settings[payment_method_types]")).map(([, v]) => v) };
+      }
       subscriptions.set(m[1], s);
       return [200, s];
+    }
+    if ((m = path.match(/^\/v1\/payment_methods\/([^/]+)$/))) {
+      const pm = state.paymentMethods.get(m[1]);
+      if (!pm) return [404, { error: { type: "invalid_request_error", code: "resource_missing" } }];
+      return [200, { id: m[1], object: "payment_method", type: pm.type, customer: pm.customer }];
+    }
+    if (method === "GET" && path === "/v1/subscriptions") {
+      return [200, { object: "list", has_more: false, data: [...subscriptions.values()].filter((x) => !u_customer || x.customer === u_customer) }];
     }
     if (method === "POST" && path === "/v1/setup_intents") return [200, { id: next("seti"), client_secret: "seti_secret_x" }];
     if (path === "/v1/tax/settings") return [200, { object: "tax.settings", status: state.taxStatus }];
@@ -140,7 +162,7 @@ export function fakeStripe() {
     const raw = typeof init?.body === "string" ? init.body : method === "GET" ? u.search.slice(1) : "";
     const body = Object.fromEntries(new URLSearchParams(raw));
     requests.push({ method, path: u.pathname, body, raw: decodeURIComponent(raw) });
-    const [status, json] = route(method, u.pathname, body);
+    const [status, json] = route(method, u.pathname, body, u.searchParams.get("customer"));
     return new Response(JSON.stringify(json), { status, headers: { "content-type": "application/json", "request-id": "req_fake" } });
   }) as typeof fetch;
 
@@ -184,7 +206,7 @@ export function memoryStore(seed: { settings?: Partial<BillingSettings> } = {}) 
     async markOrgClient(orgId) { const o = db.orgs.find((x) => x.id === orgId); if (o?.status === "lead") o.status = "client"; },
     async offer(offerId) { return copy(db.offers.find((o) => o.id === offerId) ?? null); },
     async offerByKey(key) { return copy(db.offers.find((o) => o.key === key) ?? null); },
-    async offerByPrice(p) { return copy(db.offers.find((o) => o.stripe_price_id === p) ?? null); },
+    async offerByPrice(p) { return copy(db.offers.find((o) => o.stripe_price_id === p || o.stripe_card_price_id === p) ?? null); },
     async setOfferStripeIds(offerId, ids) { Object.assign(db.offers.find((o) => o.id === offerId)!, ids); },
     async booking(b) { return copy(db.bookings.find((x) => x.id === b) ?? null); },
     async updateBooking(b, patch) { Object.assign(db.bookings.find((x) => x.id === b)!, patch); },
@@ -260,7 +282,7 @@ export function offer(over: Partial<OfferRow> & Pick<OfferRow, "id" | "key">): O
   return {
     name: over.key, description: null, offer_type: "service", pricing: "listed", list_price_cents: 100_000,
     founding_price_cents: null, deposit_percent: 50, billing_interval: null, buy_online: false,
-    stripe_product_id: null, stripe_price_id: null, tax_code: null, active: true, sort_order: 0, ...over,
+    stripe_product_id: null, stripe_price_id: null, stripe_card_price_id: null, tax_code: null, active: true, sort_order: 0, ...over,
   };
 }
 
