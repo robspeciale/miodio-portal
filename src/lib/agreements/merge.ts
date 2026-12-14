@@ -12,6 +12,7 @@
 //
 // No "server-only" here: these are pure functions, also used by the tests.
 import { createHash } from "node:crypto";
+import { formatCents } from "./money";
 
 // Every merge field a template may use, with what it holds.
 export const MERGE_FIELDS = {
@@ -59,13 +60,9 @@ export function sha256Hex(text: string | Uint8Array): string {
   return createHash("sha256").update(text).digest("hex");
 }
 
-// Whole cents to "$1,234.56". Money is always whole cents in the database.
-export function formatCents(cents: number): string {
-  const sign = cents < 0 ? "-" : "";
-  const abs = Math.abs(Math.round(cents));
-  const dollars = Math.floor(abs / 100).toLocaleString("en-US");
-  return `${sign}$${dollars}.${String(abs % 100).padStart(2, "0")}`;
-}
+// formatCents (whole cents to "$1,234.56") lives in ./money.ts so browser code
+// can use it without this file's server-only hashing; it is re-exported here.
+export { formatCents };
 
 // What the team types in a price box ("1,250.50", "$900", "75") to whole
 // cents. Null for anything that is not a plain amount (at most 2 decimals,

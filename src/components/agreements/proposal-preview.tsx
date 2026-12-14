@@ -1,0 +1,132 @@
+"use client";
+// The client's proposal page (/o/<code>), drawn inside the team's proposal
+// screen so the team can see exactly what the signer will read.
+//   * It copies the layout and wording of src/app/o/[code]/page.tsx (the same
+//     "proposal" texts), without the signing and paying parts.
+//   * `highlight` outlines the part the team is editing right now.
+//   * `onPick` makes each part clickable: clicking it jumps to its fields.
+//   * `device` draws it at computer width or inside a phone-sized frame.
+// It only draws what it is given; the workspace feeds it the live values.
+import type { KeyboardEvent, ReactNode } from "react";
+import { useFormatter, useTranslations } from "next-intl";
+import { formatCents } from "@/lib/agreements/money";
+import { Logo } from "@/components/logo";
+
+// One line of the quote, as the client sees it.
+export type PreviewLine = { id: string; name: string; description: string | null; quantity: number; unitCents: number | null };
+
+// Everything the preview shows. Text fields are null when blank.
+export type PreviewData = {
+  number: string; // "MD-1002"
+  title: string;
+  preparedFor: string | null; // the client's legal company name
+  validUntil: string | null; // YYYY-MM-DD
+  isTest: boolean;
+  purpose: string | null;
+  scope: string | null;
+  deliverables: string | null;
+  timeline: string | null;
+  lines: PreviewLine[];
+  totalCents: number;
+  depositPercent: number;
+  allowPayInFull: boolean;
+};
+
+// The parts of the page that can light up or be clicked.
+export type PreviewPart = "head" | "purpose" | "scope" | "deliverables" | "timeline" | "price";
+export type PreviewDevice = "desktop" | "phone";
+
+export function ProposalPreview({ data, highlight = null, onPick, device = "desktop" }: {
+  data: PreviewData;
+  highlight?: PreviewPart | null;
+  onPick?: (part: PreviewPart) => void;
+  device?: PreviewDevice;
+}) {
+  const t = useTranslations("proposal");
+  const tl = useTranslations("agreements.lines");
+  const td = useTranslations("agreements.team.layout");
+  const format = useFormatter();
+  const deposit = Math.round((data.totalCents * data.depositPercent) / 100);
+
+  // A part of the page: outlined while it is being edited, clickable when onPick is given.
+  const part = (key: PreviewPart, children: ReactNode, look = "") => {
+    const lit = highlight === key;
+    const pick = onPick ? () => onPick(key) : undefined;
+    const onKey = (e: KeyboardEvent) => { if (pick && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); pick(); } };
+    return (
+      <div
+        key={key}
+        role={pick ? "button" : undefined}
+        tabIndex={pick ? 0 : undefined}
+        onClick={pick}
+        onKeyDown={pick ? onKey : undefined}
+        aria-label={pick ? td("jumpTo") : undefined}
+        className={`relative rounded-2xl ${look} ${lit ? "outline-2 outline-offset-4 outline-blue" : ""} ${pick ? "hover:outline-1 hover:outline-offset-4 hover:outline-ice/50" : ""}`}
+      >
+        {lit && <span className="absolute -top-3 right-3 rounded bg-blue px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-white">{td("editing")}</span>}
+        {children}
+      </div>
+    );
+  };
+  // A text card (purpose, scope...), left out when blank, like the client page.
+  const card = "rounded-2xl border border-hair bg-surface p-5";
+  const text = (key: PreviewPart, title: string, body: string | null) =>
+    body?.trim() ? part(key, <><h2 className="mb-2 font-display text-base font-semibold">{title}</h2><p className="whitespace-pre-wrap text-ink-2">{body}</p></>, card) : null;
+
+  const page = (
+    <div className={`flex flex-col gap-5 ${device === "phone" ? "px-4 py-6 text-sm" : "px-6 py-8"}`}>
+      <header className="flex items-center justify-between"><Logo /></header>
+      {part("head", (
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-ink-3">{t("eyebrow")} {data.number}</p>
+          <h1 className={`font-display font-semibold tracking-tight ${device === "phone" ? "text-xl" : "text-2xl"}`}>{data.title}</h1>
+          {data.preparedFor && <p className="text-ink-2">{t("preparedFor", { name: data.preparedFor })}</p>}
+          {data.validUntil && (
+            <p className="text-sm text-ink-2">
+              {t("validUntil", { date: format.dateTime(new Date(`${data.validUntil}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" }) })}
+            </p>
+          )}
+          {data.isTest && <p className="text-sm font-medium text-amber">{t("testNote")}</p>}
+        </div>
+      ))}
+      {text("purpose", t("purpose"), data.purpose)}
+      {text("scope", t("scope"), data.scope)}
+      {text("deliverables", t("deliverables"), data.deliverables)}
+      {text("timeline", t("timeline"), data.timeline)}
+      {part("price", (
+        <>
+          <h2 className="mb-2 font-display text-base font-semibold">{t("price")}</h2>
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {data.lines.map((l) => (
+                <tr key={l.id} className="border-t border-hair align-top first:border-t-0">
+                  <td className="py-2 pr-3">
+                    <span className="font-medium">{l.name}</span>
+                    {l.description && <span className="block text-ink-2">{l.description}</span>}
+                  </td>
+                  <td className="py-2 text-right font-mono">
+                    {l.unitCents === null ? tl("toBePriced") : formatCents(l.unitCents * l.quantity)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-hair"><td className="py-2 pr-3 text-right">{tl("total")}</td>
+                <td className="py-2 text-right font-mono font-semibold">{formatCents(data.totalCents)}</td></tr>
+              <tr><td className="py-1 pr-3 text-right text-ink-2">{tl("deposit", { percent: data.depositPercent })}</td>
+                <td className="py-1 text-right font-mono text-ink-2">{formatCents(deposit)}</td></tr>
+            </tfoot>
+          </table>
+          {data.allowPayInFull && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
+        </>
+      ), card)}
+      {/* Where the signing steps start on the real page (switched off here). */}
+      <p className="rounded-2xl border border-dashed border-hair p-4 text-center text-sm text-ink-3">{td("signingHere")}</p>
+    </div>
+  );
+
+  // The phone frame is a fixed 390px wide, like a typical phone.
+  return device === "phone"
+    ? <div className="mx-auto w-[390px] max-w-full rounded-[2rem] border border-hair bg-bg p-2 shadow-lg shadow-black/30"><div className="overflow-hidden rounded-[1.6rem] border border-hair">{page}</div></div>
+    : <div className="overflow-hidden rounded-2xl border border-hair bg-bg">{page}</div>;
+}
