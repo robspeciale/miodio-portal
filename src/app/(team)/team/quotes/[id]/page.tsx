@@ -64,7 +64,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const live = contracts.find((c) => c.status !== "void");
   const liveDetail = live ? await getContract(live.id) : null;
   // The proposal's link, once issued (opened on the server for the team).
-  const link = quote.status === "sent" && mayApprove ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
+  // It stays shown after signing ("accepted"): the client pays the balance on
+  // the same link, so the team may need to send it again.
+  const linkShown = (quote.status === "sent" || quote.status === "accepted") && mayApprove;
+  const link = linkShown ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
   // What issuing needs: who signs, and every blank of the NDA (step 3).
   const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name)
     && ndaMissing({ signerTitle: quote.signer_title, clientEntity: quote.client_entity, clientAddress: quote.client_address, purpose: quote.purpose }).length === 0;
@@ -232,7 +235,8 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
           {!mayApprove && (quote.status === "draft" || quote.status === "ai_draft") && <p className="mt-3 text-sm text-ink-3">{t("adminApproves")}</p>}
         </Panel>
       )}
-      {quote.status === "sent" && mayApprove && (
+      {/* The proposal link, once issued (and still after signing: the balance is paid on it). */}
+      {linkShown && (
         <Panel title={t("proposalLink")}>
           {link ? <CopyLink url={link} copyLabel={t("copy")} copiedLabel={t("copied")} /> : <p className="text-sm text-ink-3">{t("linkHidden")}</p>}
           <p className="mt-2 text-xs text-ink-3">{t("linkHint")}</p>
