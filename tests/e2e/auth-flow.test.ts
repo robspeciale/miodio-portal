@@ -438,7 +438,9 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
 
   // Open sign-up: any visitor creates an account, confirms the email, and
   // lands in their new free lead account.
-  async function signUp(page: Page, email: string, method: "password" | "link") {
+  // Opens sign-up, fills it in and sends it. True once "check your inbox"
+  // shows; false if an error note shows or nothing happens within 25 seconds.
+  async function fillAndSendSignUp(page: Page, email: string, method: "password" | "link", screenshot: boolean) {
     await page.goto(`${APP}/sign-in`);
     await page.getByRole("link", { name: "Create an account" }).click();
     await page.waitForURL("**/sign-up");
@@ -448,21 +450,32 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // The "Password / Email link" switch (radio buttons drawn as two tabs).
     if (method === "link") await page.getByText("Email link", { exact: true }).click();
     else await page.getByLabel("Create a password").fill(PASSWORD);
-    await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
-    // Send the form. The bot check asks Cloudflare over the internet, and in CI
-    // that call now and then fails or runs past its 5 second limit, so the form
-    // shows an error note instead of "check your inbox". When that happens, the
-    // test prints the note and presses the button once more (the widget fetches
-    // a fresh token first, and the click waits until the button is ready again).
-    const submit = page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" });
+    if (screenshot) await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
+    // The button stays disabled until the bot check hands over its token;
+    // click() waits for that.
+    await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();
     const sent = page.getByText(/Open it to finish creating your account/);
     const errorNote = page.locator('p[role="alert"]'); // ErrorNote in form-bits.tsx
-    await submit.click();
-    await sent.or(errorNote).first().waitFor();
-    if (!(await sent.isVisible())) {
-      console.warn(`sign-up showed "${await errorNote.first().textContent()}"; trying once more`);
-      await submit.click(); // waits until the fresh bot-check token has arrived
-      await sent.waitFor();
+    try {
+      await sent.or(errorNote).first().waitFor({ timeout: 25_000 });
+    } catch {
+      return false; // nothing happened
+    }
+    return sent.isVisible();
+  }
+
+  async function signUp(page: Page, email: string, method: "password" | "link") {
+    // The form is filled and sent up to two times. Now and then in CI the
+    // first try never shows "check your inbox" (the bot check talks to
+    // Cloudflare over the internet). The test then prints what the page shows,
+    // so the cause can be found, and starts the form again from the top.
+    for (let attempt = 1; ; attempt++) {
+      if (await fillAndSendSignUp(page, email, method, attempt === 1)) break;
+      const button = page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" });
+      const disabled = await button.isDisabled().catch(() => "missing");
+      const shown = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 400);
+      console.warn(`sign-up try ${attempt} (${method}) got no answer. Button disabled: ${disabled}. Page: ${shown}`);
+      if (attempt === 2) throw new Error(`Sign-up (${method}) got no answer twice. Page: ${shown}`);
     }
     // The account opens only from the link in the email. The branded confirm
     // template links to the site address (SiteURL); point it at the app under test.
@@ -489,7 +502,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signInWithPassword(page, email);
     await page.waitForURL(`${APP}/home`);
     await context.close();
-  }, 90_000); // room for one retry of the sign-up form
+  }, 120_000); // room for one retry of the sign-up form
 
   it("a visitor creates an account with emailed links (no password offer afterwards)", async () => {
     const email = `e2e-signup-link-${run}@example.test`;
@@ -497,7 +510,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     const page = await context.newPage();
     await signUp(page, email, "link");
     await context.close();
-  }, 90_000); // room for one retry of the sign-up form
+  }, 120_000); // room for one retry of the sign-up form
 
   // Runs last: it changes the client's password, which the tests above use.
   it("a signed-in client can set a new password from Account > Security", async () => {
