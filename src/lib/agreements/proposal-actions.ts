@@ -85,7 +85,9 @@ export async function verifyProposalCode(_prev: ProposalCodeState, form: FormDat
   (await cookies()).set(SESSION_COOKIE, token, {
     path: `/o/${link}`, httpOnly: true, secure: true, sameSite: "lax", maxAge: SESSION_SECONDS,
   });
-  redirect(`/o/${link}`);
+  // Keep the way to pay picked in an email (only the two known values).
+  const pay = form.get("pay");
+  redirect(pay === "ach" || pay === "card" ? `/o/${link}?pay=${pay}` : `/o/${link}`);
 }
 
 // ---------------------------------------------------------------------------

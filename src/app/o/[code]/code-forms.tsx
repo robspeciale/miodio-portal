@@ -8,7 +8,9 @@ import {
 } from "@/lib/agreements/proposal-actions";
 import { ErrorNote, Notice, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
 
-export function CodeForms({ link }: { link: string }) {
+// pay: the way to pay the client picked in an email ("ach" or "card"),
+// kept through the code step so the pay card starts on it.
+export function CodeForms({ link, pay }: { link: string; pay?: "ach" | "card" }) {
   const t = useTranslations("proposal");
   const c = useTranslations("auth.common");
   // One state for both forms, so the newest answer always wins. The hidden
@@ -30,6 +32,7 @@ export function CodeForms({ link }: { link: string }) {
           {!error && <Notice>{t("codeSent")}</Notice>}
           <input type="hidden" name="link" value={link} />
           <input type="hidden" name="intent" value="check" />
+          {pay && <input type="hidden" name="pay" value={pay} />}
           <label className="flex flex-col gap-1 text-sm">
             {t("codeLabel")}
             <input name="code" inputMode="numeric" autoComplete="one-time-code" maxLength={7} required

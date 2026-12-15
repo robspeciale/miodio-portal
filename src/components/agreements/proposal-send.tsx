@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { emailProposal, requestPayment } from "@/lib/agreements/team-actions";
 import { formatCents } from "@/lib/agreements/merge";
 import { Field, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
+import { PaymentNameField } from "./payment-name-field";
 
 // The balance as the database sees it (public.proposal_balance).
 export type ProposalBalance = {
@@ -52,6 +53,9 @@ export async function ProposalSend({ quoteId, status, signerEmail, balance }: {
                    required className={input} aria-describedby={`amount-hint-${quoteId}`} />
           </Field>
           <p id={`amount-hint-${quoteId}`} className="-mt-2 text-xs text-ink-3">{t("amountHint", { amount: formatCents(left) })}</p>
+          {/* The payment's name: typed, or picked from the pills. */}
+          <PaymentNameField label={t("name")} hint={t("nameHint")} inputClass={input} defaultValue={t("names.final")}
+            choices={[t("names.second"), t("names.third"), t("names.milestone"), t("names.installment"), t("names.final")]} />
           <Field label={t("note")}>
             <textarea name="note" rows={2} maxLength={500} className={input} placeholder={t("notePlaceholder")} />
           </Field>
