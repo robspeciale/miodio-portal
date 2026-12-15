@@ -73,6 +73,32 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
   const text = (key: PreviewPart, title: string, body: string | null) =>
     body?.trim() ? part(key, <><h2 className="mb-2 font-display text-base font-semibold">{title}</h2><p className="whitespace-pre-wrap text-ink-2">{body}</p></>, card) : null;
 
+  // Deliverables, drawn like the signed PDF: two or more become a numbered
+  // two-column card grid, and "Name: what it does" puts the name in bold
+  // with the description under it. One deliverable stays plain text.
+  const deliverables = (body: string | null) => {
+    const items = (body ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    if (items.length < 2) return text("deliverables", t("deliverables"), body);
+    return part("deliverables", (
+      <>
+        <h2 className="mb-3 font-display text-base font-semibold">{t("deliverables")}</h2>
+        <ol className={`grid gap-3 ${device === "phone" ? "" : "sm:grid-cols-2"}`}>
+          {items.map((item, i) => {
+            const at = item.indexOf(":");
+            const name = at > 0 ? item.slice(0, at).trim() : null;
+            const what = at > 0 ? item.slice(at + 1).trim() : item;
+            return (
+              <li key={i} className="flex gap-3 rounded-xl border border-hair bg-surface-2 p-3">
+                <span className="font-mono text-xs text-ice">{String(i + 1).padStart(2, "0")}</span>
+                <span>{name && <b className="block font-semibold">{name}</b>}<span className="text-ink-2">{what}</span></span>
+              </li>
+            );
+          })}
+        </ol>
+      </>
+    ), card);
+  };
+
   const page = (
     <div className={`flex flex-col gap-5 ${device === "phone" ? "px-4 py-6 text-sm" : "px-6 py-8"}`}>
       <header className="flex items-center justify-between"><Logo /></header>
@@ -91,7 +117,7 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
       ))}
       {text("purpose", t("purpose"), data.purpose)}
       {text("scope", t("scope"), data.scope)}
-      {text("deliverables", t("deliverables"), data.deliverables)}
+      {deliverables(data.deliverables)}
       {text("timeline", t("timeline"), data.timeline)}
       {part("price", (
         <>

@@ -2010,7 +2010,8 @@
         "happensSign": "The signer reads, signs and pays the deposit by bank or card.",
         "issueTest": "Test proposal: payments run in Stripe test mode.",
         "issueSend": "Issue proposal",
-        "backToEditing": "Back to editing"
+        "backToEditing": "Back to editing",
+        "deliverablesHint": "One per line, e.g. Sales: drafts proposals and follows up on leads"
       }
     },
     "templates": {

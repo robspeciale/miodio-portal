@@ -352,7 +352,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
           </Field>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("deliverables")}>
-              <textarea form={F} name="deliverables" rows={5} maxLength={20000} defaultValue={quote.deliverables ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              <textarea form={F} name="deliverables" rows={5} maxLength={20000} placeholder={tl("deliverablesHint")} defaultValue={quote.deliverables ?? ""} disabled={!editable} className={`${input} resize-y`} />
             </Field>
             <Field label={t("timeline")}>
               <textarea form={F} name="timeline" rows={5} maxLength={20000} defaultValue={quote.timeline ?? ""} disabled={!editable} className={`${input} resize-y`} />
