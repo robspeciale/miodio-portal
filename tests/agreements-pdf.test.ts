@@ -118,3 +118,30 @@ describe("the designed look", () => {
     expect(drawn).toContain("Acceptance");              // the acceptance page heading
   });
 });
+
+describe("deliverables grid", () => {
+  it("splits 'Name: what it does' lines, and keeps other lines whole", async () => {
+    const { splitItem } = await import("../src/lib/agreements/pdf-design");
+    expect(splitItem("Sales: Turns notes into proposals")).toEqual({ name: "Sales", text: "Turns notes into proposals" });
+    expect(splitItem("- Five-page website")).toEqual({ name: "Five-page website", text: "" });
+  });
+
+  it("draws several deliverables as numbered cards", async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(PDFPage.prototype, "drawText").mockImplementation(function (this: PDFPage, text: string) {
+      drawn.push(text);
+    });
+    try {
+      await buildSignedPdf({
+        ...input,
+        body: "# Proposal MD-1001: Test\n\n## Deliverables\n\nSales: Drafts proposals\nOps: Keeps schedules\n\n## Price\n\n- X: $1.00\n\nTotal: $1.00. Deposit due at signing: $0.50 (50%).",
+        proposal: { number: "MD-1001", title: "Test", signer: { name: "Ann", title: null, email: null }, client: { name: "Acme", entity: null }, totalCents: 100 },
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    // The card numbers and the names on their own, without the colon.
+    expect(drawn).toEqual(expect.arrayContaining(["1", "2", "Sales", "Ops", "Drafts"]));
+    expect(drawn).not.toContain("Sales:");
+  });
+});

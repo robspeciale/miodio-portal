@@ -319,6 +319,46 @@ function heading(w: Writer, text: string, size: number, before: number) {
   w.rich(text, { size, font: "semibold", boldFont: "semibold", lineGap: 1.2, after: size * 0.4 });
 }
 
+// The deliverables as numbered cards, two to a row (Grok's bot grid). A
+// line written "Name: what it does" shows the name bold and the rest
+// under it; any other line is all name.
+export function splitItem(line: string): { name: string; text: string } {
+  const clean = line.replace(/^\s*[-*]\s+/, "").trim();
+  const m = /^(.{1,80}?):\s+(.+)$/.exec(clean);
+  return m ? { name: m[1].trim(), text: m[2].trim() } : { name: clean, text: "" };
+}
+function itemGrid(w: Writer, items: string[]) {
+  const gutter = 22;
+  const colWidth = (WIDTH - gutter) / 2;
+  const numberWidth = 16;
+  const inner = colWidth - numberWidth;
+  const cell = (item: { name: string; text: string }) =>
+    w.measure(item.name, { size: 10.2, font: "semibold", width: inner, after: 0, lineGap: 1.3 }) +
+    (item.text ? 3 + w.measure(item.text, { size: 8.6, width: inner, after: 0, lineGap: 1.42 }) : 0);
+  const parsed = items.map(splitItem);
+  w.gap(2);
+  for (let i = 0; i < parsed.length; i += 2) {
+    const pair = parsed.slice(i, i + 2);
+    const h = Math.max(...pair.map(cell)) + 16;
+    w.need(h);
+    const top = w.y;
+    pair.forEach((item, j) => {
+      const x = LEFT + j * (colWidth + gutter);
+      // A thin line over each card, and its number in Cursor Blue.
+      w.hline(top, C.line, 0.6, x, x + colWidth);
+      w.page.drawText(String(i + j + 1), { x, y: top - 14.5, size: 7.5, font: w.f.monoMedium, color: C.blue });
+      w.y = top - 3;
+      w.rich(item.name, { size: 10.2, font: "semibold", boldFont: "semibold", x: x + numberWidth, width: inner, after: 0, lineGap: 1.3 });
+      if (item.text) {
+        w.gap(3);
+        w.rich(item.text, { size: 8.6, color: C.grey, x: x + numberWidth, width: inner, after: 0, lineGap: 1.42 });
+      }
+    });
+    w.y = top - h;
+  }
+  w.gap(6);
+}
+
 // The price lines as a table, and the total in a dark box.
 function priceTable(w: Writer, rows: { name: string; amount: string }[]) {
   const size = 9.8;
@@ -488,6 +528,7 @@ async function drawBody(w: Writer, input: PdfInput) {
   let inPrice = false;
   // Deliverables and Timeline are typed one item per line: drawn as a list.
   let listSection = false;
+  let gridSection = false; // Deliverables: a grid when there is more than one
   let priceRows: { name: string; amount: string }[] = [];
   const flushPrice = () => {
     if (priceRows.length) priceTable(w, priceRows);
@@ -513,6 +554,7 @@ async function drawBody(w: Writer, input: PdfInput) {
       const text = h[2];
       inPrice = false;
       listSection = false;
+      gridSection = false;
       if (input.proposal && /^Acceptance and Signature\b/.test(text)) {
         // The rest of the text is the acceptance words.
         const words = lines.slice(i + 1).filter((l) => l.trim() && !/^\s*-{3,}\s*$/.test(l));
@@ -541,9 +583,10 @@ async function drawBody(w: Writer, input: PdfInput) {
         section++;
         inPrice = /^Price$/i.test(h[2].trim());
         listSection = /^(Deliverables|Timeline)$/i.test(h[2].trim());
+        gridSection = /^Deliverables$/i.test(h[2].trim());
         // The Price heading stays with its table and total box.
         const priceLines = inPrice ? lines.slice(i + 1).findIndex((l) => /^Total:/.test(l)) : 0;
-        w.need(inPrice ? 175 + Math.max(0, priceLines) * 12 : 70);
+        w.need(inPrice ? 175 + Math.max(0, priceLines) * 12 : 100);
         w.gap(section === 1 ? 6 : 12);
         w.eyebrow(`${String(section).padStart(2, "0")} / ${inPrice ? "INVESTMENT" : h[2]}`);
         heading(w, h[2], 17, 0);
@@ -571,6 +614,21 @@ async function drawBody(w: Writer, input: PdfInput) {
     if (total) {
       totalBox(w, total[1], total[2]);
       continue;
+    }
+    // Deliverables: all the lines up to the next heading, as a grid.
+    if (gridSection && mode === "proposal") {
+      const items: string[] = [];
+      let j = i;
+      while (j < lines.length && !/^#/.test(lines[j]) && !/^\s*-{3,}\s*$/.test(lines[j])) {
+        if (lines[j].trim()) items.push(lines[j]);
+        j++;
+      }
+      gridSection = false;
+      if (items.length > 1) {
+        itemGrid(w, items);
+        i = j - 1;
+        continue;
+      }
     }
     // Lists and quotes: a hanging indent.
     const bullet = /^\s*[-*]\s+(.*)$/.exec(line) ?? (listSection && mode === "proposal" ? /^\s*(.*)$/.exec(line) : null);
