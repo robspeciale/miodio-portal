@@ -98,6 +98,13 @@ declare
   v_status text;
   v_quote  uuid := case when tg_op = 'DELETE' then old.quote_id else new.quote_id end;
 begin
+  -- Deleting a standard bot clears the link on every quote that copied it
+  -- (on delete set null), locked ones too. That changes no words the client
+  -- reads, so it is let through.
+  if tg_op = 'UPDATE' and old.standard_bot_id is not null and new.standard_bot_id is null
+     and (to_jsonb(new) - 'standard_bot_id') = (to_jsonb(old) - 'standard_bot_id') then
+    return new;
+  end if;
   select q.status into v_status from public.quotes q where q.id = v_quote;
   if found and v_status not in ('ai_draft', 'draft') and not private.agreements_server() then
     raise exception 'This quote is locked: reopen it as a draft to change its bots' using errcode = 'check_violation';
@@ -123,6 +130,21 @@ end;
 $$;
 create trigger quote_bot_guard before insert or update or delete on public.quote_bots
   for each row execute function private.quote_bot_guard();
+
+-- Room for a long bot list: typed Deliverables keep their 20,000-character
+-- limit (checked by the form), but a list written from bots may be up to the
+-- 100-bot safety cap of 120-character names and 1,000-character words.
+do $$
+declare c text;
+begin
+  for c in select conname from pg_constraint
+            where conrelid = 'public.quotes'::regclass and contype = 'c'
+              and pg_get_constraintdef(oid) like '%length(deliverables)%'
+  loop
+    execute format('alter table public.quotes drop constraint %I', c);
+  end loop;
+end $$;
+alter table public.quotes add constraint quotes_deliverables_length check (length(deliverables) <= 150000);
 
 -- Rewrites the quote's Deliverables from its approved bots.
 create function private.quote_bots_deliverables() returns trigger

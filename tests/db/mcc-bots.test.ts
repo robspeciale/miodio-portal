@@ -47,6 +47,19 @@ describe.skipIf(!ADMIN_URL)("mcc bots", () => {
     expect(twice).toMatch(/duplicate/);
   });
 
+  it("a long Full list fits in the Deliverables", async () => {
+    const n = await as("manager1", "aal2", async (q) => {
+      const id = await draft(q, "mcc_full");
+      for (let i = 1; i <= 25; i++) {
+        await q(`insert into public.quote_bots (org_id, quote_id, name, description)
+                 values ('${ORG.A}', '${id}', '${"N".repeat(117)}${i}', '${"d".repeat(1000)}')`);
+      }
+      const [row] = await q(`select length(deliverables) as n from public.quotes where id = '${id}'`);
+      return row.n as number;
+    });
+    expect(n).toBeGreaterThan(20000);
+  });
+
   it("MCC Starter takes at most 5 bots; Full takes more", async () => {
     const out = await as("manager1", "aal2", async (q) => {
       const starter = await draft(q);
@@ -107,6 +120,17 @@ describe.skipIf(!ADMIN_URL)("mcc bots", () => {
       return refused(q, `update public.quote_bots set name = 'Changed' where quote_id = '${id}'`);
     });
     expect(out).toMatch(/locked/);
+    // A standard bot copied onto an approved quote can still be deleted (the quote keeps its copy).
+    const del = await as("admin", "aal2", async (q) => {
+      const [s] = await q(`insert into public.standard_bots (name, description) values ('Inbox', 'Sorts email') returning id`);
+      const id = await draft(q);
+      await q(`insert into public.quote_bots (org_id, quote_id, standard_bot_id, name, description, source)
+               values ('${ORG.A}', '${id}', '${s.id}', 'Inbox', 'Sorts email', 'standard')`);
+      await q(`update public.quotes set status = 'approved' where id = '${id}'`);
+      await q(`delete from public.standard_bots where id = '${s.id}'`);
+      return q(`select name, standard_bot_id from public.quote_bots where quote_id = '${id}'`);
+    });
+    expect(del).toEqual([{ name: "Inbox", standard_bot_id: null }]);
     const client = await as("ownerA", "aal1", async (q) => {
       const [quote] = await q(`select id from public.quotes limit 1`);
       return quote ? fails(bot(q, quote.id as string, "Mine")) : "none";
