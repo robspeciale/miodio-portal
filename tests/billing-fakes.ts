@@ -38,7 +38,11 @@ export function fakeStripe() {
   let n = 0;
   const next = (prefix: string) => `${prefix}_${++n}`;
   // Values a test sets to steer the answers.
-  const state = { taxStatus: "pending", defaultPaymentMethod: null as string | null };
+  const state = {
+    taxStatus: "pending", defaultPaymentMethod: null as string | null,
+    // Saved payment methods the fake knows: id -> its type and customer.
+    paymentMethods: new Map<string, { type: "card" | "us_bank_account"; customer: string }>(),
+  };
 
   const invoice = (id: string, extra: Record<string, unknown> = {}) => ({
     id, object: "invoice", status: "draft", customer: "cus_1", metadata: {}, number: null,
@@ -48,30 +52,33 @@ export function fakeStripe() {
   });
 
   // Adds one line to an invoice held in memory and updates its totals.
-  function addLine(invoiceId: string, body: Record<string, string>) {
+  function addLine(invoiceId: string, body: Record<string, string>, invoiceItem?: string) {
     const inv = invoices.get(invoiceId)!;
     const qty = Number(body.quantity ?? 1);
     const amount = body.amount ? Number(body.amount) : Number(body["price_data[unit_amount]"]) * qty;
     const meta = Object.fromEntries(Object.entries(body).filter(([k]) => k.startsWith("metadata[")).map(([k, v]) => [k.slice(9, -1), v]));
     const lines = inv.lines as { data: unknown[] };
-    lines.data.push({ id: next("il"), amount, quantity: qty, description: body.description, metadata: meta, taxes: [], discount_amounts: [] });
+    lines.data.push({ id: next("il"), amount, quantity: qty, description: body.description, metadata: meta, taxes: [], discount_amounts: [],
+      parent: invoiceItem ? { type: "invoice_item_details", invoice_item_details: { invoice_item: invoiceItem } } : null });
     inv.subtotal = (inv.subtotal as number) + amount;
     inv.total = inv.subtotal;
     inv.amount_remaining = inv.total;
   }
 
-  function route(method: string, path: string, body: Record<string, string>): [number, unknown] {
+  function route(method: string, path: string, body: Record<string, string>, u_customer: string | null = null): [number, unknown] {
     const meta = Object.fromEntries(Object.entries(body).filter(([k]) => /^metadata\[[^\]]+\]$/.test(k)).map(([k, v]) => [k.slice(9, -1), v]));
     let m: RegExpMatchArray | null;
     if (method === "POST" && path === "/v1/customers") return [200, { id: next("cus"), object: "customer" }];
     if ((m = path.match(/^\/v1\/customers\/([^/]+)$/))) {
+      if (method === "POST" && body["invoice_settings[default_payment_method]"]) state.defaultPaymentMethod = body["invoice_settings[default_payment_method]"];
       return [200, { id: m[1], object: "customer", invoice_settings: { default_payment_method: state.defaultPaymentMethod } }];
     }
     if (method === "POST" && path === "/v1/products") return [200, { id: next("prod"), object: "product" }];
     if ((m = path.match(/^\/v1\/products\/([^/]+)$/))) return [200, { id: m[1], object: "product" }];
     if (method === "POST" && path === "/v1/prices") {
       const p = { id: next("price"), object: "price", active: true, product: body.product, currency: body.currency,
-        unit_amount: Number(body.unit_amount), recurring: body["recurring[interval]"] ? { interval: body["recurring[interval]"] } : null };
+        unit_amount: Number(body.unit_amount), recurring: body["recurring[interval]"] ? { interval: body["recurring[interval]"] } : null,
+        metadata: meta };
       prices.set(p.id, p);
       return [200, p];
     }
@@ -87,9 +94,24 @@ export function fakeStripe() {
       invoices.set(inv.id, inv);
       return [200, inv];
     }
+    if (method === "GET" && path === "/v1/invoices") {
+      const list = [...invoices.values()].filter((i) => (!body.status || i.status === body.status)
+        && (!body.subscription || (i.parent as { subscription_details?: { subscription?: string } } | null)?.subscription_details?.subscription === body.subscription));
+      return [200, { object: "list", has_more: false, data: list }];
+    }
+    if ((m = path.match(/^\/v1\/invoiceitems\/([^/]+)$/)) && method === "DELETE") {
+      // Takes the line made from this invoice item off its invoice.
+      for (const inv of invoices.values()) {
+        const lines = inv.lines as { data: { parent?: { invoice_item_details?: { invoice_item?: string } }; amount: number }[] };
+        const i = lines.data.findIndex((l) => l.parent?.invoice_item_details?.invoice_item === m![1]);
+        if (i >= 0) { inv.total = (inv.total as number) - lines.data[i].amount; lines.data.splice(i, 1); }
+      }
+      return [200, { id: m[1], deleted: true }];
+    }
     if (method === "POST" && path === "/v1/invoiceitems") {
-      addLine(body.invoice, body);
-      return [200, { id: next("ii"), object: "invoiceitem" }];
+      const ii = next("ii");
+      if (invoices.has(body.invoice)) addLine(body.invoice, body, ii);
+      return [200, { id: ii, object: "invoiceitem" }];
     }
     if ((m = path.match(/^\/v1\/invoices\/([^/]+)\/(finalize|send|void|pay)$/))) {
       const inv = invoices.get(m[1])!;
@@ -126,8 +148,32 @@ export function fakeStripe() {
       const s = subscriptions.get(m[1]) ?? { id: m[1], object: "subscription", status: "active", customer: "cus_1", metadata: {},
         cancel_at_period_end: false, trial_end: null, automatic_tax: { enabled: false }, items: { data: [{ id: "si_x", price: { id: "price_x" } }] } };
       if (method === "POST" && body["automatic_tax[enabled]"]) s.automatic_tax = { enabled: body["automatic_tax[enabled]"] === "true" };
+      if (method === "POST" && body["items[0][price]"]) {
+        const items = s.items as { data: { price: { id: string } }[] };
+        items.data[0].price = { id: body["items[0][price]"] };
+      }
+      if (method === "POST" && body["items[0][price_data][unit_amount]"]) {
+        // An inline price: Stripe makes a price just for this plan.
+        const p = { id: next("price"), object: "price", active: false, product: body["items[0][price_data][product]"], currency: "usd",
+          unit_amount: Number(body["items[0][price_data][unit_amount]"]), recurring: { interval: "month" }, metadata: {} };
+        prices.set(p.id, p);
+        (s.items as { data: { price: { id: string } }[] }).data[0].price = { id: p.id };
+      }
+      if (method === "POST" && body.default_payment_method) s.default_payment_method = body.default_payment_method;
+      if (method === "POST" && Object.keys(meta).length) s.metadata = meta;
+      if (method === "POST" && body["payment_settings[payment_method_types][0]"]) {
+        s.payment_settings = { payment_method_types: Object.entries(body).filter(([k]) => k.startsWith("payment_settings[payment_method_types]")).map(([, v]) => v) };
+      }
       subscriptions.set(m[1], s);
       return [200, s];
+    }
+    if ((m = path.match(/^\/v1\/payment_methods\/([^/]+)$/))) {
+      const pm = state.paymentMethods.get(m[1]);
+      if (!pm) return [404, { error: { type: "invalid_request_error", code: "resource_missing" } }];
+      return [200, { id: m[1], object: "payment_method", type: pm.type, customer: pm.customer }];
+    }
+    if (method === "GET" && path === "/v1/subscriptions") {
+      return [200, { object: "list", has_more: false, data: [...subscriptions.values()].filter((x) => !u_customer || x.customer === u_customer) }];
     }
     if (method === "POST" && path === "/v1/setup_intents") return [200, { id: next("seti"), client_secret: "seti_secret_x" }];
     if (path === "/v1/tax/settings") return [200, { object: "tax.settings", status: state.taxStatus }];
@@ -140,7 +186,7 @@ export function fakeStripe() {
     const raw = typeof init?.body === "string" ? init.body : method === "GET" ? u.search.slice(1) : "";
     const body = Object.fromEntries(new URLSearchParams(raw));
     requests.push({ method, path: u.pathname, body, raw: decodeURIComponent(raw) });
-    const [status, json] = route(method, u.pathname, body);
+    const [status, json] = route(method, u.pathname, body, u.searchParams.get("customer"));
     return new Response(JSON.stringify(json), { status, headers: { "content-type": "application/json", "request-id": "req_fake" } });
   }) as typeof fetch;
 
@@ -184,7 +230,7 @@ export function memoryStore(seed: { settings?: Partial<BillingSettings> } = {}) 
     async markOrgClient(orgId) { const o = db.orgs.find((x) => x.id === orgId); if (o?.status === "lead") o.status = "client"; },
     async offer(offerId) { return copy(db.offers.find((o) => o.id === offerId) ?? null); },
     async offerByKey(key) { return copy(db.offers.find((o) => o.key === key) ?? null); },
-    async offerByPrice(p) { return copy(db.offers.find((o) => o.stripe_price_id === p) ?? null); },
+    async offerByPrice(p) { return copy(db.offers.find((o) => o.stripe_price_id === p || o.stripe_card_price_id === p) ?? null); },
     async setOfferStripeIds(offerId, ids) { Object.assign(db.offers.find((o) => o.id === offerId)!, ids); },
     async booking(b) { return copy(db.bookings.find((x) => x.id === b) ?? null); },
     async updateBooking(b, patch) { Object.assign(db.bookings.find((x) => x.id === b)!, patch); },
@@ -260,7 +306,7 @@ export function offer(over: Partial<OfferRow> & Pick<OfferRow, "id" | "key">): O
   return {
     name: over.key, description: null, offer_type: "service", pricing: "listed", list_price_cents: 100_000,
     founding_price_cents: null, deposit_percent: 50, billing_interval: null, buy_online: false,
-    stripe_product_id: null, stripe_price_id: null, tax_code: null, active: true, sort_order: 0, ...over,
+    stripe_product_id: null, stripe_price_id: null, stripe_card_price_id: null, tax_code: null, active: true, sort_order: 0, ...over,
   };
 }
 

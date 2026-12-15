@@ -13,11 +13,15 @@
 //     is switched off, and plans already running keep the price they have.
 //   * Quoted offers (AI Fibers, custom software) get a product but no
 //     price: each invoice line carries its own amount.
+//   * A care plan gets a SECOND monthly price for paying by card:
+//     (price + $0.30) / 0.971 (card-fee.ts). Its id is kept in
+//     stripe_card_price_id; stripe_price_id stays the bank price.
 import "server-only";
 import type Stripe from "stripe";
 import type { BillingDeps } from "./deps";
 import { BillingError } from "./deps";
 import type { OfferRow } from "./store";
+import { cardCents, type PlanPayMethod } from "./card-fee";
 
 // The price a buyer pays today: the founding price while it is set.
 export function currentPriceCents(offer: Pick<OfferRow, "founding_price_cents" | "list_price_cents">): number | null {
@@ -25,17 +29,39 @@ export function currentPriceCents(offer: Pick<OfferRow, "founding_price_cents" |
 }
 
 // The Stripe price this offer needs, or null when it needs none.
-export function wantedPrice(offer: OfferRow, productId: string): Stripe.PriceCreateParams | null {
-  const amount = currentPriceCents(offer);
-  if (offer.pricing !== "listed" || amount === null) return null;
+// method "card" asks for a care plan's card price (null for anything else).
+export function wantedPrice(offer: OfferRow, productId: string, method: PlanPayMethod = "ach"): Stripe.PriceCreateParams | null {
+  const base = currentPriceCents(offer);
+  if (offer.pricing !== "listed" || base === null) return null;
+  const isCarePlan = offer.offer_type === "care_plan";
+  // Only care plans have a card price.
+  if (method === "card" && !isCarePlan) return null;
   return {
     product: productId,
     currency: "usd",
-    unit_amount: amount,
+    unit_amount: method === "card" ? cardCents(base) : base,
     tax_behavior: "exclusive",
-    ...(offer.offer_type === "care_plan" ? { recurring: { interval: "month" as const } } : {}),
-    metadata: { offer_id: offer.id },
+    ...(isCarePlan ? { recurring: { interval: "month" as const } } : {}),
+    // pay_method tells the two care plan prices apart in Stripe's dashboard.
+    metadata: { offer_id: offer.id, ...(isCarePlan ? { pay_method: method, base_cents: String(base) } : {}) },
   };
+}
+
+// Makes sure Stripe has the wanted price, reusing `currentId` when it
+// still matches. A new price becomes the product's default (bank price
+// only) and the old one is switched off. Returns the price id to keep.
+async function ensurePrice(
+  stripe: Stripe, productId: string, currentId: string | null, wanted: Stripe.PriceCreateParams | null, makeDefault: boolean,
+): Promise<string | null> {
+  if (!wanted) return null;
+  const existing = currentId ? await stripe.prices.retrieve(currentId).catch(() => null) : null;
+  if (existing && existing.product === productId && samePrice(existing, wanted)) return currentId;
+  const price = await stripe.prices.create(wanted);
+  // The product's default price follows, and the old price is switched
+  // off so nothing new is sold at it (running plans keep it).
+  if (makeDefault) await stripe.products.update(productId, { default_price: price.id });
+  if (existing?.active) await stripe.prices.update(existing.id, { active: false });
+  return price.id;
 }
 
 // Does the existing Stripe price still match what the catalog says?
@@ -48,7 +74,9 @@ function samePrice(existing: Stripe.Price, wanted: Stripe.PriceCreateParams): bo
 
 // Creates or updates the product and price of one offer, saves the Stripe
 // ids on the offer and returns them.
-export async function syncOffer(deps: BillingDeps, offerId: string): Promise<{ productId: string; priceId: string | null }> {
+export async function syncOffer(
+  deps: BillingDeps, offerId: string,
+): Promise<{ productId: string; priceId: string | null; cardPriceId: string | null }> {
   const offer = await deps.store.offer(offerId);
   if (!offer) throw new BillingError("notFound");
   const { stripe } = deps;
@@ -71,35 +99,28 @@ export async function syncOffer(deps: BillingDeps, offerId: string): Promise<{ p
     await stripe.products.update(productId, { ...productFields, tax_code: offer.tax_code ?? "" });
   }
 
-  // 2. The price, only when the catalog's price differs from Stripe's.
-  const wanted = wantedPrice(offer, productId);
-  let priceId = offer.stripe_price_id;
-  if (!wanted) {
-    priceId = null;
-  } else {
-    const existing = priceId ? await stripe.prices.retrieve(priceId).catch(() => null) : null;
-    if (!existing || existing.product !== productId || !samePrice(existing, wanted)) {
-      const price = await stripe.prices.create(wanted);
-      // The product's default price follows, and the old price is switched
-      // off so nothing new is sold at it (running plans keep it).
-      await stripe.products.update(productId, { default_price: price.id });
-      if (existing?.active) await stripe.prices.update(existing.id, { active: false });
-      priceId = price.id;
-    }
-  }
+  // 2. The prices, only when the catalog's price differs from Stripe's:
+  //    the bank price, and for a care plan also the card price.
+  const priceId = await ensurePrice(stripe, productId, offer.stripe_price_id, wantedPrice(offer, productId, "ach"), true);
+  const cardPriceId = await ensurePrice(stripe, productId, offer.stripe_card_price_id, wantedPrice(offer, productId, "card"), false);
 
-  await deps.store.setOfferStripeIds(offer.id, { stripe_product_id: productId, stripe_price_id: priceId });
-  return { productId, priceId };
+  await deps.store.setOfferStripeIds(offer.id, {
+    stripe_product_id: productId, stripe_price_id: priceId, stripe_card_price_id: cardPriceId,
+  });
+  return { productId, priceId, cardPriceId };
 }
 
 // The Stripe price of an offer, syncing it first when it has none yet.
-export async function priceFor(deps: BillingDeps, offerId: string): Promise<string> {
+// method "card" gives a care plan's card price.
+export async function priceFor(deps: BillingDeps, offerId: string, method: PlanPayMethod = "ach"): Promise<string> {
   const offer = await deps.store.offer(offerId);
   if (!offer) throw new BillingError("notFound");
-  if (offer.stripe_price_id && offer.stripe_product_id) return offer.stripe_price_id;
-  const { priceId } = await syncOffer(deps, offerId);
-  if (!priceId) throw new BillingError("noPrice");
-  return priceId;
+  const saved = method === "card" ? offer.stripe_card_price_id : offer.stripe_price_id;
+  if (saved && offer.stripe_product_id) return saved;
+  const synced = await syncOffer(deps, offerId);
+  const id = method === "card" ? synced.cardPriceId : synced.priceId;
+  if (!id) throw new BillingError("noPrice");
+  return id;
 }
 
 // The Stripe product of an offer, syncing it first when it has none yet.

@@ -1530,7 +1530,10 @@
       "changeNote": "Changes take effect at the next renewal.",
       "cancel": "Cancel at next renewal",
       "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
-      "resume": "Keep my plan"
+      "resume": "Keep my plan",
+      "prices": "{bank} a month by bank transfer (ACH), or {card} a month by card. The card price covers the card processing fee.",
+      "paidByCard": "Paid by card ({amount} a month, with the card fee).",
+      "paidByBank": "Paid by bank transfer ({amount} a month, no card fee)."
     },
     "planStatus": {
       "incomplete": "Waiting for first payment",
@@ -1548,6 +1551,9 @@
       "add": "Add a card or bank account",
       "remove": "Remove",
       "removeConfirm": "Remove this payment method?",
+      "usePlan": "Use for care plan",
+      "usePlanCardConfirm": "Pay the care plan with this card? From the next renewal the plan costs the card price, which includes the card processing fee.",
+      "usePlanSaved": "Done. The care plan uses it from the next renewal.",
       "card": "{brand} card ending {last4}",
       "bank": "{bank} account ending {last4}",
       "expires": "Expires {month}/{year}",
@@ -1637,6 +1643,10 @@
         "title": "Start a care plan",
         "offer": "Plan",
         "trialDays": "Free days first (0 for none)",
+        "payMethod": "How they will pay (if nothing is saved yet)",
+        "payBank": "Bank transfer (ACH), no card fee",
+        "payCard": "Card, with the card fee",
+        "payNote": "Card price: (price + $0.30) / 0.971. Once the client saves a way to pay, the plan follows it.",
         "start": "Start plan",
         "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
       }
