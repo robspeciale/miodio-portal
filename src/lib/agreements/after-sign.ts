@@ -21,7 +21,8 @@ import { sendEmail, type Email, type SendResult } from "@/lib/email/resend";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import { createDepositInvoice, type DepositInput, type DepositLine } from "@/lib/billing/deposit";
 import { buildSignedPdfDocument, type PdfEvent, type PdfInput } from "./pdf";
-import { COUNTERSIGNER, longDate } from "./proposal-docs";
+import { COUNTERSIGNER, TERMS_VERSION, longDate } from "./proposal-docs";
+import { proposalLabel } from "./proposal-link";
 import { getSealer, sealPdf, type SealKeyRow, type SealKeyStore } from "./seal/service";
 import { sha256Hex } from "./merge";
 import { signedAgreementEmail } from "./email";
@@ -41,6 +42,8 @@ export type SignedBundle = {
   // link page itself, so no deposit invoice is made here.
   kind: "portal" | "proposal";
   countersign?: PdfInput["countersign"];
+  // A proposal's cover and Acceptance page facts.
+  proposal?: PdfInput["proposal"];
   depositPercent: number;
   lines: DepositLine[];
   signature: {
@@ -98,7 +101,7 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
       const doc = await buildSignedPdfDocument({
         contractId: bundle.contractId, title: bundle.title, body: bundle.body, sha256: bundle.sha256,
         clientCompany: bundle.clientCompany, signature: bundle.signature, events: bundle.events,
-        countersign: bundle.countersign,
+        countersign: bundle.countersign, proposal: bundle.proposal,
         seal: certSha256 && deps.verifyUrl ? { certSha256, verifyUrl: deps.verifyUrl } : undefined,
       });
       const fileName = signedFileName(bundle.title, bundle.contractId);
@@ -164,7 +167,7 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
 type EventRow = { event: string; at: string; actor_email: string | null; ip: string | null; ip_source: string | null; user_agent: string | null };
 type SignatureRow = {
   typed_name: string; method: "typed" | "drawn" | "uploaded"; drawn_png: string | null; signed_at: string;
-  signer_email: string | null; consent_version: string;
+  signer_email: string | null; consent_version: string; checks?: unknown;
 };
 type ItemRow = { offer_id: string; description: string | null; quantity: number; unit_price_cents: number | null; position: number; offers: { name: string } | null };
 
@@ -190,12 +193,12 @@ export function realAfterSignDeps(): AfterSignDeps {
     async load(contractId) {
       const { data: c } = await admin
         .from("contracts")
-        .select("id, org_id, quote_id, template_key, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, client_legal_name, countersignature_id, countersigned_at, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
+        .select("id, org_id, quote_id, template_key, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, client_legal_name, countersignature_id, countersigned_at, proposal_number, title, signer_name, signer_title, signer_email, client_entity, total_cents, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
         .eq("id", contractId)
         .maybeSingle();
       if (!c || c.status !== "signed") return null;
       const [{ data: sig }, { data: events }] = await Promise.all([
-        admin.from("signatures").select("typed_name, method, drawn_png, signed_at, signer_email, consent_version")
+        admin.from("signatures").select("typed_name, method, drawn_png, signed_at, signer_email, consent_version, checks")
           .eq("contract_id", contractId).order("signed_at", { ascending: false }).limit(1).maybeSingle(),
         admin.from("signature_events").select("event, at, actor_email, ip, ip_source, user_agent")
           .eq("contract_id", contractId).order("at", { ascending: true }),
@@ -205,12 +208,16 @@ export function realAfterSignDeps(): AfterSignDeps {
       const quote = c.quotes as unknown as {
         deposit_percent: number; client_legal_name: string | null; countersignature_id: string | null;
         countersigned_at: string | null; quote_items: ItemRow[];
+        proposal_number: number | null; title: string; signer_name: string | null; signer_title: string | null;
+        signer_email: string | null; client_entity: string | null; total_cents: number;
       };
       const kind = c.template_key === "miodio_proposal" ? "proposal" : "portal";
       // A proposal's countersignature: the adopted picture, or none for a
       // test proposal issued before one was adopted (printed as SAMPLE).
       let countersign: SignedBundle["countersign"];
+      let proposal: SignedBundle["proposal"];
       if (kind === "proposal") {
+        proposal = proposalFacts(quote, s);
         const { data: cs } = quote.countersignature_id
           ? await admin.from("countersignatures").select("image_png").eq("id", quote.countersignature_id).maybeSingle()
           : { data: null };
@@ -223,6 +230,7 @@ export function realAfterSignDeps(): AfterSignDeps {
       return {
         kind,
         countersign,
+        proposal,
         contractId: c.id as string,
         orgId: c.org_id as string,
         quoteId: c.quote_id as string,
@@ -299,4 +307,34 @@ export function realAfterSignDeps(): AfterSignDeps {
 export function signedFileName(title: string, contractId: string): string {
   const clean = title.replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 120);
   return clean ? `${clean} - signed.pdf` : `Signed agreement ${contractId.slice(0, 8)}.pdf`;
+}
+
+// What a proposal's designed PDF shows on its cover and Acceptance page,
+// from the quote and the signature (its "checks" record keeps each signed
+// document's version and fingerprint).
+type ProposalQuote = {
+  proposal_number: number | null; title: string; client_legal_name: string | null; client_entity: string | null;
+  signer_name: string | null; signer_title: string | null; signer_email: string | null; total_cents: number;
+};
+type Documents = {
+  proposal?: string;
+  nda?: { version?: string; sha256?: string };
+  terms?: { version?: string; sha256?: string };
+};
+export function proposalFacts(q: ProposalQuote, s: { typed_name: string; signer_email: string | null; checks?: unknown }): NonNullable<PdfInput["proposal"]> {
+  const docs = ((s.checks as { documents?: Documents } | null)?.documents ?? {}) as Documents;
+  const number = proposalLabel(q.proposal_number);
+  const documents: { title: string; version: string; sha256: string }[] = [];
+  if (docs.proposal) documents.push({ title: `Proposal ${number}`, version: "as issued", sha256: docs.proposal });
+  if (docs.nda?.sha256) documents.push({ title: "MioDio Mutual Non-Disclosure Agreement", version: docs.nda.version ?? "", sha256: docs.nda.sha256 });
+  if (docs.terms?.sha256) documents.push({ title: "MioDio Terms of Service", version: docs.terms.version ?? "", sha256: docs.terms.sha256 });
+  return {
+    number,
+    title: q.title,
+    signer: { name: q.signer_name ?? s.typed_name, title: q.signer_title, email: q.signer_email ?? s.signer_email },
+    client: { name: q.client_legal_name ?? "Client", entity: q.client_entity },
+    totalCents: Number(q.total_cents),
+    termsVersion: docs.terms?.version ?? TERMS_VERSION,
+    documents,
+  };
 }

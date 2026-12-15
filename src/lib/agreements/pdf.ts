@@ -8,6 +8,7 @@
 //
 // Pure function: it gets everything it prints and returns the bytes. The
 // caller stores and sends them (src/lib/agreements/after-sign.ts).
+import { buildDesignedPdf } from "./pdf-design";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 
 export type PdfEvent = {
@@ -41,6 +42,17 @@ export type PdfInput = {
   countersign?: { png: string | null; name: string; title: string; date: string };
   // Sealed files: the seal certificate's fingerprint and where to check it.
   seal?: { certSha256: string; verifyUrl: string };
+  // One-link proposals: what the cover and the Acceptance page show.
+  proposal?: {
+    number: string;          // "MD-1001"
+    title: string;           // the proposal's own title ("Website rebuild")
+    signer: { name: string; title: string | null; email: string | null };
+    client: { name: string; entity: string | null };
+    totalCents: number;
+    termsVersion?: string;
+    // Each document's version and fingerprint, as kept with the signature.
+    documents?: { title: string; version: string; sha256: string }[];
+  };
 };
 
 // US Letter, with 54pt (3/4 inch) margins.
@@ -237,6 +249,19 @@ export async function buildSignedPdf(input: PdfInput): Promise<Uint8Array> {
 
 // The same PDF, unsaved, so it can be sealed (src/lib/agreements/seal).
 export async function buildSignedPdfDocument(input: PdfInput): Promise<PDFDocument> {
+  // The designed look (Geist fonts, logo, cover). If it cannot be made (a
+  // font file missing on the server), the plain version below still is, so
+  // a signed agreement always gets its PDF.
+  try {
+    return await buildDesignedPdf(input);
+  } catch (e) {
+    console.error("designed PDF failed, using the plain one", e instanceof Error ? e.message : e);
+    return buildPlainPdfDocument(input);
+  }
+}
+
+// The plain version: built-in Helvetica, no cover.
+export async function buildPlainPdfDocument(input: PdfInput): Promise<PDFDocument> {
   const doc = await PDFDocument.create();
   doc.setTitle(pdfSafe(input.title));
   doc.setSubject(`Signed agreement ${input.contractId}`);

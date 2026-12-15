@@ -2,7 +2,7 @@
 // has the text pages plus the signing-record page, takes a drawn signature,
 // and never fails on characters the built-in fonts cannot draw.
 import { describe, expect, it } from "vitest";
-import { PDFDocument, PDFPage, StandardFonts } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName, PDFPage, StandardFonts } from "pdf-lib";
 import { vi } from "vitest";
 import { buildSignedPdf, pdfSafe, wrap, type PdfInput } from "../src/lib/agreements/pdf";
 
@@ -83,4 +83,65 @@ describe("agreement text written in Markdown", () => {
     expect(drawn).toContain("•");
   });
 
+});
+
+describe("the designed look", () => {
+  it("uses the Geist fonts, and a proposal gets a cover page and a page count in the footer", async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(PDFPage.prototype, "drawText").mockImplementation(function (this: PDFPage, text: string) {
+      drawn.push(text);
+    });
+    let bytes: Uint8Array;
+    try {
+      bytes = await buildSignedPdf({
+        ...input,
+        body: "# Proposal MD-1001: Test\n\n## Price\n\n- AI Fibers: $100.00\n\nTotal: $100.00. Deposit due at signing: $50.00 (50%).\n\n---\n\n# Acceptance and Signature\n\nBy signing, Client accepts.",
+        proposal: {
+          number: "MD-1001", title: "Test", signer: { name: "Ann Owner", title: "Owner", email: "ann@example.test" },
+          client: { name: "Acme Co", entity: "a Florida limited liability company" }, totalCents: 10000,
+        },
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    // Fonts are embedded under their own names (with a subset prefix).
+    const doc = await PDFDocument.load(bytes);
+    const fontNames = doc.context.enumerateIndirectObjects()
+      .map(([, obj]) => (obj instanceof PDFDict ? obj.get(PDFName.of("BaseFont"))?.toString() : undefined))
+      .filter(Boolean);
+    expect(fontNames.some((n) => /Geist/.test(n!))).toBe(true);
+    // Spaced-out labels are drawn letter by letter, so look at all the text.
+    const all = drawn.join("");
+    expect(all).not.toContain("Page 1 of"); // the cover has no footer
+    expect(all).toContain(`Page 2 of ${doc.getPageCount()}`);
+    expect(drawn).toContain("$100.00");                // the total box
+    expect(drawn).toContain("Acceptance");              // the acceptance page heading
+  });
+});
+
+describe("deliverables grid", () => {
+  it("splits 'Name: what it does' lines, and keeps other lines whole", async () => {
+    const { splitItem } = await import("../src/lib/agreements/pdf-design");
+    expect(splitItem("Sales: Turns notes into proposals")).toEqual({ name: "Sales", text: "Turns notes into proposals" });
+    expect(splitItem("- Five-page website")).toEqual({ name: "Five-page website", text: "" });
+  });
+
+  it("draws several deliverables as numbered cards", async () => {
+    const drawn: string[] = [];
+    const spy = vi.spyOn(PDFPage.prototype, "drawText").mockImplementation(function (this: PDFPage, text: string) {
+      drawn.push(text);
+    });
+    try {
+      await buildSignedPdf({
+        ...input,
+        body: "# Proposal MD-1001: Test\n\n## Deliverables\n\nSales: Drafts proposals\nOps: Keeps schedules\n\n## Price\n\n- X: $1.00\n\nTotal: $1.00. Deposit due at signing: $0.50 (50%).",
+        proposal: { number: "MD-1001", title: "Test", signer: { name: "Ann", title: null, email: null }, client: { name: "Acme", entity: null }, totalCents: 100 },
+      });
+    } finally {
+      spy.mockRestore();
+    }
+    // The card numbers and the names on their own, without the colon.
+    expect(drawn).toEqual(expect.arrayContaining(["1", "2", "Sales", "Ops", "Drafts"]));
+    expect(drawn).not.toContain("Sales:");
+  });
 });
