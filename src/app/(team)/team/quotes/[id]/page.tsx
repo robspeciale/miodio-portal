@@ -40,6 +40,9 @@ import { DateField } from "@/components/ui/date-field";
 import { PreviewToggle, ProposalWorkspace } from "@/components/agreements/proposal-workspace";
 import { IssueCheck } from "@/components/agreements/issue-check";
 import type { PreviewData } from "@/components/agreements/proposal-preview";
+import { QuoteBots } from "@/components/bots/quote-bots";
+import { listQuoteBots, listStandardBots } from "@/lib/bots/queries";
+import { STARTER_MAX, mccPlan } from "@/lib/bots/rules";
 
 // Cents as a plain amount for a price box ("1250.00"), or "" when empty.
 const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).toFixed(2));
@@ -56,9 +59,14 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   }
   const { quote, contracts } = found;
   const lines = quote.quote_items ?? [];
-  const [mayDraft, mayApprove, catalog, templates] = await Promise.all([
+  const [mayDraft, mayApprove, catalog, templates, bots, standardBots] = await Promise.all([
     can("quotes.draft", quote.org_id), can("quotes.approve_send", quote.org_id), listCatalog(), listActiveTemplateKeys(),
+    listQuoteBots(quote.id), listStandardBots(true),
   ]);
+  // MCC quotes get a bot list (Starter: at most 5). Its approved bots fill
+  // the Deliverables text, so that box is read-only while there are bots.
+  const plan = mccPlan(lines.map((l) => l.offers?.key));
+  const botsFill = bots.length > 0;
   const editable = mayDraft && (quote.status === "ai_draft" || quote.status === "draft");
   const unpriced = lines.filter((l) => l.unit_price_cents === null).length;
   const live = contracts.find((c) => c.status !== "void");
@@ -90,10 +98,13 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const contentDone = has(quote.purpose);
   const agreementDone = has(quote.contract_template_key);
   const countersignDone = Boolean(counter) || quote.is_test;
+  // Bots: at least one, none waiting for approval, and within Starter's 5.
+  const botsDone = bots.length > 0 && bots.every((b) => b.approved) && (plan !== "starter" || bots.length <= STARTER_MAX);
   const checks = [
     { key: "signer", done: signerDone, href: "#signer" },
     { key: "pricing", done: pricingDone, href: "#pricing" },
     { key: "content", done: contentDone, href: "#content" },
+    ...(plan || botsFill ? [{ key: "bots", done: botsDone, href: "#bots" }] : []),
     { key: "agreement", done: agreementDone, href: "#terms" },
     ...(quote.is_test ? [] : [{ key: "countersign", done: countersignDone, href: "/team/quotes/countersignature" }]),
   ];
@@ -350,9 +361,13 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
           <Field label={tl("scope")}>
             <textarea form={F} name="scope" rows={5} maxLength={20000} defaultValue={quote.scope ?? ""} disabled={!editable} className={`${input} resize-y`} />
           </Field>
+          {(plan || botsFill) && <QuoteBots quoteId={quote.id} plan={plan} bots={bots} standard={standardBots} editable={editable} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("deliverables")}>
-              <textarea form={F} name="deliverables" rows={5} maxLength={20000} placeholder={tl("deliverablesHint")} defaultValue={quote.deliverables ?? ""} disabled={!editable} className={`${input} resize-y`} />
+              {/* With bots, this text is written from them (read-only here; saving skips it). */}
+              <textarea form={F} name="deliverables" rows={5} maxLength={20000} placeholder={tl("deliverablesHint")} defaultValue={quote.deliverables ?? ""}
+                disabled={!editable} readOnly={botsFill} className={`${input} resize-y ${botsFill ? "opacity-70" : ""}`} />
+              {botsFill && <span className="text-xs text-ink-3">{tl("bots.deliverablesFromBots")}</span>}
             </Field>
             <Field label={t("timeline")}>
               <textarea form={F} name="timeline" rows={5} maxLength={20000} defaultValue={quote.timeline ?? ""} disabled={!editable} className={`${input} resize-y`} />

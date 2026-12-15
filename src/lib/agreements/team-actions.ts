@@ -83,10 +83,15 @@ export async function saveQuote(form: FormData) {
   }
   const { supabase } = await getAuth();
   const { data: current } = await supabase.from("quotes").select("status").eq("id", id).maybeSingle();
+  // An MCC quote with bots: its Deliverables are written from the bots by the
+  // database (migration 20261215100000_mcc_bots.sql), so the form's copy is skipped.
+  const { count: bots } = await supabase.from("quote_bots").select("id", { count: "exact", head: true }).eq("quote_id", id);
+  const details: Partial<typeof proposal> = { ...proposal };
+  if (bots) delete details.deliverables;
   const { error } = await supabase.from("quotes").update({
     title, scope: scope || null, deposit_percent: deposit, contract_template_key: templateKey, valid_until: validUntil || null,
     // Empty boxes are saved as "not given".
-    ...Object.fromEntries(Object.entries(proposal).map(([k, v]) => [k, v || null])),
+    ...Object.fromEntries(Object.entries(details).map(([k, v]) => [k, v || null])),
     allow_pay_in_full: form.get("allow_pay_in_full") === "on",
     is_test: form.get("is_test") === "on",
     ...(current?.status === "ai_draft" ? { status: "draft" } : {}),
