@@ -7,8 +7,20 @@
 //     pressing Escape or opening a page closes it again.
 // What goes in the menu, the top bar and the page is drawn on the server
 // (src/components/team/shell.tsx) and handed in here as ready-made pieces.
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
+
+// true on computers (1024px and wider), where the menu is a normal column.
+// Read from the browser; the server assumes a computer, so nothing is hidden
+// from it before the page loads.
+const WIDE = "(min-width: 1024px)";
+function useWide() {
+  return useSyncExternalStore(
+    (onChange) => { const q = window.matchMedia(WIDE); q.addEventListener("change", onChange); return () => q.removeEventListener("change", onChange); },
+    () => window.matchMedia(WIDE).matches,
+    () => true,
+  );
+}
 
 type Props = {
   menu: ReactNode;       // the left menu (logo, sections, theme, person)
@@ -26,6 +38,7 @@ export function TeamFrame({ menu, topBar, openLabel, closeLabel, children }: Pro
   const [openOn, setOpenOn] = useState<string | null>(null);
   const open = openOn === pathname;
   const setOpen = (value: boolean) => setOpenOn(value ? pathname : null);
+  const wide = useWide();
 
   // While the menu is open: Escape closes it, and the page behind it does
   // not scroll (a class, not an inline style, because of the CSP rule).
@@ -50,7 +63,11 @@ export function TeamFrame({ menu, topBar, openLabel, closeLabel, children }: Pro
 
       {/* The menu. Phones/tablets: a panel fixed to the left edge, pushed
           off-screen until opened. Computers: a normal column that stays put. */}
-      <aside id="team-menu" data-open={open || undefined}
+      {/* While closed on a phone or tablet the menu is off-screen, so it is
+          also "inert": the Tab key and screen readers skip it. Tapping a link
+          in it forgets the open state, so going Back does not reopen it. */}
+      <aside id="team-menu" data-open={open || undefined} inert={!open && !wide}
+        onClick={(e) => { if ((e.target as Element).closest("a")) setOpenOn(null); }}
         className={`fixed inset-y-0 left-0 z-50 flex h-dvh w-72 max-w-[85vw] shrink-0 flex-col gap-6 overflow-y-auto border-r border-hair bg-bg px-4 py-5 transition-transform duration-200 lg:sticky lg:top-0 lg:z-auto lg:w-64 lg:translate-x-0 lg:bg-transparent lg:transition-none ${
           open ? "translate-x-0 shadow-2xl" : "-translate-x-full"
         }`}>
