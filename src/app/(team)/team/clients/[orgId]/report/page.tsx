@@ -86,11 +86,11 @@ export default async function TeamReportPage({ params, searchParams }: PageProps
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)_380px] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Panel title={t("preview")}>
           {report.runs === 0 ? <Empty>{t("noRuns")}</Empty> : (
             <div className="flex flex-col gap-4" data-testid="value-report-preview">
-              <dl className="grid grid-cols-3 gap-3">
+              <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 {[[e("tasks"), format.number(report.tasks_done)], [e("hours"), hours(report.minutes_saved)], [e("value"), money(report.value_cents)]]
                   .map(([label, value]) => (
                     <div key={label} className="rounded-xl border border-hair bg-surface-2 p-3">
@@ -100,6 +100,8 @@ export default async function TeamReportPage({ params, searchParams }: PageProps
                   ))}
               </dl>
               <p className="text-sm text-ink-2">{comparisonLine(report)}</p>
+              <div className="overflow-x-auto">
+                {/* Scrolls sideways on its own if a phone is too narrow for every column. */}
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-ink-3">
@@ -119,7 +121,7 @@ export default async function TeamReportPage({ params, searchParams }: PageProps
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
               <p className="text-xs text-ink-3">{e("how", { rate: money(report.hourly_rate_cents) })}</p>
             </div>
           )}

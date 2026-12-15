@@ -91,6 +91,8 @@ async function UiPart({ locale, ns, showAll, link }: {
     return (
       <Panel title={t("ui.overview")}>
         <p className="mb-3 text-sm text-ink-2">{t("ui.overviewHint")}</p>
+        <div className="overflow-x-auto">
+          {/* Scrolls sideways on its own if a phone is too narrow for every column. */}
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-3">
             <tr>
@@ -114,7 +116,7 @@ async function UiPart({ locale, ns, showAll, link }: {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       </Panel>
     );
   }

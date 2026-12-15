@@ -614,7 +614,9 @@
       "roleLine": "{role, select, superadmin {Superadmin} admin {Admin} other {Manager}} · 2FA on",
       "portal": "MioDio team portal",
       "alerts": "Alert settings",
-      "addClient": "Add client"
+      "addClient": "Add client",
+      "openMenu": "Open menu",
+      "closeMenu": "Close menu"
     },
     "notices": {
       "ok": {

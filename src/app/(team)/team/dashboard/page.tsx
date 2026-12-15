@@ -81,7 +81,7 @@ export default async function OpsDashboard() {
         summary={t("summary", { count: attention.length })} />
 
       {/* What needs someone now: three counts, then the lines themselves. */}
-      <div className="mb-5 grid grid-cols-3 gap-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <StatTile testId="ops-overdue" label={t("attention.overdue_approval")} value={counts.overdue_approval} tone="amber"
           hint={t("attention.overdueHint")} />
         <StatTile testId="ops-failed" label={t("attention.failed_payment")} value={counts.failed_payment} tone="red"
@@ -117,7 +117,7 @@ export default async function OpsDashboard() {
       </Panel>
 
       {/* Money: recurring revenue and what came in. */}
-      <div className="mb-5 grid grid-cols-3 gap-4">
+      <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <MoneyTile testId="ops-mrr" label={t("money.mrr")} value={usd(money.mrrCents)}
           hint={t("money.mrrHint", { paying: money.payingPlans, trialing: money.trialingPlans })}
           warning={money.unpricedPlans > 0 ? t("money.unpriced", { count: money.unpricedPlans }) : undefined} />
@@ -157,7 +157,7 @@ export default async function OpsDashboard() {
         />
       </Panel>
 
-      <div className="mb-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
+      <div className="mb-5 grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panel title={t("renewals.title")}
           pill={renewals.length > 0 ? <Pill tone="blue">{renewals.length}</Pill> : undefined}>
           {renewals.length === 0 ? <Empty>{t("renewals.none")}</Empty> : (
@@ -185,7 +185,7 @@ export default async function OpsDashboard() {
           pill={<Pill>{t("pipeline.open", { count: open.deals, value: usd(open.valueCents) })}</Pill>}>
           <ul className="flex flex-col gap-2.5">
             {pipeline.map((s) => (
-              <li key={s.id} className="grid grid-cols-[8rem_minmax(0,1fr)_2.5rem_6rem] items-center gap-3 text-sm">
+              <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_3rem_2rem_4.5rem] items-center gap-2 text-sm sm:grid-cols-[8rem_minmax(0,1fr)_2.5rem_6rem] sm:gap-3">
                 <span className="truncate">
                   {s.name}
                   {s.outcome !== "open" && <span className="text-ink-3"> · {t("pipeline.thisMonth")}</span>}
@@ -207,7 +207,7 @@ export default async function OpsDashboard() {
         </Panel>
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-2">
         <Panel title={t("sessions.title")}
           pill={sessions.length > 0 ? <Pill tone="blue">{sessions.length}</Pill> : undefined}>
           {days.length === 0 ? <Empty>{t("sessions.none")}</Empty> : (
@@ -274,6 +274,8 @@ function WorkloadPanel({ rows, title, usd, t }: {
   return (
     <Panel title={title}>
       {rows.length === 0 ? <Empty>{t("workload.none")}</Empty> : (
+        <div className="overflow-x-auto">
+          {/* Scrolls sideways on its own if a phone is too narrow for every column. */}
         <table className="w-full text-sm">
           <thead>
             <tr className="text-left font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3">
@@ -303,7 +305,7 @@ function WorkloadPanel({ rows, title, usd, t }: {
               </tr>
             ))}
           </tbody>
-        </table>
+        </table></div>
       )}
     </Panel>
   );

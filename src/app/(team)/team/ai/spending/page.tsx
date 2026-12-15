@@ -136,7 +136,7 @@ export default async function SpendingPage({ searchParams }: PageProps<"/team/ai
               <div><button type="submit" className={buttonPrimary}>{t("save")}</button></div>
             </form>
           ) : (
-            <dl className="grid grid-cols-[11rem_1fr] gap-y-2 text-sm">
+            <dl className="grid grid-cols-[minmax(0,9rem)_1fr] gap-x-3 sm:grid-cols-[11rem_1fr] sm:gap-x-0 gap-y-2 text-sm">
               <dt className="text-ink-3">{t("cap")}</dt><dd>${cents(settings.monthly_cap_cents)}</dd>
               <dt className="text-ink-3">{t("alerts")}</dt><dd>{settings.alert_percents.map((p) => `${p}%`).join(", ")}</dd>
               <dt className="text-ink-3">{t("saverPercent")}</dt><dd>{settings.saver_percent}%</dd>

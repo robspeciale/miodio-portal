@@ -129,10 +129,12 @@ export function PageHeader({ eyebrow, title, summary, right }: {
   eyebrow: string; title: string; summary?: ReactNode; right?: ReactNode;
 }) {
   return (
+    // The title block never narrows below 20rem (or the full width on a
+    // phone): anything on the right moves underneath instead of squeezing it.
     <header className="mb-6 flex flex-wrap items-end gap-4">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-[min(100%,20rem)] flex-1">
         <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
         {summary && <p className="mt-1.5 text-ink-2">{summary}</p>}
       </div>
       {right}

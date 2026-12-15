@@ -56,7 +56,7 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
       </div>
       <Notices {...notices} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_420px] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title={t("plan.title")}
             pill={lead.budget ? <Pill tone="ice">{budgetText(lead.budget, (n) => dollars(format, n), t)}</Pill> : undefined}>

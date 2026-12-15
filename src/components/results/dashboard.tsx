@@ -58,7 +58,7 @@ export async function ResultsDashboard({ data, basePath, chosen, max, rateCents,
 
   // The three headline numbers of one month.
   const tiles = (row: ReportRow, testId: string) => (
-    <dl className="grid grid-cols-3 gap-2 sm:gap-3" data-testid={testId}>
+    <dl className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-3 sm:gap-3" data-testid={testId}>
       {[[t("tasks"), format.number(row.tasks_done)], [t("hours"), hours(row.minutes_saved)], [t("value"), money(row.value_cents)]]
         .map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-hair bg-surface-2 p-3 sm:p-4">

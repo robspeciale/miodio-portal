@@ -50,8 +50,10 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
           className="grid size-14 shrink-0 place-items-center rounded-2xl bg-blue font-display text-lg font-semibold text-white">
           {initials(ws.org.name)}
         </span>
-        <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display text-3xl font-semibold tracking-tight">{ws.org.name}</h1>
+        {/* The name fills the row beside the initials on a phone; the
+            buttons wrap onto the lines below it. */}
+        <div className="min-w-[min(calc(100%-4.5rem),20rem)] flex-1">
+          <h1 className="font-display text-2xl font-semibold tracking-tight break-words sm:truncate sm:text-3xl">{ws.org.name}</h1>
           <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
             <Pill tone={ws.org.status === "client" ? "blue" : "neutral"}>
               {ws.org.status === "lead" ? t("company.lead") : c(ws.org.status)}
@@ -84,7 +86,7 @@ export default async function WorkspacePage({ params, searchParams }: PageProps<
 
       <Notices {...notices} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)_400px] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
         <div className="flex min-w-0 flex-col gap-5">
           <ProjectsPanel ws={ws} />
           <ApprovalsPanel ws={ws} />

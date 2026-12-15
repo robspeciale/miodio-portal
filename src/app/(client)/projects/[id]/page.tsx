@@ -40,7 +40,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[id]"
       </header>
 
       {/* Key facts: start, target, steps done. */}
-      <dl className="mb-5 grid grid-cols-3 gap-3 lg:mb-6">
+      <dl className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-3 lg:mb-6">
         {[
           { label: t("start"), value: project.start_date ? day(format, project.start_date) : t("notSet") },
           { label: t("target"), value: project.due_date ? day(format, project.due_date) : t("notSet") },

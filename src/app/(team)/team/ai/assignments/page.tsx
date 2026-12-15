@@ -18,12 +18,17 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/team
   const t = await getTranslations("ai.assignments");
   const [assignments, models, settings] = await Promise.all([listAssignments(), listModels(), getSettings()]);
   const name = (id: string | null | undefined) => models.find((m) => m.id === id)?.name ?? "";
-  const grid = "grid grid-cols-[minmax(12rem,1.3fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_10rem_auto] items-center gap-3";
+  // Computers (xl): one row per job, like a spreadsheet. Smaller screens:
+  // each job becomes a small card, with a caption over each box.
+  const wide = "xl:grid-cols-[minmax(12rem,1.3fr)_minmax(10rem,1fr)_minmax(10rem,1fr)_10rem_auto]";
+  const grid = `grid grid-cols-1 items-end gap-3 sm:grid-cols-2 xl:items-center ${wide}`;
+  // The caption over a box; hidden on computers, where the header row names the columns.
+  const cap = "text-xs text-ink-3 xl:hidden";
 
   return (
     <AiFrame tab="assignments" manage notices={readAiNotices(await searchParams)}>
       <Panel>
-        <div className={`${grid} border-b border-hair pb-3 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3`}>
+        <div className={`hidden ${wide} items-center gap-3 border-b border-hair pb-3 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3 xl:grid`}>
           <span>{t("job")}</span>
           <span>{t("model")}</span>
           <span>{t("backup")}</span>
@@ -40,23 +45,29 @@ export default async function AssignmentsPage({ searchParams }: PageProps<"/team
               <li key={job}>
                 <form action={saveAssignmentAction} className={`${grid} py-3`}>
                   <input type="hidden" name="job" value={job} />
-                  <span className="min-w-0">
+                  <span className="min-w-0 sm:col-span-2 xl:col-span-1">
                     <span className="block font-medium">{t(`jobs.${job}`)}</span>
                     <span className="block text-xs text-ink-3">{t(`hints.${job}`)}</span>
                   </span>
-                  <select name="model" defaultValue={a.model_id ?? ""} aria-label={t("modelLabel", { job: t(`jobs.${job}`) })} className={input}>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span aria-hidden="true" className={cap}>{t("model")}</span>
+                    <select name="model" defaultValue={a.model_id ?? ""} aria-label={t("modelLabel", { job: t(`jobs.${job}`) })} className={input}>
                     <option value="">{fallback}</option>
                     {models.map((m) => <option key={m.id} value={m.id} disabled={!m.active}>{m.name}</option>)}
                   </select>
-                  <select name="backup" defaultValue={a.backup_model_id ?? ""} aria-label={t("backupLabel", { job: t(`jobs.${job}`) })} className={input}>
+                  </span>
+                  <span className="flex min-w-0 flex-col gap-1">
+                    <span aria-hidden="true" className={cap}>{t("backup")}</span>
+                    <select name="backup" defaultValue={a.backup_model_id ?? ""} aria-label={t("backupLabel", { job: t(`jobs.${job}`) })} className={input}>
                     <option value="">{fallbackBackup}</option>
                     {models.map((m) => <option key={m.id} value={m.id} disabled={!m.active}>{m.name}</option>)}
                   </select>
+                  </span>
                   <label className="flex items-center gap-2 text-sm">
                     <input type="checkbox" name="keepOwn" defaultChecked={a.keep_own_on_saver} className="size-4" />
                     {t("keepOwnShort")}
                   </label>
-                  <button type="submit" className={buttonSecondary}>{t("save")}</button>
+                  <button type="submit" className={`${buttonSecondary} sm:justify-self-start xl:justify-self-auto`}>{t("save")}</button>
                 </form>
               </li>
             );
