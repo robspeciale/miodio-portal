@@ -222,8 +222,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261213131000 proposal access: the trail's fixed list of events
         "proposal_events.event", "countersignatures.sha256", "proposal_sessions.consent_version", "signatures.typed_style", "signatures.checks",
     "seal_keys.cert_sha256", "contract_seals.cert_sha256", "contract_seals.timestamp_authority",
-      "proposal_payments.part", "proposal_payments.method", "proposal_payments.status",
-      "proposal_payments.stripe_checkout_session_id", "proposal_payments.stripe_payment_intent_id", "quote_items.pricing", 
+      "proposal_payments.part", "proposal_payments.method", "proposal_payments.status", "proposal_payment_requests.status",
+      "proposal_payments.stripe_checkout_session_id", "proposal_payments.stripe_payment_intent_id", "quote_items.pricing",
       // 20261215100000 MCC bots: the team's standard list, and a fixed list.
       "standard_bots.name", "standard_bots.description", "quote_bots.source", "contracts.template_key", "contracts.title",
         "contracts.sha256", "contracts.status", "signatures.method", "signatures.consent_version",

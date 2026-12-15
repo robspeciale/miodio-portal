@@ -123,7 +123,8 @@ export async function loadProposalPage(code: string): Promise<ProposalPage> {
 
 export type PayOption = { part: "full" | "deposit" | "balance"; ach: number; card: number };
 export type PayRecord = { part: string; method: "ach" | "card"; amount: number; status: "processing" | "paid" | "failed"; paid_at: string | null };
-export type PayView = { configured: boolean; options: PayOption[]; payments: PayRecord[] };
+// remaining: the bank price still unpaid (after a part payment, the page says so).
+export type PayView = { configured: boolean; options: PayOption[]; payments: PayRecord[]; remaining: number };
 
 // The parts open now (with bank and card prices) and the payments so far.
 // When Stripe sent the client back (?paid=<Checkout id>), its answer is
@@ -142,7 +143,7 @@ export async function loadPayView(code: string, returnedSession?: string): Promi
     }
   }
   const { data } = await db.rpc("proposal_pay_state", { p_link_hash: keys.linkHash, p_token_hash: keys.tokenHash });
-  const row = (data as { payable: PayOption[]; payments: PayRecord[] }[] | null)?.[0];
+  const row = (data as { payable: PayOption[]; payments: PayRecord[]; remaining_cents: number }[] | null)?.[0];
   if (!row) return null;
-  return { configured, options: row.payable, payments: row.payments };
+  return { configured, options: row.payable, payments: row.payments, remaining: Number(row.remaining_cents ?? 0) };
 }

@@ -5,13 +5,14 @@
 // make a page display anything else.
 export const OK_KEYS = [
   "quoteCreated", "quoteSaved", "lineAdded", "lineSaved", "lineRemoved", "approved", "sent", "reopened",
-  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued", "countersignAdopted",
+  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued", "countersignAdopted", "proposalEmailed", "paymentRequested",
   // MCC bots (src/lib/bots/actions.ts).
   "botsAdded", "botSaved", "botApproved", "botRemoved", "botMoved", "standardBotAdded", "standardBotSaved", "standardBotRemoved",
 ] as const;
 export const ERROR_KEYS = [
   "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",
-  "notConfigured", "needsNda", "needsCountersign", "tooManyBots", "suggestedBots", "duplicateBot", "generic",
+  "notConfigured", "needsNda", "needsCountersign", "generic", "emailFailed", "amountTooHigh", "noBalance",
+  "tooManyBots", "suggestedBots", "duplicateBot",
 ] as const;
 
 export type OkKey = (typeof OK_KEYS)[number];
@@ -38,6 +39,8 @@ export function errorFor(error: { code?: string; message?: string } | null): Err
   if (/locked|in use/.test(message)) return "locked";
   if (/NDA needs/.test(message)) return "needsNda";
   if (/countersignature/.test(message)) return "needsCountersign";
+  if (/no more than the balance/.test(message)) return "amountTooHigh";
+  if (/no balance to request/.test(message)) return "noBalance";
   if (/signer/.test(message)) return "needsSigner";
   if (/expiry date has passed/.test(message)) return "expiredDate";
   if (error?.code === "42501") return "notAllowed";

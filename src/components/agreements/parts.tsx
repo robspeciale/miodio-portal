@@ -29,8 +29,8 @@ export async function LinesTable({ lines, totalCents, depositPercent }: { lines:
     <div className="overflow-x-auto">
       <table className="w-full text-left text-sm">
         <thead className="text-xs text-ink-3">
-          <tr><th className="py-2 pr-3 font-normal">{t("item")}</th><th className="py-2 pr-3 font-normal">{t("quantity")}</th>
-            <th className="py-2 pr-3 text-right font-normal">{t("unit")}</th><th className="py-2 text-right font-normal">{t("amount")}</th></tr>
+          <tr><th className="py-2 pr-3 font-normal">{t("item")}</th><th className="hidden py-2 pr-3 font-normal sm:table-cell">{t("quantity")}</th>
+            <th className="hidden py-2 pr-3 text-right font-normal sm:table-cell">{t("unit")}</th><th className="py-2 text-right font-normal">{t("amount")}</th></tr>
         </thead>
         <tbody>
           {lines.map((l) => (
@@ -39,9 +39,10 @@ export async function LinesTable({ lines, totalCents, depositPercent }: { lines:
                 <span className="font-medium">{l.offers?.name}</span>
                 {l.description && l.description !== l.offers?.name && <span className="block text-ink-2">{l.description}</span>}
               </td>
-              <td className="py-2 pr-3 font-mono">{l.quantity}</td>
-              <td className="py-2 pr-3 text-right font-mono">{l.unit_price_cents === null ? t("toBePriced") : formatCents(l.unit_price_cents)}</td>
-              <td className="py-2 text-right font-mono">{l.unit_price_cents === null ? "–" : formatCents(l.unit_price_cents * l.quantity)}</td>
+              {/* Quantity and unit price are left out on phones, so the table fits. */}
+              <td className="hidden py-2 pr-3 font-mono sm:table-cell">{l.quantity}</td>
+              <td className="hidden py-2 pr-3 text-right font-mono sm:table-cell">{l.unit_price_cents === null ? t("toBePriced") : formatCents(l.unit_price_cents)}</td>
+              <td className="py-2 text-right font-mono whitespace-nowrap">{l.unit_price_cents === null ? "–" : formatCents(l.unit_price_cents * l.quantity)}</td>
             </tr>
           ))}
         </tbody>
