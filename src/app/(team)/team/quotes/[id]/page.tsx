@@ -32,6 +32,7 @@ import { ndaMissing } from "@/lib/agreements/proposal-docs";
 import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CopyLink } from "@/components/agreements/copy-link";
+import { ProposalSend, type ProposalBalance } from "@/components/agreements/proposal-send";
 import { formatCents } from "@/lib/agreements/merge";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { EventTrail, LinesTable, StatusPill } from "@/components/agreements/parts";
@@ -46,7 +47,7 @@ const dollars = (cents: number | null) => (cents === null ? "" : (cents / 100).t
 
 export default async function QuoteBuilderPage({ params, searchParams }: PageProps<"/team/quotes/[id]">) {
   const { id } = await params;
-  await guardPage(`/team/quotes/${id}`);
+  const { supabase } = await guardPage(`/team/quotes/${id}`);
   const notices = readNotices(await searchParams);
   const t = await getTranslations("agreements.team");
   const format = await getFormatter();
@@ -68,6 +69,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   // the same link, so the team may need to send it again.
   const linkShown = (quote.status === "sent" || quote.status === "accepted") && mayApprove;
   const link = linkShown ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
+  // After signing: what is left to pay, for the payment request form.
+  const balance = linkShown && quote.status === "accepted"
+    ? ((await supabase.rpc("proposal_balance", { p_quote: quote.id })).data as ProposalBalance[] | null)?.[0] ?? null
+    : null;
   // What issuing needs: who signs, and every blank of the NDA (step 3).
   const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name)
     && ndaMissing({ signerTitle: quote.signer_title, clientEntity: quote.client_entity, clientAddress: quote.client_address, purpose: quote.purpose }).length === 0;
@@ -240,6 +245,8 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
         <Panel title={t("proposalLink")}>
           {link ? <CopyLink url={link} copyLabel={t("copy")} copiedLabel={t("copied")} /> : <p className="text-sm text-ink-3">{t("linkHidden")}</p>}
           <p className="mt-2 text-xs text-ink-3">{t("linkHint")}</p>
+          {/* Email the proposal (issued) or send a payment request (signed). */}
+          {link && <ProposalSend quoteId={quote.id} status={quote.status} signerEmail={quote.signer_email} balance={balance} />}
         </Panel>
       )}
       {/* Withdraw stays apart from the main buttons, so it isn't pressed by mistake. */}

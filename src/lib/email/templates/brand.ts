@@ -1,0 +1,135 @@
+// The branded frame for client-facing proposal emails: sending the
+// proposal, payment requests, "payment received", the signed copy and the
+// sign-in code. Rob (2026-12-14) asked that these look as polished as the
+// proposal itself, so they follow the brand kit: a Mio Ink header with the
+// MioDio wordmark, Geist (falling back to the system font), one Cursor
+// Blue accent, a small summary table and one clear button.
+//
+// Mail apps ignore page styles and many block images, so:
+//   * every style sits on its own element, in a table layout;
+//   * the wordmark is text ("Mio", a Cursor Blue bar, "Dio"), not an image;
+//   * every piece of text passed in is escaped here, so a client's own
+//     words (a company name, say) can never add links or markup.
+// The plain-text copy says the same, for mail apps that do not show HTML.
+import "server-only";
+import { escapeHtml } from "../resend";
+import { CONTACT_EMAIL } from "./layout";
+
+// Brand kit colors.
+const INK = "#0D0E11";      // Mio Ink
+const BLUE = "#0A84FF";     // Cursor Blue
+const GREY = "#646A75";     // Dio Grey, for small print
+const LINE = "#E1E2E6";     // thin lines
+const SURFACE = "#F5F6F8";  // the page around the card
+const FONT = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif";
+const MONO = "'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
+
+export type BrandEmailInput = {
+  // Shown by mail apps next to the subject, before the email is opened.
+  preview: string;
+  // A small label over the heading, such as "Proposal MD-1001".
+  eyebrow: string;
+  heading: string;
+  greeting?: string;
+  paragraphs: string[];
+  // A short table of label / value rows, such as "Amount due  $50.00".
+  // The last row may be marked strong (a total).
+  summary?: { label: string; value: string; strong?: boolean }[];
+  // The one button, and the address it opens (also printed below it, for
+  // mail apps that hide buttons).
+  button?: { label: string; url: string };
+  // Small lines under the button, such as "This link is only for you".
+  notes?: string[];
+};
+
+// Builds the HTML and plain-text copies of one branded email.
+export function brandedEmail(input: BrandEmailInput): { html: string; text: string } {
+  const e = escapeHtml;
+  const p = (s: string) => `<p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:${INK}">${e(s)}</p>`;
+
+  // The summary table: label on the left, value on the right.
+  const summary = input.summary?.length
+    ? [
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 22px;border-collapse:collapse;border-top:1px solid ${LINE}">`,
+        ...input.summary.map((row) => [
+          "<tr>",
+          `<td style="padding:12px 0;border-bottom:1px solid ${LINE};font-size:14px;color:${row.strong ? INK : GREY};font-weight:${row.strong ? 600 : 400}">${e(row.label)}</td>`,
+          `<td align="right" style="padding:12px 0;border-bottom:1px solid ${LINE};font-family:${MONO};font-size:${row.strong ? 17 : 14}px;color:${INK};font-weight:${row.strong ? 600 : 400}">${e(row.value)}</td>`,
+          "</tr>",
+        ].join("")),
+        "</table>",
+      ].join("\n")
+    : "";
+
+  // The button, with the address in small print for mail apps that hide it.
+  const button = input.button
+    ? [
+        `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 10px"><tr>`,
+        `<td style="background:${BLUE};border-radius:10px">`,
+        `<a href="${e(input.button.url)}" style="display:inline-block;padding:14px 26px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${e(input.button.label)}</a>`,
+        "</td></tr></table>",
+        `<p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:${GREY};word-break:break-all">${e(input.button.url)}</p>`,
+      ].join("")
+    : "";
+
+  const notes = (input.notes ?? [])
+    .map((n) => `<p style="margin:0 0 8px;font-size:13px;line-height:1.5;color:${GREY}">${e(n)}</p>`)
+    .join("\n");
+
+  const contact = `Questions? Write to <a href="mailto:${CONTACT_EMAIL}" style="color:${BLUE};text-decoration:none">${CONTACT_EMAIL}</a>.`;
+
+  const html = [
+    "<!doctype html>",
+    '<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+    '<meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head>',
+    `<body style="margin:0;padding:0;background:${SURFACE};font-family:${FONT};color:${INK}">`,
+    // The preview text: hidden in the email itself.
+    `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${e(input.preview)}</div>`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${SURFACE}"><tr><td align="center" style="padding:28px 14px">`,
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-collapse:separate">`,
+    // Header: the wordmark on Mio Ink.
+    `<tr><td style="background:${INK};border-radius:14px 14px 0 0;padding:26px 32px">`,
+    // The three parts sit on one line with no gaps between them.
+    [
+      `<span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#ffffff">Mio</span>`,
+      `<span style="display:inline-block;width:3px;height:26px;margin:0 2px -4px;background:${BLUE}"></span>`,
+      `<span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#969CA8">Dio</span>`,
+    ].join(""),
+    "</td></tr>",
+    // The card.
+    `<tr><td style="background:#ffffff;border-radius:0 0 14px 14px;padding:32px 32px 28px">`,
+    `<p style="margin:0 0 10px;font-family:${MONO};font-size:12px;letter-spacing:0.14em;text-transform:uppercase;color:${BLUE}">${e(input.eyebrow)}</p>`,
+    `<h1 style="margin:0 0 20px;font-size:24px;line-height:1.3;font-weight:700;letter-spacing:-0.01em;color:${INK}">${e(input.heading)}</h1>`,
+    input.greeting ? p(input.greeting) : "",
+    ...input.paragraphs.map(p),
+    summary,
+    button,
+    notes,
+    "</td></tr>",
+    // Footer.
+    `<tr><td style="padding:20px 32px 0;font-size:12px;line-height:1.6;color:${GREY}">`,
+    `<p style="margin:0 0 4px">${contact}</p>`,
+    `<p style="margin:0">MioDio LLC</p>`,
+    "</td></tr>",
+    "</table></td></tr></table></body></html>",
+  ].join("\n");
+
+  const text = [
+    "MioDio",
+    "",
+    input.eyebrow,
+    input.heading,
+    "",
+    ...(input.greeting ? [input.greeting, ""] : []),
+    ...input.paragraphs.flatMap((s) => [s, ""]),
+    ...(input.summary ?? []).map((r) => `${r.label}: ${r.value}`),
+    ...(input.summary?.length ? [""] : []),
+    ...(input.button ? [`${input.button.label}: ${input.button.url}`, ""] : []),
+    ...(input.notes ?? []).flatMap((n) => [n]),
+    "",
+    `Questions? Write to ${CONTACT_EMAIL}.`,
+    "MioDio LLC",
+  ].join("\n");
+
+  return { html, text };
+}

@@ -26,6 +26,7 @@ import { proposalLabel } from "./proposal-link";
 import { getSealer, sealPdf, type SealKeyRow, type SealKeyStore } from "./seal/service";
 import { sha256Hex } from "./merge";
 import { signedAgreementEmail } from "./email";
+import { adminLinkReader, openProposalLink } from "./proposal-issue";
 
 // Everything the steps need about one signed agreement.
 export type SignedBundle = {
@@ -66,6 +67,9 @@ export type AfterSignDeps = {
   seal?: (doc: Awaited<ReturnType<typeof buildSignedPdfDocument>>) => Promise<{ bytes: Uint8Array } & SealFacts>;
   // Where the Verify page is, printed on the signing record of sealed files.
   verifyUrl?: string;
+  // One-link proposals: the proposal's own link, put in the signer's copy
+  // (where they pay the deposit and balance). Null when it can't be opened.
+  proposalLink?: (quoteId: string) => Promise<string | null>;
   sendEmail: (email: Email) => Promise<SendResult>;
   createDepositInvoice: (input: DepositInput) => Promise<{ invoiceId: string } | null>;
   // A note on the company's open deal, for the team.
@@ -123,10 +127,14 @@ export async function afterContractSigned(contractId: string, deps: AfterSignDep
       const pdfBase64 = Buffer.from(bytes).toString("base64");
       // Both sides: the signer and MioDio's copy (each once).
       const recipients = [...new Set([bundle.signature.email, CONTACT_EMAIL].filter((e): e is string => !!e))];
+      const link = bundle.kind === "proposal" && deps.proposalLink && bundle.quoteId
+        ? await deps.proposalLink(bundle.quoteId).catch(() => null) : null;
       for (const to of recipients) {
         const sent = await deps.sendEmail(signedAgreementEmail({
           to, title: bundle.title, clientCompany: bundle.clientCompany, contractId: bundle.contractId, pdfBase64, fileName,
           verifyUrl: bundle.kind === "proposal" ? deps.verifyUrl : undefined,
+          // Only the signer's copy carries their private link.
+          proposalUrl: to === bundle.signature.email ? link ?? undefined : undefined,
         }));
         if (sent.status === "sent") result.emails++;
       }
@@ -284,6 +292,7 @@ export function realAfterSignDeps(): AfterSignDeps {
       return { bytes: sealed.bytes, certSha256: s.certSha256, timestamp: sealed.timestamp };
     },
     verifyUrl: `${(process.env.PAY_URL || "https://pay.miodiollc.com").replace(/\/$/, "")}/verify`,
+    proposalLink: (quoteId) => openProposalLink(adminLinkReader(admin), quoteId),
     createDepositInvoice,
     async noteOnDeal(orgId, text) {
       // The company's newest open deal, if it has one.

@@ -35,6 +35,10 @@ export function PaySection({ link, view, depositPercent }: { link: string; view:
         </ul>
       )}
       {clearing && <Notice>{t("clearing")}</Notice>}
+      {/* After a payment, while some is still unpaid: what is left in all. */}
+      {!clearing && view.remaining > 0 && view.payments.some((p) => p.status === "paid") && (
+        <p className="text-sm font-medium" data-testid="pay-remaining">{t("remaining", { amount: formatCents(view.remaining) })}</p>
+      )}
       {paidUp && <p className="font-medium" data-testid="paid-up">{t("paidUp")}</p>}
 
       {view.options.length > 0 && !view.configured && <p className="text-ink-2" data-testid="pay-not-set-up">{t("notSetUp")}</p>}

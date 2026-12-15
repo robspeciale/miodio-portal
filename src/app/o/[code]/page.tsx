@@ -60,7 +60,9 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-3xl flex-col gap-5 px-6 py-10">
+    // Phones: narrower side padding, and long words (an email address, a web
+    // address in the scope) wrap instead of pushing the page wider.
+    <main className="mx-auto flex min-h-dvh w-full min-w-0 max-w-3xl flex-col gap-5 px-4 py-8 [overflow-wrap:anywhere] sm:px-6 sm:py-10">
       <header className="flex items-center justify-between"><Logo /></header>
       <div className="flex flex-col gap-1">
         <p className="text-sm text-ink-3">{t("eyebrow")} {proposalLabel(q.proposal_number)}</p>

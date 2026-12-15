@@ -10,9 +10,10 @@ import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email/resend";
+import { codeEmail } from "./proposal-emails";
 import { underLimit } from "@/lib/capture/rate-limit";
 import { afterContractSigned, realAfterSignDeps } from "./after-sign";
-import { hashLinkCode, isLinkCode, proposalLabel } from "./proposal-link";
+import { hashLinkCode, isLinkCode } from "./proposal-link";
 import {
   SESSION_COOKIE, SESSION_SECONDS, cleanOneTimeCode, hashOneTimeCode, hashSessionToken, makeOneTimeCode, makeSessionToken,
 } from "./proposal-access";
@@ -45,15 +46,11 @@ export async function sendProposalCode(_prev: ProposalCodeState, form: FormData)
   const row = (data as { proposal_number: number; signer_email: string; signer_name: string | null }[] | null)?.[0];
   if (!row) return { error: "unavailable" };
 
-  // The email: the code, how long it lasts, and what to do if it was not them.
-  const label = proposalLabel(row.proposal_number);
-  const hello = row.signer_name ? `Hi ${row.signer_name},` : "Hi,";
-  const text = `${hello}\n\nYour code to open MioDio proposal ${label} is ${code}.\nIt works for 10 minutes.\n\n` +
-    "If you did not ask for this code, you can ignore this email.";
-  const html = `<p>${escapeHtml(hello)}</p><p>Your code to open MioDio proposal ${label} is</p>` +
-    `<p style="font-size:28px;font-weight:700;letter-spacing:6px">${code}</p>` +
-    "<p>It works for 10 minutes.</p><p>If you did not ask for this code, you can ignore this email.</p>";
-  const sent = await sendEmail({ to: row.signer_email, subject: `Your MioDio code: ${code}`, html, text });
+  // The email: the code, how long it lasts, and what to do if it was not them
+  // (branded, src/lib/agreements/proposal-emails.ts).
+  const sent = await sendEmail(codeEmail({
+    to: row.signer_email, signerName: row.signer_name, proposalNumber: row.proposal_number, code,
+  }));
   return sent.status === "sent" ? { sent: true } : { error: "emailFailed" };
 }
 
@@ -89,11 +86,6 @@ export async function verifyProposalCode(_prev: ProposalCodeState, form: FormDat
     path: `/o/${link}`, httpOnly: true, secure: true, sameSite: "lax", maxAge: SESSION_SECONDS,
   });
   redirect(`/o/${link}`);
-}
-
-// Names in the email are typed by our team, but escape them anyway.
-function escapeHtml(s: string): string {
-  return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 }
 
 // ---------------------------------------------------------------------------

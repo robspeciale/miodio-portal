@@ -1463,7 +1463,7 @@
     "kind": {
       "clarity_session": "Strategy Session",
       "deposit": "Deposit",
-      "milestone": "Milestone",
+      "milestone": "Balance",
       "care_plan": "Care plan",
       "one_off": "Invoice"
     },
@@ -1837,7 +1837,9 @@
       "keep": "Please keep it for your records. You can also download it in the portal at any time.",
       "open": "Open it in the portal",
       "contact": "Questions? Write to us at {email}.",
-      "verify": "Check that your copy is genuine"
+      "verify": "Check that your copy is genuine",
+      "eyebrow": "Signed agreement",
+      "openProposal": "Open your proposal"
     },
     "notices": {
       "ok": {
@@ -1856,8 +1858,10 @@
         "templateSaved": "Draft saved.",
         "templateActivated": "This version is now in use.",
         "templateDeleted": "Draft deleted.",
-        "issued": "Proposal issued. Copy its link below.",
-        "countersignAdopted": "Countersignature adopted. New proposals will carry it."
+        "issued": "Proposal issued. Email it to the signer, or copy its link below.",
+        "countersignAdopted": "Countersignature adopted. New proposals will carry it.",
+        "proposalEmailed": "Proposal emailed to the signer.",
+        "paymentRequested": "Payment request emailed to the signer."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -1871,7 +1875,10 @@
         "expiredDate": "The expiry date has passed. Reopen the quote and set a new one.",
         "notConfigured": "Proposal links need the vault keys on this server. Ask a superadmin to set them up.",
         "needsNda": "The NDA needs the signer's title, the client's entity type, address and the purpose.",
-        "needsCountersign": "Adopt MioDio's countersignature before issuing a real proposal."
+        "needsCountersign": "Adopt MioDio's countersignature before issuing a real proposal.",
+        "emailFailed": "The email could not be sent. Please try again, or copy the link instead.",
+        "amountTooHigh": "The amount must be more than $0 and no more than the balance.",
+        "noBalance": "There is no balance to request right now (it may be paid, or a bank payment is still clearing)."
       }
     },
     "team": {
@@ -1941,6 +1948,20 @@
       "issuedAt": "Issued",
       "proposalLink": "Proposal link",
       "linkHint": "The client opens this link to review, sign and pay. Anyone with it can open the proposal, so send it only to the signer.",
+      "send": {
+        "email": "Email the proposal",
+        "emailHint": "Sends a branded email with this link to {email}.",
+        "balance": "Balance left: {amount}",
+        "openRequest": "A payment request for {amount} is waiting. Sending a new one replaces it.",
+        "amount": "Amount to request (USD)",
+        "amountHint": "Up to {amount}. Ask for less to take a part payment. The card price adds the card fee.",
+        "note": "Note in the email (optional)",
+        "notePlaceholder": "For example: Milestone 2 is done.",
+        "request": "Send payment request",
+        "resend": "Send a new payment request",
+        "notNow": "A payment can't be requested right now: a bank payment is still clearing.",
+        "paidInFull": "Paid in full."
+      },
       "linkHidden": "The link can't be shown on this server (vault keys missing).",
       "copy": "Copy link",
       "copied": "Copied",
@@ -2015,7 +2036,7 @@
         "agreement": "Agreement",
         "whatHappens": "What happens when you press Issue",
         "happensLink": "A private link is made for the signer. It shows on this page right after.",
-        "happensEmail": "Nothing is emailed yet: you copy the link and send it to the signer yourself. They open it with a one-time code we email them.",
+        "happensEmail": "Nothing is emailed yet. After issuing, copy the link or press Email the proposal to send it to the signer. They open it with a one-time code we email them.",
         "happensLock": "The proposal is locked, so prices and terms can't change.",
         "happensSign": "The signer reads, signs and pays the deposit by bank or card.",
         "issueTest": "Test proposal: payments run in Stripe test mode.",
@@ -4153,6 +4174,7 @@
       "notSetUp": "Online payment opens here soon. MioDio will email you when it's ready.",
       "clearing": "Your bank payment is on its way. This page shows when it arrives, usually within 4 business days.",
       "paidUp": "Paid in full. Thank you!",
+      "remaining": "Balance left to pay: {amount}",
       "status": {
         "paid": "{part} paid by {method}: {amount}",
         "processing": "{part} by {method} on its way: {amount}",
@@ -4182,7 +4204,17 @@
       "invited": "We've set up your MioDio portal account. Look for a separate email to sign in, where you'll see your payments and project.",
       "portal": "You can see it in your MioDio portal under Billing.",
       "open": "Open Billing",
-      "contact": "Questions? Write to {email}."
+      "contact": "Questions? Write to {email}.",
+      "heading": "Payment received",
+      "paidLabel": "Amount paid",
+      "methodLabel": "Paid by",
+      "methodAch": "Bank transfer (ACH)",
+      "methodCard": "Card",
+      "leftLabel": "Balance left",
+      "paidInFull": "Paid in full",
+      "openProposal": "Open your proposal",
+      "openProposalPay": "Open your proposal",
+      "linkNote": "Your proposal page has your signed copy, and is where you pay any balance."
     }
   },
   "search": {

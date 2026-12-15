@@ -8,12 +8,14 @@
 import "server-only";
 import { createTranslator } from "next-intl";
 import messages from "../../../messages/en.json";
-import { escapeHtml, type Email } from "@/lib/email/resend";
-import { CONTACT_EMAIL, portalUrl } from "@/lib/email/templates/layout";
+import type { Email } from "@/lib/email/resend";
+import { portalUrl } from "@/lib/email/templates/layout";
+import { brandedEmail } from "@/lib/email/templates/brand";
 
 const t = createTranslator({ locale: "en", messages, namespace: "agreements.email" });
 
-// The same email for each recipient; the caller sets "to".
+// The same email for each recipient; the caller sets "to". Branded frame
+// (src/lib/email/templates/brand.ts).
 export function signedAgreementEmail(input: {
   to: string;
   title: string;
@@ -24,23 +26,22 @@ export function signedAgreementEmail(input: {
   // One-link proposals: the Verify page instead of the portal agreement page
   // (the client may not have a portal account yet).
   verifyUrl?: string;
+  // One-link proposals, the signer's copy only: their proposal link, where
+  // they pay the deposit and the balance.
+  proposalUrl?: string;
 }): Email {
-  const link = input.verifyUrl ?? portalUrl(`/agreements/contract/${input.contractId}`);
-  const linkLabel = input.verifyUrl ? t("verify") : t("open");
   const subject = t("subject", { title: input.title });
-  const lines = [t("body", { company: input.clientCompany }), t("keep")];
-  const html = [
-    "<!doctype html>",
-    '<html lang="en"><body style="margin:0;padding:24px;background:#f4f5f7;font-family:Helvetica,Arial,sans-serif;color:#14161a">',
-    '<div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:28px">',
-    `<p style="margin:0 0 20px;font-size:18px;font-weight:700">MioDio</p>`,
-    `<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">${escapeHtml(subject)}</h1>`,
-    ...lines.map((l) => `<p style="margin:0 0 12px;line-height:1.5">${escapeHtml(l)}</p>`),
-    `<p style="margin:20px 0 0"><a href="${escapeHtml(link)}" style="color:#2f6bff">${escapeHtml(linkLabel)}</a></p>`,
-    `<p style="margin:24px 0 0;font-size:12px;color:#5f6673">${escapeHtml(t("contact", { email: CONTACT_EMAIL }))}</p>`,
-    "</div></body></html>",
-  ].join("\n");
-  const text = ["MioDio", "", subject, "", ...lines, "", `${linkLabel}: ${link}`, "", t("contact", { email: CONTACT_EMAIL })].join("\n");
+  const portalLink = portalUrl(`/agreements/contract/${input.contractId}`);
+  const { html, text } = brandedEmail({
+    preview: t("body", { company: input.clientCompany }),
+    eyebrow: t("eyebrow"),
+    heading: input.title,
+    paragraphs: [t("body", { company: input.clientCompany }), t("keep")],
+    button: input.proposalUrl
+      ? { label: t("openProposal"), url: input.proposalUrl }
+      : input.verifyUrl ? undefined : { label: t("open"), url: portalLink },
+    notes: input.verifyUrl ? [`${t("verify")}: ${input.verifyUrl}`] : [],
+  });
   return {
     to: input.to,
     subject,
