@@ -48,6 +48,8 @@ export type OfferRow = {
   buy_online: boolean;
   stripe_product_id: string | null;
   stripe_price_id: string | null;
+  // Care plans only: the price charged when paying by card (card-fee.ts).
+  stripe_card_price_id: string | null;
   tax_code: string | null;
   active: boolean;
   sort_order: number;
@@ -147,6 +149,9 @@ export type SubscriptionRow = {
   trial_end: string | null;
   cancel_at_period_end: boolean;
   automatic_tax: boolean;
+  // How it is paid and its monthly price before tax, from Stripe (card fee).
+  pay_method?: "ach" | "card" | null;
+  amount_cents?: number | null;
   payment_failed_at?: string | null;
   retries_exhausted_at?: string | null;
 };
@@ -196,7 +201,9 @@ export interface BillingStore {
   offer(offerId: string): Promise<OfferRow | null>;
   offerByKey(key: string): Promise<OfferRow | null>;
   offerByPrice(priceId: string): Promise<OfferRow | null>;
-  setOfferStripeIds(offerId: string, ids: { stripe_product_id: string; stripe_price_id: string | null }): Promise<void>;
+  setOfferStripeIds(
+    offerId: string, ids: { stripe_product_id: string; stripe_price_id: string | null; stripe_card_price_id: string | null },
+  ): Promise<void>;
 
   booking(bookingId: string): Promise<BookingRow | null>;
   updateBooking(bookingId: string, patch: Partial<BookingRow>): Promise<void>;
@@ -270,7 +277,7 @@ function must<T>(r: Result<T>): T | null {
 const ORG_COLS = "id, name, status, stripe_customer_id, billing_address";
 const OFFER_COLS =
   "id, key, name, description, offer_type, pricing, list_price_cents, founding_price_cents, deposit_percent, " +
-  "billing_interval, buy_online, stripe_product_id, stripe_price_id, tax_code, active, sort_order";
+  "billing_interval, buy_online, stripe_product_id, stripe_price_id, stripe_card_price_id, tax_code, active, sort_order";
 const BOOKING_COLS =
   "id, org_id, booking_type, cal_booking_uid, starts_at, attendee_email, attendee_name, host_id, status, " +
   "hold_expires_at, stripe_checkout_session_id, paid_at, approved_at, travel_included";
@@ -315,7 +322,12 @@ export function supabaseStore(db: SupabaseClient): BillingStore {
       return must(await db.from("offers").select(OFFER_COLS).eq("key", key).maybeSingle()) as OfferRow | null;
     },
     async offerByPrice(priceId) {
-      return must(await db.from("offers").select(OFFER_COLS).eq("stripe_price_id", priceId).maybeSingle()) as OfferRow | null;
+      // Either of a care plan's two prices (bank or card) names its offer.
+      // The id goes into a filter string, so only a real Stripe price id.
+      if (!/^price_[A-Za-z0-9]{1,200}$/.test(priceId)) return null;
+      const rows = must(await db.from("offers").select(OFFER_COLS)
+        .or(`stripe_price_id.eq.${priceId},stripe_card_price_id.eq.${priceId}`).limit(1)) as OfferRow[] | null;
+      return rows?.[0] ?? null;
     },
     async setOfferStripeIds(offerId, ids) {
       must(await db.from("offers").update(ids).eq("id", offerId));
