@@ -7,7 +7,7 @@
 // src/lib/bots/actions.ts; the database checks the rules again.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { addCustomBot, addStandardBotsToQuote, changeQuoteBot } from "@/lib/bots/actions";
+import { addCustomBot, addStandardBotsToQuote, changeQuoteBot, draftBotsFromNotes } from "@/lib/bots/actions";
 import { botsLeft, overUsual, type MccPlan } from "@/lib/bots/rules";
 import type { QuoteBot, StandardBot } from "@/lib/bots/queries";
 import { Field, Pill, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
@@ -62,6 +62,8 @@ export async function QuoteBots({ quoteId, plan, bots, standard, editable }: Pro
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-ink-3">{String(i + 1).padStart(2, "0")}</span>
                 <Pill tone={tone[b.source]}>{t(b.source)}</Pill>
+                {/* A suggestion that matches a standard bot says so. */}
+                {b.source === "suggested" && b.standard_bot_id && <Pill tone="neutral">{t("standard")}</Pill>}
                 {!b.approved && <span className="text-xs text-amber">{t("suggestedHint")}</span>}
               </div>
               {editable ? (
@@ -85,6 +87,26 @@ export async function QuoteBots({ quoteId, plan, bots, standard, editable }: Pro
             </li>
           ))}
         </ol>
+      )}
+
+      {/* Strategy Session notes: the AI proposes bots (all "suggested") and fills empty fields. */}
+      {editable && plan && (
+        <details className="mt-4 rounded-lg border border-blue/30 bg-blue/5 p-3">
+          <summary className="cursor-pointer text-sm font-medium text-blue">{t("notesTitle")}</summary>
+          <p className="mt-2 text-xs text-ink-3">{t("notesIntro")}</p>
+          {left === 0 ? <p className="mt-2 text-sm text-amber">{t("starterFull")}</p> : (
+            <form action={draftBotsFromNotes} className="mt-3 flex flex-col gap-3">
+              <input type="hidden" name="quote" value={quoteId} />
+              <Field label={t("notesFile")}>
+                <input type="file" name="notes" accept=".txt,.md,.markdown,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document" className={input} />
+              </Field>
+              <Field label={t("notesPaste")}>
+                <textarea name="pasted" rows={4} maxLength={60000} className={`${input} resize-y`} />
+              </Field>
+              <button type="submit" className={`${buttonPrimary} self-start`}>{t("notesRun")}</button>
+            </form>
+          )}
+        </details>
       )}
 
       {editable && (

@@ -137,4 +137,15 @@ describe.skipIf(!ADMIN_URL)("mcc bots", () => {
     });
     expect(client).not.toBe(false);
   });
+
+  it("has editable instructions for drafting bots from notes (part 2)", async () => {
+    const [row] = await as("super1", "aal2", (q) => q(`select count(*)::int as n from public.ai_prompts where key = 'mcc.bot_proposal'`));
+    expect(row.n).toBe(1);
+    const v = await as("super1", "aal2", (q) => q(`select public.intake_prompt_save('mcc.bot_proposal', 'New rules') as v`));
+    expect(v).toEqual([{ v: 2 }]);
+    // The translation instructions can now be saved too.
+    const [tr] = await as("super1", "aal2", (q) => q(`select public.intake_prompt_save('translation.instructions', 'x') as v`));
+    expect(tr.v).toBeGreaterThan(1);
+    expect(await as("admin", "aal2", (q) => fails(q(`select public.intake_prompt_save('mcc.bot_proposal', 'x')`)))).toMatch(/Not allowed/);
+  });
 });

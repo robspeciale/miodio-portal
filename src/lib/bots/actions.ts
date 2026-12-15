@@ -11,6 +11,12 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { isUuid } from "@/lib/agreements/queries";
 import { ERROR_KEYS, OK_KEYS, errorFor, type ErrorKey, type OkKey } from "@/lib/agreements/notices";
+import { can } from "@/lib/auth/permissions";
+import { runAiJob } from "@/lib/ai/run";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { cleanNotes, readNotes, type NotesResult } from "./notes-file";
+import { BOT_PROMPT_KEY, proposeBotsFromNotes } from "./propose";
+import { STARTER_MAX, mccPlan } from "./rules";
 
 const SETTINGS = "/team/settings";
 const quotePath = (id: string) => `/team/quotes/${id}`;
@@ -160,4 +166,74 @@ export async function changeQuoteBot(form: FormData) {
     back(quotePath(quoteId), { error: "invalid" }, "#bots");
   }
   back(quotePath(quoteId), result.error ? { error: errorFor(result.error) } : result.data?.length ? { ok } : { error: "notAllowed" }, "#bots");
+}
+
+// ---------------------------------------------------------------------------
+// Bots from Strategy Session notes (part 2)
+// ---------------------------------------------------------------------------
+
+// Upload (or paste) the notes from a Strategy Session; the AI proposes the
+// bots and fills the empty purpose, scope and timeline (src/lib/bots/propose.ts).
+// Form: quote, notes (a .txt, .md or .docx file) and/or pasted (text).
+// Every bot lands as "suggested": a person approves or removes each one.
+// The notes are not kept.
+export async function draftBotsFromNotes(form: FormData) {
+  const quoteId = text(form, "quote");
+  if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
+  function here(notice: { ok?: OkKey; error?: ErrorKey }): never { return back(quotePath(quoteId), notice, "#bots"); }
+
+  // 1. The notes: the file if one was picked, else the pasted text.
+  const file = form.get("notes");
+  let notes: NotesResult;
+  if (file instanceof File && file.size > 0) notes = readNotes(file.name, new Uint8Array(await file.arrayBuffer()));
+  else notes = cleanNotes(String(form.get("pasted") ?? ""));
+  if (!notes.ok) here({ error: notes.reason === "unsupported" ? "notesUnsupported" : notes.reason === "tooBig" ? "notesTooBig" : notes.reason === "empty" ? "notesEmpty" : "notesUnreadable" });
+
+  // 2. The quote as it stands (the person's own session: the database decides what they reach).
+  const { supabase } = await getAuth();
+  const { data: quote } = await supabase.from("quotes")
+    .select("id, org_id, status, purpose, scope, timeline, quote_items(offers(key))").eq("id", quoteId).maybeSingle();
+  if (!quote) back("/team/quotes", { error: "notAllowed" });
+  if (!(await can("quotes.draft", quote.org_id))) here({ error: "notAllowed" });
+  if (quote.status !== "draft" && quote.status !== "ai_draft") here({ error: "locked" });
+  const items = (quote.quote_items ?? []) as unknown as { offers: { key: string } | null }[];
+  const plan = mccPlan(items.map((i) => i.offers?.key));
+  if (!plan) here({ error: "notMcc" });
+  const [{ data: standard }, { data: existing }, { data: last }] = await Promise.all([
+    supabase.from("standard_bots").select("id, name, description").eq("active", true).order("position"),
+    supabase.from("quote_bots").select("name, standard_bot_id").eq("quote_id", quoteId),
+    supabase.from("quote_bots").select("position").eq("quote_id", quoteId).order("position", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  if (plan === "starter" && (existing?.length ?? 0) >= STARTER_MAX) here({ error: "tooManyBots" });
+
+  // 3. Ask the AI (through runAiJob: model choice, monthly cap and cost log).
+  const admin = createAdminClient();
+  const result = await proposeBotsFromNotes({
+    orgId: quote.org_id, plan, notes: notes.text, standard: standard ?? [], existing: existing ?? [],
+    current: { purpose: quote.purpose, scope: quote.scope, timeline: quote.timeline },
+  }, {
+    runAi: (input) => runAiJob(input),
+    loadInstructions: async () => {
+      const { data } = await admin.from("ai_prompts").select("body").eq("key", BOT_PROMPT_KEY)
+        .order("version", { ascending: false }).limit(1).maybeSingle();
+      return (data?.body as string | undefined) ?? null;
+    },
+  });
+  if ("paused" in result) here({ error: "aiPaused" });
+  if (result.bots.length === 0 && Object.keys(result.fill).length === 0) here({ error: "noBotsFound" });
+
+  // 4. Save: the bots as suggested (one insert, so a refusal adds none), then the empty fields.
+  if (result.bots.length) {
+    const start = (last?.position ?? 0) + 1;
+    const { error } = await supabase.from("quote_bots").insert(result.bots.map((b, i) => ({
+      org_id: quote.org_id, quote_id: quoteId, standard_bot_id: b.standard_bot_id, name: b.name, description: b.description,
+      source: "suggested", position: start + i,
+    })));
+    if (error) here({ error: errorFor(error) });
+  }
+  if (Object.keys(result.fill).length) {
+    const { error } = await supabase.from("quotes").update(result.fill).eq("id", quoteId);
+    if (error) here({ error: errorFor(error) });
+  }
+  here({ ok: "botsSuggested" });
 }
