@@ -202,7 +202,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "offers.key", "offers.name", "offers.offer_type", "offers.pricing", "offers.billing_interval",
         "offers.stripe_product_id", "offers.stripe_price_id", "offers.tax_code",
         "organizations.stripe_customer_id",
-        // 20261214100000 care plan card price: a Stripe price id
+        // 20261214110000 care plan card price: a Stripe price id
         "offers.stripe_card_price_id", "subscriptions.pay_method",
         // 20261212100100 billing tables: fixed lists, the USD currency code, Stripe ids and
         // the invoice number Stripe prints. Free text (descriptions, notes, failure reasons,
