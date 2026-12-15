@@ -16,7 +16,9 @@ import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildContractForQuote } from "./build";
-import { issueProposal } from "./proposal-issue";
+import { adminLinkReader, issueProposal, openProposalLink } from "./proposal-issue";
+import { paymentRequestEmail, proposalEmail } from "./proposal-emails";
+import { sendEmail } from "@/lib/email/resend";
 import { afterContractSigned, realAfterSignDeps } from "./after-sign";
 import { parseDollars, unknownFields } from "./merge";
 import { ERROR_KEYS, OK_KEYS, errorFor, type ErrorKey, type OkKey } from "./notices";
@@ -104,6 +106,54 @@ export async function issueQuote(form: FormData) {
   const result = await issueProposal(supabase, createAdminClient(), quoteId);
   if (!result.ok) back(quotePath(quoteId), { error: result.reason === "not_configured" ? "notConfigured" : errorFor(result.error ?? null) });
   back(quotePath(quoteId), { ok: "issued" });
+}
+
+// "Email the proposal": sends the signer the branded email with the
+// proposal link (src/lib/agreements/proposal-emails.ts). The database checks
+// this person may send it and that it is issued and not yet signed, and
+// notes the step on the proposal's trail.
+export async function emailProposal(form: FormData) {
+  const quoteId = text(form, "quote");
+  if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
+  const { supabase } = await getAuth();
+  const { data, error } = await supabase.rpc("proposal_email_check", { p_quote: quoteId });
+  const row = (data as { signer_email: string; signer_name: string | null; proposal_number: number; title: string;
+    client_name: string | null; valid_until: string | null; total_cents: number }[] | null)?.[0];
+  if (error || !row) back(quotePath(quoteId), { error: errorFor(error) });
+  const url = await openProposalLink(adminLinkReader(createAdminClient()), quoteId);
+  if (!url) back(quotePath(quoteId), { error: "notConfigured" });
+  const sent = await sendEmail(proposalEmail({
+    to: row.signer_email, signerName: row.signer_name, proposalNumber: Number(row.proposal_number), title: row.title,
+    clientName: row.client_name, totalCents: Number(row.total_cents), validUntil: row.valid_until, url, quoteId,
+  }));
+  back(quotePath(quoteId), sent.status === "sent" ? { ok: "proposalEmailed" } : { error: "emailFailed" });
+}
+
+// "Send payment request": emails the signer a request for part or all of
+// the balance. The amount is typed in dollars; the database refuses $0
+// and anything MORE than the balance (more money means a new or changed
+// proposal), then records the request so the link page asks for exactly
+// that amount.
+export async function requestPayment(form: FormData) {
+  const quoteId = text(form, "quote");
+  if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
+  const amount = parseDollars(text(form, "amount"));
+  const note = text(form, "note");
+  if (amount === null || amount <= 0) back(quotePath(quoteId), { error: "amountTooHigh" });
+  if (note.length > 500) back(quotePath(quoteId), { error: "invalid" });
+  const { supabase } = await getAuth();
+  const { data, error } = await supabase.rpc("proposal_request_payment", { p_quote: quoteId, p_amount: amount, p_note: note || null });
+  const row = (data as { request_id: string; amount_cents: number; card_cents: number; remaining_cents: number;
+    signer_email: string; signer_name: string | null; proposal_number: number; title: string }[] | null)?.[0];
+  if (error || !row) back(quotePath(quoteId), { error: errorFor(error) });
+  const url = await openProposalLink(adminLinkReader(createAdminClient()), quoteId);
+  if (!url) back(quotePath(quoteId), { error: "notConfigured" });
+  const sent = await sendEmail(paymentRequestEmail({
+    to: row.signer_email, signerName: row.signer_name, proposalNumber: Number(row.proposal_number), title: row.title,
+    amountCents: Number(row.amount_cents), cardCents: Number(row.card_cents), remainingCents: Number(row.remaining_cents),
+    note: note || null, url, requestId: row.request_id,
+  }));
+  back(quotePath(quoteId), sent.status === "sent" ? { ok: "paymentRequested" } : { error: "emailFailed" });
 }
 
 // A line from the catalog. The price box may stay empty: a listed offer
