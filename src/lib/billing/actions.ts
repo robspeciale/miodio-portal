@@ -21,7 +21,7 @@ import { clientRights, getInvoice, isUuid, listSubscriptions } from "./queries";
 import { parseAddress, saveBillingAddress } from "./customers";
 import { preparePayment } from "./invoices";
 import { removeMethod, startSetup } from "./payment-methods";
-import { changeCarePlan, setCancelAtPeriodEnd } from "./subscriptions";
+import { changeCarePlan, setCancelAtPeriodEnd, choosePlanMethod } from "./subscriptions";
 
 export type ActionResult = { ok: true } | { ok: false; error: BillingErrorKey };
 
@@ -91,6 +91,24 @@ export async function removeMethodAction(_prev: ActionResult | null, form: FormD
     if (!rights.canManageMethods) throw new BillingError("notAllowed");
     if (!/^pm_[A-Za-z0-9_]{1,200}$/.test(pm)) throw new BillingError("badInput");
     await removeMethod(billingDeps(), orgId as string, pm);
+    refresh();
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
+// The client picks which saved card or bank account pays the care plan
+// (the Owner: billing.manage_methods). By card the plan costs the card
+// price from the next renewal; by bank, the listed price.
+export async function choosePlanMethodAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  try {
+    const orgId = form.get("org");
+    const pm = String(form.get("method") ?? "");
+    const rights = await guard(orgId);
+    if (!rights.canManageMethods) throw new BillingError("notAllowed");
+    if (!/^pm_[A-Za-z0-9_]{1,200}$/.test(pm)) throw new BillingError("badInput");
+    await choosePlanMethod(billingDeps(), orgId as string, pm);
     refresh();
     return { ok: true };
   } catch (error) {
