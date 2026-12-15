@@ -22,7 +22,8 @@ export function PaySection({ link, view, depositPercent, preferred = "ach" }: {
   const t = useTranslations("proposal.pay");
   const c = useTranslations("auth.common");
   const [state, act, pending] = useActionState(payProposal, {} as PayState);
-  const partName = (part: string) => t(`part.${part}`, { percent: depositPercent });
+  // A requested payment shows the team's name for it ("Second installment").
+  const partName = (part: string, label?: string | null) => label || t(`part.${part}`, { percent: depositPercent });
   const clearing = view.payments.some((p) => p.status === "processing");
   const paidUp = view.options.length === 0 && !clearing && view.payments.some((p) => p.status === "paid");
 
@@ -32,7 +33,7 @@ export function PaySection({ link, view, depositPercent, preferred = "ach" }: {
         <ul className="flex flex-col gap-1 text-sm text-ink-2" data-testid="pay-history">
           {view.payments.map((p, i) => (
             <li key={i}>
-              {t(`status.${p.status}`, { part: partName(p.part), method: t(`method.${p.method}`), amount: formatCents(Number(p.amount)) })}
+              {t(`status.${p.status}`, { part: partName(p.part, p.label), method: t(`method.${p.method}`), amount: formatCents(Number(p.amount)) })}
             </li>
           ))}
         </ul>
@@ -54,7 +55,7 @@ export function PaySection({ link, view, depositPercent, preferred = "ach" }: {
               <label key={`${o.part}:${m}`} className="flex items-start gap-2 rounded-xl border border-line p-3 text-sm">
                 <input type="radio" name="choice" value={`${o.part}:${m}`} defaultChecked={i === 0 && m === preferred} className="mt-1" />
                 <span>
-                  <span className="font-medium">{partName(o.part)}, {t(`method.${m}`)}: {formatCents(m === "ach" ? o.ach : o.card)}</span>
+                  <span className="font-medium">{partName(o.part, o.label)}, {t(`method.${m}`)}: {formatCents(m === "ach" ? o.ach : o.card)}</span>
                   <span className="block text-ink-3">{t(`hint.${m}`)}</span>
                 </span>
               </label>

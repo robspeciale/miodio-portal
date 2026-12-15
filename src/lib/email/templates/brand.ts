@@ -38,8 +38,14 @@ export type BrandEmailInput = {
   // The one button, and the address it opens (also printed below it, for
   // mail apps that hide buttons).
   button?: { label: string; url: string };
+  // A centered payment box (Rob's layout, 2026-12-15): a small label, the
+  // amount in large type, a short line under it, and its button. Used
+  // instead of `button` for payment emails.
+  // title: what the payment is, such as "Second installment" (shown first).
+  payBox?: { title?: string; label: string; amount: string; caption: string; button: { label: string; url: string } };
   // A shaded box under the button with a second way to act, as a text
   // link, such as "Don't want to pay by card? ... Pay by bank transfer".
+  // `text` is shown first, then the link (on the same line).
   alternative?: { text: string; linkLabel: string; url: string };
   // Small lines under the button, such as "This link is only for you".
   notes?: string[];
@@ -75,11 +81,30 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
       ].join("")
     : "";
 
+  const payBox = input.payBox
+    ? [
+        `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 18px"><tr><td align="center">`,
+        `<table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;max-width:360px;border:1px solid ${LINE};border-radius:14px"><tr>`,
+        `<td align="center" style="padding:24px 24px 26px">`,
+        input.payBox.title
+          ? `<p style="margin:0 0 14px;font-size:17px;line-height:1.35;font-weight:700;color:${INK}">${e(input.payBox.title)}</p>`
+          : "",
+        `<p style="margin:0 0 8px;font-size:14px;font-weight:600;color:${GREY}">${e(input.payBox.label)}</p>`,
+        `<p style="margin:0 0 6px;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-0.02em;color:${INK}">${e(input.payBox.amount)}</p>`,
+        `<p style="margin:0 0 18px;font-size:13px;color:${GREY}">${e(input.payBox.caption)}</p>`,
+        `<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="background:${BLUE};border-radius:10px">`,
+        `<a href="${e(input.payBox.button.url)}" style="display:inline-block;padding:13px 28px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${e(input.payBox.button.label)}</a>`,
+        "</td></tr></table>",
+        "</td></tr></table>",
+        "</td></tr></table>",
+      ].join("")
+    : "";
+
   const alternative = input.alternative
     ? [
         `<div style="margin:0 0 20px;padding:14px 16px;background:${SURFACE};border-radius:10px;font-size:14px;line-height:1.55;color:${INK}">`,
-        `${e(input.alternative.text)}<br>`,
-        `<a href="${e(input.alternative.url)}" style="color:${BLUE};font-weight:600;text-decoration:none">${e(input.alternative.linkLabel)} &rarr;</a>`,
+        `${e(input.alternative.text)} `,
+        `<a href="${e(input.alternative.url)}" style="color:${BLUE};font-weight:600;text-decoration:underline">${e(input.alternative.linkLabel)}</a>.`,
         "</div>",
       ].join("")
     : "";
@@ -116,6 +141,7 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
     ...input.paragraphs.map(p),
     summary,
     button,
+    payBox,
     alternative,
     notes,
     "</td></tr>",
@@ -138,6 +164,8 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
     ...(input.summary ?? []).map((r) => `${r.label}: ${r.value}`),
     ...(input.summary?.length ? [""] : []),
     ...(input.button ? [`${input.button.label}: ${input.button.url}`, ""] : []),
+    ...(input.payBox?.title ? [input.payBox.title] : []),
+    ...(input.payBox ? [`${input.payBox.label}: ${input.payBox.amount} (${input.payBox.caption})`, `${input.payBox.button.label}: ${input.payBox.button.url}`, ""] : []),
     ...(input.alternative ? [input.alternative.text, `${input.alternative.linkLabel}: ${input.alternative.url}`, ""] : []),
     ...(input.notes ?? []).flatMap((n) => [n]),
     "",

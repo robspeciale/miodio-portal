@@ -20,10 +20,10 @@ describe("branded proposal emails", () => {
     // Card on the button, the agreed price by bank as the text link.
     expect(e.html).toContain(`${URL}?pay=card`);
     expect(e.html).toContain(`${URL}?pay=ach`);
-    expect(e.text).toContain("Pay $2,060.04 by card");
-    expect(e.text).toContain("Card processing fee: $60.04");
-    expect(e.text).toContain("Don't want to pay by card? Pay the agreed price of $2,000.00 with no fee by bank transfer.");
-    expect(e.text).toContain("Balance left after this payment: $3,000.00");
+    expect(e.text).toContain("Payment due: $2,060.04 (Pay by card)");
+    expect(e.text).toContain("Prefer to pay by bank transfer (ACH)?");
+    expect(e.text).toContain("Pay $2,000.00 by ACH here");
+    expect(e.text).toContain("After this payment, $3,000.00 of the balance is left.");
     expect(e.text).toContain("Hi Ann,");
     expect(e.text).toContain("Milestone 2 is done.");
   });
@@ -33,8 +33,18 @@ describe("branded proposal emails", () => {
       to: "a@b.co", signerName: null, proposalNumber: 7, title: "T", amountCents: 5000, cardCents: 5180,
       remainingCents: 5000, note: null, url: URL, requestId: "r2",
     });
-    expect(e.text).not.toContain("left after");
+    expect(e.text).not.toContain("is left");
+    expect(e.text).toContain("Balance due: $51.80");
     expect(e.text).toContain("Hi,");
+  });
+
+  it("a named payment puts its name over the amount and in the subject", () => {
+    const e = paymentRequestEmail({
+      to: "a@b.co", signerName: "Ann", proposalNumber: 1001, title: "T", amountCents: 5000, cardCents: 5180,
+      remainingCents: 5000, note: null, url: URL, requestId: "r3", paymentName: "Second installment",
+    });
+    expect(e.subject).toBe("Second installment for MioDio proposal MD-1001");
+    expect(e.text).toContain("Second installment\nBalance due: $51.80");
   });
 
   it("escapes everything typed by people", () => {

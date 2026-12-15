@@ -60,8 +60,8 @@ describe.skipIf(!ADMIN_URL)("paying a signed proposal", () => {
     expect(s.total_cents).toBe("1000000");
     // Card = (bank + $0.30) / 0.971, rounded to the cent.
     expect(s.payable).toEqual([
-      { part: "deposit", ach: 500000, card: 514964 },
-      { part: "full", ach: 1000000, card: 1029897 },
+      { part: "deposit", ach: 500000, card: 514964, label: null },
+      { part: "full", ach: 1000000, card: 1029897, label: null },
     ]);
     expect(s.payments).toEqual([]);
   });
@@ -118,7 +118,7 @@ describe.skipIf(!ADMIN_URL)("paying a signed proposal", () => {
     expect(out.paid[0].quote).toBe(Q);
     expect(out.back[0].quote).toBeNull();
     expect(out.unknown[0].quote).toBeNull();
-    expect(out.after.payable).toEqual([{ part: "balance", ach: 500000, card: 514964 }]);
+    expect(out.after.payable).toEqual([{ part: "balance", ach: 500000, card: 514964, label: null }]);
     expect(out.after.payments).toMatchObject([{ part: "deposit", method: "ach", amount: 500000, status: "paid" }]);
     expect(out.bal).toMatchObject({ base_cents: "500000", amount_cents: "514964" });
   });

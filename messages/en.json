@@ -1955,6 +1955,15 @@
         "openRequest": "A payment request for {amount} is waiting. Sending a new one replaces it.",
         "amount": "Amount to request (USD)",
         "amountHint": "Up to {amount}. Ask for less to take a part payment. The card price adds the card fee.",
+        "name": "Payment name (the title in the email)",
+        "nameHint": "Typical payment names",
+        "names": {
+          "second": "Second installment",
+          "third": "Third installment",
+          "milestone": "Milestone payment",
+          "installment": "Installment payment",
+          "final": "Final payment"
+        },
         "note": "Note in the email (optional)",
         "notePlaceholder": "For example: Milestone 2 is done.",
         "request": "Send payment request",

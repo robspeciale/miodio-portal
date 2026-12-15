@@ -66,37 +66,44 @@ const withPay = (url: string, pay: "ach" | "card") => `${url}${url.includes("?")
 export function paymentRequestEmail(input: {
   to: string; signerName: string | null; proposalNumber: number; title: string;
   amountCents: number; cardCents: number; remainingCents: number; note: string | null; url: string; requestId: string;
+  // The payment's name, such as "Second installment" (the team picks it).
+  paymentName?: string | null;
 }): Email {
   const partial = input.amountCents < input.remainingCents;
   const amount = formatCents(input.amountCents);
   const card = formatCents(input.cardCents);
   const { html, text } = brandedEmail({
-    preview: `${amount} is due on MioDio proposal ${label(input.proposalNumber)}.`,
+    preview: `${input.paymentName ? `${input.paymentName}: ` : ""}${amount} is due on MioDio proposal ${label(input.proposalNumber)}.`,
     eyebrow: `Proposal ${label(input.proposalNumber)}`,
     heading: "Payment request",
     greeting: hello(input.signerName),
     paragraphs: [
-      `A payment of ${amount} is now due on ${input.title}.`,
+      `Your next payment for ${input.title} is ready. You can pay securely using the link below.`,
       ...(input.note ? [input.note] : []),
-      "We'll email you a one-time code to open your proposal page, where you pay.",
+      ...(partial ? [`After this payment, ${formatCents(input.remainingCents - input.amountCents)} of the balance is left.`] : []),
+      "We'll email you a one-time code to open your proposal page.",
     ],
-    summary: [
-      { label: "Agreed amount", value: amount },
-      { label: "Card processing fee", value: formatCents(input.cardCents - input.amountCents) },
-      { label: "Total by card", value: card, strong: true },
-      ...(partial ? [{ label: "Balance left after this payment", value: formatCents(input.remainingCents - input.amountCents) }] : []),
-    ],
-    button: { label: `Pay ${card} by card`, url: withPay(input.url, "card") },
+    // Rob's layout: one centered box with the card price and its button,
+    // then one line to pay the agreed price by bank instead.
+    payBox: {
+      title: input.paymentName || undefined,
+      label: partial ? "Payment due" : "Balance due",
+      amount: card,
+      caption: "Pay by card",
+      button: { label: "Click to Pay", url: withPay(input.url, "card") },
+    },
     alternative: {
-      text: `Don't want to pay by card? Pay the agreed price of ${amount} with no fee by bank transfer.`,
-      linkLabel: `Pay ${amount} by bank transfer (ACH)`,
+      text: "Prefer to pay by bank transfer (ACH)?",
+      linkLabel: `Pay ${amount} by ACH here`,
       url: withPay(input.url, "ach"),
     },
     notes: ["This link is just for you. Please don't forward it."],
   });
   return {
     to: input.to,
-    subject: `Payment request for MioDio proposal ${label(input.proposalNumber)}: ${amount}`,
+    subject: input.paymentName
+      ? `${input.paymentName} for MioDio proposal ${label(input.proposalNumber)}`
+      : `Payment request for MioDio proposal ${label(input.proposalNumber)}: ${amount}`,
     html, text,
     // One email per request, even if the send is retried.
     idempotencyKey: `payment-request-${input.requestId}`,
