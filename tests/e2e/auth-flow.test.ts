@@ -449,8 +449,21 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     if (method === "link") await page.getByText("Email link", { exact: true }).click();
     else await page.getByLabel("Create a password").fill(PASSWORD);
     await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
-    await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();
-    await page.getByText(/Open it to finish creating your account/).waitFor();
+    // Send the form. The bot check asks Cloudflare over the internet, and in CI
+    // that call now and then fails or runs past its 5 second limit, so the form
+    // shows an error note instead of "check your inbox". When that happens, the
+    // test prints the note and presses the button once more (the widget fetches
+    // a fresh token first, and the click waits until the button is ready again).
+    const submit = page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" });
+    const sent = page.getByText(/Open it to finish creating your account/);
+    const errorNote = page.locator('p[role="alert"]'); // ErrorNote in form-bits.tsx
+    await submit.click();
+    await sent.or(errorNote).first().waitFor();
+    if (!(await sent.isVisible())) {
+      console.warn(`sign-up showed "${await errorNote.first().textContent()}"; trying once more`);
+      await submit.click(); // waits until the fresh bot-check token has arrived
+      await sent.waitFor();
+    }
     // The account opens only from the link in the email. The branded confirm
     // template links to the site address (SiteURL); point it at the app under test.
     const link = new URL(firstLink(await latestEmailHtml(email)));
@@ -476,7 +489,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signInWithPassword(page, email);
     await page.waitForURL(`${APP}/home`);
     await context.close();
-  }, 60_000);
+  }, 90_000); // room for one retry of the sign-up form
 
   it("a visitor creates an account with emailed links (no password offer afterwards)", async () => {
     const email = `e2e-signup-link-${run}@example.test`;
@@ -484,7 +497,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     const page = await context.newPage();
     await signUp(page, email, "link");
     await context.close();
-  }, 60_000);
+  }, 90_000); // room for one retry of the sign-up form
 
   // Runs last: it changes the client's password, which the tests above use.
   it("a signed-in client can set a new password from Account > Security", async () => {
