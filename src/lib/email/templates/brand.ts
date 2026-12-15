@@ -38,6 +38,9 @@ export type BrandEmailInput = {
   // The one button, and the address it opens (also printed below it, for
   // mail apps that hide buttons).
   button?: { label: string; url: string };
+  // A shaded box under the button with a second way to act, as a text
+  // link, such as "Don't want to pay by card? ... Pay by bank transfer".
+  alternative?: { text: string; linkLabel: string; url: string };
   // Small lines under the button, such as "This link is only for you".
   notes?: string[];
 };
@@ -69,6 +72,15 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
         `<a href="${e(input.button.url)}" style="display:inline-block;padding:14px 26px;font-family:${FONT};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none">${e(input.button.label)}</a>`,
         "</td></tr></table>",
         `<p style="margin:0 0 18px;font-size:12px;line-height:1.5;color:${GREY};word-break:break-all">${e(input.button.url)}</p>`,
+      ].join("")
+    : "";
+
+  const alternative = input.alternative
+    ? [
+        `<div style="margin:0 0 20px;padding:14px 16px;background:${SURFACE};border-radius:10px;font-size:14px;line-height:1.55;color:${INK}">`,
+        `${e(input.alternative.text)}<br>`,
+        `<a href="${e(input.alternative.url)}" style="color:${BLUE};font-weight:600;text-decoration:none">${e(input.alternative.linkLabel)} &rarr;</a>`,
+        "</div>",
       ].join("")
     : "";
 
@@ -104,6 +116,7 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
     ...input.paragraphs.map(p),
     summary,
     button,
+    alternative,
     notes,
     "</td></tr>",
     // Footer.
@@ -125,6 +138,7 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
     ...(input.summary ?? []).map((r) => `${r.label}: ${r.value}`),
     ...(input.summary?.length ? [""] : []),
     ...(input.button ? [`${input.button.label}: ${input.button.url}`, ""] : []),
+    ...(input.alternative ? [input.alternative.text, `${input.alternative.linkLabel}: ${input.alternative.url}`, ""] : []),
     ...(input.notes ?? []).flatMap((n) => [n]),
     "",
     `Questions? Write to ${CONTACT_EMAIL}.`,

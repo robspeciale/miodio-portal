@@ -17,8 +17,12 @@ describe("branded proposal emails", () => {
     });
     expect(e.subject).toBe("Payment request for MioDio proposal MD-1001: $2,000.00");
     expect(e.idempotencyKey).toBe("payment-request-r1");
-    expect(e.html).toContain(URL);
-    expect(e.html).toContain("$2,060.04");
+    // Card on the button, the agreed price by bank as the text link.
+    expect(e.html).toContain(`${URL}?pay=card`);
+    expect(e.html).toContain(`${URL}?pay=ach`);
+    expect(e.text).toContain("Pay $2,060.04 by card");
+    expect(e.text).toContain("Card processing fee: $60.04");
+    expect(e.text).toContain("Don't want to pay by card? Pay the agreed price of $2,000.00 with no fee by bank transfer.");
     expect(e.text).toContain("Balance left after this payment: $3,000.00");
     expect(e.text).toContain("Hi Ann,");
     expect(e.text).toContain("Milestone 2 is done.");

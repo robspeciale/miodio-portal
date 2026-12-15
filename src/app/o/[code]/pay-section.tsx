@@ -15,7 +15,10 @@ import type { PayView } from "@/lib/agreements/proposal-server";
 import { formatCents } from "@/lib/billing/money";
 import { ErrorNote, Notice, primaryButton } from "@/components/auth/form-bits";
 
-export function PaySection({ link, view, depositPercent }: { link: string; view: PayView; depositPercent: number }) {
+// preferred: the way to pay picked in an email; that choice starts selected.
+export function PaySection({ link, view, depositPercent, preferred = "ach" }: {
+  link: string; view: PayView; depositPercent: number; preferred?: "ach" | "card";
+}) {
   const t = useTranslations("proposal.pay");
   const c = useTranslations("auth.common");
   const [state, act, pending] = useActionState(payProposal, {} as PayState);
@@ -49,7 +52,7 @@ export function PaySection({ link, view, depositPercent }: { link: string; view:
             <legend className="mb-1 text-sm font-medium">{t("choose")}</legend>
             {view.options.flatMap((o, i) => (["ach", "card"] as const).map((m) => (
               <label key={`${o.part}:${m}`} className="flex items-start gap-2 rounded-xl border border-line p-3 text-sm">
-                <input type="radio" name="choice" value={`${o.part}:${m}`} defaultChecked={i === 0 && m === "ach"} className="mt-1" />
+                <input type="radio" name="choice" value={`${o.part}:${m}`} defaultChecked={i === 0 && m === preferred} className="mt-1" />
                 <span>
                   <span className="font-medium">{partName(o.part)}, {t(`method.${m}`)}: {formatCents(m === "ach" ? o.ach : o.card)}</span>
                   <span className="block text-ink-3">{t(`hint.${m}`)}</span>
@@ -57,6 +60,8 @@ export function PaySection({ link, view, depositPercent }: { link: string; view:
               </label>
             )))}
           </fieldset>
+          {/* The card price adds the card fee; the bank price is the agreed price. */}
+          <p className="text-sm text-ink-2" data-testid="pay-bank-note">{t("bankNote")}</p>
           {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
           <button type="submit" disabled={pending} className={primaryButton}>{pending ? c("working") : t("continue")}</button>
           <p className="text-xs text-ink-3">{t("secure")}</p>
