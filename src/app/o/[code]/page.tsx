@@ -28,7 +28,9 @@ import {
 
 export default async function ProposalLinkPage({ params, searchParams }: PageProps<"/o/[code]">) {
   const { code } = await params;
-  const { paid } = await searchParams;
+  const { paid, pay: payParam } = await searchParams;
+  // ?pay=ach or ?pay=card: the way to pay the client clicked in an email.
+  const preferred = payParam === "ach" || payParam === "card" ? payParam : undefined;
   const t = await getTranslations("proposal");
   const format = await getFormatter();
   const page = await loadProposalPage(code);
@@ -41,7 +43,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
     return (
       <AuthShell eyebrow={t("eyebrow")} title={t("codeTitle", { number: proposalLabel(page.proposalNumber) })}
         subtitle={t("codeIntro", { email: page.maskedEmail })}>
-        <CodeForms link={code} />
+        <CodeForms link={code} pay={preferred} />
       </AuthShell>
     );
   }
@@ -86,7 +88,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       )}
       {pay && (
         <Card title={t("pay.title")}>
-          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} />
+          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} />
         </Card>
       )}
       {text(t("purpose"), q.purpose)}

@@ -121,8 +121,9 @@ export async function loadProposalPage(code: string): Promise<ProposalPage> {
 // Step 5: what the pay card shows.
 // ---------------------------------------------------------------------------
 
-export type PayOption = { part: "full" | "deposit" | "balance"; ach: number; card: number };
-export type PayRecord = { part: string; method: "ach" | "card"; amount: number; status: "processing" | "paid" | "failed"; paid_at: string | null };
+// label: the team's name for a requested payment, such as "Second installment".
+export type PayOption = { part: "full" | "deposit" | "balance"; ach: number; card: number; label?: string | null };
+export type PayRecord = { part: string; method: "ach" | "card"; amount: number; status: "processing" | "paid" | "failed"; paid_at: string | null; label?: string | null };
 // remaining: the bank price still unpaid (after a part payment, the page says so).
 export type PayView = { configured: boolean; options: PayOption[]; payments: PayRecord[]; remaining: number };
 
