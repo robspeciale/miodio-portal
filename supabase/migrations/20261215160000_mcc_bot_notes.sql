@@ -10,7 +10,7 @@
 --
 -- No new table: the notes are read once and not kept, and the bots the AI
 -- proposes are quote_bots rows with source "suggested" (migration
--- 20261215100000), which a person approves one by one.
+-- 20261215150000), which a person approves one by one.
 
 insert into public.ai_prompts (key, version, body) values
 ('mcc.bot_proposal', 1, $prompt$

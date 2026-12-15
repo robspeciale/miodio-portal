@@ -1,6 +1,6 @@
 // The bot-count rules for MioDio Command Center quotes (Rob, 2026-12-14/15),
 // kept in one place so the screens and the tests agree with the database
-// (supabase/migrations/20261215100000_mcc_bots.sql enforces the hard limit).
+// (supabase/migrations/20261215150000_mcc_bots.sql enforces the hard limit).
 //   * MCC Starter: at most 5 bots.
 //   * MCC Full: as many as the client needs within reason; usually up to
 //     about 20. Not a hard cap, so the screen only warns past 20.

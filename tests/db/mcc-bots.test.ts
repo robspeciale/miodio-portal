@@ -1,4 +1,4 @@
-// Database tests for migration 20261215100000_mcc_bots.sql: the standard bot
+// Database tests for migration 20261215150000_mcc_bots.sql: the standard bot
 // list (settings.manage writes, staff read), bots on a quote (the MCC Starter
 // limit of 5, suggested bots wait for a person, the lock once approved), and
 // the Deliverables text rewritten from the approved bots.

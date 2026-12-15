@@ -86,7 +86,7 @@ export async function saveQuote(form: FormData) {
   const { supabase } = await getAuth();
   const { data: current } = await supabase.from("quotes").select("status").eq("id", id).maybeSingle();
   // An MCC quote with bots: its Deliverables are written from the bots by the
-  // database (migration 20261215100000_mcc_bots.sql), so the form's copy is skipped.
+  // database (migration 20261215150000_mcc_bots.sql), so the form's copy is skipped.
   const { count: bots } = await supabase.from("quote_bots").select("id", { count: "exact", head: true }).eq("quote_id", id);
   const details: Partial<typeof proposal> = { ...proposal };
   if (bots) delete details.deliverables;
