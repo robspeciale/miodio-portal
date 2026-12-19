@@ -126,13 +126,15 @@ export function QuickSearch({ show }: { show: Show }) {
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} data-testid="quick-search-open"
-        className="flex w-72 items-center gap-2 rounded-xl border border-hair bg-surface px-3 py-1.5 text-sm text-ink-3 hover:border-ink-3 hover:text-ink-2">
+      <button type="button" onClick={() => setOpen(true)} data-testid="quick-search-open" aria-label={t("button")}
+        className="flex items-center gap-2 rounded-xl border border-hair bg-surface p-2 text-sm text-ink-3 hover:border-ink-3 hover:text-ink-2 sm:w-56 sm:px-3 sm:py-1.5 lg:w-72">
+        {/* Phones: only the magnifying glass shows; the words and the
+            shortcut appear from tablet width up. */}
         <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
           <circle cx="9" cy="9" r="5.5" /><path d="m13.5 13.5 3.5 3.5" strokeLinecap="round" />
         </svg>
-        <span className="flex-1 text-left">{t("button")}</span>
-        <kbd className="rounded-md border border-hair bg-surface-2 px-1.5 font-mono text-[11px]">{mac ? "⌘K" : "Ctrl K"}</kbd>
+        <span className="hidden flex-1 text-left sm:inline">{t("button")}</span>
+        <kbd className="hidden rounded-md border border-hair bg-surface-2 px-1.5 font-mono text-[11px] sm:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
       {open && (

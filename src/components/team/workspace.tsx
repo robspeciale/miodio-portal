@@ -44,7 +44,7 @@ async function ProjectFields({ project }: { project?: Project }) {
       <Field label={t("name")}>
         <input name="name" required maxLength={200} defaultValue={project?.name} className={input} />
       </Field>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Field label={t("status")}>
           <select name="status" defaultValue={project?.status ?? "planning"} className={input}>
             {PROJECT_STATUSES.map((v) => <option key={v} value={v}>{s(v)}</option>)}
@@ -123,7 +123,7 @@ async function ProjectCard({ project, orgId, canEdit, updates }: {
         {project.milestones.map((m) => (
           <li key={m.id}>
             {canEdit ? (
-              <form action={updateMilestone} className="grid grid-cols-[minmax(0,1fr)_150px_170px_auto] items-center gap-2">
+              <form action={updateMilestone} className="grid grid-cols-2 items-center gap-2 sm:grid-cols-[minmax(0,1fr)_150px_170px_auto]">
                 <Org id={orgId} />
                 <input type="hidden" name="milestone" value={m.id} />
                 <input name="title" required maxLength={200} defaultValue={m.title} aria-label={t("milestoneTitle")} className={input} />
@@ -144,7 +144,7 @@ async function ProjectCard({ project, orgId, canEdit, updates }: {
       </ul>
 
       {canEdit && (
-        <div className="mt-4 grid grid-cols-2 gap-4 border-t border-hair pt-4">
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 border-t border-hair pt-4">
           <form action={addMilestone} className="flex flex-col gap-2">
             <Org id={orgId} />
             <input type="hidden" name="project" value={project.id} />
@@ -218,7 +218,7 @@ export async function ApprovalsPanel({ ws }: { ws: Workspace }) {
             <Field label={t("itemTitle")}>
               <input name="title" required maxLength={200} className={input} />
             </Field>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label={t("type")}>
                 <select name="type" defaultValue="copy" className={input}>
                   {APPROVAL_TYPES.map((v) => <option key={v} value={v}>{ty(v)}</option>)}
@@ -391,7 +391,7 @@ export async function InvitationsPanel({ ws }: { ws: Workspace }) {
       {ws.may.manageMembers && (
         <form id="invite-form" action={sendInvite} className="mb-4 flex flex-col gap-2">
           <Org id={ws.org.id} />
-          <div className="grid grid-cols-[minmax(0,1fr)_120px] gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_120px]">
             <Field label={t("email")}>
               <input name="email" type="email" required maxLength={254} className={input} />
             </Field>

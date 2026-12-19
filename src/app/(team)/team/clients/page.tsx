@@ -26,7 +26,7 @@ export default async function ClientsPage({ searchParams }: PageProps<"/team/cli
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { count: current })} />
       <Notices {...notices} />
 
-      <div className={mayCreate ? "grid grid-cols-[minmax(0,1fr)_380px] items-start gap-5" : ""}>
+      <div className={mayCreate ? "grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1fr)_380px]" : ""}>
         <Panel>
           {clients.length === 0 ? <Empty>{t("none")}</Empty> : (
             <DataTable caption={t("title")} testId="clients-table" initialSort={{ col: 0, dir: "asc" }}

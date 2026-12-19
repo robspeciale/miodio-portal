@@ -41,6 +41,8 @@ export default async function InvoicePage({ params }: PageProps<"/billing/invoic
       <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel>
           {invoice.description && <p className="mb-4 whitespace-pre-line text-ink-2">{invoice.description}</p>}
+          <div className="overflow-x-auto">
+            {/* Scrolls sideways on its own if a phone is too narrow for every column. */}
           <table className="w-full text-sm">
             <caption className="sr-only">{tb("invoice.eyebrow")}</caption>
             <thead>
@@ -76,7 +78,7 @@ export default async function InvoicePage({ params }: PageProps<"/billing/invoic
                 <tr><th scope="row" colSpan={2} className="font-medium">{tb("invoice.amountDue")}</th><td className="font-medium"><Money cents={invoice.amount_due_cents} /></td></tr>
               )}
             </tfoot>
-          </table>
+          </table></div>
           <p className="mt-4 text-xs text-ink-3">
             {invoice.status === "paid" && invoice.paid_at ? tb("invoice.paidOn", { date: date(invoice.paid_at) })
               : invoice.due_date ? tb("invoice.dueOn", { date: date(invoice.due_date) }) : null}

@@ -79,6 +79,8 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
           {/* What is coming up, and whether its warning went out. */}
           <Panel title={t("upcoming.title")} pill={<Pill tone={pending.length ? "amber" : "neutral"}>{pending.length}</Pill>}>
             {pending.length === 0 ? <Empty>{t("upcoming.none")}</Empty> : (
+              <div className="overflow-x-auto">
+                {/* Scrolls sideways on its own if a phone is too narrow for every column. */}
               <table className="w-full text-left text-sm">
                 <thead className="font-mono text-[11px] uppercase tracking-widest text-ink-3">
                   <tr><th className="py-1.5">{t("upcoming.company")}</th><th>{t("upcoming.class")}</th>
@@ -95,7 +97,7 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </Panel>
 

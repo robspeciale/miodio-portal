@@ -43,7 +43,7 @@ export default async function TeamDashboard() {
       <PageHeader eyebrow={t("eyebrow", { date: today })} title={t("title")}
         summary={t("summary", { name, approvals: approvals.length, unread: unread.length, held: held.length })} />
 
-      <div className="mb-6 grid grid-cols-4 gap-4">
+      <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <StatTile testId="stat-approvals" label={t("stats.approvals")} value={approvals.length} tone="amber"
           hint={t("stats.approvalsHint", { count: overdue })} />
         <StatTile testId="stat-unread" label={t("stats.unread")} value={unread.length} tone="blue"
@@ -54,7 +54,7 @@ export default async function TeamDashboard() {
           hint={t("stats.newLeadsHint")} href="/team/leads" />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_420px] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <div className="flex min-w-0 flex-col gap-5">
           <Panel title={t("attention.title")}
             pill={attention > 0 ? <Pill tone="amber">{t("attention.count", { count: attention })}</Pill> : undefined}>

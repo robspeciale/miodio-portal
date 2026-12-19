@@ -22,12 +22,17 @@ export default async function ModelsPage({ searchParams }: PageProps<"/team/ai/m
   if (!access.manage) return <AiNotAllowed />;
   const t = await getTranslations("ai.models");
   const models = await listModels();
-  const grid = "grid grid-cols-[minmax(10rem,1.4fr)_repeat(3,minmax(5rem,1fr))_9.5rem_4.5rem_auto] items-center gap-3";
+  // Computers (xl): one row per model, like a spreadsheet. Smaller screens:
+  // each model becomes a small card, with a caption over each box.
+  const wide = "xl:grid-cols-[minmax(10rem,1.4fr)_repeat(3,minmax(5rem,1fr))_9.5rem_4.5rem_auto]";
+  const grid = `grid grid-cols-3 items-end gap-3 xl:items-center ${wide}`;
+  // The caption over a box; hidden on computers, where the header row names the columns.
+  const cap = "text-xs text-ink-3 xl:hidden";
 
   return (
     <AiFrame tab="models" manage notices={readAiNotices(await searchParams)}>
       <Panel>
-        <div className={`${grid} border-b border-hair pb-3 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3`}>
+        <div className={`hidden ${wide} items-center gap-3 border-b border-hair pb-3 font-mono text-[11px] uppercase tracking-[0.15em] text-ink-3 xl:grid`}>
           <span>{t("model")}</span>
           <span>{t("input")}</span>
           <span>{t("output")}</span>
@@ -42,20 +47,35 @@ export default async function ModelsPage({ searchParams }: PageProps<"/team/ai/m
               {/* One small form per model: saving one row never touches another. */}
               <form action={saveModelPricesAction} className={`${grid} py-3`}>
                 <input type="hidden" name="id" value={m.id} />
-                <span className="min-w-0">
+                <span className="col-span-3 min-w-0 xl:col-span-1">
                   <span className="block font-medium">{m.name}</span>
                   <span className="block font-mono text-xs text-ink-3">{t(`providers.${m.provider}`)} · {m.api_model_id}</span>
                 </span>
-                <input name="input" defaultValue={dollars(m.input_micro_usd)} inputMode="decimal" required
-                  aria-label={t("inputLabel", { name: m.name })} className={input} />
-                <input name="output" defaultValue={dollars(m.output_micro_usd)} inputMode="decimal" required
-                  aria-label={t("outputLabel", { name: m.name })} className={input} />
-                <input name="cached" defaultValue={dollars(m.cached_micro_usd)} inputMode="decimal" required
-                  aria-label={t("cachedLabel", { name: m.name })} className={input} />
-                <DateField name="checked" defaultValue={m.prices_checked_on} required aria-label={t("checkedLabel", { name: m.name })} className={input} />
-                <input type="checkbox" name="active" defaultChecked={m.active}
-                  aria-label={t("activeLabel", { name: m.name })} className="size-4 justify-self-center" />
-                <button type="submit" className={buttonSecondary}>{t("save")}</button>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span aria-hidden="true" className={cap}>{t("input")}</span>
+                  <input name="input" defaultValue={dollars(m.input_micro_usd)} inputMode="decimal" required
+                    aria-label={t("inputLabel", { name: m.name })} className={input} />
+                </span>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span aria-hidden="true" className={cap}>{t("output")}</span>
+                  <input name="output" defaultValue={dollars(m.output_micro_usd)} inputMode="decimal" required
+                    aria-label={t("outputLabel", { name: m.name })} className={input} />
+                </span>
+                <span className="flex min-w-0 flex-col gap-1">
+                  <span aria-hidden="true" className={cap}>{t("cached")}</span>
+                  <input name="cached" defaultValue={dollars(m.cached_micro_usd)} inputMode="decimal" required
+                    aria-label={t("cachedLabel", { name: m.name })} className={input} />
+                </span>
+                <span className="col-span-2 flex min-w-0 flex-col gap-1 xl:col-span-1">
+                  <span aria-hidden="true" className={cap}>{t("checked")}</span>
+                  <DateField name="checked" defaultValue={m.prices_checked_on} required aria-label={t("checkedLabel", { name: m.name })} className={input} />
+                </span>
+                <span className="flex items-center gap-2 pb-2 xl:justify-self-center xl:pb-0">
+                  <input type="checkbox" name="active" defaultChecked={m.active}
+                    aria-label={t("activeLabel", { name: m.name })} className="size-4" />
+                  <span aria-hidden="true" className={cap}>{t("active")}</span>
+                </span>
+                <button type="submit" className={`${buttonSecondary} col-span-3 xl:col-span-1`}>{t("save")}</button>
               </form>
             </li>
           ))}

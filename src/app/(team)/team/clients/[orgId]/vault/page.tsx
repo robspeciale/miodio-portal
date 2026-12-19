@@ -57,7 +57,7 @@ export default async function TeamVaultPage({ params }: PageProps<"/team/clients
           right={<Pill tone="ice">{t("sealed", { count: items.length })}</Pill>} />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_420px] gap-5">
+      <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
         <Panel>
           {!mayReveal && items.length > 0 && <p className="mb-4 text-sm text-ink-3">{t("noReveal")}</p>}
           {items.length === 0 ? <Empty>{t("none")}</Empty> : (
