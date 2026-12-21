@@ -6,7 +6,9 @@
 //   1. finds the visitor's own chat (or starts one);
 //   2. in scripted mode (the AI paused earlier in this chat) just saves the
 //      answer and says "scripted" again;
-//   3. otherwise asks the AI through runAiJob (job "intake_chat"), with the
+//   3. once the chat is very long, answers with a fixed closing line and no
+//      AI call (src/lib/intake/pace.ts);
+//      otherwise asks the AI through runAiJob (job "intake_chat"), with the
 //      fixed instructions first (fit rules, catalog, answer format) and the
 //      transcript after, so providers can cache the instructions;
 //   4. reads the reply and its JSON block (src/lib/intake/format.ts) and runs
@@ -30,6 +32,7 @@ import {
   chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
+import { CHAT_CLOSING, chatIsOver, paceNote } from "./pace";
 import type { ChatRequest } from "./validate";
 
 export const FIT_RULES_KEY = "intake_chat.fit_rules";
@@ -175,8 +178,17 @@ export async function chatTurn(
   const rules = await store.loadPrompt(FIT_RULES_KEY);
   if (!rules) return scripted();
 
-  // 3. Ask the AI.
+  // 3. A chat that has used up its AI replies: save the message and close,
+  //    without an AI call (and without rewriting the brief, which costs one).
   const transcript = [...session.transcript, visitor];
+  const visitorMessages = transcript.filter((e) => e.role === "user").length;
+  if (chatIsOver(visitorMessages)) {
+    await store.saveTurn(session.id, input.userId, { ...base, entries: [visitor, { role: "assistant", text: CHAT_CLOSING, at: now() }] });
+    return { mode: "ai", intakeSessionId: session.id, livePlanId: await store.planId(session.id), reply: CHAT_CLOSING, offerBooking: true };
+  }
+
+  //    Otherwise ask the AI, with a reminder about length when it is time.
+  const note = paceNote(visitorMessages);
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
@@ -184,7 +196,7 @@ export async function chatTurn(
     orgId: session.org_id,
     intakeSessionId: session.id,
     instructions: chatInstructions(rules.body, offers),
-    messages: toMessages(transcript),
+    messages: [...toMessages(transcript), ...(note ? [{ role: "user" as const, content: note }] : [])],
     // Room for the reply AND its data block. Thinking models spend part of
     // this on thinking, and 800 cut replies off mid-JSON on the test site.
     maxOutputTokens: 2000,
@@ -202,9 +214,9 @@ export async function chatTurn(
 
   // 4. One more try for an empty reply or an amount that is not allowed.
   if (!reply || !check.ok) {
-    const note = !reply ? RETRY_NOTE.format : RETRY_NOTE.price;
+    const retry = !reply ? RETRY_NOTE.format : RETRY_NOTE.price;
     const second = await ask(
-      [{ role: "assistant", content: attempt.text || "(empty)" }, { role: "user", content: note }],
+      [{ role: "assistant", content: attempt.text || "(empty)" }, { role: "user", content: retry }],
       attempt.conversationId,
     );
     if (!("paused" in second)) {

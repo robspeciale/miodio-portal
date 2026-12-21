@@ -37,6 +37,15 @@ describe("checkPrices", () => {
     expect(checkPrices("With a $7,000 budget, AI Fibers fit well.", LISTED, "my budget is about 7k dollars")).toEqual({ ok: true });
   });
 
+  it("a plain number the person typed counts as their figure; one in the AI's answer is not a price", () => {
+    expect(checkPrices("$4,000 is workable.", LISTED, "around 4000 maybe")).toEqual({ ok: true });
+    expect(checkPrices("At $800 a job, two jobs cover it.", LISTED, "a gig is like 800")).toEqual({ ok: true });
+    expect(checkPrices("$6,000 is workable.", LISTED, "about 6k")).toEqual({ ok: true });
+    // Small counts ("12 people") never become an allowed price.
+    expect(checkPrices("That is $12 a day.", LISTED, "we are 12 people").ok).toBe(false);
+    expect(checkPrices("AI Fibers are $3,000.", LISTED, "around 4000 maybe").ok).toBe(false);
+  });
+
   it("an answer with no amounts passes", () => {
     expect(checkPrices("The team will quote that after a Strategy Session.", LISTED, "")).toEqual({ ok: true });
   });

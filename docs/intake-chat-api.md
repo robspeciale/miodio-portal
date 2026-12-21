@@ -65,9 +65,10 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
 ```
 
 - `reply`: always present. Show it as plain text, not HTML.
-- `recommendations` and `alternatives`: only when this reply recommends. Each time they are the full current list, so replace the cards you show. `listedPriceCents` appears **only** on offers with a listed price. AI Fibers and Custom Software never have a price. Show "Quoted after your Strategy Session" for them.
+- `recommendations` and `alternatives`: only when this reply recommends. Each time they are the full current list, so replace the cards you show. An **empty** `recommendations` list means the visitor turned the last one down: take the cards away. `listedPriceCents` appears **only** on offers with a listed price. AI Fibers and Custom Software never have a price. Show "Quoted after your Strategy Session" for them.
 - `askBudget`: present (always `true`) when this reply asks for the budget comfort range. Show the budget buttons, and send the visitor's pick as `budget` with their next message. It is never sent once a budget is saved.
 - `offerBooking`: present (always `true`) when this reply offers a Strategy Session. Show the times (Cal.com, as today).
+- Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line and `offerBooking: true`. It is still `mode: "ai"`, so nothing special is needed.
 - `livePlanId`: the Live plan once there are recommendations, else `null`. Use it (or `intakeSessionId`) with `POST /api/capture/plan` for "Email me my plan".
 
 ### Scripted mode (fallback signal)

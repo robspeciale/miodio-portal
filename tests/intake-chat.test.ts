@@ -33,6 +33,7 @@ import type { RunAiJobInput, RunAiJobResult } from "../src/lib/ai/run";
 import { chatInstructions, cleanReasons, readBudget, readChatData, splitAnswer, type OfferInfo } from "../src/lib/intake/format";
 import { parseChat } from "../src/lib/intake/validate";
 import { chatTurn, type IntakeStore, type SessionRow, type TurnChanges } from "../src/lib/intake/chat";
+import { CHAT_CLOSING, LAST_AI_MESSAGE, RECOMMEND_FROM, WRAP_UP_FROM, paceNote } from "../src/lib/intake/pace";
 import { TEMPLATE, writeBrief, type Brief, type BriefSession, type BriefStore } from "../src/lib/intake/brief";
 import { intakeAlertPlan } from "../src/lib/intake/alerts";
 import { corsHeaders } from "../src/lib/capture/cors";
@@ -244,6 +245,46 @@ describe("one chat turn", () => {
     expect(await chatTurn(turn("My budget is $4,000"), { store, runAi, scheduleBrief: vi.fn() }))
       .toMatchObject({ reply: "A $4,000 budget works well for AI Fibers." });
     expect(calls).toHaveLength(1);
+  });
+
+  // A chat where the visitor already sent this many messages.
+  const past = (visitorMessages: number) => Array.from({ length: visitorMessages }, (_, i) => [
+    { role: "user" as const, text: `m${i}`, at: "t" }, { role: "assistant" as const, text: `r${i}`, at: "t" },
+  ]).flat();
+
+  it("no reminder early on; later a reminder follows the transcript and is never saved", async () => {
+    expect([1, RECOMMEND_FROM - 1].map(paceNote)).toEqual([null, null]);
+    expect(paceNote(RECOMMEND_FROM)).toMatch(/not recommended anything yet/);
+    expect(paceNote(WRAP_UP_FROM)).toMatch(/bring it to a close/);
+
+    const { store, saved } = makeStore({ transcript: past(RECOMMEND_FROM - 1) });
+    await chatTurn(turn("and another thing"), { store, runAi: runAiWith(ok(answer("Sure.", {}))), scheduleBrief: vi.fn() });
+    expect(calls[0].messages.at(-2)).toEqual({ role: "user", content: "and another thing" });
+    expect(calls[0].messages.at(-1)?.content).toBe(paceNote(RECOMMEND_FROM));
+    expect(saved[0].entries.map((e) => e.text)).toEqual(["and another thing", "Sure."]);
+  });
+
+  it("the last AI message is answered; after it the fixed closing line costs no AI call", async () => {
+    const last = makeStore({ transcript: past(LAST_AI_MESSAGE - 1) });
+    await chatTurn(turn("still here"), { store: last.store, runAi: runAiWith(ok(answer("Yes.", {}))), scheduleBrief: vi.fn() });
+    expect(calls).toHaveLength(1);
+
+    const { store, saved } = makeStore({ org_id: "org-1", transcript: past(LAST_AI_MESSAGE) });
+    const runAi = runAiWith();
+    const scheduleBrief = vi.fn();
+    expect(await chatTurn(turn("one more"), { store, runAi, scheduleBrief })).toEqual({
+      mode: "ai", intakeSessionId: SESSION, livePlanId: null, reply: CHAT_CLOSING, offerBooking: true,
+    });
+    expect(runAi).not.toHaveBeenCalled();
+    expect(scheduleBrief).not.toHaveBeenCalled();
+    expect(saved[0].entries.map((e) => e.text)).toEqual(["one more", CHAT_CLOSING]);
+  });
+
+  it("a turned-down recommendation is cleared from the plan", async () => {
+    const { store, plans } = makeStore();
+    const runAi = runAiWith(ok(answer("What part felt off?", { recommendations: [] })));
+    expect(await chatTurn(turn("not what I want"), { store, runAi, scheduleBrief: vi.fn() })).toMatchObject({ recommendations: [] });
+    expect(plans).toEqual([{ recs: [], alts: [] }]);
   });
 
   it("a chat that belongs to a lead rewrites the brief after the response", async () => {
