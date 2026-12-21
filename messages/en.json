@@ -1971,6 +1971,7 @@
         "request": "Send payment request",
         "resend": "Send a new payment request",
         "notNow": "A payment can't be requested right now: a bank payment is still clearing.",
+        "waitingDeposit": "The client hasn't paid the deposit yet, so there is no balance to request. They pay the deposit on the proposal link. Once it's paid, you can request the rest here.",
         "paidInFull": "Paid in full."
       },
       "reopen": "Reopen as draft",

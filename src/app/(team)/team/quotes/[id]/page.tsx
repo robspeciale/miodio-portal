@@ -435,7 +435,12 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
             {liveDetail.contract.signed_pdf_file_id && (
               <a href={`/team/contracts/${liveDetail.contract.id}/pdf`} className={buttonSecondary}>{t("downloadPdf")}</a>
             )}
-            {mayApprove && liveDetail.contract.status === "signed" && (
+            {/* "Finish signing steps" re-runs the steps after signing (PDF, emails, and for a
+                portal agreement the deposit invoice) when one did not finish. A one-link
+                proposal's deposit is paid on its link, so once its PDF exists nothing is
+                left for the button to do: it is hidden then (src/lib/agreements/after-sign.ts). */}
+            {mayApprove && liveDetail.contract.status === "signed"
+              && !(liveDetail.contract.template_key === "miodio_proposal" && liveDetail.contract.signed_pdf_file_id) && (
               <form action={finishSigning}>
                 <input type="hidden" name="quote" value={quote.id} />
                 <input type="hidden" name="contract" value={liveDetail.contract.id} />
