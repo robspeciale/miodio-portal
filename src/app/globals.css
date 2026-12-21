@@ -3,10 +3,11 @@
    switches the whole app between dark and light. */
 @import "tailwindcss";
 
-/* Self-hosted fonts: served from our own domain, so no outside font requests. */
-@import "@fontsource-variable/sora";
-@import "@fontsource-variable/plus-jakarta-sans";
-@import "@fontsource-variable/jetbrains-mono";
+/* Self-hosted fonts from the MioDio Brand Kit v1.0: Geist only (Geist Mono for
+   labels). Served from our own domain (public/fonts), so no outside font requests.
+   Each file is a "variable" font, so one file covers every weight from 100 to 900. */
+@font-face { font-family: "Geist"; src: url("/fonts/Geist.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Geist Mono"; src: url("/fonts/GeistMono.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
 
 /* Let Tailwind's "dark:" helpers follow our data-theme attribute. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
@@ -15,15 +16,15 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #060607;          /* page background */
+  --bg: #040a1c;          /* page background: the website's navy (Rob, 2026-12-21) */
   --surface: rgb(255 255 255 / 0.035); /* cards */
   --surface-2: rgb(255 255 255 / 0.06); /* raised parts, inputs */
   --hair: rgb(255 255 255 / 0.085);     /* thin borders */
   --ink: #f4f7fc;         /* main text */
   --ink-2: #a6b1c4;       /* secondary text */
   --ink-3: #6b7487;       /* hints and labels */
-  --blue: #0a84ff;        /* main action color */
-  --ice: #7cc4ff;         /* soft accent */
+  --blue: #0a84ff;        /* main action color: Cursor Blue from the brand kit */
+  --ice: #7cc4ff;         /* soft accent: the website's ice blue */
   --mint: #2ce09b;        /* approvals only */
   --amber: #f5b544;       /* warnings */
   --red: #ff6b6b;         /* errors */
@@ -59,9 +60,10 @@
   --color-mint: var(--mint);
   --color-amber: var(--amber);
   --color-red: var(--red);
-  --font-display: "Sora Variable", system-ui, sans-serif;  /* headings */
-  --font-sans: "Plus Jakarta Sans Variable", system-ui, sans-serif; /* body */
-  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace; /* labels */
+  /* Brand kit rule: Geist for headings, body and UI; Geist Mono for labels and code. */
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;  /* headings */
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;     /* body */
+  --font-mono: "Geist Mono", ui-monospace, SFMono-Regular, monospace; /* labels */
 }
 
 html {

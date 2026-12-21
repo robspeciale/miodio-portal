@@ -28,7 +28,7 @@ export function makeGlassEdgePass(): ShaderPass {
       tDiffuse: { value: null }, // the finished picture of the scene
       uRes: { value: new THREE.Vector2(1, 1) }, // screen size in CSS px
       uEdge: { value: -1 }, // where the glass starts (CSS px from the left); below 0 = no glass
-      uBody: { value: new THREE.Color("#060607") }, // the panel's colour (the page colour)
+      uBody: { value: new THREE.Color("#040a1c") }, // the panel's colour (the page colour)
       uTint: { value: 0.86 }, // how solid the glass is (0 clear, 1 solid)
       uLightMode: { value: 0 }, // 1 on the light theme (white glass)
       uPtr: { value: new THREE.Vector3(0, 0, 0) }, // cursor x, y (from the bottom) and 1 when it is on the page

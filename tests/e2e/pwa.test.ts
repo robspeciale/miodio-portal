@@ -127,7 +127,7 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     const manifest = await fetch(`${APP}/manifest.webmanifest`);
     expect(manifest.status).toBe(200);
     const m = await manifest.json();
-    expect(m).toMatchObject({ start_url: "/home", display: "standalone", theme_color: "#060607" });
+    expect(m).toMatchObject({ start_url: "/home", display: "standalone", theme_color: "#040a1c" });
     for (const icon of [...m.icons.map((i: { src: string }) => i.src), "/icons/apple-touch-icon.png", "/icons/badge-96.png"]) {
       const res = await fetch(`${APP}${icon}`);
       expect(res.status, icon).toBe(200);
