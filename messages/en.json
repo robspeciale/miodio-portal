@@ -1873,7 +1873,9 @@
         "standardBotAdded": "Standard bot added.",
         "standardBotSaved": "Standard bot saved.",
         "standardBotRemoved": "Standard bot deleted. Proposals that already have it keep their copy.",
-        "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it."
+        "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it.",
+        "botsSuggestedChat": "The AI suggested bots from the website chat. Check each one, then approve or remove it.",
+        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -1900,7 +1902,7 @@
         "notesUnreadable": "That file couldn't be read. Save it again as .docx or .txt, or paste the notes.",
         "notMcc": "Add an MCC Starter or MCC Full line first, so the AI knows the bot limit.",
         "aiPaused": "The AI is paused right now (monthly limit or no answer). Add the bots by hand for now.",
-        "noBotsFound": "The AI found no bots in those notes. Check the notes and try again, or add bots by hand.",
+        "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
         "noChat": "There is no website chat with this client's own words to draft from."
       }
     },

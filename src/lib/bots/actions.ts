@@ -262,5 +262,8 @@ async function draftBots(quoteId: string, notesText: string, source: "notes" | "
     const { error } = await supabase.from("quotes").update(result.fill).eq("id", quoteId);
     if (error) here({ error: errorFor(error) });
   }
-  here({ ok: "botsSuggested" });
+  // Say plainly when every bot the AI found was already on the proposal
+  // (bots on the quote are never changed or replaced, only new ones added).
+  if (result.bots.length === 0) here({ ok: "noNewBots" });
+  here({ ok: source === "chat" ? "botsSuggestedChat" : "botsSuggested" });
 }
