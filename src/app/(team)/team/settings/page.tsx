@@ -7,6 +7,8 @@ import { getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { listStandardBots } from "@/lib/bots/queries";
+import { testToolsOn } from "@/lib/bots/test-tools";
+import Link from "next/link";
 import { addStandardBot, deleteStandardBot, saveStandardBot } from "@/lib/bots/actions";
 import { readNotices } from "@/lib/agreements/notices";
 import { AgreementNotices } from "@/components/agreements/notices";
@@ -22,6 +24,10 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary")} />
       <AgreementNotices {...notices} />
+      {/* The test site's website chat test (MCC bots part 3). */}
+      {testToolsOn() && mayEdit && (
+        <p className="mb-4 text-sm"><Link href="/team/settings/test-chat" className="text-blue hover:underline">{t("testChat.link")}</Link></p>
+      )}
 
       <Panel id="bots" title={t("bots.title")}>
         <p className="mb-4 max-w-3xl text-sm text-ink-2">{t("bots.intro")}</p>

@@ -4373,6 +4373,33 @@
       "addTitle": "Add a standard bot",
       "add": "Add bot",
       "addHint": "Keep it to one bot per area of work (for example Sales, Inbox, Scheduling), not one bot per small job."
+    },
+    "testChat": {
+      "eyebrow": "Team settings · test site only",
+      "title": "Website chat test",
+      "summary": "Chat as a pretend client of a test lead company. The messages go through the real AI website chat. When it recommends MioDio Command Center, the portal makes a draft quote with suggested bots by itself.",
+      "link": "Website chat test (test site only)",
+      "pickTitle": "1. Pick a test lead company",
+      "noLeads": "There are no lead companies yet.",
+      "chatTitle": "2. Chat as the client",
+      "chatIntro": "Type what a client would say on the website. The draft quote is made after the AI's reply is saved, so refresh this page a few seconds later to see it.",
+      "noLines": "No messages yet. Say what eats your week.",
+      "client": "Client",
+      "chat": "Website chat",
+      "message": "Your message",
+      "send": "Send",
+      "newChat": "Start a new chat",
+      "recommends": "The chat recommends:",
+      "nothingYet": "nothing yet",
+      "draftMade": "Draft quote {number} was made from this chat. Open it",
+      "noDraft": "No draft quote yet. It appears once the chat recommends MCC Starter or Full (refresh after a few seconds).",
+      "errors": {
+        "notAllowed": "Only admins can use this page.",
+        "empty": "Type a message first.",
+        "notLead": "Pick a lead company.",
+        "failed": "That didn't work. Start a new chat and try again.",
+        "aiPaused": "The AI is paused, so the chat answered from its script. Check Team > AI."
+      }
     }
   }
 }
