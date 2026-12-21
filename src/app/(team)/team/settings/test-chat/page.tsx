@@ -12,6 +12,7 @@ import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { testToolsOn } from "@/lib/bots/test-tools";
 import { testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
+import { TestChatSendButton, TestChatSending } from "@/components/bots/test-chat-sending";
 import { Empty, Field, PageHeader, Panel, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
 type Line = { role: "user" | "assistant"; text: string };
@@ -78,11 +79,13 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
           <form action={testChatSend} className="flex flex-col gap-3">
             <input type="hidden" name="org" value={org} />
             <input type="hidden" name="session" value={session} />
+            {/* The client's message and a typing bubble while the AI answers. */}
+            <TestChatSending clientLabel={t("client")} chatLabel={t("chat")} typingLabel={t("typing")} />
             <Field label={t("message")}>
               <textarea name="message" rows={3} maxLength={2000} required className={`${input} resize-y`} />
             </Field>
             <div className="flex flex-wrap gap-3">
-              <button type="submit" className={buttonPrimary}>{t("send")}</button>
+              <TestChatSendButton label={t("send")} className={buttonPrimary} />
               {session && <Link href={`/team/settings/test-chat?org=${org}`} className={buttonSecondary}>{t("newChat")}</Link>}
             </div>
           </form>

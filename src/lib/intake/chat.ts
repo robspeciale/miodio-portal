@@ -185,7 +185,9 @@ export async function chatTurn(
     intakeSessionId: session.id,
     instructions: chatInstructions(rules.body, offers),
     messages: toMessages(transcript),
-    maxOutputTokens: 800,
+    // Room for the reply AND its data block. Thinking models spend part of
+    // this on thinking, and 800 cut replies off mid-JSON on the test site.
+    maxOutputTokens: 2000,
   };
   const ask = async (extra: AiMessage[] = [], conversationId?: string): Promise<Attempt> => {
     const r = await deps.runAi({ ...request, conversationId: conversationId ?? request.conversationId, messages: [...request.messages, ...extra] });

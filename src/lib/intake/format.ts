@@ -88,7 +88,12 @@ export function chatInstructions(fitRules: string, offers: OfferInfo[]): string 
 export function splitAnswer(text: string): { reply: string; json: unknown } {
   const blocks = [...text.matchAll(/```(?:json)?\s*([\s\S]*?)```/gi)];
   const last = blocks.at(-1);
-  if (!last || last.index === undefined) return { reply: text.trim(), json: null };
+  if (!last || last.index === undefined) {
+    // A data block that was opened but never closed (the reply was cut off):
+    // drop it so the visitor never sees raw JSON. No plan comes from it.
+    const open = text.search(/```(?:json)?/i);
+    return { reply: (open === -1 ? text : text.slice(0, open)).trim(), json: null };
+  }
   const reply = (text.slice(0, last.index) + text.slice(last.index + last[0].length)).trim();
   try {
     return { reply, json: JSON.parse(last[1]) };

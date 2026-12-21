@@ -86,6 +86,8 @@ describe("answer format", () => {
     expect(splitAnswer(answer("Hi there.", { askBudget: true }))).toEqual({ reply: "Hi there.", json: { askBudget: true } });
     expect(splitAnswer("Just text")).toEqual({ reply: "Just text", json: null });
     expect(splitAnswer("Text\n```json\n{oops\n```").json).toBeNull();
+    // A reply cut off inside its data block: the raw JSON is never shown.
+    expect(splitAnswer('Sounds good. ```json {"recommendations": [{"offer": "mcc_full", "reason": "Fits if')).toEqual({ reply: "Sounds good.", json: null });
   });
 
   it("keeps only active offer keys, once each, at most 4; reads the budget as cents", () => {

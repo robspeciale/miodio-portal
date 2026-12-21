@@ -4386,6 +4386,7 @@
       "noLines": "No messages yet. Say what eats your week.",
       "client": "Client",
       "chat": "Website chat",
+      "typing": "Website chat is typing",
       "message": "Your message",
       "send": "Send",
       "newChat": "Start a new chat",
