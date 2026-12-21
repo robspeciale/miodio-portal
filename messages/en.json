@@ -4178,6 +4178,14 @@
       "drawn": "Draw",
       "uploaded": "Upload",
       "style": "Handwriting style",
+      "styles": {
+        "classic": "Classic",
+        "autograph": "Autograph",
+        "quick": "Quick pen",
+        "neat": "Neat print",
+        "fine": "Fine pen",
+        "ink": "Real ink"
+      },
       "namePlaceholder": "Your name",
       "drawHere": "Draw your signature here",
       "clear": "Clear",
