@@ -30,6 +30,9 @@ type Props = {
   max?: string;
   required?: boolean;
   disabled?: boolean;
+  // The id of a <form> elsewhere on the page that this field belongs to
+  // (for a field that sits outside its form's tags).
+  form?: string;
   // Read out when there is no visible label next to it.
   "aria-label"?: string;
   // Classes for the button (pass the page's usual input classes).
@@ -52,7 +55,7 @@ const addMonths = (d: Date, n: number) => {
 // Today's date where the person is (not UTC), as a UTC midnight date.
 const today = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate())); };
 
-export function DateField({ name, mode = "date", defaultValue, min, max, required, disabled, className, ...rest }: Props) {
+export function DateField({ name, mode = "date", defaultValue, min, max, required, disabled, form, className, ...rest }: Props) {
   const t = useTranslations("dateField");
   const locale = useLocale();
   const id = useId();
@@ -67,6 +70,15 @@ export function DateField({ name, mode = "date", defaultValue, min, max, require
   const wrap = useRef<HTMLDivElement>(null);
   const grid = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const hidden = useRef<HTMLInputElement>(null);
+  // Tell the page when the chosen value changes, the way a normal field does
+  // (a "change" event), so code listening to the form (the proposal preview)
+  // sees it. Skipped for the starting value.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    hidden.current?.dispatchEvent(new Event("change", { bubbles: true }));
+  }, [value]);
 
   // Is this day/month outside min..max? (Text compare works for ISO dates.)
   const blocked = (v: string) => (!!min && v < min) || (!!max && v > max);
@@ -147,7 +159,7 @@ export function DateField({ name, mode = "date", defaultValue, min, max, require
       {/* What the form sends. It is see-through and sits under the button (after it, so a
           <label> around this field names the button, not this input)
           so the browser's "please fill in this field" bubble points here. */}
-      <input name={name} value={value} required={required} disabled={disabled} onChange={() => {}}
+      <input ref={hidden} name={name} value={value} required={required} disabled={disabled} form={form} onChange={() => {}}
         tabIndex={-1} aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-0" />
 
       {open && (

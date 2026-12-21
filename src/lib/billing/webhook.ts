@@ -27,6 +27,8 @@ const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "s
 // The events this file handles; everything else is answered 200 and ignored.
 export const HANDLED_EVENTS = [
   "checkout.session.completed", "checkout.session.expired",
+  // Bank (ACH) payments of proposal Checkouts clear days later.
+  "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
   "invoice.finalized", "invoice.paid", "invoice.payment_failed", "invoice.voided", "invoice.marked_uncollectible", "invoice.updated",
   "payment_intent.succeeded", "payment_intent.processing", "payment_intent.payment_failed",
   "refund.created", "refund.updated",
@@ -41,9 +43,19 @@ export const HANDLED_EVENTS = [
 export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event): Promise<void> {
   switch (event.type) {
     case "checkout.session.completed":
-      return completeClarityCheckout(deps, event.data.object, event.id);
     case "checkout.session.expired":
-      return expireClarityCheckout(deps, event.data.object);
+    case "checkout.session.async_payment_succeeded":
+    case "checkout.session.async_payment_failed": {
+      const session = event.data.object;
+      // A proposal link payment: its own records (src/lib/agreements/proposal-pay.ts).
+      if (session.metadata?.kind === "proposal_payment") {
+        await deps.proposals?.checkout(session, event.type);
+        return;
+      }
+      if (event.type === "checkout.session.completed") return completeClarityCheckout(deps, session, event.id);
+      if (event.type === "checkout.session.expired") return expireClarityCheckout(deps, session);
+      return;
+    }
 
     case "invoice.finalized":
     case "invoice.voided":
@@ -146,6 +158,8 @@ const methodOf = (type: string | null | undefined): PaymentRow["method"] =>
 
 // A payment attempt moved: succeeded, on its way (a bank transfer), or failed.
 async function paymentIntent(deps: BillingDeps, pi: Stripe.PaymentIntent, eventId: string): Promise<void> {
+  // A proposal link payment is recorded by its own steps (proposal-paid.ts).
+  if (pi.metadata?.kind === "proposal_payment") return;
   const invoiceId = await invoiceOfPayment(deps, pi.id);
   const invoice = invoiceId ? await deps.store.invoice(invoiceId) : null;
   const customer = idOf(pi.customer);

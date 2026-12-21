@@ -595,7 +595,7 @@
     "kind": {
       "clarity_session": "Strategy Session",
       "deposit": "Anticipo",
-      "milestone": "Hito",
+      "milestone": "Saldo",
       "care_plan": "Plan de mantenimiento",
       "one_off": "Factura"
     },

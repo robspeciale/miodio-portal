@@ -26,6 +26,7 @@ type Request = {
   vercel_project: string; // Vercel project name or id
   vercel_team: string; // Vercel team id (team_...)
   portal_url: string; // the address the test copy is served at
+  pay_url?: string; // the proposal and payment pages' address (default: portal_url, one address)
   seed_email?: string; // a Gmail address; sample accounts use its "+name" forms
 };
 const req: Request = JSON.parse(readFileSync(process.argv[2], "utf8"));
@@ -78,6 +79,9 @@ set("NEXT_PUBLIC_SUPABASE_URL", `https://${req.supabase_ref}.supabase.co`, false
 set("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", publishable, false);
 set("SUPABASE_SECRET_KEY", secretKey, true);
 set("PORTAL_URL", req.portal_url, false);
+// Proposal links: on the test copy they open on its own address unless a
+// separate pay address is given (see src/lib/pay-host.ts).
+set("PAY_URL", req.pay_url ?? req.portal_url, false);
 // Cloudflare's published TEST secret: the bot check always passes on staging.
 set("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA", false);
 

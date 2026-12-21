@@ -12,6 +12,8 @@ import { supabaseStore, type BillingStore } from "./store";
 import { calcomClient, type CalcomClient } from "./calcom-api";
 import { rewardsAfterDispute, rewardsAfterRefund, rewardsForPaidInvoice } from "@/lib/referrals/earn";
 import { supabaseReferralStore } from "@/lib/referrals/store";
+import { applyProposalCheckout } from "@/lib/agreements/proposal-pay";
+import { afterProposalPaid, realAfterPaidDeps } from "@/lib/agreements/proposal-paid";
 
 // What the webhook tells the referral program (src/lib/referrals/earn.ts).
 // Optional, so the billing unit tests can leave it out.
@@ -33,6 +35,9 @@ export type BillingDeps = {
   // Referral rewards: earned when an invoice is paid, reversed on a full
   // refund or a lost dispute.
   referrals?: ReferralHooks;
+  // Proposal link payments (src/lib/agreements/proposal-pay.ts): records
+  // what a proposal's Checkout Session says. Optional for the unit tests.
+  proposals?: { checkout: (session: Stripe.Checkout.Session, event: string) => Promise<unknown> };
 };
 
 // The real outside world. Throws BillingNotConfigured without Stripe keys,
@@ -51,6 +56,12 @@ export function billingDeps(): BillingDeps {
       invoicePaid: (id) => rewardsForPaidInvoice(referralDeps, id),
       refunded: (id) => rewardsAfterRefund(referralDeps, id),
       disputeLost: (id) => rewardsAfterDispute(referralDeps, id),
+    },
+    proposals: {
+      checkout: (session, event) => {
+        const after = realAfterPaidDeps(db);
+        return applyProposalCheckout(db, session, event, (id) => afterProposalPaid(after, id));
+      },
     },
   };
 }

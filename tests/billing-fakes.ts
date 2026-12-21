@@ -40,6 +40,8 @@ export function fakeStripe() {
   // Values a test sets to steer the answers.
   const state = {
     taxStatus: "pending", defaultPaymentMethod: null as string | null,
+    // What a Checkout Session's line items list returns (when the session itself has none).
+    lineItems: [] as unknown[],
     // Saved payment methods the fake knows: id -> its type and customer.
     paymentMethods: new Map<string, { type: "card" | "us_bank_account"; customer: string }>(),
   };
@@ -130,6 +132,10 @@ export function fakeStripe() {
       const s = { id: next("cs"), object: "checkout.session", status: "open", url: "https://checkout.stripe.test/pay", metadata: meta };
       sessions.set(s.id, s);
       return [200, s];
+    }
+    if ((m = path.match(/^\/v1\/checkout\/sessions\/([^/]+)\/line_items$/))) {
+      const s = sessions.get(m[1]) as { line_items?: unknown[] } | undefined;
+      return [200, { object: "list", data: s?.line_items ?? state.lineItems, has_more: false, url: path }];
     }
     if ((m = path.match(/^\/v1\/checkout\/sessions\/([^/]+)(\/expire)?$/))) {
       const s = sessions.get(m[1]);
@@ -248,6 +254,24 @@ export function memoryStore(seed: { settings?: Partial<BillingSettings> } = {}) 
       const created = { ...row, id: row.id ?? uuid() };
       db.invoices.push(created);
       return created.id;
+    },
+    async recordBookingPaid(bookingId, lines) {
+      const found = db.invoices.find((i) => i.booking_id === bookingId && !i.stripe_invoice_id);
+      if (found) return found.id!;
+      const total = lines.reduce((s, l) => s + l.amount_cents, 0);
+      const id = uuid();
+      db.invoices.push({
+        id, org_id: db.bookings.find((b) => b.id === bookingId)?.org_id ?? null, booking_id: bookingId, quote_id: null, credit_id: null,
+        stripe_invoice_id: null, stripe_customer_id: null, number: null, kind: "clarity_session", status: "paid",
+        subtotal_cents: total, credit_applied_cents: 0, tax_cents: 0, total_cents: total, amount_paid_cents: total, amount_due_cents: 0,
+        description: lines[0]?.description ?? null, due_date: null, hosted_invoice_url: null, invoice_pdf_url: null,
+        finalized_at: null, paid_at: new Date().toISOString(), voided_at: null,
+      });
+      lines.forEach((l, position) => db.items.push({
+        invoice_id: id, org_id: null, offer_id: l.offer_id, stripe_line_id: null, description: l.description, quantity: 1,
+        amount_cents: l.amount_cents, tax_cents: 0, credit_applied_cents: 0, is_expense: l.is_expense, position,
+      }));
+      return id;
     },
     async setInvoiceProcessing(i, p) { const x = db.invoices.find((r) => r.id === i); if (x) x.payment_processing = p; },
     async replaceInvoiceItems(invoiceId, items) {

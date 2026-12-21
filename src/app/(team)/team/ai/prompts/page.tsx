@@ -25,6 +25,7 @@ const PROMPT_NAMES: Record<(typeof PROMPT_KEYS)[number], string> = {
   "new_work.interview": "newWorkInterview",
   "new_work.quote_draft": "quoteDraft",
   "translation.instructions": "translation",
+  "mcc.bot_proposal": "botProposal",
 };
 
 export default async function PromptsPage({ searchParams }: PageProps<"/team/ai/prompts">) {

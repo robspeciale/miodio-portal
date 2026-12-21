@@ -5,7 +5,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
-const { afterContractSigned } = await import("../src/lib/agreements/after-sign");
+const { afterContractSigned, signedFileName } = await import("../src/lib/agreements/after-sign");
 const { sendEmail } = await import("../src/lib/email/resend");
 const { signedAgreementEmail } = await import("../src/lib/agreements/email");
 const { routeFor } = await import("../src/lib/auth/route-for");
@@ -21,6 +21,7 @@ const bundle: Bundle = {
   sha256: "a".repeat(64),
   clientCompany: "Acme Co",
   hasPdf: false,
+  kind: "portal",
   depositPercent: 50,
   lines: [{ offerId: "o1", description: "MioDio Command Center Full", amountCents: 500000 }],
   signature: {
@@ -50,7 +51,7 @@ describe("after signing", () => {
     expect(await afterContractSigned(bundle.contractId, deps)).toEqual({ pdf: "made", emails: 2, deposit: "created" });
     const [, bytes, name] = vi.mocked(deps.savePdf).mock.calls[0];
     expect(Buffer.from(bytes.slice(0, 5)).toString()).toBe("%PDF-");
-    expect(name).toBe("Signed agreement c0ffee00.pdf");
+    expect(name).toBe("MioDio Command Center Agreement - signed.pdf");
     const to = vi.mocked(deps.sendEmail).mock.calls.map(([e]) => e.to).sort();
     expect(to).toEqual(["ann@example.test", "sales@miodiollc.com"]);
     expect(vi.mocked(deps.sendEmail).mock.calls[0][0].attachments?.[0].filename).toBe(name);
@@ -121,5 +122,13 @@ describe("routes", () => {
     expect(routeFor("/agreements", { ...client, signedIn: false })).toBe("/sign-in");
     expect(routeFor("/agreements", staff)).toBe("/team");
     expect(routeFor("/team/quotes", staff)).toBeNull();
+  });
+});
+
+describe("signed file name", () => {
+  it("names the file after the agreement", () => {
+    expect(signedFileName("Proposal MD-1001, NDA and Terms of Service", "7b97ccdf-0000")).toBe("Proposal MD-1001, NDA and Terms of Service - signed.pdf");
+    expect(signedFileName('A/B: "x"?', "7b97ccdf-0000")).toBe("A B x - signed.pdf");
+    expect(signedFileName("///", "7b97ccdf-0000")).toBe("Signed agreement 7b97ccdf.pdf");
   });
 });

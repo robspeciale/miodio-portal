@@ -47,7 +47,7 @@ export async function getLeadBrief(orgId: string): Promise<{ brief: BriefView | 
 // The versioned AI instructions shown on Team > AI > Instructions, in page order.
 export const PROMPT_KEYS = [
   "intake_chat.fit_rules", "intake_chat.brief", "assistant.instructions", "new_work.interview", "new_work.quote_draft",
-  "translation.instructions",
+  "translation.instructions", "mcc.bot_proposal",
 ] as const;
 export type PromptKey = (typeof PROMPT_KEYS)[number];
 export type PromptVersion = { version: number; body: string; createdAt: string; authorName: string | null };

@@ -4,13 +4,15 @@
 //   1. The visitor picked a time; the Cal.com webhook saved the booking as
 //      "held" (src/app/api/webhooks/calcom/route.ts).
 //   2. startClarityCheckout() makes a Stripe Checkout Session in payment
-//      mode, cards only (it settles at once), invoice_creation on, the
-//      booking id in metadata, expiring 30 minutes ahead (24 hours for an
-//      approved on-site session). The hold ends at the same time.
+//      mode, cards only (it settles at once), the booking id in metadata,
+//      expiring 30 minutes ahead (24 hours for an approved on-site session).
+//      The hold ends at the same time. No Stripe invoice is made (Rob,
+//      2026-12-14: no Stripe invoice fees); Stripe emails its receipt.
 //   3. Stripe sends checkout.session.completed (paid): completeClarityCheckout()
 //      confirms the booking in Cal.com (retried; the host is alerted if it
-//      still fails, since the visitor has paid), records the invoice, the
-//      payment and a Clarity Session credit that ends 30 days after the
+//      still fails, since the visitor has paid), records the portal's own
+//      paid record (from the Checkout's lines), the payment, the referral
+//      reward and a Clarity Session credit that ends 30 days after the
 //      session.
 //   4. Stripe sends checkout.session.expired, or the hold job finds a hold
 //      past its end: releaseHold() declines it in Cal.com, marks it
@@ -28,7 +30,7 @@ import { checkoutTax } from "./tax";
 import { mirrorInvoice } from "./invoices";
 import { confirmWithRetry } from "./calcom-api";
 import { onsiteLinkEmail, releasedEmail } from "./emails";
-import type { BookingRow } from "./store";
+import type { BookingPaidLine, BookingRow } from "./store";
 
 // Stripe accepts expires_at from 30 minutes to 24 hours after creation.
 // A minute of margin keeps the request inside that window even if it takes
@@ -82,8 +84,9 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     allowed_payment_method_types: ["card"],
     line_items: lineItems,
     expires_at: Math.floor(expires.getTime() / 1000),
-    invoice_creation: { enabled: true, invoice_data: { metadata: meta } },
     metadata: meta,
+    // Stripe's receipt goes here once paid (live mode).
+    payment_intent_data: { receipt_email: booking.attendee_email, metadata: meta },
     // The company's Stripe customer when it has one; otherwise Stripe makes
     // one from the visitor's email (linked to the company later).
     ...(org?.stripe_customer_id
@@ -126,11 +129,28 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
   if (!booking.paid_at) await store.updateBooking(booking.id, { paid_at: deps.now().toISOString() });
   await confirmPaid(deps, booking);
 
-  // The invoice Checkout made, copied in.
+  // The paid record. A Checkout made before 2026-12-14 still had Stripe
+  // make an invoice: copy that one. Otherwise the portal records its own,
+  // from the Checkout's lines matched to their offers.
   const stripeInvoiceId = idOf(session.invoice);
-  const invoiceId = stripeInvoiceId
-    ? await mirrorInvoice(deps, await deps.stripe.invoices.retrieve(stripeInvoiceId), { bookingId: booking.id })
-    : null;
+  let invoiceId: string | null;
+  if (stripeInvoiceId) {
+    invoiceId = await mirrorInvoice(deps, await deps.stripe.invoices.retrieve(stripeInvoiceId), { bookingId: booking.id });
+  } else {
+    const items = await deps.stripe.checkout.sessions.listLineItems(session.id, { limit: 20 });
+    const lines: BookingPaidLine[] = [];
+    for (const item of items.data) {
+      const offer = item.price?.id ? await store.offerByPrice(item.price.id) : null;
+      lines.push({
+        offer_id: offer?.id ?? null, description: (item.description || offer?.name || "Strategy Session").slice(0, 500),
+        amount_cents: item.amount_total, is_expense: offer?.offer_type === "expense",
+      });
+    }
+    invoiceId = lines.length ? await store.recordBookingPaid(booking.id, lines) : null;
+    // The referral reward (the invoice.paid webhook does this for Stripe
+    // invoices). Safe to repeat: a line that already earned is skipped.
+    if (invoiceId) await deps.referrals?.invoicePaid(invoiceId);
+  }
 
   // The payment (once, whichever of the webhook or the hold job got here first).
   const pi = idOf(session.payment_intent);

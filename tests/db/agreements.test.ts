@@ -66,7 +66,7 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
 
   describe("contract templates", () => {
     it("the team reads them; clients and leads do not", async () => {
-      expect((await as("manager1", "aal2", (q) => q("select key from public.contract_templates"))).length).toBe(2);
+      expect((await as("manager1", "aal2", (q) => q("select key from public.contract_templates"))).length).toBe(3);
       expect(await as("ownerA", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);
       expect(await as("lead", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);
       expect(await as("admin", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);
@@ -75,8 +75,10 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
     it("both starting agreements are active and marked as drafts for the attorney", async () => {
       const rows = await as("admin", "aal2", (q) =>
         q("select key, title from public.contract_templates where status = 'active' order by key"));
-      expect(rows.map((r) => r.key)).toEqual(["mcc_standard", "services_general"]);
-      for (const r of rows) expect(r.title).toMatch(/DRAFT/);
+      // miodio_proposal (the one-link Proposal + NDA + Terms record) is added
+      // by 20261213132000; its wording lives in proposal-docs.ts, not here.
+      expect(rows.map((r) => r.key)).toEqual(["mcc_standard", "miodio_proposal", "services_general"]);
+      for (const r of rows.filter((r) => r.key !== "miodio_proposal")) expect(r.title).toMatch(/DRAFT/);
     });
 
     it("only content.manage adds a version; it starts as a numbered draft", async () => {
