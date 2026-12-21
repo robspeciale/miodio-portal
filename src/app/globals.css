@@ -76,6 +76,24 @@ html {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
+/* A hand pointer over everything you can click (Rob, 2026-12-14). Tailwind v4
+   leaves buttons on the plain arrow, so this puts the hand back on buttons,
+   links, menus, checkboxes, toggles, file pickers and folded sections.
+   Switched-off controls show the "not allowed" sign instead. It sits in the
+   base layer, so a cursor-* class on one element still wins, and the
+   sign-in pages' own pointer (.custom-cursor below) is untouched. */
+@layer base {
+  button, [role="button"], [role="tab"], [role="menuitem"], [role="option"], [role="switch"], [role="checkbox"],
+  a[href], summary, label[for], select,
+  input[type="checkbox"], input[type="radio"], input[type="submit"], input[type="button"], input[type="reset"],
+  input[type="file"], input[type="file"]::file-selector-button, input[type="color"], input[type="range"] {
+    cursor: pointer;
+  }
+  button:disabled, select:disabled, input:disabled, [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 /* Opt out for a field that is itself the whole focused box (the quick search input). */
 [data-no-ring]:focus-visible { outline: none; }
 

@@ -14,6 +14,10 @@ import { PaymentNameField } from "./payment-name-field";
 // The balance as the database sees it (public.proposal_balance).
 export type ProposalBalance = {
   remaining_cents: number; requestable: boolean; open_request_cents: number | null; open_request_at: string | null;
+  // Why no request can be sent now (migration 20261221100000):
+  // "deposit" = nothing paid yet (the client pays the deposit on the link first);
+  // "clearing" = a bank (ACH) payment is still clearing. Null otherwise.
+  waiting_on?: "deposit" | "clearing" | null;
 };
 
 export async function ProposalSend({ quoteId, status, signerEmail, balance }: {
@@ -66,7 +70,8 @@ export async function ProposalSend({ quoteId, status, signerEmail, balance }: {
           </div>
         </form>
       ) : (
-        <p className="mt-2 text-xs text-ink-3">{t("notNow")}</p>
+        // Say why: waiting on the deposit, or on a bank payment that is clearing.
+        <p className="mt-2 text-xs text-ink-3">{balance.waiting_on === "deposit" ? t("waitingDeposit") : t("notNow")}</p>
       )}
     </div>
   );
