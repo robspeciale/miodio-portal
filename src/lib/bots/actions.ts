@@ -247,7 +247,11 @@ async function draftBots(quoteId: string, notesText: string, source: "notes" | "
     },
   });
   if ("paused" in result) here({ error: "aiPaused" });
-  if (result.bots.length === 0 && Object.keys(result.fill).length === 0) here({ error: "noBotsFound" });
+  // Nothing to save. Every bot the AI found was already on the proposal
+  // (skipped): say "nothing new". The AI found no bots at all: say so.
+  if (result.bots.length === 0 && Object.keys(result.fill).length === 0) {
+    here(result.skipped > 0 ? { ok: "noNewBots" } : { error: "noBotsFound" });
+  }
 
   // 3. Save: the bots as suggested (one insert, so a refusal adds none), then the empty fields.
   if (result.bots.length) {
