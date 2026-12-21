@@ -1873,7 +1873,9 @@
         "standardBotAdded": "Standard bot added.",
         "standardBotSaved": "Standard bot saved.",
         "standardBotRemoved": "Standard bot deleted. Proposals that already have it keep their copy.",
-        "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it."
+        "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it.",
+        "botsSuggestedChat": "The AI suggested bots from the website chat. Check each one, then approve or remove it.",
+        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -1900,7 +1902,8 @@
         "notesUnreadable": "That file couldn't be read. Save it again as .docx or .txt, or paste the notes.",
         "notMcc": "Add an MCC Starter or MCC Full line first, so the AI knows the bot limit.",
         "aiPaused": "The AI is paused right now (monthly limit or no answer). Add the bots by hand for now.",
-        "noBotsFound": "The AI found no bots in those notes. Check the notes and try again, or add bots by hand."
+        "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
+        "noChat": "There is no website chat with this client's own words to draft from."
       }
     },
     "team": {
@@ -2105,6 +2108,9 @@
           "customTitle": "Add a custom bot",
           "customAdd": "Add bot",
           "deliverablesFromBots": "Filled from the bot list above. Change the bots to change this.",
+          "chatTitle": "Draft bots from the website chat",
+          "chatIntro": "This client chatted with the website on {date}. The AI reads that chat, matches your standard bots, suggests extra ones and groups small jobs, the same way as notes. Every bot it adds is marked Suggested until you approve it.",
+          "chatRun": "Draft from the chat",
           "notesTitle": "Draft bots from Strategy Session notes",
           "notesIntro": "Upload or paste your notes. The AI matches them to the standard bots, suggests extra ones where needed and groups small jobs into one bot. It also fills Purpose, Scope and Timeline if they are empty. It never sets a price. Every bot it adds is marked Suggested until you approve it. The notes are not stored.",
           "notesFile": "Notes file (.txt, .md or .docx)",
@@ -4369,6 +4375,37 @@
       "addTitle": "Add a standard bot",
       "add": "Add bot",
       "addHint": "Keep it to one bot per area of work (for example Sales, Inbox, Scheduling), not one bot per small job."
+    },
+    "testChat": {
+      "eyebrow": "Team settings · test site only",
+      "title": "Website chat test",
+      "summary": "Chat as a pretend client of a test lead company. The messages go through the real AI website chat. When it recommends MioDio Command Center, the portal makes a draft quote with suggested bots by itself.",
+      "link": "Website chat test (test site only)",
+      "pickTitle": "1. Pick a test lead company",
+      "noLeads": "There are no lead companies yet. Make a test one below.",
+      "chatTitle": "2. Chat as the client",
+      "chatIntro": "Type what a client would say on the website. The draft quote is made after the AI's reply is saved, so refresh this page a few seconds later to see it.",
+      "noLines": "No messages yet. Say what eats your week.",
+      "client": "Client",
+      "chat": "Website chat",
+      "typing": "Website chat is typing",
+      "message": "Your message",
+      "send": "Send",
+      "newChat": "Start a new chat",
+      "recommends": "The chat recommends:",
+      "nothingYet": "nothing yet",
+      "draftMade": "Draft quote {number} was made from this chat. Open it",
+      "noDraft": "No draft quote yet. It appears once the chat recommends MCC Starter or Full (refresh after a few seconds).",
+      "errors": {
+        "notAllowed": "Only admins can use this page.",
+        "empty": "Type a message first.",
+        "notLead": "Pick a lead company.",
+        "failed": "That didn't work. Start a new chat and try again.",
+        "aiPaused": "The AI is paused, so the chat answered from its script. Check Team > AI."
+      },
+      "newLeadName": "New test lead company",
+      "newLeadPlaceholder": "Bright Paws Pet Grooming",
+      "newLead": "Make test lead"
     }
   }
 }

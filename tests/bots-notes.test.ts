@@ -86,7 +86,7 @@ describe("drafting bots from notes", () => {
     expect(calls).toHaveLength(2);
     expect(calls[0].job).toBe("quote_draft");
     expect(out).toEqual({ bots: [{ name: "Sales", description: "Follows up on leads.", standard_bot_id: null }],
-      fill: { purpose: "Grow", timeline: "Step 1" }, skipped: 0, priceDropped: false });
+      fill: { purpose: "Grow", timeline: "Step 1" }, skipped: 0, priceDropped: false, answered: true });
   });
 
   it("drops what still carries a price after the second try", async () => {

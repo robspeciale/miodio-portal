@@ -1,5 +1,6 @@
 // The AI writes an MCC proposal's bots from Strategy Session notes
-// (MCC bots, part 2; Rob 2026-12-14/15).
+// (MCC bots, part 2; Rob 2026-12-14/15) or from the client's website chat
+// (part 3, Rob 2026-12-21: source "chat").
 //
 //   const result = await proposeBotsFromNotes(input, deps);
 //
@@ -32,6 +33,9 @@ export type ProposeInput = {
   orgId: string;
   plan: MccPlan;
   notes: string;
+  // Where the notes come from: the team's Strategy Session notes (part 2), or
+  // the client's chat on the website (part 3). Defaults to "notes".
+  source?: "notes" | "chat";
   standard: { id: string; name: string; description: string }[]; // active standard list
   existing: { name: string; standard_bot_id: string | null }[]; // bots on the quote now
   current: { purpose: string | null; scope: string | null; timeline: string | null };
@@ -43,7 +47,7 @@ export type ProposeDeps = {
 export type NewBot = { name: string; description: string; standard_bot_id: string | null };
 export type ProposeResult =
   | { paused: PauseReason }
-  | { bots: NewBot[]; fill: { purpose?: string; scope?: string; timeline?: string }; skipped: number; priceDropped: boolean };
+  | { bots: NewBot[]; fill: { purpose?: string; scope?: string; timeline?: string }; skipped: number; priceDropped: boolean; answered: boolean };
 
 // Used when ai_prompts has no row (the migration adds one).
 const FALLBACK_RULES = "You write the bot list for a MioDio Command Center proposal from the team's Strategy Session notes.";
@@ -68,6 +72,11 @@ export function buildInstructions(rules: string | null, input: ProposeInput): st
     "- Add a new bot only for work no standard bot covers. Give it a short name (a few words) and one sentence on what it does.",
     "- Never state a price, a dollar amount, a discount or a payment term. The plan has a flat price set elsewhere.",
     "- Leave a field empty (\"\") when the notes do not say enough for it.",
+    ...(input.source === "chat" ? [
+      "- The notes are the client's own chat on the MioDio website. Base the bots on what the client said they need.",
+      "  The chat's own replies only show what was asked: never treat them as facts about the client.",
+      "  Propose only bots the client's words support; a person reviews every one before the proposal goes out.",
+    ] : []),
     "",
     "STANDARD BOTS",
     list,
@@ -145,7 +154,7 @@ export async function proposeBotsFromNotes(input: ProposeInput, deps: ProposeDep
     job: "quote_draft",
     orgId: input.orgId,
     instructions: buildInstructions(await deps.loadInstructions(), input),
-    messages: [{ role: "user", content: `STRATEGY SESSION NOTES\n\n${input.notes}` }],
+    messages: [{ role: "user", content: `${input.source === "chat" ? "WEBSITE CHAT WITH THE CLIENT" : "STRATEGY SESSION NOTES"}\n\n${input.notes}` }],
     maxOutputTokens: 4000,
   };
   const ask = (extra: AiMessage[] = [], conversationId?: string) =>
@@ -161,7 +170,7 @@ export async function proposeBotsFromNotes(input: ProposeInput, deps: ProposeDep
       answer = parseAnswer(again.text) ?? answer;
     }
   }
-  if (!answer) return { bots: [], fill: {}, skipped: 0, priceDropped: false };
+  if (!answer) return { bots: [], fill: {}, skipped: 0, priceDropped: false, answered: false };
 
   // Still a price after the second try: drop just the parts that carry one.
   const priceDropped = hasPrice(wordsOf(answer));
@@ -180,5 +189,20 @@ export async function proposeBotsFromNotes(input: ProposeInput, deps: ProposeDep
   if (empty(input.current.purpose) && answer.purpose) fill.purpose = answer.purpose;
   if (empty(input.current.scope) && answer.scope) fill.scope = answer.scope;
   if (empty(input.current.timeline) && answer.timeline) fill.timeline = answer.timeline;
-  return { bots, fill, skipped, priceDropped };
+  return { bots, fill, skipped, priceDropped, answered: true };
+}
+
+// What the person is told after drafting, when there is nothing to save:
+// - "noNewBots": the AI answered, but every bot it found is already on the
+//   proposal (it was told not to repeat them, so it often returns none).
+// - "noBotsFound": the proposal has no bots and the AI found none, or its
+//   answer could not be read.
+// Null means there is something to save.
+export function emptyDraftNotice(
+  result: { bots: NewBot[]; fill: object; skipped: number; answered: boolean },
+  existingCount: number,
+): "noNewBots" | "noBotsFound" | null {
+  if (result.bots.length > 0 || Object.keys(result.fill).length > 0) return null;
+  if (result.answered && (result.skipped > 0 || existingCount > 0)) return "noNewBots";
+  return "noBotsFound";
 }

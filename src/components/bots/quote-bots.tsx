@@ -6,8 +6,8 @@
 // small form for a custom bot. Every button is its own small form that calls
 // src/lib/bots/actions.ts; the database checks the rules again.
 import Link from "next/link";
-import { getTranslations } from "next-intl/server";
-import { addCustomBot, addStandardBotsToQuote, changeQuoteBot, draftBotsFromNotes } from "@/lib/bots/actions";
+import { getFormatter, getTranslations } from "next-intl/server";
+import { addCustomBot, addStandardBotsToQuote, changeQuoteBot, draftBotsFromChat, draftBotsFromNotes } from "@/lib/bots/actions";
 import { botsLeft, overUsual, type MccPlan } from "@/lib/bots/rules";
 import type { QuoteBot, StandardBot } from "@/lib/bots/queries";
 import { Field, Pill, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
@@ -18,10 +18,12 @@ type Props = {
   bots: QuoteBot[];
   standard: StandardBot[]; // the active standard list
   editable: boolean; // a draft, and this person may edit it
+  chatAt: string | null; // when the client last used the website chat (null: no chat)
 };
 
-export async function QuoteBots({ quoteId, plan, bots, standard, editable }: Props) {
+export async function QuoteBots({ quoteId, plan, bots, standard, editable, chatAt }: Props) {
   const t = await getTranslations("agreements.team.layout.bots");
+  const format = await getFormatter();
   const left = botsLeft(plan, bots.length);
   // Standard bots already on the quote are not offered again.
   const onQuote = new Set(bots.map((b) => b.standard_bot_id).filter(Boolean));
@@ -91,6 +93,18 @@ export async function QuoteBots({ quoteId, plan, bots, standard, editable }: Pro
             </li>
           ))}
         </ol>
+      )}
+
+      {/* Part 3: the client's own website chat. Same AI and rules as the notes below. */}
+      {editable && plan && chatAt && left !== 0 && (
+        <form action={draftBotsFromChat} className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-blue/30 bg-blue/5 p-3">
+          <input type="hidden" name="quote" value={quoteId} />
+          <p className="min-w-0 flex-1 text-sm">
+            <span className="font-medium text-blue">{t("chatTitle")}</span>{" "}
+            <span className="text-xs text-ink-3">{t("chatIntro", { date: format.dateTime(new Date(chatAt), { dateStyle: "medium" }) })}</span>
+          </p>
+          <button type="submit" className={buttonPrimary}>{t("chatRun")}</button>
+        </form>
       )}
 
       {/* Strategy Session notes: the AI proposes bots (all "suggested") and fills empty fields. */}
