@@ -24,7 +24,7 @@ npm run build
 - Next.js 16 (App Router, Cache Components) with a `proxy.ts` that adds a per-request
   Content Security Policy and keeps the Supabase session fresh.
 - Design system: dark (default), light and system themes, set before the page paints.
-- Self-hosted fonts (Sora, Plus Jakarta Sans, JetBrains Mono).
+- Self-hosted brand kit fonts (Geist, Geist Mono) in public/fonts; kit logo and icons in public/brand.
 - Language support with next-intl (English today; strings live in `messages/`).
 
 Secrets never go in this repository. Server-only keys live in Vercel environment variables.
