@@ -53,7 +53,7 @@ export function FiberPanel() {
       const syncPanel = () => {
         const form = document.querySelector<HTMLElement>(".auth-form-side");
         const light = html.getAttribute("data-theme") === "light";
-        const color = getComputedStyle(html).getPropertyValue("--bg").trim() || (light ? "#f4f6fa" : "#060607");
+        const color = getComputedStyle(html).getPropertyValue("--bg").trim() || (light ? "#f4f6fa" : "#040a1c");
         const edge = form ? form.getBoundingClientRect().left - canvas.getBoundingClientRect().left : null;
         scene.setPanel(edge, color, light);
       };

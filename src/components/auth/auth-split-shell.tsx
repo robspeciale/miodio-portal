@@ -40,7 +40,7 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
         <div aria-hidden="true" className="absolute inset-x-0 top-0 h-32 bg-gradient-to-b from-[#050b1a] to-transparent [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
         <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[62%] bg-gradient-to-t from-[#050b1a] via-[#050b1a]/95 to-transparent [mask-image:linear-gradient(to_right,black_70%,transparent)]" />
 
-        <div className="relative [&_b]:text-[#0a84ff]"><Logo /></div>
+        <div className="relative"><Logo onDark /></div>
 
         <div className="relative mt-auto max-w-md pb-10">
           <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#7cc4ff]">{b("eyebrow")}</p>

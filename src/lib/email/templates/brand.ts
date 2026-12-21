@@ -7,13 +7,15 @@
 //
 // Mail apps ignore page styles and many block images, so:
 //   * every style sits on its own element, in a table layout;
-//   * the wordmark is text ("Mio", a Cursor Blue bar, "Dio"), not an image;
+//   * the logo is the brand kit's own "Reversed for dark" PNG (the kit says
+//     never retype the name), with "MioDio" as its alt text, so a mail app
+//     that blocks images still shows the name;
 //   * every piece of text passed in is escaped here, so a client's own
 //     words (a company name, say) can never add links or markup.
 // The plain-text copy says the same, for mail apps that do not show HTML.
 import "server-only";
 import { escapeHtml } from "../resend";
-import { CONTACT_EMAIL } from "./layout";
+import { CONTACT_EMAIL, portalUrl } from "./layout";
 
 // Brand kit colors.
 const INK = "#0D0E11";      // Mio Ink
@@ -126,12 +128,9 @@ export function brandedEmail(input: BrandEmailInput): { html: string; text: stri
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;border-collapse:separate">`,
     // Header: the wordmark on Mio Ink.
     `<tr><td style="background:${INK};border-radius:14px 14px 0 0;padding:26px 32px">`,
-    // The three parts sit on one line with no gaps between them.
-    [
-      `<span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#ffffff">Mio</span>`,
-      `<span style="display:inline-block;width:3px;height:26px;margin:0 2px -4px;background:${BLUE}"></span>`,
-      `<span style="font-family:${FONT};font-size:24px;font-weight:700;letter-spacing:-0.02em;color:#969CA8">Dio</span>`,
-    ].join(""),
+    // The kit's logo file, served by the portal (public/brand/logo-dark-600.png,
+    // 600 x 204), drawn 132 px wide: inside the kit's 100 px minimum.
+    `<img src="${portalUrl("/brand/logo-dark-600.png")}" width="132" height="45" alt="MioDio" style="display:block;width:132px;height:45px;border:0;font-family:${FONT};font-size:24px;font-weight:700;color:#ffffff">`,
     "</td></tr>",
     // The card.
     `<tr><td style="background:#ffffff;border-radius:0 0 14px 14px;padding:32px 32px 28px">`,
