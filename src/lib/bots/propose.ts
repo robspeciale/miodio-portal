@@ -47,7 +47,7 @@ export type ProposeDeps = {
 export type NewBot = { name: string; description: string; standard_bot_id: string | null };
 export type ProposeResult =
   | { paused: PauseReason }
-  | { bots: NewBot[]; fill: { purpose?: string; scope?: string; timeline?: string }; skipped: number; priceDropped: boolean };
+  | { bots: NewBot[]; fill: { purpose?: string; scope?: string; timeline?: string }; skipped: number; priceDropped: boolean; answered: boolean };
 
 // Used when ai_prompts has no row (the migration adds one).
 const FALLBACK_RULES = "You write the bot list for a MioDio Command Center proposal from the team's Strategy Session notes.";
@@ -170,7 +170,7 @@ export async function proposeBotsFromNotes(input: ProposeInput, deps: ProposeDep
       answer = parseAnswer(again.text) ?? answer;
     }
   }
-  if (!answer) return { bots: [], fill: {}, skipped: 0, priceDropped: false };
+  if (!answer) return { bots: [], fill: {}, skipped: 0, priceDropped: false, answered: false };
 
   // Still a price after the second try: drop just the parts that carry one.
   const priceDropped = hasPrice(wordsOf(answer));
@@ -189,5 +189,20 @@ export async function proposeBotsFromNotes(input: ProposeInput, deps: ProposeDep
   if (empty(input.current.purpose) && answer.purpose) fill.purpose = answer.purpose;
   if (empty(input.current.scope) && answer.scope) fill.scope = answer.scope;
   if (empty(input.current.timeline) && answer.timeline) fill.timeline = answer.timeline;
-  return { bots, fill, skipped, priceDropped };
+  return { bots, fill, skipped, priceDropped, answered: true };
+}
+
+// What the person is told after drafting, when there is nothing to save:
+// - "noNewBots": the AI answered, but every bot it found is already on the
+//   proposal (it was told not to repeat them, so it often returns none).
+// - "noBotsFound": the proposal has no bots and the AI found none, or its
+//   answer could not be read.
+// Null means there is something to save.
+export function emptyDraftNotice(
+  result: { bots: NewBot[]; fill: object; skipped: number; answered: boolean },
+  existingCount: number,
+): "noNewBots" | "noBotsFound" | null {
+  if (result.bots.length > 0 || Object.keys(result.fill).length > 0) return null;
+  if (result.answered && (result.skipped > 0 || existingCount > 0)) return "noNewBots";
+  return "noBotsFound";
 }

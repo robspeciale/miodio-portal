@@ -16,7 +16,7 @@ import { runAiJob } from "@/lib/ai/run";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanNotes, readNotes, type NotesResult } from "./notes-file";
 import { chatNotes } from "./chat-notes";
-import { BOT_PROMPT_KEY, proposeBotsFromNotes } from "./propose";
+import { BOT_PROMPT_KEY, emptyDraftNotice, proposeBotsFromNotes } from "./propose";
 import { STARTER_MAX, mccPlan } from "./rules";
 
 const SETTINGS = "/team/settings";
@@ -249,9 +249,11 @@ async function draftBots(quoteId: string, notesText: string, source: "notes" | "
   if ("paused" in result) here({ error: "aiPaused" });
   // Nothing to save. Every bot the AI found was already on the proposal
   // (skipped): say "nothing new". The AI found no bots at all: say so.
-  if (result.bots.length === 0 && Object.keys(result.fill).length === 0) {
-    here(result.skipped > 0 ? { ok: "noNewBots" } : { error: "noBotsFound" });
-  }
+  // Nothing to save: "nothing new" when the proposal already has its bots,
+  // otherwise "found no bots" (see emptyDraftNotice).
+  const empty = emptyDraftNotice(result, existing?.length ?? 0);
+  if (empty === "noNewBots") here({ ok: "noNewBots" });
+  if (empty === "noBotsFound") here({ error: "noBotsFound" });
 
   // 3. Save: the bots as suggested (one insert, so a refusal adds none), then the empty fields.
   if (result.bots.length) {

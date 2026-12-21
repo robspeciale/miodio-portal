@@ -4,7 +4,7 @@
 // came from. The chat lines below are FAKE (a made-up cleaning company).
 import { describe, expect, it } from "vitest";
 import { chatNotes } from "@/lib/bots/chat-notes";
-import { buildInstructions, proposeBotsFromNotes, type ProposeInput } from "@/lib/bots/propose";
+import { buildInstructions, emptyDraftNotice, proposeBotsFromNotes, type ProposeInput } from "@/lib/bots/propose";
 import type { RunAiJobInput, RunAiJobResult } from "@/lib/ai/run";
 
 const input = (over: Partial<ProposeInput> = {}): ProposeInput => ({
@@ -52,6 +52,38 @@ describe("drafting bots from the chat", () => {
     const r = await proposeBotsFromNotes(input({ source: "chat", notes: "Client: invoices" }), { runAi, loadInstructions: async () => null });
     expect(calls[0].messages[0].content).toBe("WEBSITE CHAT WITH THE CLIENT\n\nClient: invoices");
     expect("bots" in r && r.bots.map((b) => b.name)).toEqual(["Invoice Chaser"]);
+  });
+});
+
+// Rob's MD-1006 test (2026-12-21): a second click with all 4 bots already on
+// the proposal. The AI is told not to repeat them, so it answers with no bots
+// at all, and the fields are already filled: that is "nothing new", not
+// "found no bots".
+describe("a draft with nothing new to add", () => {
+  const ai = (text: string) => async (): Promise<RunAiJobResult> =>
+    ({ ok: true, text, conversationId: "c", modelId: "m", modelName: "M" } as RunAiJobResult);
+  const filled = { purpose: "p", scope: "s", timeline: "t" };
+  const four = ["Lead Responder", "Booking and Reminders", "Invoice Chaser", "Review Requester"].map((name) => ({ name, standard_bot_id: null }));
+
+  it("says nothing new when the AI returns no bots for a proposal that has bots", async () => {
+    const r = await proposeBotsFromNotes(input({ source: "chat", existing: four, current: filled }),
+      { runAi: ai('{"bots":[],"purpose":"x","scope":"y","timeline":"z"}'), loadInstructions: async () => null });
+    expect("bots" in r && emptyDraftNotice(r, four.length)).toBe("noNewBots");
+  });
+
+  it("says nothing new when every bot it returns is already there", async () => {
+    const r = await proposeBotsFromNotes(input({ source: "chat", existing: four, current: filled }),
+      { runAi: ai('{"bots":[{"name":"Invoice chaser","description":"d","standard":false}],"purpose":"","scope":"","timeline":""}'), loadInstructions: async () => null });
+    expect("bots" in r && emptyDraftNotice(r, four.length)).toBe("noNewBots");
+  });
+
+  it("says found no bots for an empty proposal, or an answer it can't read", async () => {
+    const none = await proposeBotsFromNotes(input({ current: filled }),
+      { runAi: ai('{"bots":[],"purpose":"","scope":"","timeline":""}'), loadInstructions: async () => null });
+    expect("bots" in none && emptyDraftNotice(none, 0)).toBe("noBotsFound");
+    const junk = await proposeBotsFromNotes(input({ existing: four, current: filled }),
+      { runAi: ai("sorry"), loadInstructions: async () => null });
+    expect("bots" in junk && emptyDraftNotice(junk, four.length)).toBe("noBotsFound");
   });
 });
 
