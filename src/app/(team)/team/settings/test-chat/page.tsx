@@ -11,7 +11,7 @@ import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { testToolsOn } from "@/lib/bots/test-tools";
-import { testChatSend } from "@/lib/bots/test-chat-actions";
+import { testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
 import { Empty, Field, PageHeader, Panel, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
 type Line = { role: "user" | "assistant"; text: string };
@@ -53,6 +53,13 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
             ))}
           </ul>
         )}
+        {/* Make a pretend lead company to chat for. */}
+        <form action={testLeadCreate} className="mt-4 flex flex-wrap items-end gap-3 border-t border-hair pt-4">
+          <Field label={t("newLeadName")} className="w-72">
+            <input name="name" maxLength={120} placeholder={t("newLeadPlaceholder")} className={input} />
+          </Field>
+          <button type="submit" className={buttonSecondary}>{t("newLead")}</button>
+        </form>
       </Panel>
 
       {org && (

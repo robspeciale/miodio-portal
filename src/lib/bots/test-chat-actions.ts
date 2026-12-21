@@ -61,3 +61,15 @@ export async function testChatSend(form: FormData) {
   if ("notFound" in result) back(org, null, "failed");
   back(org, session, result.mode === "scripted" ? "aiPaused" : undefined);
 }
+
+// The test site has no lead companies of its own: this makes a pretend one
+// (status "lead", named by the admin) to chat for. Test site and admins only.
+export async function testLeadCreate(form: FormData) {
+  if (!testToolsOn()) redirect("/team/settings");
+  if (!(await can("settings.manage"))) redirect(`${PAGE}?error=notAllowed`);
+  const name = String(form.get("name") ?? "").trim().slice(0, 120) || "Test lead company";
+  const { data, error } = await createAdminClient().from("organizations")
+    .insert({ name, status: "lead" }).select("id").single();
+  if (error || !data) redirect(`${PAGE}?error=failed`);
+  redirect(`${PAGE}?org=${data.id}`);
+}
