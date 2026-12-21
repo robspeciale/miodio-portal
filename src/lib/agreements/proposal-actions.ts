@@ -5,6 +5,7 @@
 //     8-hour session in this browser (a cookie only the server can read).
 // Both are public (the client has no account yet), so both are rate
 // limited per visitor on top of the database's own limits.
+import { isSignatureStyle } from "@/lib/agreements/signature-styles";
 import { after } from "next/server";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -136,7 +137,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   }
   if (name.length < 2 || name.length > 120) return { error: "needsName" };
   if (!["typed", "drawn", "uploaded"].includes(method)
-      || (method === "typed" && !["classic", "flowing", "brush", "light"].includes(style))
+      || (method === "typed" && !isSignatureStyle(style))
       || (image && (!image.startsWith("data:image/png;base64,") || image.length > 300_000))
       || (method !== "typed" && !image)) {
     return { error: "needsSignature" };
