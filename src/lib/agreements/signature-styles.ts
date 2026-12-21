@@ -2,7 +2,7 @@
 // Kept in a plain file (no fonts) so the server can check a style
 // without loading any font. The fonts themselves are in
 // src/components/agreements/signature-fonts.ts, in this same order.
-// The database checks the same list (migration 20261221020000_signature_styles.sql).
+// The database checks the same list (migration 20261221110000_signature_styles.sql).
 export const SIGNATURE_STYLE_IDS = ["classic", "autograph", "quick", "neat", "fine", "ink"] as const;
 export type SignatureStyleId = (typeof SIGNATURE_STYLE_IDS)[number];
 
