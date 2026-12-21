@@ -61,7 +61,11 @@ export async function QuoteBots({ quoteId, plan, bots, standard, editable }: Pro
             <li key={b.id} className="flex flex-col gap-2 py-3">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono text-xs text-ink-3">{String(i + 1).padStart(2, "0")}</span>
-                <Pill tone={tone[b.source]}>{t(b.source)}</Pill>
+                {/* An approved AI suggestion is part of the proposal now: a calm
+                    "AI suggested, approved" tag instead of the amber "Suggested". */}
+                {b.source === "suggested" && b.approved
+                  ? <Pill tone="neutral">{t("suggestedApproved")}</Pill>
+                  : <Pill tone={tone[b.source]}>{t(b.source)}</Pill>}
                 {/* A suggestion that matches a standard bot says so. */}
                 {b.source === "suggested" && b.standard_bot_id && <Pill tone="neutral">{t("standard")}</Pill>}
                 {!b.approved && <span className="text-xs text-amber">{t("suggestedHint")}</span>}
