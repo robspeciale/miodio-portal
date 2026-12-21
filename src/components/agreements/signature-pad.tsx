@@ -2,7 +2,7 @@
 // The signature pad, used on the proposal link page (the client signs) and
 // on Team > Quotes > Countersignature (Rob adopts MioDio's signature).
 // Three ways to sign, as in miodio-sign:
-//   * Type: the full name, shown in one of 4 handwriting styles;
+//   * Type: the full name, shown in one of 6 handwriting styles;
 //   * Draw: with a mouse, finger or pen;
 //   * Upload: a picture of a signature (PNG or JPEG), shrunk to fit.
 // It hands the current choice up through onChange (null = not ready yet).
@@ -68,6 +68,7 @@ export function SignaturePad({ name, modes = ["typed", "drawn", "uploaded"], dis
   const t = useTranslations("proposal.pad");
   const [mode, setMode] = useState<PadMode>(modes[0]);
   const [style, setStyle] = useState<SignatureStyleId>("classic");
+  const picked = SIGNATURE_STYLES.find((s) => s.id === style) ?? SIGNATURE_STYLES[0];
   const [drawn, setDrawn] = useState<string | null>(null);
   const [uploaded, setUploaded] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState(false);
@@ -154,16 +155,23 @@ export function SignaturePad({ name, modes = ["typed", "drawn", "uploaded"], dis
         <div className="flex flex-col gap-2">
           {/* The signature preview: always dark ink on white, like paper. */}
           <div className="flex h-24 items-center overflow-hidden rounded-md border border-line bg-white px-4 text-[#0D0E11]">
-            <span className={`truncate text-5xl ${SIGNATURE_STYLES.find((s) => s.id === style)?.className ?? ""}`}>
+            <span className={`truncate ${picked.preview} ${picked.className}`}>
               {name || t("namePlaceholder")}
             </span>
           </div>
-          <div role="radiogroup" aria-label={t("style")} className="flex flex-wrap gap-2">
+          {/* The styles: one tile each, the whole name in that hand on
+              white paper, with the style's name under it. 2 across on a
+              phone, 3 across on wider screens. */}
+          <div role="radiogroup" aria-label={t("style")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SIGNATURE_STYLES.map((s) => (
-              <label key={s.id} className={`flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1 text-sm ${style === s.id ? "border-blue" : "border-line"}`}>
-                <input type="radio" name="sig-style" value={s.id} checked={style === s.id} disabled={disabled}
+              <label key={s.id} className={`flex cursor-pointer flex-col overflow-hidden rounded-md border-2 focus-within:ring-2 focus-within:ring-blue focus-within:ring-offset-2 ${style === s.id ? "border-blue" : "border-line hover:border-ink-3"}`}>
+                {/* The real radio button stays for keyboards and screen readers, but is hidden. */}
+                <input type="radio" name="sig-style" value={s.id} checked={style === s.id} disabled={disabled} className="sr-only"
                   onChange={() => { setStyle(s.id); report({ style: s.id }); }} />
-                <span className={`text-2xl text-ink ${s.className}`}>{name.split(" ")[0] || s.label}</span>
+                <span className={`flex h-16 items-center justify-center truncate bg-white px-2 text-[#0D0E11] ${s.sample} ${s.className}`}>
+                  {name || t(`styles.${s.id}`)}
+                </span>
+                <span className={`px-2 py-1 text-center text-xs ${style === s.id ? "bg-blue text-white" : "text-ink-2"}`}>{t(`styles.${s.id}`)}</span>
               </label>
             ))}
           </div>
