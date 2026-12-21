@@ -13,7 +13,7 @@ export const ERROR_KEYS = [
   "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",
   "notConfigured", "needsNda", "needsCountersign", "generic", "emailFailed", "amountTooHigh", "noBalance",
   "tooManyBots", "suggestedBots", "duplicateBot",
-  "notesUnsupported", "notesTooBig", "notesEmpty", "notesUnreadable", "notMcc", "aiPaused", "noBotsFound",
+  "notesUnsupported", "notesTooBig", "notesEmpty", "notesUnreadable", "notMcc", "aiPaused", "noBotsFound", "noChat",
 ] as const;
 
 export type OkKey = (typeof OK_KEYS)[number];

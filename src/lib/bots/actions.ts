@@ -15,6 +15,7 @@ import { can } from "@/lib/auth/permissions";
 import { runAiJob } from "@/lib/ai/run";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { cleanNotes, readNotes, type NotesResult } from "./notes-file";
+import { chatNotes } from "./chat-notes";
 import { BOT_PROMPT_KEY, proposeBotsFromNotes } from "./propose";
 import { STARTER_MAX, mccPlan } from "./rules";
 
@@ -182,14 +183,40 @@ export async function draftBotsFromNotes(form: FormData) {
   if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
   function here(notice: { ok?: OkKey; error?: ErrorKey }): never { return back(quotePath(quoteId), notice, "#bots"); }
 
-  // 1. The notes: the file if one was picked, else the pasted text.
+  // The notes: the file if one was picked, else the pasted text.
   const file = form.get("notes");
   let notes: NotesResult;
   if (file instanceof File && file.size > 0) notes = readNotes(file.name, new Uint8Array(await file.arrayBuffer()));
   else notes = cleanNotes(String(form.get("pasted") ?? ""));
-  if (!notes.ok) here({ error: notes.reason === "unsupported" ? "notesUnsupported" : notes.reason === "tooBig" ? "notesTooBig" : notes.reason === "empty" ? "notesEmpty" : "notesUnreadable" });
+  if (!notes.ok) here({ error: notesError(notes.reason) });
+  await draftBots(quoteId, notes.text, "notes");
+}
 
-  // 2. The quote as it stands (the person's own session: the database decides what they reach).
+// Part 3 (Rob 2026-12-21): the same, from the client's own website chat.
+// The newest chat of the quote's client is read with the person's own
+// session, so only the team on that lead can use it (row-level security).
+export async function draftBotsFromChat(form: FormData) {
+  const quoteId = text(form, "quote");
+  if (!isUuid(quoteId)) back("/team/quotes", { error: "invalid" });
+  function here(notice: { ok?: OkKey; error?: ErrorKey }): never { return back(quotePath(quoteId), notice, "#bots"); }
+  const { supabase } = await getAuth();
+  const { data: quote } = await supabase.from("quotes").select("org_id").eq("id", quoteId).maybeSingle();
+  if (!quote) back("/team/quotes", { error: "notAllowed" });
+  const { data: chat } = await supabase.from("intake_sessions").select("transcript, answers")
+    .eq("org_id", quote.org_id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  if (!chat) here({ error: "noChat" });
+  const notes = chatNotes(chat.transcript, chat.answers);
+  if (!notes.ok) here({ error: "noChat" });
+  await draftBots(quoteId, notes.text, "chat");
+}
+
+const notesError = (reason: "unsupported" | "tooBig" | "empty" | "unreadable"): ErrorKey =>
+  reason === "unsupported" ? "notesUnsupported" : reason === "tooBig" ? "notesTooBig" : reason === "empty" ? "notesEmpty" : "notesUnreadable";
+
+// Shared by both: checks the quote, asks the AI, saves the suggested bots.
+async function draftBots(quoteId: string, notesText: string, source: "notes" | "chat") {
+  function here(notice: { ok?: OkKey; error?: ErrorKey }): never { return back(quotePath(quoteId), notice, "#bots"); }
+  // 1. The quote as it stands (the person's own session: the database decides what they reach).
   const { supabase } = await getAuth();
   const { data: quote } = await supabase.from("quotes")
     .select("id, org_id, status, purpose, scope, timeline, quote_items(offers(key))").eq("id", quoteId).maybeSingle();
@@ -206,10 +233,10 @@ export async function draftBotsFromNotes(form: FormData) {
   ]);
   if (plan === "starter" && (existing?.length ?? 0) >= STARTER_MAX) here({ error: "tooManyBots" });
 
-  // 3. Ask the AI (through runAiJob: model choice, monthly cap and cost log).
+  // 2. Ask the AI (through runAiJob: model choice, monthly cap and cost log).
   const admin = createAdminClient();
   const result = await proposeBotsFromNotes({
-    orgId: quote.org_id, plan, notes: notes.text, standard: standard ?? [], existing: existing ?? [],
+    orgId: quote.org_id, plan, notes: notesText, source, standard: standard ?? [], existing: existing ?? [],
     current: { purpose: quote.purpose, scope: quote.scope, timeline: quote.timeline },
   }, {
     runAi: (input) => runAiJob(input),
@@ -222,7 +249,7 @@ export async function draftBotsFromNotes(form: FormData) {
   if ("paused" in result) here({ error: "aiPaused" });
   if (result.bots.length === 0 && Object.keys(result.fill).length === 0) here({ error: "noBotsFound" });
 
-  // 4. Save: the bots as suggested (one insert, so a refusal adds none), then the empty fields.
+  // 3. Save: the bots as suggested (one insert, so a refusal adds none), then the empty fields.
   if (result.bots.length) {
     const start = (last?.position ?? 0) + 1;
     const { error } = await supabase.from("quote_bots").insert(result.bots.map((b, i) => ({

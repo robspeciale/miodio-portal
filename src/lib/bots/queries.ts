@@ -33,3 +33,13 @@ export async function listQuoteBots(quoteId: string): Promise<QuoteBot[]> {
     .select("id, standard_bot_id, name, description, source, approved, position")
     .eq("quote_id", quoteId).order("position").order("created_at")) as QuoteBot[];
 }
+
+// Part 3: when this client last used the website chat, or null when the
+// team member can't see a chat for them (none, or not on this lead).
+export async function clientChatAt(orgId: string): Promise<string | null> {
+  if (!isUuid(orgId)) return null;
+  const { supabase } = await getAuth();
+  const { data } = await supabase.from("intake_sessions").select("last_activity_at")
+    .eq("org_id", orgId).order("created_at", { ascending: false }).limit(1).maybeSingle();
+  return (data?.last_activity_at as string | undefined) ?? null;
+}

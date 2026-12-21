@@ -42,7 +42,7 @@ import { PreviewToggle, ProposalWorkspace } from "@/components/agreements/propos
 import { IssueCheck } from "@/components/agreements/issue-check";
 import type { PreviewData } from "@/components/agreements/proposal-preview";
 import { QuoteBots } from "@/components/bots/quote-bots";
-import { listQuoteBots, listStandardBots } from "@/lib/bots/queries";
+import { clientChatAt, listQuoteBots, listStandardBots } from "@/lib/bots/queries";
 import { STARTER_MAX, mccPlan } from "@/lib/bots/rules";
 
 // Cents as a plain amount for a price box ("1250.00"), or "" when empty.
@@ -60,9 +60,9 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   }
   const { quote, contracts } = found;
   const lines = quote.quote_items ?? [];
-  const [mayDraft, mayApprove, catalog, templates, bots, standardBots] = await Promise.all([
+  const [mayDraft, mayApprove, catalog, templates, bots, standardBots, chatAt] = await Promise.all([
     can("quotes.draft", quote.org_id), can("quotes.approve_send", quote.org_id), listCatalog(), listActiveTemplateKeys(),
-    listQuoteBots(quote.id), listStandardBots(true),
+    listQuoteBots(quote.id), listStandardBots(true), clientChatAt(quote.org_id),
   ]);
   // MCC quotes get a bot list (Starter: at most 5). Its approved bots fill
   // the Deliverables text, so that box is read-only while there are bots.
@@ -372,7 +372,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
           <Field label={tl("scope")}>
             <textarea form={F} name="scope" rows={5} maxLength={20000} defaultValue={quote.scope ?? ""} disabled={!editable} className={`${input} resize-y`} />
           </Field>
-          {(plan || botsFill) && <QuoteBots quoteId={quote.id} plan={plan} bots={bots} standard={standardBots} editable={editable} />}
+          {(plan || botsFill) && <QuoteBots quoteId={quote.id} plan={plan} bots={bots} standard={standardBots} editable={editable} chatAt={chatAt} />}
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label={t("deliverables")}>
               {/* With bots, this text is written from them (read-only here; saving skips it). */}

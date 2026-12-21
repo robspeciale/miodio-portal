@@ -1900,7 +1900,8 @@
         "notesUnreadable": "That file couldn't be read. Save it again as .docx or .txt, or paste the notes.",
         "notMcc": "Add an MCC Starter or MCC Full line first, so the AI knows the bot limit.",
         "aiPaused": "The AI is paused right now (monthly limit or no answer). Add the bots by hand for now.",
-        "noBotsFound": "The AI found no bots in those notes. Check the notes and try again, or add bots by hand."
+        "noBotsFound": "The AI found no bots in those notes. Check the notes and try again, or add bots by hand.",
+        "noChat": "There is no website chat with this client's own words to draft from."
       }
     },
     "team": {
@@ -2105,6 +2106,9 @@
           "customTitle": "Add a custom bot",
           "customAdd": "Add bot",
           "deliverablesFromBots": "Filled from the bot list above. Change the bots to change this.",
+          "chatTitle": "Draft bots from the website chat",
+          "chatIntro": "This client chatted with the website on {date}. The AI reads that chat, matches your standard bots, suggests extra ones and groups small jobs, the same way as notes. Every bot it adds is marked Suggested until you approve it.",
+          "chatRun": "Draft from the chat",
           "notesTitle": "Draft bots from Strategy Session notes",
           "notesIntro": "Upload or paste your notes. The AI matches them to the standard bots, suggests extra ones where needed and groups small jobs into one bot. It also fills Purpose, Scope and Timeline if they are empty. It never sets a price. Every bot it adds is marked Suggested until you approve it. The notes are not stored.",
           "notesFile": "Notes file (.txt, .md or .docx)",
