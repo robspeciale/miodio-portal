@@ -2084,6 +2084,7 @@
           "standard": "Standard",
           "custom": "Custom",
           "suggested": "Suggested",
+          "suggestedApproved": "AI suggested, approved",
           "suggestedHint": "Suggested by the AI. It is left out of the proposal until a person approves it.",
           "approve": "Approve",
           "remove": "Remove",
