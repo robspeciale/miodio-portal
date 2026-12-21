@@ -43,6 +43,9 @@ export const ITEMS = [
   { href: "/team/view-as", key: "viewAs", Icon: ViewAsIcon, needs: "viewAs" },
   // Data retention (label in retention.nav): retention.manage or data.export.
   { href: "/team/data-retention", key: "dataRetention", Icon: AuditIcon, needs: "retention" },
+  // Team settings: lists the whole team uses (the standard MCC bots first).
+  // Every team member reads it; only settings.manage changes it.
+  { href: "/team/settings", key: "teamSettings", Icon: SettingsIcon },
   { href: "/account/security", key: "settings", Icon: SettingsIcon },
 ] as const;
 
