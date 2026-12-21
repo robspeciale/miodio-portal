@@ -228,6 +228,14 @@ export async function writeBrief(
   return template();
 }
 
+// MCC bots part 3: after the brief, the automatic MCC draft quote with
+// suggested bots, when the chat recommends MioDio Command Center (once per
+// chat; src/lib/bots/chat-quote.ts). Never throws.
+async function draftQuoteAfter(intakeSessionId: string): Promise<void> {
+  const { runChatQuote } = await import("../bots/chat-quote-store");
+  await runChatQuote(intakeSessionId);
+}
+
 // For route handlers and server actions: write the brief after the response
 // (Next.js after()), so the visitor or the person signing in never waits.
 // Never throws. The real outside world is loaded lazily, so this file stays
@@ -238,6 +246,7 @@ export function scheduleBrief(intakeSessionId: string): void {
       try {
         const { realBriefDeps } = await import("./store");
         await writeBrief(intakeSessionId, realBriefDeps());
+        await draftQuoteAfter(intakeSessionId);
       } catch (error) {
         console.error("brief failed", (error as { code?: string })?.code ?? "error");
       }
@@ -255,7 +264,10 @@ export function scheduleBriefForOrg(orgId: string): void {
       try {
         const { realBriefDeps, newestSessionOf } = await import("./store");
         const sessionId = await newestSessionOf(orgId);
-        if (sessionId) await writeBrief(sessionId, realBriefDeps());
+        if (sessionId) {
+          await writeBrief(sessionId, realBriefDeps());
+          await draftQuoteAfter(sessionId);
+        }
       } catch (error) {
         console.error("brief failed", (error as { code?: string })?.code ?? "error");
       }

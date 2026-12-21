@@ -54,3 +54,58 @@ describe("drafting bots from the chat", () => {
     expect("bots" in r && r.bots.map((b) => b.name)).toEqual(["Invoice Chaser"]);
   });
 });
+
+// The automatic draft (src/lib/bots/chat-quote.ts) with a pretend store.
+import { chatPlan, draftMccQuoteFromChat, type ChatForQuote } from "@/lib/bots/chat-quote";
+
+describe("automatic MCC draft from the chat", () => {
+  const chat = (over: Partial<ChatForQuote> = {}): ChatForQuote => ({
+    orgId: "a0000000-0000-4000-8000-00000000000a", hasQuote: false, recommended: ["ai_fibers", "mcc_starter"],
+    transcript: [{ role: "user", text: "Invoices take hours" }], answers: {}, ...over,
+  });
+  const ANSWER = '{"bots":[{"name":"Invoice Chaser","description":"Sends polite reminders.","standard":false}],"purpose":"Save hours","scope":"","timeline":""}';
+  function world(c: ChatForQuote | null, answer: RunAiJobResult = { ok: true, text: ANSWER, conversationId: "c", modelId: "m", modelName: "M" } as RunAiJobResult) {
+    const saved: unknown[][] = [];
+    let asked = 0;
+    return {
+      saved, asked: () => asked,
+      deps: {
+        runAi: async () => { asked++; return answer; },
+        store: {
+          loadChat: async () => c, loadStandard: async () => [], loadInstructions: async () => null,
+          saveQuote: async (...args: unknown[]) => { saved.push(args); return "q1"; },
+        },
+      },
+    };
+  }
+
+  it("picks the first MCC plan the chat recommended", () => {
+    expect(chatPlan(["ai_fibers", "mcc_full", "mcc_starter"])).toEqual({ offer: "mcc_full", plan: "full" });
+    expect(chatPlan(["custom_software"])).toBeNull();
+  });
+
+  it("saves a draft with the plan, the filled purpose and the suggested bots", async () => {
+    const w = world(chat());
+    expect(await draftMccQuoteFromChat("s1", w.deps)).toEqual({ quoteId: "q1", bots: 1 });
+    expect(w.saved).toEqual([["s1", "mcc_starter", { purpose: "Save hours" },
+      [{ name: "Invoice Chaser", description: "Sends polite reminders.", standard_bot_id: null }]]]);
+  });
+
+  it("does nothing without a company, with a draft already, without MCC or without the client's words", async () => {
+    for (const [c, why] of [
+      [chat({ orgId: null }), "noCompany"], [chat({ hasQuote: true }), "hasQuote"],
+      [chat({ recommended: ["ai_fibers"] }), "notMcc"], [chat({ transcript: [] }), "noWords"],
+    ] as const) {
+      const w = world(c);
+      expect(await draftMccQuoteFromChat("s1", w.deps)).toEqual({ skipped: why });
+      expect(w.asked()).toBe(0);
+      expect(w.saved).toEqual([]);
+    }
+  });
+
+  it("saves nothing when the AI is paused", async () => {
+    const w = world(chat(), { paused: true, reason: "cap" } as RunAiJobResult);
+    expect(await draftMccQuoteFromChat("s1", w.deps)).toEqual({ paused: true });
+    expect(w.saved).toEqual([]);
+  });
+});
