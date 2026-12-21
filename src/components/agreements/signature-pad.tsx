@@ -164,7 +164,7 @@ export function SignaturePad({ name, modes = ["typed", "drawn", "uploaded"], dis
               phone, 3 across on wider screens. */}
           <div role="radiogroup" aria-label={t("style")} className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {SIGNATURE_STYLES.map((s) => (
-              <label key={s.id} className={`flex cursor-pointer flex-col overflow-hidden rounded-md border-2 ${style === s.id ? "border-blue" : "border-line hover:border-ink-3"}`}>
+              <label key={s.id} className={`flex cursor-pointer flex-col overflow-hidden rounded-md border-2 focus-within:ring-2 focus-within:ring-blue focus-within:ring-offset-2 ${style === s.id ? "border-blue" : "border-line hover:border-ink-3"}`}>
                 {/* The real radio button stays for keyboards and screen readers, but is hidden. */}
                 <input type="radio" name="sig-style" value={s.id} checked={style === s.id} disabled={disabled} className="sr-only"
                   onChange={() => { setStyle(s.id); report({ style: s.id }); }} />
