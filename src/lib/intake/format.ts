@@ -71,7 +71,8 @@ First write your reply to the visitor as plain text. Then end with exactly one f
 \`\`\`
 Rules for the JSON block:
 - "recommendations" and "alternatives": include them only in a reply that recommends, and then give the full current list (at most 4 each). Leave them out otherwise.
-- Use only keys from the offer catalog. Never put a price or any amount in a reason.
+- When the visitor turns the recommendation down and you do not have a new one yet, send "recommendations": [] so the old one is cleared.
+- Use only keys from the offer catalog, and only the services: a Strategy Session is offered with "offerBooking", never listed as a recommendation. Never put a price or any amount in a reason.
 - "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
 - "askBudget": true when this reply asks for the budget comfort range.
 - "offerBooking": true when this reply offers to book a Strategy Session.

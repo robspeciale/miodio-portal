@@ -6,7 +6,8 @@
 //   * a listed price from the offer catalog (public.offers, pricing "listed"),
 //     or
 //   * a figure the person typed themselves (they said "my budget is $5,000",
-//     so the AI may repeat $5,000).
+//     so the AI may repeat $5,000). People often leave the dollar sign out
+//     ("around 4000", "800 a job"), so their plain numbers count too.
 // Anything else fails. The caller then asks the model once more, and if that
 // also fails, shows a fixed line saying the team quotes it, and writes an
 // audit entry. AI Fibers and custom software are "quoted": they have no price
@@ -62,6 +63,19 @@ export function findAmounts(text: string): FoundAmount[] {
   return found.sort((a, b) => a.at - b.at).map((f) => f.amount);
 }
 
+// Every figure a PERSON typed, as cents: amounts written as money, plus plain
+// numbers of three digits or more ("4000", "4,000", "4k"). Only for the
+// person's own words: in an AI answer, a plain number is not a price.
+const PLAIN = new RegExp(String.raw`(?<![\d.,$])` + NUM, "g");
+export function typedCents(text: string): number[] {
+  const cents = findAmounts(text).map((a) => a.cents);
+  for (const m of text.matchAll(PLAIN)) {
+    const c = toCents(m[1], m[2], m[3]);
+    if (c !== null && c >= 100_00) cents.push(c);
+  }
+  return cents;
+}
+
 // The verdict on one AI answer.
 export type PriceCheck = { ok: true } | { ok: false; offending: FoundAmount[] };
 
@@ -70,7 +84,7 @@ export type PriceCheck = { ok: true } | { ok: false; offending: FoundAmount[] };
 //              they wrote themselves may be repeated back to them.
 export function checkPrices(answer: string, allowedCents: Iterable<number>, personText: string): PriceCheck {
   const allowed = new Set<number>(allowedCents);
-  for (const a of findAmounts(personText)) allowed.add(a.cents);
+  for (const cents of typedCents(personText)) allowed.add(cents);
   const offending = findAmounts(answer).filter((a) => !allowed.has(a.cents));
   return offending.length === 0 ? { ok: true } : { ok: false, offending };
 }

@@ -21,6 +21,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chatInstructions, splitAnswer } from "../intake/format";
+import { paceNote } from "../intake/pace";
 import { interviewInstructions } from "../new-work/format";
 import { realChatDeps } from "../intake/store";
 import { realInterviewDeps } from "../new-work/store";
@@ -105,13 +106,18 @@ export async function runPractice(
   let conversationId = input.conversationId ?? null;
   for (const message of input.messages.slice(0, PRACTICE_MAX_MESSAGES)) {
     transcript.push({ role: "visitor", text: message });
+    // The Intake Chat's reminder about length, as in the real chat (chat.ts).
+    const note = input.job === "intake_chat" ? paceNote(transcript.filter((e) => e.role === "visitor").length) : null;
     const result = await deps.runAi({
       job: input.job,
       practiceModelId: input.modelId,
       conversationId: conversationId ?? undefined,
       instructions: deps.setup.instructions,
-      messages: transcript.map((e) => ({ role: e.role === "visitor" ? "user" as const : "assistant" as const, content: e.text })),
-      maxOutputTokens: 800,
+      messages: [
+        ...transcript.map((e) => ({ role: e.role === "visitor" ? "user" as const : "assistant" as const, content: e.text })),
+        ...(note ? [{ role: "user" as const, content: note }] : []),
+      ],
+      maxOutputTokens: 2000, // as the real Intake Chat: 800 cut replies off
     });
     if ("paused" in result) {
       return { conversationId: result.conversationId ?? conversationId, transcript, paused: result.reason };
