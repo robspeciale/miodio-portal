@@ -1,19 +1,24 @@
 // Keeps an Intake Chat short (Rob, 2026-12-21: long enough to reach a proper
 // recommendation, never on and on, because every reply costs AI credits).
 //
-// The instructions already ask the model to recommend within a few messages.
-// This file is the safety net, counted by how many messages the VISITOR sent:
-//   up to 6     nothing extra; most chats finish their recommendation here
-//   7 to 13     a short reminder: recommend now if you have not yet
-//   14 to 25    a reminder to wrap up
+// It also keeps the chat from recommending too soon (Rob, 2026-12-22: get
+// the full picture of what the visitor needs first, then recommend).
+//
+// The instructions already ask the model for both. This file is the safety
+// net, counted by how many messages the VISITOR sent:
+//   1 to 3      a reminder: keep learning, do not recommend yet
+//   4 to 8      nothing extra; most chats finish their recommendation here
+//   9 to 15     a short reminder: recommend now if you have not yet
+//   16 to 25    a reminder to wrap up
 //   26 and on   no AI call at all: the fixed closing line below, which costs
 //               nothing. The visitor can still book, and can email the team.
 // The reminders go AFTER the transcript, so the instructions and the older
 // messages stay the same and providers can keep reusing their saved copy.
 // Pure (no database, no network): tests/intake-chat.test.ts.
 
-export const RECOMMEND_FROM = 7;
-export const WRAP_UP_FROM = 14;
+export const EXPLORE_UNTIL = 3;
+export const RECOMMEND_FROM = 9;
+export const WRAP_UP_FROM = 16;
 export const LAST_AI_MESSAGE = 25;
 
 // What the visitor sees once the chat has used up its AI replies.
@@ -33,6 +38,9 @@ export function paceNote(visitorMessages: number): string | null {
   }
   if (visitorMessages >= RECOMMEND_FROM) {
     return `${NOTE_START}if you have not recommended anything yet, do it in this reply with what you know, and state any guess you make. If you have, continue from where the chat is. Keep the same answer format.)`;
+  }
+  if (visitorMessages <= EXPLORE_UNTIL) {
+    return `${NOTE_START}it is early, so do not say which service fits yet and leave "recommendations" out. Answer what they asked, then ask the question that teaches you most about what else they need. The only exceptions: they asked you outright for a recommendation, they are in a hurry, they are ready to book or buy, or MioDio plainly does not do what they want. Keep the same answer format.)`;
   }
   return null;
 }

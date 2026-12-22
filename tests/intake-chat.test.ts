@@ -33,7 +33,7 @@ import type { RunAiJobInput, RunAiJobResult } from "../src/lib/ai/run";
 import { chatInstructions, cleanReasons, readBudget, readChatData, splitAnswer, type OfferInfo } from "../src/lib/intake/format";
 import { parseChat } from "../src/lib/intake/validate";
 import { chatTurn, type IntakeStore, type SessionRow, type TurnChanges } from "../src/lib/intake/chat";
-import { CHAT_CLOSING, LAST_AI_MESSAGE, RECOMMEND_FROM, WRAP_UP_FROM, paceNote } from "../src/lib/intake/pace";
+import { CHAT_CLOSING, EXPLORE_UNTIL, LAST_AI_MESSAGE, RECOMMEND_FROM, WRAP_UP_FROM, paceNote } from "../src/lib/intake/pace";
 import { TEMPLATE, writeBrief, type Brief, type BriefSession, type BriefStore } from "../src/lib/intake/brief";
 import { intakeAlertPlan } from "../src/lib/intake/alerts";
 import { corsHeaders } from "../src/lib/capture/cors";
@@ -180,7 +180,7 @@ describe("one chat turn", () => {
       askBudget: true, offerBooking: true,
     });
     // The fixed instructions lead; the transcript follows.
-    expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }] });
+    expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: paceNote(1) }] });
     expect(calls[0].instructions.startsWith("FIT RULES")).toBe(true);
     expect(saved[0].entries.map((e) => e.role)).toEqual(["user", "assistant"]);
     expect(saved[0].conversation).toBe("conv-1");
@@ -252,8 +252,9 @@ describe("one chat turn", () => {
     { role: "user" as const, text: `m${i}`, at: "t" }, { role: "assistant" as const, text: `r${i}`, at: "t" },
   ]).flat();
 
-  it("no reminder early on; later a reminder follows the transcript and is never saved", async () => {
-    expect([1, RECOMMEND_FROM - 1].map(paceNote)).toEqual([null, null]);
+  it("reminds it not to recommend too soon, and later to recommend and wrap up; a reminder follows the transcript and is never saved", async () => {
+    expect([1, EXPLORE_UNTIL].map((n) => /do not say which service fits yet/.test(paceNote(n) ?? ""))).toEqual([true, true]);
+    expect([EXPLORE_UNTIL + 1, RECOMMEND_FROM - 1].map(paceNote)).toEqual([null, null]);
     expect(paceNote(RECOMMEND_FROM)).toMatch(/not recommended anything yet/);
     expect(paceNote(WRAP_UP_FROM)).toMatch(/bring it to a close/);
 
