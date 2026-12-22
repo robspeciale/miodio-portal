@@ -3,6 +3,7 @@
 // thread shows: the client's message right away, then a "typing" bubble
 // with three bouncing dots until the AI's reply comes back.
 // Must sit inside the <form>, because useFormStatus reads its parent form.
+import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 
 type Props = {
@@ -36,6 +37,20 @@ export function TestChatSending({ clientLabel, chatLabel, typingLabel }: Props) 
       </li>
     </ol>
   );
+}
+
+// The message box. It empties as soon as the message is sent (the form has
+// already taken its own copy by then), so the text does not sit there as if
+// it was never sent.
+export function TestChatMessageBox({ className }: { className: string }) {
+  const { pending } = useFormStatus();
+  const box = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (pending && box.current) box.current.value = "";
+  }, [pending]);
+  // Read-only until the reply comes: React clears the form at that moment,
+  // which would throw away anything typed while waiting.
+  return <textarea ref={box} name="message" rows={3} maxLength={2000} required readOnly={pending} className={className} />;
 }
 
 // The Send button, greyed out while sending so the message is not sent twice.
