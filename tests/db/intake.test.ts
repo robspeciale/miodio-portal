@@ -45,8 +45,8 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
     // and its version 4 gets the full picture before recommending (20261222120000).
     it("start at version 1; the newest use the Strategy Session name", async () => {
       const rows = await as("super1", "aal2", (q) => q("select key, version, body from public.ai_prompts where key like 'intake_chat.%' order by key, version"));
-      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5"]);
-      const fit = String(rows[6].body);
+      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5", "intake_chat.fit_rules v6"]);
+      const fit = String(rows[7].body);
       expect(fit).toContain("MioDio Command Center");
       expect(fit).toContain("Strategy Session");
       expect(fit).not.toContain("Clarity Session");
@@ -54,18 +54,19 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(fit).toContain("WHEN THE RECOMMENDATION IS NOT WHAT THEY WANT");
       expect(fit).toContain("HOW YOU SOUND"); // friendly and fun (Rob, 2026-12-22)
       expect(fit).toContain("It includes automations too: the AI bots inside it run and maintain them"); // Command Center
+      expect(fit).toContain("they want your opinion, so give it"); // "what would you recommend?" gets an answer
       expect(fit.startsWith("You are the chat on miodiollc.com")).toBe(true); // no stray blank lines
     });
 
     it("a superadmin saves a new version, which is audited; nobody else can", async () => {
       const result = await as("super1", "aal2", async (q) => {
         const [{ v }] = await q(`select public.intake_prompt_save('intake_chat.fit_rules', '  New rules  ') as v`);
-        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 6`);
+        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 7`);
         await q("reset role");
         const audit = await q(`select action from public.audit_log where target_table = 'ai_prompts' and at = now()`);
         return { v, body: row.body, audit: audit.map((a) => a.action) };
       });
-      expect(result).toEqual({ v: 6, body: "New rules", audit: ["ai_prompts.insert"] });
+      expect(result).toEqual({ v: 7, body: "New rules", audit: ["ai_prompts.insert"] });
 
       const save = "select public.intake_prompt_save('intake_chat.brief', 'x')";
       expect(await as("super1", "aal1", (q) => fails(q(save)))).toMatch(/Not allowed/); // no two-factor yet

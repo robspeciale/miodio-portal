@@ -6,7 +6,7 @@
 // Layout: Google button first; then a two-way switch ("Password" or "Email
 // link") that decides what the form asks for; name and company share a row;
 // the password has a show/hide eye and a live checklist of the rule.
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { signInWithGoogle, signUpWithEmail, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
@@ -35,6 +35,14 @@ export function SignUpForm() {
   const [method, setMethod] = useState<"password" | "link">("password");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // On a slow connection someone (or their password manager) can fill the
+  // password in before this code is running. React does not know about that
+  // text and would wipe it at the next update, and "Create account" would then
+  // do nothing. So as soon as the form starts, pick up what is already there.
+  const passwordBox = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (passwordBox.current?.value) setPassword(passwordBox.current.value);
+  }, []);
   // The bot check (Cloudflare Turnstile): "human" turns true once it hands us
   // a token; "checkFailed" when it could not load at all.
   const [human, setHuman] = useState(false);
@@ -132,7 +140,7 @@ export function SignUpForm() {
             <label htmlFor="password" className={label}>{t("createPassword")}</label>
             <div data-glass-host="" className="glass-field relative rounded-xl">
               <AuthGlass kind="field" />
-              <input id="password" name="password" type={showPassword ? "text" : "password"} required
+              <input ref={passwordBox} id="password" name="password" type={showPassword ? "text" : "password"} required
                 autoComplete="new-password" minLength={10} pattern={pattern} title={t("ruleTitle")}
                 value={password} onChange={(ev) => setPassword(ev.target.value)}
                 aria-describedby="password-rules" className={`${inputClass} pr-12`} />

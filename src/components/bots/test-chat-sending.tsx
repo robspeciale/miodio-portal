@@ -3,7 +3,7 @@
 // thread shows: the client's message right away, then a "typing" bubble
 // with three bouncing dots until the AI's reply comes back.
 // Must sit inside the <form>, because useFormStatus reads its parent form.
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useFormStatus } from "react-dom";
 import { isSendKey } from "@/lib/bots/send-key";
 
@@ -21,7 +21,7 @@ export function TestChatSending({ clientLabel, chatLabel, typingLabel }: Props) 
   return (
     <ol className="flex flex-col gap-2" aria-live="polite">
       {message && (
-        <li className="self-end rounded-lg bg-blue/10 px-3 py-2 text-sm">
+        <li className="max-w-[80%] self-end whitespace-pre-wrap break-words rounded-lg bg-blue/10 px-3 py-2 text-sm">
           <span className="block text-xs text-ink-3">{clientLabel}</span>
           {message}
         </li>
@@ -37,6 +37,43 @@ export function TestChatSending({ clientLabel, chatLabel, typingLabel }: Props) 
         </span>
       </li>
     </ol>
+  );
+}
+
+// The part of the chat window that holds the messages. It scrolls inside the
+// window, so the page itself never grows, and it jumps to the newest message
+// when the chat opens, when a message is sent and when the reply arrives.
+// "count" is how many messages there are; a new number means a new message.
+//
+// The reply arrives as a fresh page address, and Next.js then scrolls the
+// page to the top. So we remember where the page was when the message was
+// sent, go back there, and put the cursor back in the message box.
+let pageWasAt: number | null = null;
+export function TestChatScroll({ label, count, children }: { label: string; count: number; children: ReactNode }) {
+  const { pending } = useFormStatus();
+  const area = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (area.current) area.current.scrollTop = area.current.scrollHeight;
+    if (pending) {
+      pageWasAt = window.scrollY;
+      return;
+    }
+    if (pageWasAt === null) return; // the page just opened: nothing was sent yet
+    const top = pageWasAt;
+    // One frame later: after Next.js has done its own scrolling.
+    const frame = requestAnimationFrame(() => {
+      pageWasAt = null;
+      window.scrollTo(0, top);
+      area.current?.closest("form")?.querySelector("textarea")?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [pending, count]);
+  // "relative" keeps the hidden screen-reader text inside this box; without it
+  // that text would still stretch the page. tabIndex lets keyboard users focus the messages and scroll with the arrow keys.
+  return (
+    <div ref={area} role="log" aria-label={label} tabIndex={0} className="relative flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain p-4">
+      {children}
+    </div>
   );
 }
 
@@ -60,7 +97,7 @@ export function TestChatMessageBox({ className }: { className: string }) {
   }
   // Read-only until the reply comes: React clears the form at that moment,
   // which would throw away anything typed while waiting.
-  return <textarea ref={box} name="message" rows={3} maxLength={2000} required readOnly={pending} onKeyDown={onKeyDown} className={className} />;
+  return <textarea ref={box} name="message" rows={2} maxLength={2000} required readOnly={pending} onKeyDown={onKeyDown} className={className} />;
 }
 
 // The Send button, greyed out while sending so the message is not sent twice.
