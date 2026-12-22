@@ -174,6 +174,8 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
   });
 
   it("shows the sign-in page (screenshots in dark and light)", async () => {
+    const require = createRequire(import.meta.url);
+    const { chromium } = require("playwright");
     const with3d = await chromium.launch(); // 3D on, so the pictures show the real page
     try {
       for (const theme of ["dark", "light"] as const) {
