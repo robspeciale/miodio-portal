@@ -106,8 +106,8 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
   let lastStep = 0;
 
   // A browser window with a built-in virtual passkey device, in dark or light mode.
-  async function newContext(theme: "dark" | "light" = "dark") {
-    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: theme });
+  async function newContext(theme: "dark" | "light" = "dark", from: Browser = browser) {
+    const context = await from.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: theme });
     if (theme === "light") await context.addCookies([{ name: "theme", value: "light", url: APP }]);
     return context;
   }
@@ -156,7 +156,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
       "insert into public.staff_members (user_id, role, email, full_name) values ($1, 'superadmin', $2, 'E2E Superadmin')",
       [userIds[0], staffEmail],
     );
-    browser = await chromium.launch();
+    // The sign-in and sign-up pages have a 3D background. CI has no graphics
+    // card, so drawing it takes many seconds and the forms could miss their
+    // time limits. 3D is off here; the page then shows its plain navy panel.
+    // Only the screenshot test below opens a browser with 3D on.
+    browser = await chromium.launch({ args: ["--disable-3d-apis"] });
   }, 60_000);
 
   afterAll(async () => {
@@ -170,13 +174,18 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
   });
 
   it("shows the sign-in page (screenshots in dark and light)", async () => {
-    for (const theme of ["dark", "light"] as const) {
-      const context = await newContext(theme);
-      const page = await context.newPage();
-      await page.goto(`${APP}/sign-in`);
-      await expect(page.getByRole("heading", { name: "Welcome back" }).isVisible()).resolves.toBe(true);
-      await page.screenshot({ path: join(SHOTS, `sign-in-${theme}.png`), fullPage: true });
-      await context.close();
+    const with3d = await chromium.launch(); // 3D on, so the pictures show the real page
+    try {
+      for (const theme of ["dark", "light"] as const) {
+        const context = await newContext(theme, with3d);
+        const page = await context.newPage();
+        await page.goto(`${APP}/sign-in`);
+        await expect(page.getByRole("heading", { name: "Welcome back" }).isVisible()).resolves.toBe(true);
+        await page.screenshot({ path: join(SHOTS, `sign-in-${theme}.png`), fullPage: true });
+        await context.close();
+      }
+    } finally {
+      await with3d.close();
     }
   }, 30_000);
 
