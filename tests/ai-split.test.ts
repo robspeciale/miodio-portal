@@ -18,6 +18,7 @@ vi.mock("../src/lib/new-work/store", () => ({ realInterviewDeps: () => { throw n
 import { pickModel, splitArm, type RunningExperiment } from "../src/lib/ai/picking";
 import { runAiJob, type AiDeps, type AiStore, type ModelRow, type RunAiJobInput, type RunAiJobResult } from "../src/lib/ai/run";
 import { runPractice } from "../src/lib/ai/practice";
+import { paceNote } from "../src/lib/intake/pace";
 
 const EXP: RunningExperiment = { id: "exp-1", model_a_id: "neon", model_b_id: "opus", share_b_percent: 50 };
 const settings = { default_model_id: "opus", backup_model_id: "sonnet", saver_model_id: "sonnet" };
@@ -189,7 +190,7 @@ describe("runPractice", () => {
 
   it("sends each message with the conversation so far, hides the JSON block, and flags an unlisted price", async () => {
     const runAi = vi.fn(async (input: RunAiJobInput) =>
-      input.messages.length === 1 ? answer("Hello there!\n```json\n{}\n```") : answer("That would be $9,999."));
+      input.messages.length === 2 ? answer("Hello there!\n```json\n{}\n```") : answer("That would be $9,999."));
     const r = await runPractice(
       { job: "intake_chat", modelId: "haiku", history: [], messages: ["Hi", "What does it cost?"] },
       { setup: { instructions: "RULES", allowedCents: [150000] }, runAi },
@@ -198,6 +199,7 @@ describe("runPractice", () => {
     expect(runAi.mock.calls[0][0]).toMatchObject({ job: "intake_chat", practiceModelId: "haiku", instructions: "RULES" });
     expect(runAi.mock.calls[1][0]).toMatchObject({ conversationId: "c-1", messages: [
       { role: "user", content: "Hi" }, { role: "assistant", content: "Hello there!" }, { role: "user", content: "What does it cost?" },
+      { role: "user", content: paceNote(2) }, // the real chat's reminder, after the conversation
     ] });
     expect(r.transcript.map((e) => [e.role, e.text, e.role === "model" ? e.priceFlag : null])).toEqual([
       ["visitor", "Hi", null], ["model", "Hello there!", false],
