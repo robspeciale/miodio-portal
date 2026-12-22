@@ -40,7 +40,7 @@ export function paceNote(visitorMessages: number): string | null {
     return `${NOTE_START}if you have not recommended anything yet, do it in this reply with what you know, and state any guess you make. If you have, continue from where the chat is. Keep the same answer format.)`;
   }
   if (visitorMessages <= EXPLORE_UNTIL) {
-    return `${NOTE_START}it is early, so do not say which service fits yet and leave "recommendations" out. Answer what they asked, then ask the question that teaches you most about what else they need. The only exceptions: they asked you outright for a recommendation, they are in a hurry, or MioDio plainly does not do what they want. Keep the same answer format.)`;
+    return `${NOTE_START}it is early, so do not say which service fits yet and leave "recommendations" out. Answer what they asked, then ask the question that teaches you most about what else they need. The only exceptions: they asked you outright for a recommendation, they are in a hurry, they are ready to book or buy, or MioDio plainly does not do what they want. Keep the same answer format.)`;
   }
   return null;
 }
