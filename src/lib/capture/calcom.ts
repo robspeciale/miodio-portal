@@ -25,11 +25,11 @@ export function verifyCalSignature(rawBody: string, header: string | null, secre
   return timingSafeEqual(expected, Buffer.from(header, "hex"));
 }
 
-export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff";
-const BOOKING_TYPES: readonly BookingType[] = ["clarity_remote", "clarity_onsite", "kickoff"];
+export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
+const BOOKING_TYPES: readonly BookingType[] = ["clarity_remote", "clarity_onsite", "kickoff", "plan_review"];
 
 // Which Cal.com event types the portal tracks, from CALCOM_EVENT_TYPES,
-// e.g. "123=clarity_remote,456=clarity_onsite,789=kickoff" (the numbers are
+// e.g. "123=clarity_remote,456=clarity_onsite,789=kickoff,12=plan_review" (the numbers are
 // the event type ids shown in Cal.com). Other event types are ignored.
 export function eventTypeMap(setting = process.env.CALCOM_EVENT_TYPES ?? ""): Map<string, BookingType> {
   const map = new Map<string, BookingType>();

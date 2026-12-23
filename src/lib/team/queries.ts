@@ -182,7 +182,7 @@ export const listUnreadClientThreads = cache(async (): Promise<UnreadThread[]> =
     .sort((a, b) => a.at.localeCompare(b.at));
 });
 
-export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff";
+export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
 export type BookingStatus = "held" | "confirmed" | "released" | "cancelled";
 
 // A Cal.com booking as the team screens show it.

@@ -101,7 +101,7 @@ describe("answer format", () => {
     expect(data).toEqual({
       recommendations: [{ offer: "ai_fibers", reason: "Built for you" }],
       alternatives: [{ offer: "custom_software", reason: "" }],
-      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true,
+      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true, plan: null,
     });
     expect(readBudget({ low: 5000, high: null })).toEqual({ lowCents: 500000, highCents: null });
     expect(readBudget({ low: 5000, high: 100 })).toBeNull();
@@ -124,6 +124,10 @@ describe("answer format", () => {
   });
 });
 
+// The open times the pretend calendar has.
+const TIMES = ["2027-01-05T15:00:00.000Z", "2027-01-05T19:00:00.000Z"];
+const openTimes = async () => TIMES;
+
 // A pretend store that remembers what was saved.
 function makeStore(session: Partial<SessionRow> | null = {}) {
   const saved: TurnChanges[] = [];
@@ -131,7 +135,7 @@ function makeStore(session: Partial<SessionRow> | null = {}) {
   const audits: { action: string; details: Record<string, unknown> }[] = [];
   const store: IntakeStore = {
     loadSession: async (id) => (session === null || id !== SESSION ? null : {
-      id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, ...session,
+      id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, ...session,
     }),
     startSession: async () => SESSION,
     saveTurn: async (_s, _u, changes) => { saved.push(changes); },
@@ -159,7 +163,7 @@ describe("one chat turn", () => {
   it("someone else's chat is 'not found'; nothing is asked or saved", async () => {
     const { store, saved } = makeStore({ user_id: "someone-else" });
     const runAi = runAiWith();
-    expect(await chatTurn(turn("hi"), { store, runAi, scheduleBrief: vi.fn() })).toEqual({ notFound: true });
+    expect(await chatTurn(turn("hi"), { store, runAi, scheduleBrief: vi.fn(), openTimes })).toEqual({ notFound: true });
     expect(runAi).not.toHaveBeenCalled();
     expect(saved).toEqual([]);
   });
@@ -171,13 +175,13 @@ describe("one chat turn", () => {
       alternatives: [{ offer: "mcc_starter", reason: "If you want to run it yourself" }],
       askBudget: true, offerBooking: true,
     })));
-    const result = await chatTurn(turn("We drown in invoices"), { store, runAi, scheduleBrief: vi.fn() });
+    const result = await chatTurn(turn("We drown in invoices"), { store, runAi, scheduleBrief: vi.fn(), openTimes });
     expect(result).toEqual({
       mode: "ai", intakeSessionId: SESSION, livePlanId: "plan-1",
       reply: "AI Fibers fit, and MioDio Command Center Starter is $2,500.",
       recommendations: [{ offer: "ai_fibers", name: "AI Fibers", reason: "You want it built for you" }],
       alternatives: [{ offer: "mcc_starter", name: "MioDio Command Center Starter", reason: "If you want to run it yourself", listedPriceCents: 250000 }],
-      askBudget: true, offerBooking: true,
+      askBudget: true, offerBooking: true, bookingTimes: TIMES,
     });
     // The fixed instructions lead; the transcript follows.
     expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: paceNote(1) }] });
@@ -191,7 +195,7 @@ describe("one chat turn", () => {
   it("continues the chat's conversation and saves the budget in cents; never asks for it twice", async () => {
     const { store, saved } = makeStore({ ai_conversation_id: "conv-9", has_budget: true });
     const runAi = runAiWith(ok(answer("Thanks!", { budget: { low: 3000, high: 6000 }, askBudget: true }), "conv-9"));
-    const result = await chatTurn(turn("Between $3,000 and $6,000"), { store, runAi, scheduleBrief: vi.fn() });
+    const result = await chatTurn(turn("Between $3,000 and $6,000"), { store, runAi, scheduleBrief: vi.fn(), openTimes });
     expect(calls[0].conversationId).toBe("conv-9");
     expect(result).not.toHaveProperty("askBudget");
     expect(saved[0].budget).toEqual({ low_cents: 300000, high_cents: 600000 });
@@ -200,7 +204,7 @@ describe("one chat turn", () => {
   it.each(["cap", "conversation_limit", "unavailable"] as const)("paused (%s): the site runs its script, never an error", async (reason) => {
     const { store, saved } = makeStore();
     const runAi = runAiWith({ paused: true, reason });
-    expect(await chatTurn(turn("hello"), { store, runAi, scheduleBrief: vi.fn() }))
+    expect(await chatTurn(turn("hello"), { store, runAi, scheduleBrief: vi.fn(), openTimes }))
       .toEqual({ mode: "scripted", intakeSessionId: SESSION, livePlanId: null });
     expect(saved).toEqual([{ entries: [expect.objectContaining({ role: "user", text: "hello" })], mode: "scripted" }]);
   });
@@ -210,7 +214,7 @@ describe("one chat turn", () => {
     const runAi = runAiWith();
     const result = await chatTurn(turn("Build it for me", {
       answers: { buildOrRun: "built" }, recommendations: [{ offer: "ai_fibers", reason: "Built for you" }, { offer: "nope", reason: "" }],
-    }), { store, runAi, scheduleBrief: vi.fn() });
+    }), { store, runAi, scheduleBrief: vi.fn(), openTimes });
     expect(result).toEqual({ mode: "scripted", intakeSessionId: SESSION, livePlanId: "plan-1" });
     expect(runAi).not.toHaveBeenCalled();
     expect(saved[0]).toMatchObject({ answers: { buildOrRun: "built" }, mode: "scripted" });
@@ -220,7 +224,7 @@ describe("one chat turn", () => {
   it("an invented price is asked for once more; a clean second answer is used", async () => {
     const { store, audits } = makeStore();
     const runAi = runAiWith(ok(answer("AI Fibers start at $1,800.", {})), ok(answer("The team quotes AI Fibers after a Strategy Session.", {})));
-    const result = await chatTurn(turn("How much are AI Fibers?"), { store, runAi, scheduleBrief: vi.fn() });
+    const result = await chatTurn(turn("How much are AI Fibers?"), { store, runAi, scheduleBrief: vi.fn(), openTimes });
     expect(result).toMatchObject({ mode: "ai", reply: "The team quotes AI Fibers after a Strategy Session." });
     expect(calls).toHaveLength(2);
     expect(calls[1].conversationId).toBe("conv-1");
@@ -233,7 +237,7 @@ describe("one chat turn", () => {
     const runAi = runAiWith(ok(answer("About $1,800.", {})), ok(answer("Roughly $2k.", {
       recommendations: [{ offer: "custom_software", reason: "Usually $20,000" }],
     })));
-    const result = await chatTurn(turn("Price?"), { store, runAi, scheduleBrief: vi.fn() });
+    const result = await chatTurn(turn("Price?"), { store, runAi, scheduleBrief: vi.fn(), openTimes });
     expect(result).toMatchObject({ reply: QUOTED_PRICE_FALLBACK, recommendations: [{ offer: "custom_software", reason: "" }] });
     expect(saved[0].entries[1].text).toBe(QUOTED_PRICE_FALLBACK);
     expect(audits).toEqual([{ action: "ai.price_fallback", details: { job: "intake_chat", amounts: 2 } }]);
@@ -242,7 +246,7 @@ describe("one chat turn", () => {
   it("a figure the visitor typed may be repeated", async () => {
     const { store } = makeStore();
     const runAi = runAiWith(ok(answer("A $4,000 budget works well for AI Fibers.", {})));
-    expect(await chatTurn(turn("My budget is $4,000"), { store, runAi, scheduleBrief: vi.fn() }))
+    expect(await chatTurn(turn("My budget is $4,000"), { store, runAi, scheduleBrief: vi.fn(), openTimes }))
       .toMatchObject({ reply: "A $4,000 budget works well for AI Fibers." });
     expect(calls).toHaveLength(1);
   });
@@ -259,7 +263,7 @@ describe("one chat turn", () => {
     expect(paceNote(WRAP_UP_FROM)).toMatch(/bring it to a close/);
 
     const { store, saved } = makeStore({ transcript: past(RECOMMEND_FROM - 1) });
-    await chatTurn(turn("and another thing"), { store, runAi: runAiWith(ok(answer("Sure.", {}))), scheduleBrief: vi.fn() });
+    await chatTurn(turn("and another thing"), { store, runAi: runAiWith(ok(answer("Sure.", {}))), scheduleBrief: vi.fn(), openTimes });
     expect(calls[0].messages.at(-2)).toEqual({ role: "user", content: "and another thing" });
     expect(calls[0].messages.at(-1)?.content).toBe(paceNote(RECOMMEND_FROM));
     expect(saved[0].entries.map((e) => e.text)).toEqual(["and another thing", "Sure."]);
@@ -267,14 +271,14 @@ describe("one chat turn", () => {
 
   it("the last AI message is answered; after it the fixed closing line costs no AI call", async () => {
     const last = makeStore({ transcript: past(LAST_AI_MESSAGE - 1) });
-    await chatTurn(turn("still here"), { store: last.store, runAi: runAiWith(ok(answer("Yes.", {}))), scheduleBrief: vi.fn() });
+    await chatTurn(turn("still here"), { store: last.store, runAi: runAiWith(ok(answer("Yes.", {}))), scheduleBrief: vi.fn(), openTimes });
     expect(calls).toHaveLength(1);
 
     const { store, saved } = makeStore({ org_id: "org-1", transcript: past(LAST_AI_MESSAGE) });
     const runAi = runAiWith();
     const scheduleBrief = vi.fn();
-    expect(await chatTurn(turn("one more"), { store, runAi, scheduleBrief })).toEqual({
-      mode: "ai", intakeSessionId: SESSION, livePlanId: null, reply: CHAT_CLOSING, offerBooking: true,
+    expect(await chatTurn(turn("one more"), { store, runAi, scheduleBrief, openTimes })).toEqual({
+      mode: "ai", intakeSessionId: SESSION, livePlanId: null, reply: CHAT_CLOSING, offerBooking: true, bookingTimes: TIMES,
     });
     expect(runAi).not.toHaveBeenCalled();
     expect(scheduleBrief).not.toHaveBeenCalled();
@@ -284,18 +288,18 @@ describe("one chat turn", () => {
   it("a turned-down recommendation is cleared from the plan", async () => {
     const { store, plans } = makeStore();
     const runAi = runAiWith(ok(answer("What part felt off?", { recommendations: [] })));
-    expect(await chatTurn(turn("not what I want"), { store, runAi, scheduleBrief: vi.fn() })).toMatchObject({ recommendations: [] });
+    expect(await chatTurn(turn("not what I want"), { store, runAi, scheduleBrief: vi.fn(), openTimes })).toMatchObject({ recommendations: [] });
     expect(plans).toEqual([{ recs: [], alts: [] }]);
   });
 
   it("a chat that belongs to a lead rewrites the brief after the response", async () => {
     const { store } = makeStore({ org_id: "org-1" });
     const scheduleBrief = vi.fn();
-    await chatTurn(turn("One more thing"), { store, runAi: runAiWith(ok(answer("Noted.", {}))), scheduleBrief });
+    await chatTurn(turn("One more thing"), { store, runAi: runAiWith(ok(answer("Noted.", {}))), scheduleBrief, openTimes });
     expect(scheduleBrief).toHaveBeenCalledWith(SESSION);
     const anon = makeStore();
     const none = vi.fn();
-    await chatTurn(turn("hi"), { store: anon.store, runAi: runAiWith(ok(answer("Hi.", {}))), scheduleBrief: none });
+    await chatTurn(turn("hi"), { store: anon.store, runAi: runAiWith(ok(answer("Hi.", {}))), scheduleBrief: none, openTimes });
     expect(none).not.toHaveBeenCalled();
   });
 });

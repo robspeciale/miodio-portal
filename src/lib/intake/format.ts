@@ -13,6 +13,7 @@
 //   * runs the price guard over everything the visitor will see.
 // Pure (no database, no network), so it is easy to test: tests/intake-chat.test.ts.
 import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
+import { readPlanCard, type PlanCard } from "./plan-card";
 
 // One active offer from the catalog (public.offers), as the chat needs it.
 export type OfferInfo = {
@@ -35,7 +36,8 @@ export type ChatData = {
   alternatives: PlanItem[] | null;
   budget: { lowCents: number; highCents: number | null } | null;
   askBudget: boolean;
-  offerBooking: boolean;
+  offerBooking: boolean; // show the open times for the free plan review
+  plan: PlanCard | null; // "Your plan", once the visitor likes the recommendation
 };
 
 const MAX_ITEMS = 4; // at most 4 recommendations (and 4 alternatives) per plan
@@ -67,15 +69,16 @@ export function catalogText(offers: OfferInfo[]): string {
 export const CHAT_FORMAT = `ANSWER FORMAT (required for every reply)
 First write your reply to the visitor as plain text. Then end with exactly one fenced JSON block, like this:
 \`\`\`json
-{"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false}
+{"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false, "plan": {"items": [{"offer": "<catalog key>", "does": ["<one short line>", "<one short line>"]}], "verify": ["<one short line>"]}}
 \`\`\`
 Rules for the JSON block:
 - "recommendations" and "alternatives": include them only in a reply that recommends, and then give the full current list (at most 4 each). Leave them out otherwise.
 - When the visitor turns the recommendation down and you do not have a new one yet, send "recommendations": [] so the old one is cleared.
-- Use only keys from the offer catalog, and only the services: a Strategy Session is offered with "offerBooking", never listed as a recommendation. Never put a price or any amount in a reason.
+- Use only keys from the offer catalog, and only the services: a Strategy Session or a plan review is never listed as a recommendation. Never put a price or any amount in a reason.
 - "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
 - "askBudget": true when this reply asks for the budget comfort range.
-- "offerBooking": true when this reply offers to book a Strategy Session.
+- "plan": only in the reply that shows the visitor their plan, after they said they like the recommendation (or are ready to book or buy), and again in full if it changes. "items": the services they said yes to, each with 2 to 4 lines under "does", at most 15 words each, starting with a verb and using their own examples. "verify": 1 to 3 short lines on what the team should check with them on the call, such as a tool to connect or a detail still unknown. No prices, amounts or dates anywhere in it: the portal adds the listed price itself.
+- "offerBooking": true when this reply shows the plan or invites them to pick a time for the free plan review. The open times then appear under your reply.
 - The JSON block is never shown to the visitor.`;
 
 // The full fixed instructions for the Intake Chat.
@@ -144,6 +147,7 @@ export function readChatData(json: unknown, offers: OfferInfo[]): ChatData {
     budget: readBudget(v.budget),
     askBudget: v.askBudget === true,
     offerBooking: v.offerBooking === true,
+    plan: readPlanCard(v.plan, offers),
   };
 }
 

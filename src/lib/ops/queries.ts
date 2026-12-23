@@ -139,7 +139,7 @@ export type Session = {
   orgId: string | null;
   orgName: string | null;
   attendeeName: string;
-  bookingType: "clarity_remote" | "clarity_onsite" | "kickoff";
+  bookingType: "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
   startsAt: string;
   endsAt: string;
   status: "held" | "confirmed";

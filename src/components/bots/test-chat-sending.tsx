@@ -53,7 +53,14 @@ export function TestChatScroll({ label, count, children }: { label: string; coun
   const { pending } = useFormStatus();
   const area = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (area.current) area.current.scrollTop = area.current.scrollHeight;
+    const box = area.current;
+    if (box) {
+      // The newest message starts at the top when it (with a plan and the open
+      // times under it) is taller than the window; else scroll to the end.
+      const latest = pending ? null : box.querySelector<HTMLElement>("[data-latest]");
+      const end = box.scrollHeight - box.clientHeight;
+      box.scrollTop = latest ? Math.min(end, latest.offsetTop - 16) : end;
+    }
     if (pending) {
       pageWasAt = window.scrollY;
       return;
