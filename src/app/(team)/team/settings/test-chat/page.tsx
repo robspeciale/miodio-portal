@@ -146,9 +146,9 @@ function YourPlan({ plan, t }: { plan: PlanCard; t: Awaited<ReturnType<typeof ge
           </ul>
         </div>
       ))}
-      <p className="mt-3 border-t border-hair pt-3 text-ink-3">{t("plan.verify")}</p>
+      <p className="mt-3 border-t border-hair pt-3">{t("plan.verify")}</p>
       {plan.verify.length > 0 && (
-        <ul className="mt-1 list-disc pl-5 text-ink-3">
+        <ul className="mt-1 list-disc pl-5 text-ink-2">
           {plan.verify.map((line) => <li key={line}>{line}</li>)}
         </ul>
       )}
