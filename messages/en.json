@@ -4389,6 +4389,7 @@
       "client": "Client",
       "chat": "Website chat",
       "typing": "Website chat is typing",
+      "messages": "Chat messages",
       "message": "Your message (Enter sends it, Shift + Enter starts a new line)",
       "send": "Send",
       "newChat": "Start a new chat",

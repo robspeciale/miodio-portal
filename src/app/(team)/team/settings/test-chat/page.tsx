@@ -12,7 +12,7 @@ import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { testToolsOn } from "@/lib/bots/test-tools";
 import { testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
-import { TestChatMessageBox, TestChatSendButton, TestChatSending } from "@/components/bots/test-chat-sending";
+import { TestChatMessageBox, TestChatScroll, TestChatSendButton, TestChatSending } from "@/components/bots/test-chat-sending";
 import { Empty, Field, PageHeader, Panel, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
 type Line = { role: "user" | "assistant"; text: string };
@@ -66,27 +66,35 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
       {org && (
         <Panel title={t("chatTitle")} className="mt-4">
           <p className="mb-3 text-xs text-ink-3">{t("chatIntro")}</p>
-          {lines.length === 0 ? <Empty>{t("noLines")}</Empty> : (
-            <ol className="mb-4 flex flex-col gap-2">
-              {lines.map((l, i) => (
-                <li key={i} className={l.role === "user" ? "self-end rounded-lg bg-blue/10 px-3 py-2 text-sm" : "self-start rounded-lg bg-ink/5 px-3 py-2 text-sm"}>
-                  <span className="block text-xs text-ink-3">{l.role === "user" ? t("client") : t("chat")}</span>
-                  {l.text}
-                </li>
-              ))}
-            </ol>
-          )}
-          <form action={testChatSend} className="flex flex-col gap-3">
+          {/* The chat window: a fixed height, the messages scroll in the middle and
+              the message box stays at the bottom. The whole window is the form,
+              so the message area can tell when a message is being sent. */}
+          <form action={testChatSend} className="mx-auto flex h-[36rem] max-h-[75dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-hair bg-surface-2">
             <input type="hidden" name="org" value={org} />
             <input type="hidden" name="session" value={session} />
-            {/* The client's message and a typing bubble while the AI answers. */}
-            <TestChatSending clientLabel={t("client")} chatLabel={t("chat")} typingLabel={t("typing")} />
-            <Field label={t("message")}>
-              <TestChatMessageBox className={`${input} resize-y`} />
-            </Field>
-            <div className="flex flex-wrap gap-3">
-              <TestChatSendButton label={t("send")} className={buttonPrimary} />
+            <div className="flex items-center justify-between gap-3 border-b border-hair px-4 py-2.5">
+              <p className="text-sm font-medium">{t("chat")}</p>
               {session && <Link href={`/team/settings/test-chat?org=${org}`} className={buttonSecondary}>{t("newChat")}</Link>}
+            </div>
+            <TestChatScroll label={t("messages")} count={lines.length}>
+              {lines.length === 0 ? <Empty>{t("noLines")}</Empty> : (
+                <ol className="flex flex-col gap-2">
+                  {lines.map((l, i) => (
+                    <li key={i} className={`max-w-[80%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${l.role === "user" ? "self-end bg-blue/10" : "self-start bg-ink/5"}`}>
+                      <span className="block text-xs text-ink-3">{l.role === "user" ? t("client") : t("chat")}</span>
+                      {l.text}
+                    </li>
+                  ))}
+                </ol>
+              )}
+              {/* The client's message and a typing bubble while the AI answers. */}
+              <TestChatSending clientLabel={t("client")} chatLabel={t("chat")} typingLabel={t("typing")} />
+            </TestChatScroll>
+            <div className="flex items-end gap-3 border-t border-hair p-3">
+              <Field label={t("message")} className="min-w-0 flex-1">
+                <TestChatMessageBox className={`${input} resize-none`} />
+              </Field>
+              <TestChatSendButton label={t("send")} className={buttonPrimary} />
             </div>
           </form>
           {session && (

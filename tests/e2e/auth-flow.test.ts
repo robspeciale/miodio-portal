@@ -465,10 +465,9 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
   }
 
   async function signUp(page: Page, email: string, method: "password" | "link") {
-    // The form is filled and sent up to two times. Now and then in CI the
-    // first try never shows "check your inbox" (the bot check talks to
-    // Cloudflare over the internet). The test then prints what the page shows,
-    // so the cause can be found, and starts the form again from the top.
+    // The form is filled and sent up to two times, because the bot check talks
+    // to Cloudflare over the internet. When nothing happens, the test prints
+    // what the page shows, so the cause can be found, and starts again.
     for (let attempt = 1; ; attempt++) {
       if (await fillAndSendSignUp(page, email, method, attempt === 1)) break;
       const button = page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" });
@@ -511,6 +510,30 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signUp(page, email, "link");
     await context.close();
   }, 120_000); // room for one retry of the sign-up form
+
+  // On a slow connection a visitor can type before the page's code is running.
+  // The password was then wiped and "Create account" did nothing.
+  it("sign-up keeps a password typed before the page has finished loading", async () => {
+    const context = await newContext();
+    const page = await context.newPage();
+    // Hold the page's own code back for a second and a half.
+    await page.route("**/_next/static/**/*.js*", async (route: { continue: () => Promise<void> }) => {
+      await new Promise((done) => setTimeout(done, 1_500));
+      await route.continue();
+    });
+    await page.goto(`${APP}/sign-up`, { waitUntil: "commit" });
+    const password = page.getByLabel("Create a password");
+    await password.fill(PASSWORD);
+    // The show/hide button works only once the code runs, so keep trying it.
+    const show = page.getByRole("button", { name: "Show password" });
+    const hide = page.getByRole("button", { name: "Hide password" });
+    await expect.poll(async () => {
+      if (await show.isVisible()) await show.click();
+      return hide.isVisible();
+    }, { timeout: 20_000 }).toBe(true);
+    expect(await password.inputValue()).toBe(PASSWORD);
+    await context.close();
+  }, 40_000);
 
   // Runs last: it changes the client's password, which the tests above use.
   it("a signed-in client can set a new password from Account > Security", async () => {
