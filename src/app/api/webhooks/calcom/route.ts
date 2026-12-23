@@ -6,7 +6,7 @@
 //   Events:  Booking created, Booking requested, Booking rescheduled,
 //            Booking cancelled, Booking rejected
 // and list the tracked event types in CALCOM_EVENT_TYPES
-// ("<id>=clarity_remote,<id>=clarity_onsite,<id>=kickoff").
+// ("<id>=clarity_remote,<id>=clarity_onsite,<id>=kickoff,<id>=plan_review").
 //
 // Steps (plan, "Webhook rules"): check the signature before reading the
 // body; process each event once; answer fast.
@@ -28,7 +28,7 @@
 import { readCapped } from "@/lib/capture/public-route";
 import { parseCalWebhook, SIGNATURE_HEADER, verifyCalSignature } from "@/lib/capture/calcom";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recordBooking, sendAccountLink } from "@/lib/capture/writes";
+import { recordBooking, recordChatReview, sendAccountLink } from "@/lib/capture/writes";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { scheduleBriefForOrg } from "@/lib/intake/brief";
 
@@ -54,7 +54,9 @@ export async function POST(request: Request) {
 
   try {
     const db = createAdminClient();
-    const saved = await recordBooking(db, {
+    // Booked from the website chat: also tie it to that chat.
+    const fromChat = b.chatId && b.trigger === "BOOKING_CREATED" ? await recordChatReview(db, b.chatId, b) : null;
+    const saved = fromChat ?? await recordBooking(db, {
       p_trigger: b.trigger,
       p_uid: b.uid,
       p_previous_uid: b.previousUid,

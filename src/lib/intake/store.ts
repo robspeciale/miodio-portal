@@ -177,8 +177,11 @@ export function realBookDeps(portalOrigin: string, db: SupabaseClient = createAd
     })) as { needs_account: boolean };
     return { needsAccount: saved.needs_account };
   };
+  const who = (p_session: string, p_user: string) => ({ p_session, p_user });
+  const claimReview: BookStore["claimReview"] = async (s, u) => check(await db.rpc("intake_review_claim", who(s, u))) === true;
+  const releaseReview: BookStore["releaseReview"] = async (s, u) => { check(await db.rpc("intake_review_release", who(s, u))); };
   return {
-    store: { loadSession, saveTurn, saveReview },
+    store: { loadSession, saveTurn, saveReview, claimReview, releaseReview },
     calendar: reviewCalendar(),
     sendAccountLink: (email) => sendAccountLink(db, email, portalOrigin),
     scheduleBrief,

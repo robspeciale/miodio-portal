@@ -179,6 +179,7 @@ describe("booking the plan review", () => {
       store: {
         loadSession: vi.fn(async (): Promise<SessionRow | null> => session),
         saveTurn: vi.fn(async (_s: string, _u: string, c: TurnChanges) => { lines.push(...c.entries); }),
+        claimReview: vi.fn(async () => true), releaseReview: vi.fn(async () => {}),
         saveReview: vi.fn(async () => ({ needsAccount })),
       },
       calendar: { openTimes: vi.fn(async () => open), book: vi.fn(async () => result) },
@@ -216,10 +217,22 @@ describe("booking the plan review", () => {
     expect(deps.calendar.book).not.toHaveBeenCalled();
   });
 
-  it("a double tap: the second one, refused by the calendar, still answers booked", async () => {
-    const { deps } = setup({ result: { ok: false, reason: "refused" } });
-    deps.store.loadSession.mockResolvedValueOnce(row()).mockResolvedValueOnce(row({ review_starts_at: T1 }));
-    expect(await bookPlanReview(input, deps)).toMatchObject({ status: "booked", startsAt: T1 });
+  it("two tabs at once: only one reaches the calendar", async () => {
+    const { deps } = setup();
+    deps.store.claimReview.mockResolvedValue(false);
+    expect(await bookPlanReview(input, deps)).toMatchObject({ status: "unsure" }); // the other is still under way
+    deps.store.loadSession.mockResolvedValueOnce(row()).mockResolvedValueOnce(row({ review_starts_at: T2 }));
+    expect(await bookPlanReview(input, deps)).toMatchObject({ status: "booked", startsAt: T2 }); // the other is done
+    expect(deps.calendar.book).not.toHaveBeenCalled();
+  });
+
+  it("a clear no lets them try again at once; no clear answer does not", async () => {
+    const no = setup({ result: { ok: false, reason: "refused" } });
+    await bookPlanReview(input, no.deps);
+    expect(no.deps.store.releaseReview).toHaveBeenCalledOnce();
+    const unsure = setup({ result: { ok: false, reason: "unsure" } });
+    await bookPlanReview(input, unsure.deps);
+    expect(unsure.deps.store.releaseReview).not.toHaveBeenCalled();
   });
 
   it("a time that is gone is never booked: the visitor gets the times that are left", async () => {

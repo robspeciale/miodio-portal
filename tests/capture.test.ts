@@ -189,9 +189,15 @@ describe("Cal.com webhook", () => {
       booking: {
         trigger: "BOOKING_REQUESTED", uid: "cal-uid-1", previousUid: null, eventTypeId: "9001", bookingType: "clarity_remote",
         starts: "2026-12-15T15:00:00.000Z", ends: "2026-12-15T16:00:00.000Z",
-        attendeeName: "Ana Smith", attendeeEmail: "ana@example.com", hostEmail: "host@miodiollc.com", hostName: "Host",
+        attendeeName: "Ana Smith", attendeeEmail: "ana@example.com", hostEmail: "host@miodiollc.com", hostName: "Host", chatId: null,
       },
     });
+  });
+  it("a plan review booked in the website chat names its chat", () => {
+    const chat = "50000000-0000-4000-8000-000000000001";
+    const read = (metadata: unknown) => parseCalWebhook(event("BOOKING_CREATED", { ...created, eventTypeId: 9004, metadata }), eventTypeMap("9004=plan_review"));
+    expect(read({ intakeSessionId: chat })).toMatchObject({ booking: { bookingType: "plan_review", chatId: chat } });
+    for (const other of [undefined, {}, { intakeSessionId: "x" }]) expect(read(other)).toMatchObject({ booking: { chatId: null } });
   });
   it("reads a reschedule's previous uid and a cancellation's uid", () => {
     const moved = parseCalWebhook(event("BOOKING_RESCHEDULED", { ...created, uid: "cal-uid-2", rescheduleUid: "cal-uid-1" }), types);

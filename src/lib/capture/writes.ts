@@ -101,4 +101,20 @@ export async function recordBooking(
   };
 }
 
+// A plan review the website chat booked: saved and tied to its chat, also when
+// the chat's own save failed. Null when that chat is unknown (then save it as
+// any other booking). A repeat changes nothing. See intake_plan_review_save.
+export async function recordChatReview(
+  db: SupabaseClient, chatId: string,
+  b: { uid: string; eventTypeId: string | null; starts: string | null; ends: string | null; attendeeName: string | null; attendeeEmail: string | null; hostEmail: string | null; hostName: string | null },
+): Promise<Awaited<ReturnType<typeof recordBooking>> | null> {
+  const chat = check(await db.from("intake_sessions").select("user_id").eq("id", chatId).maybeSingle()) as { user_id: string | null } | null;
+  if (!chat?.user_id) return null;
+  const saved = check(await db.rpc("intake_plan_review_save", {
+    p_session: chatId, p_user: chat.user_id, p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
+    p_name: b.attendeeName, p_email: b.attendeeEmail, p_host_email: b.hostEmail, p_host_name: b.hostName,
+  })) as { booking_id: string; org_id: string | null; needs_account: boolean };
+  return { result: "created", ...saved };
+}
+
 export { check };

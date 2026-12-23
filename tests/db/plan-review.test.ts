@@ -73,6 +73,21 @@ describe.skipIf(!ADMIN_URL)("the free plan review", () => {
     }
   });
 
+  it("one booking attempt per chat at a time, and none once a review is booked", async () => {
+    const claim = async (q: Query, user = VISITOR) => (await one(q, "select public.intake_review_claim($1, $2) as c", [SESSION, user])).c;
+    const release = (q: Query) => q("select public.intake_review_release($1, $2)", [SESSION, VISITOR]);
+    const out = await server(async (q) => {
+      const tries = [await claim(q, U.ownerB), await claim(q), await claim(q)];
+      await release(q);
+      tries.push(await claim(q));
+      await release(q);
+      await q("select public.intake_plan_review_save($1, $2, 'cal-pr-2', '77', now() + interval '1 day', now() + interval '25 hours', 'N', 'n@example.test', null, null)", [SESSION, VISITOR]);
+      return [...tries, await claim(q)];
+    }, chat());
+    expect(out).toEqual([false, true, false, true, false]);
+    expect(await h.as("lead", "aal2", (q) => fails(claim(q)))).toMatch(/permission denied/);
+  });
+
   it("refuses to tie a booking to someone else's chat", async () => {
     expect(await server((q) => fails(save(q, { user: U.ownerB })), chat())).toMatch(/Not this visitor/);
   });

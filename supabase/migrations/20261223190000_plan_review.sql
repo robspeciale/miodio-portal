@@ -12,7 +12,9 @@
 --      hears that the brief is ready
 --   5. public.intake_plan_review_save saves a booking the chat just made and
 --      ties it to the chat
---   6. a new version of the chat's instructions (Team > AI > Prompts)
+--   6. public.intake_review_claim / intake_review_release: only one booking
+--      attempt per chat at a time
+--   7. a new version of the chat's instructions (Team > AI > Prompts)
 --
 -- "Your plan" itself needs no table: it is kept on the chat line it was
 -- shown with (intake_sessions.transcript).
@@ -273,7 +275,42 @@ grant execute on function public.intake_plan_review_save(uuid, uuid, text, text,
   to service_role;
 
 -- ---------------------------------------------------------------------
--- 6. The chat's instructions: "like it, or more to add?", then "Your plan"
+-- 6. One booking attempt per chat at a time. Two browser tabs picking two
+--    times in the same second must not make two real appointments, so an
+--    attempt first claims the chat; the second one is told to wait. The
+--    claim is given back when nothing was booked, and else ends by itself
+--    after 10 minutes (by then the saved booking itself stops a second one).
+-- ---------------------------------------------------------------------
+alter table public.intake_sessions add column review_claimed_at timestamptz;
+
+create function public.intake_review_claim(p_session uuid, p_user uuid) returns boolean
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  -- One UPDATE decides: a second attempt waits for the row, then finds it claimed.
+  update public.intake_sessions s
+     set review_claimed_at = now()
+   where s.id = p_session and s.user_id = p_user
+     and (s.review_claimed_at is null or s.review_claimed_at < now() - interval '10 minutes')
+     and not exists (select 1 from public.bookings b
+                      where b.intake_session_id = p_session and b.booking_type = 'plan_review'
+                        and b.status = 'confirmed' and b.ends_at > now());
+  return found;
+end;
+$$;
+
+create function public.intake_review_release(p_session uuid, p_user uuid) returns void
+language sql security definer set search_path = ''
+as $$
+  update public.intake_sessions set review_claimed_at = null where id = p_session and user_id = p_user;
+$$;
+revoke all on function public.intake_review_claim(uuid, uuid) from public, anon, authenticated, service_role;
+revoke all on function public.intake_review_release(uuid, uuid) from public, anon, authenticated, service_role;
+grant execute on function public.intake_review_claim(uuid, uuid) to service_role;
+grant execute on function public.intake_review_release(uuid, uuid) to service_role;
+
+-- ---------------------------------------------------------------------
+-- 7. The chat's instructions: "like it, or more to add?", then "Your plan"
 --    and the free plan review. Older versions stay in Team > AI > Prompts.
 -- ---------------------------------------------------------------------
 insert into public.ai_prompts (key, version, body, created_by)

@@ -24,6 +24,9 @@ export type BookRequest = {
 export type BookStore = {
   loadSession(id: string): Promise<SessionRow | null>;
   saveTurn(sessionId: string, userId: string, changes: TurnChanges): Promise<void>;
+  // True for one booking attempt per chat at a time; false when another is under way.
+  claimReview(sessionId: string, userId: string): Promise<boolean>;
+  releaseReview(sessionId: string, userId: string): Promise<void>; // nothing was booked: another try is fine
   saveReview(sessionId: string, userId: string, input: BookRequest, booking: BookedReview): Promise<{ needsAccount: boolean }>;
 };
 
@@ -85,14 +88,18 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
   };
   if (!open.includes(input.start)) return taken(open);
 
-  // 3. Book it for real.
+  // 3. Book it for real, one attempt per chat at a time: two tabs must not
+  //    make two appointments.
+  if (!(await store.claimReview(session.id, input.userId))) {
+    const other = (await store.loadSession(session.id))?.review_starts_at;
+    if (other) return { status: "booked", startsAt: other, reply: alreadyBooked(other, input.timeZone) };
+    return { status: "unsure", bookingTimes: [], reply: "A booking from this chat is already going through. Check your email for the invitation, or email sales@miodiollc.com if none arrives in a few minutes." };
+  }
   const result = await calendar.book({ start: input.start, name: input.name, email: input.email, timeZone: input.timeZone, sessionId: session.id });
   if (!result.ok) {
-    // A double tap: the first tap may have booked this very time.
-    const again = await store.loadSession(session.id);
-    if (again?.review_starts_at) {
-      return { status: "booked", startsAt: again.review_starts_at, reply: alreadyBooked(again.review_starts_at, input.timeZone) };
-    }
+    // A clear no: they may try again at once. After no clear answer the claim
+    // stays for a few minutes, because it may be booked after all.
+    if (result.reason === "refused") await store.releaseReview(session.id, input.userId);
     const left = (await calendar.openTimes()) ?? [];
     if (result.reason === "refused" && !left.includes(input.start)) return taken(left);
     const reply = result.reason === "refused"
@@ -103,7 +110,8 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
   }
 
   // 4. It is on the calendar. From here on the answer is "booked", even if
-  //    saving our own copy fails: Cal.com's webhook then brings it in.
+  //    saving our own copy fails: Cal.com's webhook then brings it in and
+  //    ties it to this chat (the booking carries the chat's id).
   let needsAccount = false;
   const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free plan review is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
     `The invitation is on its way to ${input.email}. Someone on our team will go over your plan with you and verify everything before anything gets set up.`;
