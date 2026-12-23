@@ -438,6 +438,57 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
 
   // Open sign-up: any visitor creates an account, confirms the email, and
   // lands in their new free lead account.
+  // Writes down what the sign-up page does after the button press, so a failure
+  // names its cause: clicks, fields the browser refused, form submits, errors
+  // on the page, and the server's replies. Only made-up test data is printed,
+  // and never what a field holds, only how long it is.
+  async function watchSignUp(page: Page) {
+    const server: string[] = [];
+    page.on("pageerror", (e: Error) => server.push(`page error: ${e.message.slice(0, 200)}`));
+    page.on("console", (m: { type(): string; text(): string }) => {
+      if (m.type() === "error") server.push(`console: ${m.text().slice(0, 200)}`);
+    });
+    page.on("request", (r: { method(): string; url(): string }) => {
+      if (r.method() === "POST" && r.url().startsWith(APP)) server.push(`POST ${new URL(r.url()).pathname}`);
+    });
+    page.on("requestfailed", (r: { method(): string; url(): string; failure(): { errorText: string } | null }) => {
+      if (r.url().startsWith(APP) && r.method() === "POST") server.push(`POST failed: ${r.failure()?.errorText}`);
+    });
+    page.on("response", (r: { status(): number; request(): { method(): string }; url(): string }) => {
+      if (r.request().method() === "POST" && r.url().startsWith(APP)) server.push(`reply ${r.status()}`);
+    });
+    await page.addInitScript(() => {
+      const log: string[] = ((window as unknown as { signUpLog: string[] }).signUpLog = []);
+      const name = (t: EventTarget | null) => {
+        const el = t as HTMLElement | null;
+        return `${el?.tagName ?? "?"}${el?.getAttribute?.("name") ? `[${el.getAttribute("name")}]` : ""}`;
+      };
+      for (const type of ["pointerdown", "pointerup", "click", "invalid", "submit", "reset"]) {
+        window.addEventListener(type, (e) => {
+          const at = "clientX" in e ? ` at ${Math.round((e as MouseEvent).clientX)},${Math.round((e as MouseEvent).clientY)}` : "";
+          log.push(`${Math.round(performance.now())}ms ${type} ${name(e.target)}${at}`);
+        }, true);
+      }
+    });
+    return async () => {
+      const seen = await page.evaluate(() => {
+        // The last button that is on screen: the sign-in page can still be in
+        // the document, hidden, after the move to sign-up.
+        const button = [...document.querySelectorAll("button[type=submit]")]
+          .map((el) => el.getBoundingClientRect()).filter((box) => box.width > 0).at(-1);
+        return {
+          events: (window as unknown as { signUpLog?: string[] }).signUpLog?.slice(-20),
+          fields: [...document.querySelectorAll<HTMLInputElement>("form input")].map(
+            (i) => `${i.name}:${i.value.length}${i.validity.valid ? "" : " NOT VALID"}`),
+          button: button && [button.x, button.y, button.width, button.height].map(Math.round).join(","),
+          scrollY: Math.round(window.scrollY),
+          alerts: [...document.querySelectorAll('[role="alert"], [role="status"]')].map((el) => el.textContent?.slice(0, 160)),
+        };
+      }).catch((e: Error) => `page could not be read: ${e.message.slice(0, 200)}`);
+      return JSON.stringify({ seen, server: server.slice(-20) });
+    };
+  }
+
   // Opens sign-up, fills it in and sends it. True once "check your inbox"
   // shows; false if an error note shows or nothing happens within 25 seconds.
   async function fillAndSendSignUp(page: Page, email: string, method: "password" | "link", screenshot: boolean) {
@@ -468,12 +519,13 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // The form is filled and sent up to two times, because the bot check talks
     // to Cloudflare over the internet. When nothing happens, the test prints
     // what the page shows, so the cause can be found, and starts again.
+    const whatHappened = await watchSignUp(page);
     for (let attempt = 1; ; attempt++) {
       if (await fillAndSendSignUp(page, email, method, attempt === 1)) break;
       const button = page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" });
       const disabled = await button.isDisabled().catch(() => "missing");
       const shown = (await page.locator("body").innerText().catch(() => "")).replace(/\s+/g, " ").slice(0, 400);
-      console.warn(`sign-up try ${attempt} (${method}) got no answer. Button disabled: ${disabled}. Page: ${shown}`);
+      console.warn(`sign-up try ${attempt} (${method}) got no answer. Button disabled: ${disabled}. What happened: ${await whatHappened()}`);
       if (attempt === 2) throw new Error(`Sign-up (${method}) got no answer twice. Page: ${shown}`);
     }
     // The account opens only from the link in the email. The branded confirm

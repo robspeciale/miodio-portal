@@ -2,7 +2,7 @@
 // Same rules as the capture routes (src/lib/capture/validate.ts): unknown
 // fields are refused, every text has a shape and a maximum length, and a
 // refusal is one generic 400. The exact contract: docs/intake-chat-api.md.
-import { isObject, onlyKeys, readToken, readUuid } from "../capture/validate";
+import { isObject, onlyKeys, readEmail, readToken, readUuid } from "../capture/validate";
 import type { PlanItem } from "./format";
 
 export type ChatRequest = {
@@ -75,4 +75,43 @@ export function parseChat(body: unknown): ChatRequest | null {
   // The referral and traffic source belong to the start of a chat only.
   if (intakeSessionId && (referralCode || trafficSource)) return null;
   return { intakeSessionId, message, answers, budget, recommendations, referralCode, trafficSource, turnstileToken };
+}
+
+// What the site sends to POST /api/intake/book: the time the visitor picked
+// for the free plan review, and who they are.
+export type BookBody = { intakeSessionId: string; start: string; name: string; email: string; timeZone: string; turnstileToken: string };
+
+export function parseBook(body: unknown): BookBody | null {
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "start", "name", "email", "timeZone", "turnstileToken"])) return null;
+  const intakeSessionId = readUuid(body.intakeSessionId);
+  const start = readStart(body.start);
+  const name = readPersonName(body.name);
+  const email = readEmail(body.email);
+  const timeZone = readTimeZone(body.timeZone);
+  const turnstileToken = readToken(body.turnstileToken);
+  if (!intakeSessionId || !start || !name || !email || !timeZone || !turnstileToken) return null;
+  return { intakeSessionId, start, name, email, timeZone, turnstileToken };
+}
+
+// A name of 1 to 100 characters, on one line.
+export function readPersonName(v: unknown): string | null {
+  const name = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  return name.length >= 1 && name.length <= 100 ? name : null;
+}
+
+// One of the times the portal offered, always as "2027-01-05T15:00:00.000Z".
+export function readStart(v: unknown): string | null {
+  if (typeof v !== "string" || !/^\d{4}-\d{2}-\d{2}T[\d:.]{5,12}Z$/.test(v)) return null;
+  const t = new Date(v);
+  return Number.isNaN(t.getTime()) ? null : t.toISOString();
+}
+
+// A real time zone name such as "America/Chicago".
+export function readTimeZone(v: unknown): string | null {
+  if (typeof v !== "string" || v.length > 60) return null;
+  try {
+    return new Intl.DateTimeFormat("en-US", { timeZone: v }).resolvedOptions().timeZone;
+  } catch {
+    return null;
+  }
 }

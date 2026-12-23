@@ -58,7 +58,7 @@ export type OfferRow = {
 export type BookingRow = {
   id: string;
   org_id: string | null;
-  booking_type: "clarity_remote" | "clarity_onsite" | "kickoff";
+  booking_type: "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
   cal_booking_uid: string;
   starts_at: string;
   attendee_email: string;

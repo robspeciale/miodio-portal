@@ -11,6 +11,9 @@ import { runAiJob } from "../ai/run";
 import { alertAfter } from "../alerts/dispatch";
 import type { OfferInfo, PlanItem } from "./format";
 import type { ChatDeps, IntakeStore, SessionRow, TranscriptEntry } from "./chat";
+import type { BookDeps, BookStore } from "./book";
+import { pickTimes, reviewCalendar } from "./calendar";
+import { sendAccountLink } from "../capture/writes";
 import type { BriefDeps, BriefSession, BriefStore } from "./brief";
 import { scheduleBrief } from "./brief";
 
@@ -66,15 +69,32 @@ async function audit(db: SupabaseClient, action: string, orgId: string | null, t
   }));
 }
 
+// When this chat's plan review is, or null (none, cancelled or over).
+export async function bookedReview(sessionId: string, db: SupabaseClient): Promise<string | null> {
+  const row = check(await db.from("bookings").select("starts_at").eq("intake_session_id", sessionId)
+    .eq("booking_type", "plan_review").eq("status", "confirmed").gt("ends_at", new Date().toISOString())
+    .order("starts_at").limit(1).maybeSingle()) as { starts_at: string } | null;
+  return row ? new Date(row.starts_at).toISOString() : null;
+}
+
+// The plan review times to show now; null when the calendar is not available.
+export async function reviewTimes(): Promise<string[] | null> {
+  const open = await reviewCalendar().openTimes();
+  return open && pickTimes(open);
+}
+
 export function supabaseIntakeStore(db: SupabaseClient): IntakeStore {
   return {
     async loadSession(id) {
       const row = check(await db.from("intake_sessions")
         .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range")
-        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript"> & { transcript: unknown; budget_range: string | null }) | null;
+        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript" | "review_starts_at"> & { transcript: unknown; budget_range: string | null }) | null;
       if (!row) return null;
       const { budget_range, ...rest } = row;
-      return { ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null };
+      return {
+        ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null,
+        review_starts_at: await bookedReview(id, db),
+      };
     },
     async startSession(userId, referralCode, trafficSource) {
       const row = check(await db.from("intake_sessions")
@@ -145,7 +165,27 @@ export function supabaseBriefStore(db: SupabaseClient): BriefStore {
 }
 
 export function realChatDeps(db: SupabaseClient = createAdminClient()): ChatDeps {
-  return { store: supabaseIntakeStore(db), runAi: (input) => runAiJob(input), scheduleBrief };
+  return { store: supabaseIntakeStore(db), runAi: (input) => runAiJob(input), scheduleBrief, openTimes: reviewTimes };
+}
+
+export function realBookDeps(portalOrigin: string, db: SupabaseClient = createAdminClient()): BookDeps {
+  const { loadSession, saveTurn } = supabaseIntakeStore(db);
+  const saveReview: BookStore["saveReview"] = async (sessionId, userId, input, b) => {
+    const saved = check(await db.rpc("intake_plan_review_save", {
+      p_session: sessionId, p_user: userId, p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
+      p_name: input.name, p_email: input.email, p_host_email: b.hostEmail, p_host_name: b.hostName,
+    })) as { needs_account: boolean };
+    return { needsAccount: saved.needs_account };
+  };
+  const who = (p_session: string, p_user: string) => ({ p_session, p_user });
+  const claimReview: BookStore["claimReview"] = async (s, u) => check(await db.rpc("intake_review_claim", who(s, u))) === true;
+  const releaseReview: BookStore["releaseReview"] = async (s, u) => { check(await db.rpc("intake_review_release", who(s, u))); };
+  return {
+    store: { loadSession, saveTurn, saveReview, claimReview, releaseReview },
+    calendar: reviewCalendar(),
+    sendAccountLink: (email) => sendAccountLink(db, email, portalOrigin),
+    scheduleBrief,
+  };
 }
 
 export function realBriefDeps(db: SupabaseClient = createAdminClient()): BriefDeps {

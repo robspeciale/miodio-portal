@@ -24,7 +24,12 @@ export const LAST_AI_MESSAGE = 25;
 // What the visitor sees once the chat has used up its AI replies.
 export const CHAT_CLOSING =
   "We've covered a lot, and the best next step is a real person. " +
-  "Pick a Strategy Session time and your answers go straight to your host, or email sales@miodiollc.com with anything else.";
+  "Pick a time for a free plan review and your answers go straight to our team, or email sales@miodiollc.com with anything else.";
+
+// The same moment when their plan review is already booked.
+export const CHAT_CLOSING_BOOKED =
+  "We've covered a lot, and your plan review is booked, so the team will take it from here. " +
+  "Email sales@miodiollc.com if anything comes up before then.";
 
 const NOTE_START = "(Note from the MioDio portal, not from the visitor: ";
 

@@ -9,13 +9,16 @@
 //
 // Only when PORTAL_TEST_TOOLS is "1" (the test site) and only for admins
 // (settings.manage). The chat is marked as a test in its traffic source.
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chatTurn } from "@/lib/intake/chat";
-import { realChatDeps } from "@/lib/intake/store";
+import { bookPlanReview } from "@/lib/intake/book";
+import { realBookDeps, realChatDeps } from "@/lib/intake/store";
+import { parseBook } from "@/lib/intake/validate";
 import { testToolsOn } from "./test-tools";
 
 const PAGE = "/team/settings/test-chat";
@@ -60,6 +63,30 @@ export async function testChatSend(form: FormData) {
   }, deps);
   if ("notFound" in result) back(org, null, "failed");
   back(org, session, result.mode === "scripted" ? "aiPaused" : undefined);
+}
+
+// The visitor tapped a time for the free plan review. The same code as the
+// website's POST /api/intake/book: it books the REAL calendar and Cal.com
+// sends the invitation. The answer is saved in the chat, so the page only
+// has to open again.
+export async function testChatBook(start: string, form: FormData) {
+  if (!testToolsOn()) redirect("/team/settings");
+  const org = String(form.get("org") ?? "");
+  const session = String(form.get("session") ?? "");
+  if (!isUuid(org) || !isUuid(session)) redirect(PAGE);
+  if (!(await can("settings.manage"))) back(org, null, "notAllowed");
+  const input = parseBook({
+    intakeSessionId: session, start, name: form.get("name"), email: form.get("email"),
+    timeZone: form.get("timeZone"), turnstileToken: "test-page",
+  });
+  if (!input) back(org, session, "nameEmail");
+
+  const { claims } = await getAuth();
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  if (!userId) redirect("/sign-in");
+  const origin = `https://${(await headers()).get("host")}`; // this site, for links in emails
+  const result = await bookPlanReview({ ...input, userId }, realBookDeps(origin, createAdminClient()));
+  back(org, session, "notFound" in result ? "failed" : undefined);
 }
 
 // The test site has no lead companies of its own: this makes a pretend one

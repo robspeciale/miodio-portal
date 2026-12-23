@@ -60,15 +60,23 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
   ],
   "alternatives": [{ "offer": "custom_software", "name": "Custom Software", "reason": "…" }],
   "askBudget": true,
-  "offerBooking": true
+  "plan": {
+    "items": [
+      { "offer": "ai_fibers", "name": "AI Fibers", "does": ["Answers calls you miss on a job", "Books the visit on your calendar"] }
+    ],
+    "verify": ["Which calendar you use"]
+  },
+  "offerBooking": true,
+  "bookingTimes": ["2027-01-05T15:00:00.000Z", "2027-01-05T19:00:00.000Z"]
 }
 ```
 
 - `reply`: always present. Show it as plain text, not HTML.
-- `recommendations` and `alternatives`: only when this reply recommends. Each time they are the full current list, so replace the cards you show. An **empty** `recommendations` list means the visitor turned the last one down: take the cards away. `listedPriceCents` appears **only** on offers with a listed price. AI Fibers and Custom Software never have a price. Show "Quoted after your Strategy Session" for them.
+- `recommendations` and `alternatives`: only when this reply recommends. Each time they are the full current list, so replace the cards you show. An **empty** `recommendations` list means the visitor turned the last one down: take the cards away. `listedPriceCents` appears **only** on offers with a listed price. AI Fibers and Custom Software never have a price. Show "Quoted by the team" for them.
 - `askBudget`: present (always `true`) when this reply asks for the budget comfort range. Show the budget buttons, and send the visitor's pick as `budget` with their next message. It is never sent once a budget is saved.
-- `offerBooking`: present (always `true`) when this reply offers a Strategy Session. Show the times (Cal.com, as today).
-- Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line and `offerBooking: true`. It is still `mode: "ai"`, so nothing special is needed.
+- `plan`: present when the visitor liked the recommendation. Show it under the reply as a card called **Your plan** (never "proposal" or "quote"): each service with its `does` lines, its price only when `listedPriceCents` is there, then a note that someone on the team verifies everything before anything gets set up, with the `verify` lines (may be empty). A later `plan` replaces it.
+- `offerBooking` and `bookingTimes`: present when this reply offers the **free 20-minute plan review**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the plan review"). An **empty** list means the calendar is full or can't be reached: show "Email sales@miodiollc.com and the team will find you a time."
+- Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line, with `offerBooking: true` unless a review is already booked. It is still `mode: "ai"`, so nothing special is needed.
 - `livePlanId`: the Live plan once there are recommendations, else `null`. Use it (or `intakeSessionId`) with `POST /api/capture/plan` for "Email me my plan".
 
 ### Scripted mode (fallback signal)
@@ -94,5 +102,42 @@ All errors are `{ "ok": false, "error": "<code>" }`, with no details.
 | 415 | `unsupported_media_type` | Not `application/json`. |
 | 429 | `rate_limited` | More than 40 messages in 10 minutes from this IP address. Wait and retry. |
 | 500 | `server_error` | Something broke on the portal. Fall back to the scripted chat. |
+
+## Booking the plan review
+
+When the visitor taps a time, send it with their name and email. The portal checks the calendar again, books it, and answers with the line to show in the chat. **Only say "booked" when `status` is `booked`.**
+
+```
+POST https://app.miodiollc.com/api/intake/book
+Content-Type: application/json
+Authorization: Bearer <the visitor's Supabase access token>
+```
+
+```json
+{
+  "intakeSessionId": "uuid",
+  "start": "2027-01-05T15:00:00.000Z",
+  "name": "Ana Diaz",
+  "email": "ana@example.com",
+  "timeZone": "America/Chicago",
+  "turnstileToken": "<from the widget>"
+}
+```
+
+Every field is required. `start` is one of the `bookingTimes`, unchanged. `timeZone` is `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+
+```json
+{ "ok": true, "status": "booked", "startsAt": "2027-01-05T15:00:00.000Z", "reply": "You're all set, Ana! …" }
+{ "ok": true, "status": "taken", "reply": "That time was just taken, sorry! …", "bookingTimes": ["…"] }
+```
+
+| `status` | Meaning |
+| --- | --- |
+| `booked` | It is on the calendar and the invitation email is on its way. Take the times away. A second booking in the same chat answers `booked` with the first time. |
+| `taken` | Someone else just took that time. Nothing is booked. Show the new `bookingTimes`. |
+| `unsure` | The calendar did not give a clear yes. Show `reply`, which says what to do, and the new `bookingTimes`. |
+| `unavailable` | The calendar can't be reached. Nothing is booked. |
+
+Always show `reply`. The errors are the same as below, except that the body may be at most 4 KB and the limit is 10 tries an hour from one IP address.
 
 Allowed origins: `https://miodiollc.com` and `https://www.miodiollc.com` (plus `http://localhost:3000` and `:3001` outside production). The CORS preflight allows the `Content-Type` and `Authorization` headers.

@@ -32,7 +32,8 @@ import {
   chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
-import { CHAT_CLOSING, chatIsOver, paceNote } from "./pace";
+import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, chatIsOver, paceNote } from "./pace";
+import { planCardText, type PlanCard } from "./plan-card";
 import type { ChatRequest } from "./validate";
 
 export const FIT_RULES_KEY = "intake_chat.fit_rules";
@@ -41,7 +42,13 @@ export const FIT_RULES_KEY = "intake_chat.fit_rules";
 const HISTORY = 40;
 
 // One line of the saved transcript (intake_sessions.transcript).
-export type TranscriptEntry = { role: "user" | "assistant"; text: string; at: string };
+export type TranscriptEntry = {
+  role: "user" | "assistant";
+  text: string;
+  at: string;
+  plan?: PlanCard; // "Your plan", shown under this reply
+  offerBooking?: true; // the open plan review times were shown under this reply
+};
 
 // The chat, as this module needs it.
 export type SessionRow = {
@@ -52,6 +59,7 @@ export type SessionRow = {
   ai_conversation_id: string | null;
   transcript: TranscriptEntry[];
   has_budget: boolean;
+  review_starts_at: string | null; // when their free plan review is, once booked
 };
 
 // What chatTurn saves in one step (public.intake_chat_save).
@@ -79,6 +87,7 @@ export type ChatDeps = {
   store: IntakeStore;
   runAi: (input: RunAiJobInput) => Promise<RunAiJobResult>;
   scheduleBrief: (sessionId: string) => void; // rewrite the brief after the response
+  openTimes: () => Promise<string[] | null>; // plan review times to show (null: calendar not available)
   now?: () => Date;
 };
 
@@ -94,7 +103,10 @@ export type ChatResult =
       recommendations?: { offer: string; name: string; reason: string; listedPriceCents?: number }[];
       alternatives?: { offer: string; name: string; reason: string; listedPriceCents?: number }[];
       askBudget?: true;
+      plan?: PlanCard;
+      // With offerBooking: the open times (empty when the calendar has none or cannot be reached).
       offerBooking?: true;
+      bookingTimes?: string[];
     };
 
 // The transcript as model messages. Providers expect the first message to
@@ -103,6 +115,18 @@ export function toMessages(entries: TranscriptEntry[]): AiMessage[] {
   const recent = entries.slice(-HISTORY);
   const first = recent.findIndex((e) => e.role === "user");
   return first < 0 ? [] : recent.slice(first).map((e) => ({ role: e.role, content: e.text }));
+}
+
+// What the visitor has on screen besides the words, so the AI does not show
+// the same plan twice or offer times after one is booked.
+function shownNote(session: SessionRow): string | null {
+  if (session.review_starts_at) {
+    return "(Note from the MioDio portal, not from the visitor: their free plan review is booked and confirmed. Do not offer times again. Answer what they ask, briefly.)";
+  }
+  const card = session.transcript.findLast((e) => e.plan)?.plan;
+  return card
+    ? `(Note from the MioDio portal, not from the visitor: they can already see their plan and the open times. The plan says: ${planCardText(card)}. Send "plan" again only if it changes.)`
+    : null;
 }
 
 // Everything the visitor typed: amounts in it may be repeated to them.
@@ -145,7 +169,7 @@ export async function chatTurn(
     if (!session || session.user_id !== input.userId) return { notFound: true };
   } else {
     const id = await store.startSession(input.userId, input.referralCode, input.trafficSource);
-    session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false };
+    session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null };
   }
   const visitor: TranscriptEntry = { role: "user", text: input.message, at: now() };
   const base: TurnChanges = {
@@ -183,12 +207,19 @@ export async function chatTurn(
   const transcript = [...session.transcript, visitor];
   const visitorMessages = transcript.filter((e) => e.role === "user").length;
   if (chatIsOver(visitorMessages)) {
-    await store.saveTurn(session.id, input.userId, { ...base, entries: [visitor, { role: "assistant", text: CHAT_CLOSING, at: now() }] });
-    return { mode: "ai", intakeSessionId: session.id, livePlanId: await store.planId(session.id), reply: CHAT_CLOSING, offerBooking: true };
+    const booked = session.review_starts_at !== null;
+    const reply = booked ? CHAT_CLOSING_BOOKED : CHAT_CLOSING;
+    await store.saveTurn(session.id, input.userId, {
+      ...base, entries: [visitor, { role: "assistant", text: reply, at: now(), ...(booked ? {} : { offerBooking: true as const }) }],
+    });
+    return {
+      mode: "ai", intakeSessionId: session.id, livePlanId: await store.planId(session.id), reply,
+      ...(booked ? {} : { offerBooking: true as const, bookingTimes: (await deps.openTimes()) ?? [] }),
+    };
   }
 
   //    Otherwise ask the AI, with a reminder about length when it is time.
-  const note = paceNote(visitorMessages);
+  const note = [paceNote(visitorMessages), shownNote(session)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
@@ -245,10 +276,17 @@ export async function chatTurn(
     alternatives: cleanReasons(data.alternatives, offers, typed),
   };
 
+  // A plan always comes with the times; a booked review is not offered again.
+  const offerBooking = (data.offerBooking || data.plan !== null) && !session.review_starts_at;
+
   // 5. Save the turn and the plan.
   await store.saveTurn(session.id, input.userId, {
     ...base,
-    entries: [visitor, { role: "assistant", text: reply, at: now() }],
+    entries: [visitor, {
+      role: "assistant", text: reply, at: now(),
+      ...(data.plan ? { plan: data.plan } : {}),
+      ...(offerBooking ? { offerBooking: true as const } : {}),
+    }],
     ...(data.budget && !input.budget ? { budget: { low_cents: data.budget.lowCents, high_cents: data.budget.highCents } } : {}),
     conversation: attempt.conversationId,
   });
@@ -267,6 +305,7 @@ export async function chatTurn(
     ...(data.recommendations ? { recommendations: forSite(data.recommendations, offers) } : {}),
     ...(data.alternatives ? { alternatives: forSite(data.alternatives, offers) } : {}),
     ...(data.askBudget && !hasBudget ? { askBudget: true as const } : {}),
-    ...(data.offerBooking ? { offerBooking: true as const } : {}),
+    ...(data.plan ? { plan: data.plan } : {}),
+    ...(offerBooking ? { offerBooking: true as const, bookingTimes: (await deps.openTimes()) ?? [] } : {}),
   };
 }

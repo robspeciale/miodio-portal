@@ -12,10 +12,14 @@ import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { testToolsOn } from "@/lib/bots/test-tools";
 import { testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
+import { PlanReviewTimes } from "@/components/bots/plan-review";
+import { money } from "@/lib/intake/format";
+import type { PlanCard } from "@/lib/intake/plan-card";
+import { bookedReview, reviewTimes } from "@/lib/intake/store";
 import { TestChatMessageBox, TestChatScroll, TestChatSendButton, TestChatSending } from "@/components/bots/test-chat-sending";
 import { Empty, Field, PageHeader, Panel, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
-type Line = { role: "user" | "assistant"; text: string };
+type Line = { role: "user" | "assistant"; text: string; plan?: PlanCard; offerBooking?: true };
 
 export default async function TestChatPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await guardPage("/team/settings/test-chat");
@@ -39,10 +43,15 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
   const recs = ((plan?.data?.recommendations ?? []) as { offer: string }[]).map((r) => r.offer);
   const draft = quote?.data as { id: string; proposal_number: number } | null | undefined;
 
+  // Once the chat has offered the free plan review, the open times stay at the
+  // end of the chat until one is booked.
+  const offered = lines.some((l) => l.offerBooking);
+  const times = offered && !(await bookedReview(session, admin)) ? (await reviewTimes()) ?? [] : null;
+
   return (
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary")} />
-      {error && <p role="alert" className="mb-4 text-sm text-red">{t(`errors.${["notAllowed", "empty", "notLead", "failed", "aiPaused"].includes(error) ? error : "failed"}`)}</p>}
+      {error && <p role="alert" className="mb-4 text-sm text-red">{t(`errors.${["notAllowed", "empty", "notLead", "failed", "aiPaused", "nameEmail"].includes(error) ? error : "failed"}`)}</p>}
 
       <Panel title={t("pickTitle")}>
         {(leads ?? []).length === 0 ? <Empty>{t("noLeads")}</Empty> : (
@@ -69,7 +78,7 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
           {/* The chat window: a fixed height, the messages scroll in the middle and
               the message box stays at the bottom. The whole window is the form,
               so the message area can tell when a message is being sent. */}
-          <form action={testChatSend} className="mx-auto flex h-[36rem] max-h-[75dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-hair bg-surface-2">
+          <form action={testChatSend} className="flex h-[36rem] max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border border-hair bg-surface-2">
             <input type="hidden" name="org" value={org} />
             <input type="hidden" name="session" value={session} />
             <div className="flex items-center justify-between gap-3 border-b border-hair px-4 py-2.5">
@@ -80,12 +89,19 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
               {lines.length === 0 ? <Empty>{t("noLines")}</Empty> : (
                 <ol className="flex flex-col gap-2">
                   {lines.map((l, i) => (
-                    <li key={i} className={`max-w-[80%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${l.role === "user" ? "self-end bg-blue/10" : "self-start bg-ink/5"}`}>
+                    <li key={i} data-latest={i === lines.length - 1 ? "" : undefined} className={`max-w-[80%] whitespace-pre-wrap break-words rounded-lg px-3 py-2 text-sm ${l.role === "user" ? "self-end bg-blue/10" : "self-start bg-ink/5"}`}>
                       <span className="block text-xs text-ink-3">{l.role === "user" ? t("client") : t("chat")}</span>
                       {l.text}
+                      {l.plan && <YourPlan plan={l.plan} t={t} />}
                     </li>
                   ))}
                 </ol>
+              )}
+              {times && (
+                <PlanReviewTimes times={times} inputClass={input} buttonClass={buttonSecondary} labels={{
+                  title: t("review.title"), intro: t("review.intro"), name: t("review.name"), email: t("review.email"),
+                  pick: t("review.pick"), zone: t("review.zone"), more: t("review.more"), none: t("review.none"),
+                }} />
               )}
               {/* The client's message and a typing bubble while the AI answers. */}
               <TestChatSending clientLabel={t("client")} chatLabel={t("chat")} typingLabel={t("typing")} />
@@ -110,5 +126,32 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
         </Panel>
       )}
     </>
+  );
+}
+
+// "Your plan": what the client liked, what each part does for them, and what
+// the team will verify. Only a service with a listed price shows one.
+function YourPlan({ plan, t }: { plan: PlanCard; t: Awaited<ReturnType<typeof getTranslations<"teamSettings.testChat">>> }) {
+  return (
+    <section aria-label={t("plan.title")} className="mt-3 whitespace-normal rounded-lg border border-hair bg-surface p-3">
+      <h3 className="font-medium">{t("plan.title")}</h3>
+      {plan.items.map((item) => (
+        <div key={item.offer} className="mt-3">
+          <p className="flex flex-wrap justify-between gap-x-3">
+            <span className="font-medium">{item.name}</span>
+            <span className="text-ink-3">{item.listedPriceCents === undefined ? t("plan.quoted") : money(item.listedPriceCents)}</span>
+          </p>
+          <ul className="mt-1 list-disc pl-5">
+            {item.does.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+      ))}
+      <p className="mt-3 border-t border-hair pt-3">{t("plan.verify")}</p>
+      {plan.verify.length > 0 && (
+        <ul className="mt-1 list-disc pl-5 text-ink-2">
+          {plan.verify.map((line) => <li key={line}>{line}</li>)}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -13,7 +13,7 @@
 //   organizer: { name, email }, rescheduleUid (on a reschedule: the uid of
 //   the booking it replaces), ... } }.
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { isObject, readEmail } from "./validate";
+import { isObject, readEmail, readUuid } from "./validate";
 
 export const SIGNATURE_HEADER = "x-cal-signature-256";
 
@@ -25,11 +25,11 @@ export function verifyCalSignature(rawBody: string, header: string | null, secre
   return timingSafeEqual(expected, Buffer.from(header, "hex"));
 }
 
-export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff";
-const BOOKING_TYPES: readonly BookingType[] = ["clarity_remote", "clarity_onsite", "kickoff"];
+export type BookingType = "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
+const BOOKING_TYPES: readonly BookingType[] = ["clarity_remote", "clarity_onsite", "kickoff", "plan_review"];
 
 // Which Cal.com event types the portal tracks, from CALCOM_EVENT_TYPES,
-// e.g. "123=clarity_remote,456=clarity_onsite,789=kickoff" (the numbers are
+// e.g. "123=clarity_remote,456=clarity_onsite,789=kickoff,12=plan_review" (the numbers are
 // the event type ids shown in Cal.com). Other event types are ignored.
 export function eventTypeMap(setting = process.env.CALCOM_EVENT_TYPES ?? ""): Map<string, BookingType> {
   const map = new Map<string, BookingType>();
@@ -57,6 +57,7 @@ export type CalBooking = {
   attendeeEmail: string | null;
   hostEmail: string | null;
   hostName: string | null;
+  chatId: string | null; // the website chat that booked it (metadata set by src/lib/intake/calendar.ts)
 };
 
 const readUid = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,200}$/.test(v) ? v : null);
@@ -83,7 +84,7 @@ export function parseCalWebhook(
   const uid = readUid(p.uid);
   if (!uid) return { kind: "invalid" };
   const eventTypeId = typeof p.eventTypeId === "number" || typeof p.eventTypeId === "string" ? String(p.eventTypeId) : null;
-  const empty = { previousUid: null, starts: null, ends: null, attendeeName: null, attendeeEmail: null, hostEmail: null, hostName: null };
+  const empty = { previousUid: null, starts: null, ends: null, attendeeName: null, attendeeEmail: null, hostEmail: null, hostName: null, chatId: null };
 
   // Ending a booking needs only its uid: the database ignores uids it does not know.
   if ((END_EVENTS as readonly string[]).includes(trigger)) {
@@ -116,6 +117,7 @@ export function parseCalWebhook(
       attendeeEmail,
       hostEmail: readEmail(organizer?.email),
       hostName: readName(organizer?.name),
+      chatId: bookingType === "plan_review" && isObject(p.metadata) ? readUuid(p.metadata.intakeSessionId) : null,
     },
   };
 }
