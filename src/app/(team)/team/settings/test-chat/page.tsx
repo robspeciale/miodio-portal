@@ -78,7 +78,7 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
           {/* The chat window: a fixed height, the messages scroll in the middle and
               the message box stays at the bottom. The whole window is the form,
               so the message area can tell when a message is being sent. */}
-          <form action={testChatSend} className="mx-auto flex h-[36rem] max-h-[75dvh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-hair bg-surface-2">
+          <form action={testChatSend} className="flex h-[36rem] max-h-[75dvh] w-full flex-col overflow-hidden rounded-xl border border-hair bg-surface-2">
             <input type="hidden" name="org" value={org} />
             <input type="hidden" name="session" value={session} />
             <div className="flex items-center justify-between gap-3 border-b border-hair px-4 py-2.5">
