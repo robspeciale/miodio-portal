@@ -74,7 +74,7 @@ First write your reply to the visitor as plain text. Then end with exactly one f
 Rules for the JSON block:
 - "recommendations" and "alternatives": include them only in a reply that recommends, and then give the full current list (at most 4 each). Leave them out otherwise.
 - When the visitor turns the recommendation down and you do not have a new one yet, send "recommendations": [] so the old one is cleared.
-- Use only keys from the offer catalog, and only the services: a Strategy Session or a plan review is never listed as a recommendation. Never put a price or any amount in a reason.
+- Use only keys from the offer catalog, and only the services: a Strategy Session or a plan review is never listed as a recommendation. Never put a price or any amount in a reason. The visitor reads each reason on a card, so write it to them as "you" and "your", never as "he", "she", "they" or "the client".
 - "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
 - "askBudget": true when this reply asks for the budget comfort range.
 - "plan": only in the reply that shows the visitor their plan, after they said they like the recommendation (or are ready to book or buy), and again in full if it changes. "items": the services they said yes to, each with 2 to 4 lines under "does", at most 15 words each, starting with a verb and using their own examples. "verify": 1 to 3 short lines on what the team should check with them on the call, such as a tool to connect or a detail still unknown. No prices, amounts or dates anywhere in it: the portal adds the listed price itself.

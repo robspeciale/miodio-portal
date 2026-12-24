@@ -12,8 +12,10 @@ import { alertAfter } from "../alerts/dispatch";
 import type { OfferInfo, PlanItem } from "./format";
 import type { ChatDeps, IntakeStore, SessionRow, TranscriptEntry } from "./chat";
 import type { BookDeps, BookStore } from "./book";
+import type { ContactDeps } from "./contact";
 import { pickTimes, reviewCalendar } from "./calendar";
 import { sendAccountLink } from "../capture/writes";
+import { underLimit } from "../capture/rate-limit";
 import type { BriefDeps, BriefSession, BriefStore } from "./brief";
 import { scheduleBrief } from "./brief";
 
@@ -87,12 +89,14 @@ export function supabaseIntakeStore(db: SupabaseClient): IntakeStore {
   return {
     async loadSession(id) {
       const row = check(await db.from("intake_sessions")
-        .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range")
-        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript" | "review_starts_at"> & { transcript: unknown; budget_range: string | null }) | null;
+        .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range, contact_requested_at")
+        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript" | "review_starts_at" | "contact_left">
+          & { transcript: unknown; budget_range: string | null; contact_requested_at: string | null }) | null;
       if (!row) return null;
-      const { budget_range, ...rest } = row;
+      const { budget_range, contact_requested_at, ...rest } = row;
       return {
         ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null,
+        contact_left: contact_requested_at !== null,
         review_starts_at: await bookedReview(id, db),
       };
     },
@@ -184,6 +188,25 @@ export function realBookDeps(portalOrigin: string, db: SupabaseClient = createAd
     store: { loadSession, saveTurn, saveReview, claimReview, releaseReview },
     calendar: reviewCalendar(),
     sendAccountLink: (email) => sendAccountLink(db, email, portalOrigin),
+    scheduleBrief,
+  };
+}
+
+export function realContactDeps(portalOrigin: string, db: SupabaseClient = createAdminClient()): ContactDeps {
+  const { loadSession, saveTurn } = supabaseIntakeStore(db);
+  return {
+    store: {
+      loadSession, saveTurn,
+      async saveContact(sessionId, userId, c) {
+        const saved = check(await db.rpc("intake_contact_save", {
+          p_session: sessionId, p_user: userId, p_name: c.name, p_email: c.email, p_phone: c.phone,
+        })) as { org_id: string | null; needs_account: boolean; first: boolean };
+        return { orgId: saved.org_id, needsAccount: saved.needs_account, first: saved.first };
+      },
+    },
+    // At most 3 an hour per address, so nobody can flood someone else's inbox.
+    sendAccountLink: async (email) => ((await underLimit(db, "plan_email", email)) ? sendAccountLink(db, email, portalOrigin) : "rate_limited"),
+    alertTeam: (sessionId, orgId) => alertAfter({ type: "chatContact", sessionId, orgId }),
     scheduleBrief,
   };
 }

@@ -19,13 +19,19 @@ export default async function LeadsPage({ searchParams }: PageProps<"/team/leads
   const t = await getTranslations("team.leads");
   const d = await getTranslations("team.dashboard");
   const p = await getTranslations("pipeline");
+  const chats = await getTranslations("intake.chats");
   const format = await getFormatter();
   const leads = await listLeads();
 
   return (
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { count: leads.length })}
-        right={<Link href="/team/pipeline" className="text-sm font-medium text-blue hover:underline">{p("openBoard")}</Link>} />
+        right={
+          <div className="flex flex-wrap gap-4">
+            <Link href="/team/leads/chats" className="text-sm font-medium text-blue hover:underline">{chats("open")}</Link>
+            <Link href="/team/pipeline" className="text-sm font-medium text-blue hover:underline">{p("openBoard")}</Link>
+          </div>
+        } />
       <Notices {...notices} />
       <Panel>
         {leads.length === 0 ? <Empty>{t("none")}</Empty> : (

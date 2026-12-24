@@ -22,7 +22,7 @@ const OFFERS = [
   { key: "ai_fibers", name: "AI Fibers", pricing: "quoted", priceCents: null },
 ] as OfferInfo[];
 const row = (extra: Partial<SessionRow> = {}): SessionRow => ({
-  id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, ...extra,
+  id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false, ...extra,
 });
 
 describe('"Your plan"', () => {

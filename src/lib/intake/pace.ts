@@ -26,6 +26,17 @@ export const CHAT_CLOSING =
   "We've covered a lot, and the best next step is a real person. " +
   "Pick a time for a free plan review and your answers go straight to our team, or email sales@miodiollc.com with anything else.";
 
+// The same moment when the calendar has no open times: the page then shows a
+// short name and email form instead of times.
+export const CHAT_CLOSING_CONTACT =
+  "We've covered a lot, and the best next step is a real person. " +
+  "Leave your name and email below and someone on our team will get in touch to find a time for your free plan review.";
+
+// And when they already filled in that form.
+export const CHAT_CLOSING_DONE =
+  "We've covered a lot, and the team has your details, so they'll take it from here. " +
+  "Email sales@miodiollc.com if anything comes up before then.";
+
 // The same moment when their plan review is already booked.
 export const CHAT_CLOSING_BOOKED =
   "We've covered a lot, and your plan review is booked, so the team will take it from here. " +

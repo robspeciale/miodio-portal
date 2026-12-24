@@ -17,8 +17,9 @@ import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chatTurn } from "@/lib/intake/chat";
 import { bookPlanReview } from "@/lib/intake/book";
-import { realBookDeps, realChatDeps } from "@/lib/intake/store";
-import { parseBook } from "@/lib/intake/validate";
+import { saveContact } from "@/lib/intake/contact";
+import { realBookDeps, realChatDeps, realContactDeps } from "@/lib/intake/store";
+import { parseBook, parseContact } from "@/lib/intake/validate";
 import { testToolsOn } from "./test-tools";
 
 const PAGE = "/team/settings/test-chat";
@@ -86,6 +87,29 @@ export async function testChatBook(start: string, form: FormData) {
   if (!userId) redirect("/sign-in");
   const origin = `https://${(await headers()).get("host")}`; // this site, for links in emails
   const result = await bookPlanReview({ ...input, userId }, realBookDeps(origin, createAdminClient()));
+  back(org, session, "notFound" in result ? "failed" : undefined);
+}
+
+// The visitor left their name and email because there are no open times. The
+// same code as the website's POST /api/intake/contact.
+export async function testChatContact(form: FormData) {
+  if (!testToolsOn()) redirect("/team/settings");
+  const org = String(form.get("org") ?? "");
+  const session = String(form.get("session") ?? "");
+  if (!isUuid(org) || !isUuid(session)) redirect(PAGE);
+  if (!(await can("settings.manage"))) back(org, null, "notAllowed");
+  const phone = String(form.get("phone") ?? "").trim();
+  const input = parseContact({
+    intakeSessionId: session, name: form.get("name"), email: form.get("email"),
+    ...(phone ? { phone } : {}), turnstileToken: "test-page",
+  });
+  if (!input) back(org, session, "nameEmail");
+
+  const { claims } = await getAuth();
+  const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  if (!userId) redirect("/sign-in");
+  const origin = `https://${(await headers()).get("host")}`; // this site, for links in emails
+  const result = await saveContact({ ...input, userId }, realContactDeps(origin, createAdminClient()));
   back(org, session, "notFound" in result ? "failed" : undefined);
 }
 
