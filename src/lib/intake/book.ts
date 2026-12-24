@@ -1,16 +1,18 @@
 // The visitor picks a time for the free plan review (Rob, 2026-12-23). The
 // AI has no part in this: the portal checks the time is still open, books it
-// in Cal.com, and only then says "You're all set". So the chat can never
-// promise a time that is not on the calendar.
+// on the team's own calendar (src/lib/calendar/), and only then says "You're
+// all set". So the chat can never promise a time that is not booked.
 //
 //   1. The chat must be this visitor's own, and have no review booked yet.
-//   2. The time must be one Cal.com lists as open right now.
-//   3. Cal.com books it (and emails the invitation).
-//   4. The booking is saved on the lead, and both lines go in the chat.
+//   2. The time must be open.
+//   3. The booking is saved on the lead (the database refuses a time that is
+//      taken) and put in Google Calendar, which emails the invitation.
+//   4. Both lines go in the chat.
 // Every outcome is a line in the chat, so the visitor always gets an answer.
 // The outside world comes in through `deps`: tests/plan-review.test.ts.
 import "server-only";
 import type { SessionRow, TranscriptEntry, TurnChanges } from "./chat";
+import { timeWords } from "../calendar/words";
 import { pickTimes, type BookedReview, type ReviewCalendar } from "./calendar";
 
 export type BookRequest = {
@@ -41,14 +43,6 @@ export type BookDeps = {
 export type BookOutcome =
   | { status: "booked"; reply: string; startsAt: string }
   | { status: "taken" | "unsure" | "unavailable"; reply: string; bookingTimes: string[] };
-
-// "Tuesday, January 5 at 10:00 AM EST", in the visitor's own time zone.
-export function timeWords(start: string, timeZone: string): string {
-  const d = new Date(start);
-  const day = d.toLocaleDateString("en-US", { timeZone, weekday: "long", month: "long", day: "numeric" });
-  const time = d.toLocaleTimeString("en-US", { timeZone, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
-  return `${day} at ${time}`;
-}
 
 const alreadyBooked = (start: string, timeZone: string) => `You're already booked for ${timeWords(start, timeZone)}. See you then!`;
 
@@ -95,7 +89,10 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
     if (other) return { status: "booked", startsAt: other, reply: alreadyBooked(other, input.timeZone) };
     return { status: "unsure", bookingTimes: [], reply: "A booking from this chat is already going through. Check your email for the invitation, or email sales@miodiollc.com if none arrives in a few minutes." };
   }
-  const result = await calendar.book({ start: input.start, name: input.name, email: input.email, timeZone: input.timeZone, sessionId: session.id });
+  const result = await calendar.book(
+    { start: input.start, name: input.name, email: input.email, timeZone: input.timeZone },
+    (booking) => store.saveReview(session.id, input.userId, input, booking),
+  );
   if (!result.ok) {
     // A clear no: they may try again at once. After no clear answer the claim
     // stays for a few minutes, because it may be booked after all.
@@ -109,24 +106,16 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
     return { status: "unsure", reply, bookingTimes: pickTimes(left) };
   }
 
-  // 4. It is on the calendar. From here on the answer is "booked", even if
-  //    saving our own copy fails: Cal.com's webhook then brings it in and
-  //    ties it to this chat (the booking carries the chat's id).
-  let needsAccount = false;
+  // 4. It is booked. From here on the answer is "booked", whatever else fails.
   const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free plan review is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
     `The invitation is on its way to ${input.email}. Someone on our team will go over your plan with you and verify everything before anything gets set up.`;
-  try {
-    ({ needsAccount } = await store.saveReview(session.id, input.userId, input, result.booking));
-  } catch (error) {
-    console.error("plan review save failed", (error as { code?: string })?.code ?? "unknown");
-  }
   try {
     await say(reply);
   } catch (error) {
     console.error("plan review chat lines failed", (error as { code?: string })?.code ?? "unknown");
   }
   if (session.org_id) deps.scheduleBrief(session.id);
-  if (needsAccount) {
+  if (result.saved.needsAccount) {
     await deps.sendAccountLink(input.email).catch((error) =>
       console.error("plan review account email failed", (error as { code?: string })?.code ?? "unknown"));
   }

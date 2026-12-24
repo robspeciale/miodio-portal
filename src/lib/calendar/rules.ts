@@ -1,0 +1,132 @@
+// The booking calendar's rules, with no outside calls, so the server, the
+// team's screen and the tests all work out open times in exactly one way.
+//
+// Times: the team works in New York time. A moment is a plain number
+// (milliseconds, like Date.now()). A time of day is minutes after midnight in
+// New York (600 = 10:00 AM). A day is written "2027-01-05".
+
+export const TEAM_ZONE = "America/New_York";
+export const DAY_MS = 86_400_000;
+const MINUTE = 60_000;
+export const STEP = 30; // a call can start every half hour
+
+// A stretch of time: [start, end). For open hours in minutes, for events in milliseconds.
+export type Span = [number, number];
+export type CalendarRules = {
+  hours: Record<string, Span[]>; // weekday "1" (Monday) to "7" (Sunday) -> open stretches
+  minutes: number;     // how long a call is
+  gap: number;         // the break between two calls
+  noticeHours: number; // the shortest notice for a booking
+  daysAhead: number;   // how far ahead visitors can book
+};
+// What is already on someone's calendar. Calls keep a break around them;
+// other events only block their own time.
+export type Busy = { events: Span[]; calls: Span[] };
+
+const DEFAULTS: CalendarRules = { hours: {}, minutes: 20, gap: 10, noticeHours: 24, daysAhead: 21 };
+
+// Reads the saved rules defensively: anything odd falls back to the default,
+// and odd hours are dropped (closed is safer than wrongly open).
+export function readRules(value: unknown): CalendarRules {
+  const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  const whole = (key: "minutes" | "gap" | "noticeHours" | "daysAhead", min: number, max: number) => {
+    const n = v[key];
+    return typeof n === "number" && Number.isInteger(n) && n >= min && n <= max ? n : DEFAULTS[key];
+  };
+  const hours: CalendarRules["hours"] = {};
+  const saved = (v.hours && typeof v.hours === "object" ? v.hours : {}) as Record<string, unknown>;
+  for (const day of ["1", "2", "3", "4", "5", "6", "7"]) {
+    const list = Array.isArray(saved[day]) ? saved[day] : [];
+    const cells = new Set<number>();
+    for (const s of list) {
+      if (!Array.isArray(s) || s.length !== 2 || !s.every((n) => Number.isInteger(n) && n >= 0 && n <= 1440 && n % STEP === 0)) continue;
+      for (let m = s[0]; m < s[1]; m += STEP) cells.add(m);
+    }
+    if (cells.size) hours[day] = spansOf(cells);
+  }
+  return {
+    hours,
+    minutes: whole("minutes", 10, 240), gap: whole("gap", 0, 120),
+    noticeHours: whole("noticeHours", 0, 720), daysAhead: whole("daysAhead", 1, 60),
+  };
+}
+
+// Half-hour cells ("600", "630", ...) as stretches ([600, 660]), and back.
+export function spansOf(cells: Iterable<number>): Span[] {
+  const out: Span[] = [];
+  for (const m of [...cells].sort((a, b) => a - b)) {
+    const last = out.at(-1);
+    if (last && last[1] === m) last[1] = m + STEP;
+    else out.push([m, m + STEP]);
+  }
+  return out;
+}
+export function cellsOf(spans: Span[] = []): Set<number> {
+  const cells = new Set<number>();
+  for (const [from, to] of spans) for (let m = from; m < to; m += STEP) cells.add(m);
+  return cells;
+}
+
+// ---- New York time ----
+
+const clockFormat = new Intl.DateTimeFormat("en-CA", {
+  timeZone: TEAM_ZONE, hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+});
+// A moment as New York's day and time of day.
+export function inTeamZone(ms: number): { day: string; minute: number } {
+  const p = Object.fromEntries(clockFormat.formatToParts(ms).map((x) => [x.type, x.value]));
+  return { day: `${p.year}-${p.month}-${p.day}`, minute: Number(p.hour) * 60 + Number(p.minute) };
+}
+// The other way: a New York day and time of day as a moment. New York is 4 or
+// 5 hours behind UTC, so take a guess, see what New York's clock shows then,
+// and correct by the difference (twice, for the days the clocks change).
+export function momentOf(day: string, minute: number): number {
+  const wanted = Date.parse(`${day}T00:00:00Z`) + minute * MINUTE;
+  let ms = wanted;
+  for (let i = 0; i < 2; i++) {
+    const seen = inTeamZone(ms);
+    ms += wanted - (Date.parse(`${seen.day}T00:00:00Z`) + seen.minute * MINUTE);
+  }
+  return ms;
+}
+// Calendar days are counted in UTC, where every day has 24 hours.
+export const addDays = (day: string, n: number): string => new Date(Date.parse(`${day}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
+export const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay() || 7; // 1 = Monday ... 7 = Sunday
+export const mondayOf = (day: string): string => addDays(day, 1 - weekday(day));
+
+// The days nobody works: New Year's Day, July 4, Thanksgiving, Christmas.
+// (Any other day off: put an all-day "Busy" event in Google Calendar.)
+export function isHoliday(day: string): boolean {
+  const monthDay = day.slice(5);
+  return monthDay === "01-01" || monthDay === "07-04" || monthDay === "12-25"
+    || (monthDay >= "11-22" && monthDay <= "11-28" && weekday(day) === 4);
+}
+
+// ---- open times ----
+
+const overlaps = (from: number, to: number, spans: Span[], around = 0) => spans.some(([a, b]) => from < b + around && to > a - around);
+
+// Is this stretch free on the calendar? (Open hours are not looked at: the
+// team may move a call to any free time.)
+export const isFree = (from: number, rules: CalendarRules, busy: Busy): boolean => {
+  const to = from + rules.minutes * MINUTE;
+  return !overlaps(from, to, busy.events) && !overlaps(from, to, busy.calls, rules.gap * MINUTE);
+};
+
+// Every time a visitor can book, soonest first.
+export function openSlots(rules: CalendarRules, busy: Busy, now: number): number[] {
+  const slots: number[] = [];
+  const earliest = now + rules.noticeHours * 3_600_000;
+  const today = inTeamZone(now).day;
+  for (let n = 0; n <= rules.daysAhead; n++) {
+    const day = addDays(today, n);
+    if (isHoliday(day)) continue;
+    for (const [from, to] of rules.hours[weekday(day)] ?? []) {
+      for (let m = from; m + rules.minutes <= to; m += STEP) {
+        const start = momentOf(day, m);
+        if (start >= earliest && isFree(start, rules, busy)) slots.push(start);
+      }
+    }
+  }
+  return slots;
+}

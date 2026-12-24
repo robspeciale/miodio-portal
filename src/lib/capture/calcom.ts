@@ -57,7 +57,7 @@ export type CalBooking = {
   attendeeEmail: string | null;
   hostEmail: string | null;
   hostName: string | null;
-  chatId: string | null; // the website chat that booked it (metadata set by src/lib/intake/calendar.ts)
+  chatId: string | null; // the website chat that booked it (older bookings; the portal now books plan reviews itself)
 };
 
 const readUid = (v: unknown) => (typeof v === "string" && /^[A-Za-z0-9_-]{1,200}$/.test(v) ? v : null);
