@@ -23,10 +23,10 @@ export type ChatDetail = ChatRow & {
 
 type Row = {
   id: string; org_id: string | null; status: string; email: string | null; email_confirmed_at: string | null;
-  contact_name: string | null; contact_phone: string | null; contact_requested_at: string | null;
+  contact_name: string | null; contact_email: string | null; contact_phone: string | null; contact_requested_at: string | null;
   traffic_source: Record<string, unknown> | null; last_activity_at: string; first?: string | null; transcript?: unknown;
 };
-const COLUMNS = "id, org_id, status, email, email_confirmed_at, contact_name, contact_phone, contact_requested_at, traffic_source, last_activity_at";
+const COLUMNS = "id, org_id, status, email, email_confirmed_at, contact_name, contact_email, contact_phone, contact_requested_at, traffic_source, last_activity_at";
 
 function must<T>(result: { data: T | null; error: { message: string } | null }): T {
   if (result.error) throw new Error(`Chat query failed: ${result.error.message}`);
@@ -50,7 +50,8 @@ async function reviews(ids: string[]): Promise<Map<string, Booking>> {
 }
 
 const toRow = (r: Row, review: Booking | undefined, first: string): ChatRow => ({
-  id: r.id, orgId: r.org_id, name: r.contact_name ?? review?.attendee_name ?? null, email: r.email,
+  id: r.id, orgId: r.org_id, name: r.contact_name ?? review?.attendee_name ?? null,
+  email: r.contact_email ?? r.email, // the address they asked us to write to comes first
   first, status: chatStatus(r, !!review), lastActivity: r.last_activity_at,
 });
 
@@ -80,7 +81,9 @@ export const getChat = cache(async (id: string): Promise<ChatDetail | null> => {
   const transcript = Array.isArray(r.transcript) ? (r.transcript as TranscriptEntry[]).filter((e) => typeof e?.text === "string") : [];
   const source = Object.values(r.traffic_source ?? {}).filter((v): v is string => typeof v === "string" && v !== "").join(", ");
   return {
-    ...toRow(r, review, transcript[0]?.text ?? ""), phone: r.contact_phone, emailConfirmed: r.email_confirmed_at !== null,
+    ...toRow(r, review, transcript[0]?.text ?? ""), phone: r.contact_phone,
+    // Only the account's email was ever confirmed, not another one typed in the form.
+    emailConfirmed: r.email_confirmed_at !== null && (r.contact_email ?? r.email) === r.email,
     askedAt: r.contact_requested_at, reviewAt: review?.starts_at ?? null, source: source || null, transcript,
   };
 });

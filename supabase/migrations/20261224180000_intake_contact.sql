@@ -15,13 +15,17 @@
 -- 1. -------------------------------------------------------------------
 alter table public.intake_sessions
   add column contact_name         text check (length(contact_name) between 1 and 200),
+  add column contact_email        text check (length(contact_email) <= 320),
   add column contact_phone        text check (length(contact_phone) between 7 and 30),
   add column contact_requested_at timestamptz;
 
--- Names and phone numbers never go in the audit log. (intake_sessions has no
+-- contact_email is the address they typed in the form. It can differ from
+-- "email", which ties the chat to an account and is never changed here once
+-- the chat belongs to a company.
+-- Names, emails and phone numbers never go in the audit log. (intake_sessions has no
 -- audit trigger today; this keeps it so if one is ever added.)
 insert into private.audit_redacted_columns (table_name, column_name) values
-  ('intake_sessions', 'contact_name'), ('intake_sessions', 'contact_phone')
+  ('intake_sessions', 'contact_name'), ('intake_sessions', 'contact_email'), ('intake_sessions', 'contact_phone')
 on conflict do nothing;
 
 -- 2. -------------------------------------------------------------------
@@ -47,7 +51,7 @@ begin
   end if;
 
   update public.intake_sessions
-     set contact_name = btrim(p_name), contact_phone = p_phone,
+     set contact_name = btrim(p_name), contact_email = v_email, contact_phone = p_phone,
          contact_requested_at = coalesce(contact_requested_at, now()),
          email = case when org_id is null then v_email else email end,
          status = case when status = 'in_progress' then 'finished' else status end,

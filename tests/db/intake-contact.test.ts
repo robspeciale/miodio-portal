@@ -43,11 +43,15 @@ describe.skipIf(!ADMIN_URL)("a visitor leaves their details", () => {
   it("a chat that belongs to a lead: a note on its deal", async () => {
     const out = await h.as("server", "aal2", async (q) => ({
       r: await save(q),
+      row: (await q("select email, contact_email from public.intake_sessions where id = $1", [SESSION]))[0],
       notes: await q("select body from public.crm_activities where org_id = $1 and body like 'Asked in the website chat%'", [ORG.L]),
     }), `${chat(ORG.L)}
+      update public.intake_sessions set email = 'old@example.test' where id = '${SESSION}';
       insert into public.deals (org_id, stage_id, kind, title, source)
       select '${ORG.L}', id, 'lead', 'Lead', 'site_chat' from public.pipeline_stages where key = 'new_lead';`);
     expect(out.r).toEqual({ org_id: ORG.L, needs_account: false, first: true });
+    // The chat keeps its own (account) email; the address they typed is saved beside it.
+    expect(out.row).toEqual({ email: "old@example.test", contact_email: "ana@example.test" });
     expect(out.notes).toEqual([{ body: "Asked in the website chat to be contacted: Ana Diaz, ana@example.test, 555 010 2030." }]);
   });
 
