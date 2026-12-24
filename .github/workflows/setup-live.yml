@@ -1,0 +1,49 @@
+# Sets up the LIVE portal's Vercel and Supabase settings. The same script as
+# "Set up staging", with the live differences (see scripts/setup-staging.ts).
+# It runs only when supabase/live-setup.json changes on main, so nothing
+# happens until the owner has approved that file.
+#
+# That file looks like this (nothing in it is secret):
+#   { "supabase_ref": "...", "vercel_project": "prj_...", "vercel_team": "team_...",
+#     "portal_url": "https://app.miodiollc.com", "live": { "turnstile_site_key": "0x..." } }
+#
+# Repository secrets it needs (added by the owner in GitHub, never in a chat):
+#   SUPABASE_ACCESS_TOKEN       must reach the live Supabase project
+#   VERCEL_TOKEN                must reach the live Vercel project
+#   LIVE_TURNSTILE_SECRET_KEY   the secret key of the Cloudflare Turnstile widget
+#   RESEND_API_KEY              sends invites and sign-in emails
+#
+# Safe to run again: keys that already exist in Vercel are kept.
+name: Set up the live portal
+on:
+  push:
+    branches: [main]
+    paths: [supabase/live-setup.json]
+permissions:
+  contents: read
+concurrency:
+  group: setup-live
+  cancel-in-progress: false
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      LIVE_TURNSTILE_SECRET_KEY: ${{ secrets.LIVE_TURNSTILE_SECRET_KEY }}
+      RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      # Only the two key libraries are needed, not the whole app.
+      - run: npm ci --ignore-scripts
+      - name: Check the secrets are there
+        run: |
+          for v in SUPABASE_ACCESS_TOKEN VERCEL_TOKEN LIVE_TURNSTILE_SECRET_KEY RESEND_API_KEY; do
+            if [ -z "${!v}" ]; then echo "::error::Add the repository secret $v first."; exit 1; fi
+          done
+      - name: Set up the live portal
+        run: node --experimental-strip-types scripts/setup-staging.ts supabase/live-setup.json
