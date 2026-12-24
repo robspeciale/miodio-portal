@@ -10,14 +10,3 @@ export function timeWords(start: string, timeZone: string | null): string {
   const time = d.toLocaleTimeString("en-US", { timeZone: zone, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
   return `${day} at ${time}`;
 }
-
-// A time zone the browser sent, or null when it is not a real one.
-export function readTimeZone(v: unknown): string | null {
-  if (typeof v !== "string" || !v || v.length > 64) return null;
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: v });
-    return v;
-  } catch {
-    return null;
-  }
-}

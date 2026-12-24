@@ -96,7 +96,8 @@ export function calendarStore(db: SupabaseClient): CalendarStore {
         const pair = readVaultKeyPair();
         return row.sealed_key === pair.fingerprint ? open(row.sealed, pair.secretKey, sealContext(userId)) : null;
       } catch {
-        return null; // the vault keys are missing on this server
+        console.error("calendar key could not be opened (vault keys missing or changed)");
+        return null;
       }
     },
     async connect(userId, googleEmail, refreshToken) {
@@ -151,3 +152,7 @@ export function calendarStore(db: SupabaseClient): CalendarStore {
     reminded: (id, which) => patch(id, { [which === "day" ? "reminded_day_at" : "reminded_hour_at"]: new Date().toISOString() }),
   };
 }
+
+// Is this call still on (booked, and not over yet)?
+export const isOn = (call: Call): boolean =>
+  (call.status === "held" || call.status === "confirmed") && Date.parse(call.ends) > Date.now();
