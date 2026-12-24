@@ -246,6 +246,26 @@ describe("in step both ways", () => {
     expect(s.calls[0].status).toBe("cancelled");
   });
 
+  it("moved in Google onto another call: both times stay closed", async () => {
+    const s = setup();
+    await s.book(T10);
+    await s.book(W10);
+    // The database refuses the overlap, so the portal keeps Tuesday 10:00.
+    Object.assign(s.events().get(s.calls[0].uid)!, { start: { dateTime: W10 }, end: { dateTime: plus(W10, 60) } });
+    expect(await s.calendar.openTimes()).toEqual([T1030]);
+    expect(s.calls[0].starts).toBe(T10);
+  });
+
+  it("a visitor's longer call only fits where all of it is free", async () => {
+    const s = setup();
+    await s.book(T10);
+    s.calls[0].ends = plus(T10, 60);
+    Object.assign(s.events().get(s.calls[0].uid)!, { end: { dateTime: plus(T10, 60) } });
+    expect(await s.calendar.timesFor(s.calls[0])).toEqual([W10]);
+    s.events().set("x", event("x", W1030, plus(W1030, 30)));
+    expect(await s.calendar.timesFor(s.calls[0])).toEqual([]);
+  });
+
   it("moved in Google to a day far outside what we read is still found", async () => {
     const s = setup();
     await s.book(T10);

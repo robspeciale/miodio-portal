@@ -1,4 +1,4 @@
-// Sorts the open times into weeks of five columns for the booking page, on
+// Sorts the open times into weeks of five (sometimes six) columns for the booking page, on
 // the visitor's own calendar.
 import { addDays, mondayOf, weekday } from "@/lib/calendar/rules";
 
@@ -16,14 +16,16 @@ export function weeksOf(times: string[], timeZone: string): { list: WeekOfSlots[
   if (!slots.length) return { list: [], fromHour: 9, toHour: 17 };
 
   // Our Monday to Friday is Tuesday to Saturday in Australia: then the five
-  // columns start a day later.
-  const shift = slots.some((s) => weekday(s.day) === 6) ? 1 : 0;
+  // columns start a day later. In Japan late times can fall on Monday AND
+  // Saturday: then there are six.
+  const has = (n: number) => slots.some((s) => weekday(s.day) === n);
+  const columns = [1, 2, 3, 4, 5, 6].filter((n) => (n > 1 || has(1) || !has(6)) && (n < 6 || has(6)));
   const mondays = slots.map((s) => mondayOf(s.day)).sort();
   const list: WeekOfSlots[] = [];
   for (let monday = mondays[0]; monday <= mondays[mondays.length - 1]; monday = addDays(monday, 7)) {
     list.push({
-      days: [0, 1, 2, 3, 4].map((n) => {
-        const day = addDays(monday, n + shift);
+      days: columns.map((n) => {
+        const day = addDays(monday, n - 1);
         return { day, slots: slots.filter((s) => s.day === day).map(({ start, minute }) => ({ start, minute })) };
       }),
     });

@@ -21,6 +21,9 @@
 .bk .round+.round{margin-left:8px}
 .bk .book{flex:1;width:100%;max-width:1280px;margin:auto;padding-block:20px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;transition:opacity .5s}
 .bk .book.alone{grid-template-columns:minmax(0,520px)}
+/* The words sit in the middle beside the week. When the week is taller than
+   the screen, they stay in view while the week scrolls. */
+@media(min-width:901px){.bk .book:not(.alone)>section:first-child{align-self:start;position:sticky;top:20px;min-height:min(100%,calc(100vh - 130px));display:grid;align-content:center}}
 .bk.finished .book{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 .bk h1{font-size:clamp(34px,3.6vw,50px);line-height:1.04;letter-spacing:-.035em;font-weight:560;text-wrap:balance}
 .bk .lead{margin-top:18px;color:var(--ink2);max-width:36ch;text-wrap:pretty}
@@ -37,7 +40,7 @@
 .bk .lead+.row{margin-top:26px}
 .bk .weekbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
 .bk .weekbar h2{font-size:18px;font-weight:500}
-.bk .strands{display:grid;grid-template-columns:52px repeat(5,minmax(0,1fr));--h:62px}
+.bk .strands{display:grid;grid-template-columns:52px repeat(var(--cols,5),minmax(0,1fr));--h:62px}
 .bk .hours{position:relative;margin-top:74px;height:calc(var(--h)*var(--rows))}
 .bk .hours span{position:absolute;translate:0 -50%;font-size:13px;color:var(--ink3);white-space:nowrap}
 .bk .day{text-align:center;transition:opacity .5s}
@@ -74,7 +77,7 @@
  .bk>.done{position:relative;inset:auto;flex:1;padding:24px 0}.bk.finished .book{display:none}
  .bk h1{font-size:34px;max-width:14ch}.bk .lead{margin-top:12px;max-width:46ch}
  .bk .facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}
- .bk .strands{--h:70px;grid-template-columns:44px repeat(5,minmax(0,1fr))}
+ .bk .strands{--h:70px;grid-template-columns:44px repeat(var(--cols,5),minmax(0,1fr))}
  .bk .bead{height:33px;font-size:14px}
  /* On a phone the form comes up from the bottom, so the picked time stays in view. */
  .bk form{position:fixed;z-index:15;inset:auto 0 0;margin:0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:rgb(8 18 44/.97);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgb(190 225 255/.35),0 -30px 80px rgb(0 0 0/.6);animation-name:bk-sheet}

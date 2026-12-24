@@ -67,6 +67,7 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
   const dayWord = (day: string, options: Intl.DateTimeFormatOptions) => new Date(`${day}T00:00:00Z`).toLocaleDateString(locale, { timeZone: "UTC", ...options });
 
   // ---- the fibers ----
+  const columns = shown?.days.length ?? 5;
   const page = useRef<HTMLElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const strands = useRef<HTMLDivElement>(null);
@@ -86,15 +87,15 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
   }, []);
   useEffect(() => {
     if (gone || !canvas.current || !page.current) return;
-    const fx = (fibers.current = startFibers(canvas.current));
+    const fx = (fibers.current = startFibers(canvas.current, columns));
     const watch = new ResizeObserver(measure);
     watch.observe(page.current);
     return () => { watch.disconnect(); fx.stop(); };
-  }, [gone, measure]);
+  }, [gone, columns, measure]);
   const pickedDay = pick && shown ? shown.days.findIndex((d) => d.slots.some((s) => s.start === pick)) : -1;
   useLayoutEffect(measure); // after every change on the page
-  useEffect(() => { fibers.current?.beam(done); }, [done]);
-  useEffect(() => { fibers.current?.focus(done ? -1 : pickedDay); }, [done, pickedDay]);
+  useEffect(() => { fibers.current?.beam(done); }, [done, columns]);
+  useEffect(() => { fibers.current?.focus(done ? -1 : pickedDay); }, [done, pickedDay, columns]);
 
   // "You're all set" is read out, and shown from the top.
   const title = useRef<HTMLHeadingElement>(null);
@@ -241,14 +242,14 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
             {weeks && shown && (
               <>
                 <header className="weekbar">
-                  <h2>{t("week", { from: dayWord(shown.days[0].day, { month: "long", day: "numeric" }), to: dayWord(shown.days[4].day, { month: "long", day: "numeric" }) })}</h2>
+                  <h2>{t("week", { from: dayWord(shown.days[0].day, { month: "long", day: "numeric" }), to: dayWord(shown.days[shown.days.length - 1].day, { month: "long", day: "numeric" }) })}</h2>
                   <div>
                     <button type="button" className="round" aria-label={t("earlier")} disabled={week === 0} onClick={() => { setWeek(week - 1); setPick(null); }}>‹</button>
                     <button type="button" className="round" aria-label={t("later")} disabled={week >= weeks.list.length - 1} onClick={() => { setWeek(week + 1); setPick(null); }}>›</button>
                   </div>
                 </header>
                 {/* One row per hour; a time sits half an hour below the top line at the earliest. */}
-                <div ref={strands} className={`strands${pick ? " picking" : ""}`} style={{ "--rows": weeks.toHour - weeks.fromHour + 0.5 } as React.CSSProperties}>
+                <div ref={strands} className={`strands${pick ? " picking" : ""}`} style={{ "--rows": weeks.toHour - weeks.fromHour + 0.5, "--cols": shown.days.length } as React.CSSProperties}>
                   <div className="hours">
                     {Array.from({ length: weeks.toHour - weeks.fromHour }, (_, i) => weeks.fromHour + i).map((h) => (
                       <span key={h} style={{ top: rowTop(h * 60, weeks.fromHour) }}>

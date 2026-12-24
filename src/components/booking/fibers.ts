@@ -19,14 +19,14 @@ export type Fibers = {
   stop(): void;                             // the page went away: free the graphics card
 };
 
-export function startFibers(canvas: HTMLCanvasElement): Fibers {
+export function startFibers(canvas: HTMLCanvasElement, DAYS = 5): Fibers {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true });
   if (!gl) return { days() {}, focus() {}, beam() {}, pointer() {}, stop() {} };
-  const DAYS = 5, STRANDS = 46, SEG = 170, ROW = 256;
+  const STRANDS = 46, SEG = 170, ROW = 256;
   const VS = `#version 300 es
   precision highp float;
   in vec4 a;                       // day, strand, step 0..1, side -1/1
-  uniform vec2 size, band; uniform float t, beam, beamX, wide, dpr; uniform float cx[5]; uniform float lit[5];
+  uniform vec2 size, band; uniform float t, beam, beamX, wide, dpr; uniform float cx[${DAYS}]; uniform float lit[${DAYS}];
   uniform vec4 ptr;                // x, y, strength, sideways speed
   uniform sampler2D openTex;
   out float side, bright, open, heat, along, fade;
@@ -34,7 +34,7 @@ export function startFibers(canvas: HTMLCanvasElement): Fibers {
   vec2 spot(float day, float s, float y, out float op, out float z){
     float hold;
     int d = int(day);
-    vec2 tx = texture(openTex, vec2(y, (day+.5)/5.)).rg; op = tx.r; hold = tx.g; // lit here, pulled tight here
+    vec2 tx = texture(openTex, vec2(y, (day+.5)/${DAYS}.)).rg; op = tx.r; hold = tx.g; // lit here, pulled tight here
     float r1=h(s+day*61.), r2=h(s*3.7+day*17.), r3=h(s*9.1+day*5.);
     float py = y*size.y;
     float ang = r1*6.283 + py*(.0062+.003*r2) + t*(.10+.12*r3)*(r2>.5?1.:-1.);
@@ -91,8 +91,8 @@ export function startFibers(canvas: HTMLCanvasElement): Fibers {
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   for (const [k, x] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]] as const) gl.texParameteri(gl.TEXTURE_2D, k, x);
   const bytes = new Uint8Array(DAYS * ROW * 2);
-  const lit = [1, 1, 1, 1, 1];
-  let top = 0, end = 1e4, xs = [0, 0, 0, 0, 0], wide = 40, litGoal = [1, 1, 1, 1, 1], beam = 0, beamGoal = 0, W = 0, H = 0, px = -999, py = -999, tx = -999, ty = -999, ps = 0, on = 0, vx = 0, last = 0, clock = 20, frameId = 0;
+  const each = (n: number) => Array<number>(DAYS).fill(n), lit = each(1);
+  let top = 0, end = 1e4, xs = each(0), wide = 40, litGoal = each(1), beam = 0, beamGoal = 0, W = 0, H = 0, px = -999, py = -999, tx = -999, ty = -999, ps = 0, on = 0, vx = 0, last = 0, clock = 20, frameId = 0;
   const calm = matchMedia('(prefers-reduced-motion:reduce)');
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
   function frame(ms: number) {
@@ -105,7 +105,7 @@ export function startFibers(canvas: HTMLCanvasElement): Fibers {
     if (canvas.width !== Math.round(w * r) || canvas.height !== Math.round(h * r)) { canvas.width = Math.round(w * r); canvas.height = Math.round(h * r); }
     W = w; H = h; gl.viewport(0, 0, canvas.width, canvas.height);
     for (let i = 0; i < now.length; i++) { now[i] += (goal[i] - now[i]) * ease(5); bytes[i] = now[i] * 255; }
-    for (let i = 0; i < 5; i++) lit[i] += (litGoal[i] - lit[i]) * ease(5);
+    for (let i = 0; i < DAYS; i++) lit[i] += (litGoal[i] - lit[i]) * ease(5);
     beam += (beamGoal - beam) * ease(2.6);
     const ox = px; px += (tx - px) * ease(12); py += (ty - py) * ease(12); ps += (on - ps) * ease(6); vx += (Math.max(-26, Math.min(26, (px - ox) * 1.6)) - vx) * ease(8);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, ROW, DAYS, 0, gl.RG, gl.UNSIGNED_BYTE, bytes);
@@ -119,7 +119,7 @@ export function startFibers(canvas: HTMLCanvasElement): Fibers {
       const h = canvas.clientHeight || 1; xs = list.map(d => d.x); wide = Math.min(78, (xs[1] - xs[0]) * .50);
       list.forEach((d, i) => { for (let j = 0; j < ROW; j++) { const y = j / (ROW - 1) * h; let o = 0, k = 0; for (const s of d.open) { const q = (y - s) / (step * .62), g = Math.max(0, Math.abs(y - s) - step * .3) / (step * 1.5); o = Math.max(o, Math.exp(-q * q * q * q)); k = Math.max(k, Math.exp(-g * g * 1.6)); } goal[(i * ROW + j) * 2] = o; goal[(i * ROW + j) * 2 + 1] = k; } });
     },
-    focus(i, soft) { litGoal = [0, 1, 2, 3, 4].map(k => i < 0 ? 1 : k === i ? 1.55 : soft ? .8 : .3); },
+    focus(i, soft) { litGoal = lit.map((_, k) => i < 0 ? 1 : k === i ? 1.55 : soft ? .8 : .3); },
     beam(on) { beamGoal = on ? 1 : 0; },
     pointer(x, y, live) { if (!on && live) { px = x; py = y; } tx = x; ty = y; on = live ? 1 : 0; },
     stop() { cancelAnimationFrame(frameId); },

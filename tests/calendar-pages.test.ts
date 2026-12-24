@@ -26,6 +26,11 @@ describe("weeksOf", () => {
     expect(list[0].days.map((d) => d.day)).toEqual(["2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09"]);
     expect(list[0].days[4].slots).toHaveLength(1);
   });
+  it("shows six days where the times fall on Monday and on Saturday", () => {
+    const { list } = weeksOf(["2027-01-04T14:00:00.000Z", "2027-01-08T16:00:00.000Z"], "Asia/Tokyo"); // Monday 23:00, Saturday 1:00
+    expect(list[0].days).toHaveLength(6);
+    expect([list[0].days[0], list[0].days[5]].map((d) => d.slots.length)).toEqual([1, 1]);
+  });
   it("has no weeks without open times", () => expect(weeksOf([], "America/New_York").list).toEqual([]));
 });
 

@@ -19,7 +19,7 @@ import type { Email, SendResult } from "../email/resend";
 import { portalUrl } from "../email/templates/layout";
 import { reconnectEmail, reminderEmail } from "./emails";
 import { GoogleError, type Google, type GoogleEvent, type HostCalendar } from "./google";
-import { DAY_MS, isFree, openSlots, type Busy, type CalendarRules } from "./rules";
+import { DAY_MS, isFree, openSlots, type Busy, type CalendarRules, type Span } from "./rules";
 import type { Call, CalendarStore, Connection } from "./store";
 
 export type CalendarDeps = {
@@ -44,13 +44,19 @@ const isDoubleBooking = (error: unknown) => (error as { code?: string })?.code =
 
 // What is in the way on a host's calendar. Our own calls come from the
 // database (they need a break around them), so their Google copies are left
-// out. `except`: a call that is being moved is not in its own way.
+// out, unless a copy sits at another time (moved in Google onto another call,
+// which the database refuses): then both times are in the way.
+// `except`: a call that is being moved is not in its own way.
 export function busyOf(host: Host, calls: Call[], except?: Call): Busy {
   const mine = calls.filter((c) => c.hostId === host.person.userId);
-  const ours = new Set(mine.map((c) => c.uid));
+  const spanOf = (c: Call): Span => [Date.parse(c.starts), Date.parse(c.ends)];
+  const ours = new Map(mine.map((c) => [c.uid, spanOf(c)]));
   return {
-    events: host.events.filter((e) => e.blocks && !ours.has(e.id)).map((e) => e.span),
-    calls: mine.filter((c) => c.id !== except?.id).map((c) => [Date.parse(c.starts), Date.parse(c.ends)]),
+    events: host.events.filter((e) => {
+      const span = ours.get(e.id);
+      return e.blocks && e.id !== except?.uid && !(span && span[0] === e.span[0] && span[1] === e.span[1]);
+    }).map((e) => e.span),
+    calls: mine.filter((c) => c.id !== except?.id).map(spanOf),
   };
 }
 
@@ -180,7 +186,9 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
       const s = await lookAhead();
       const host = s.hosts.find((h) => h.person.userId === call.hostId);
       if (!host) return null;
-      return openSlots(s.rules, busyOf(host, s.calls, call), now()).map((t) => new Date(t).toISOString()).filter((t) => t !== call.starts);
+      // The call keeps its own length, which may differ from new calls'.
+      const minutes = (Date.parse(call.ends) - Date.parse(call.starts)) / 60_000;
+      return openSlots({ ...s.rules, minutes }, busyOf(host, s.calls, call), now()).map((t) => new Date(t).toISOString()).filter((t) => t !== call.starts);
     },
 
     // Books a time. `save` writes the booking (the chat and the booking page
