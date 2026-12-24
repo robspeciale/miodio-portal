@@ -26,6 +26,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -134,7 +135,7 @@ describe.skipIf(!SUPABASE_URL)("team screens, end to end in a browser", () => {
       const p = await ctx.newPage();
       await p.goto(url);
       await ready(p);
-      await p.screenshot({ path: join(SHOTS, `${name}-${theme}.png`), fullPage: true });
+      await savePicture(p, { path: join(SHOTS, `${name}-${theme}.png`), fullPage: true });
       await ctx.close();
     }
   }

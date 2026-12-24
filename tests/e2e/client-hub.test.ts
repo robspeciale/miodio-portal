@@ -20,6 +20,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -185,10 +186,10 @@ describe.skipIf(!SUPABASE_URL)("client portal, end to end in a browser", () => {
         const p = await ctx.newPage();
         await p.goto(`${APP}/home`);
         await p.getByRole("heading", { name: projectName }).waitFor();
-        await p.screenshot({ path: join(SHOTS, `client-home-${size}-${theme}.png`), fullPage: true });
+        await savePicture(p, { path: join(SHOTS, `client-home-${size}-${theme}.png`), fullPage: true });
         await p.goto(`${APP}/projects`);
         await p.getByRole("heading", { name: "Your projects" }).waitFor();
-        await p.screenshot({ path: join(SHOTS, `client-projects-${size}-${theme}.png`), fullPage: true });
+        await savePicture(p, { path: join(SHOTS, `client-projects-${size}-${theme}.png`), fullPage: true });
         await ctx.close();
       }
     }
@@ -223,7 +224,7 @@ describe.skipIf(!SUPABASE_URL)("client portal, end to end in a browser", () => {
         const p = await ctx.newPage();
         await p.goto(`${APP}/projects/${projectId}`);
         await p.getByRole("heading", { level: 1, name: projectName }).waitFor();
-        await p.screenshot({ path: join(SHOTS, `client-project-${size}-${theme}.png`), fullPage: true });
+        await savePicture(p, { path: join(SHOTS, `client-project-${size}-${theme}.png`), fullPage: true });
         await ctx.close();
       }
     }
@@ -241,7 +242,7 @@ describe.skipIf(!SUPABASE_URL)("client portal, end to end in a browser", () => {
     await page.getByRole("heading", { name: "Project not found" }).waitFor();
     await expect(page.getByText(projectName).count()).resolves.toBe(0);
     await expect(page.getByText("Brand guide.pdf").count()).resolves.toBe(0);
-    await page.screenshot({ path: join(SHOTS, "client-project-not-found-desktop-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "client-project-not-found-desktop-dark.png"), fullPage: true });
 
     // A made-up address is answered the same way.
     await page.goto(`${APP}/projects/not-a-project`);

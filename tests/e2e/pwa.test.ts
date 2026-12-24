@@ -30,6 +30,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -164,7 +165,7 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     await context.setOffline(true);
     await page.goto(`${APP}/home`);
     await page.getByRole("heading", { name: "You're offline" }).waitFor();
-    await page.screenshot({ path: join(SHOTS, "pwa-offline-phone.png") });
+    await savePicture(page, { path: join(SHOTS, "pwa-offline-phone.png") });
     await context.close();
   }, 60_000);
 
@@ -184,7 +185,7 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     expect(await rows(sub.endpoint)).toEqual([
       { user_id: userIds[0], p256dh: sub.keys.p256dh, auth: sub.keys.auth, user_agent: expect.stringContaining("Mozilla") },
     ]);
-    await page.screenshot({ path: join(SHOTS, "pwa-alerts-on-phone.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "pwa-alerts-on-phone.png"), fullPage: true });
 
     // Still on after a reload (the browser has it and the server has it).
     await page.reload();
@@ -219,7 +220,7 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     await page.goto(`${APP}/account/notifications`);
     await page.getByText("Add to Home Screen first").waitFor();
     expect(await page.getByRole("button", { name: "Turn on phone alerts" }).count()).toBe(0);
-    await page.screenshot({ path: join(SHOTS, "pwa-ios-guide.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "pwa-ios-guide.png"), fullPage: true });
     await context.close();
   }, 60_000);
 });

@@ -17,6 +17,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -83,7 +84,7 @@ describe.skipIf(!SUPABASE_URL)("alert settings, end to end in a browser", () => 
       expect(await page.getByLabel("Security: Email: Always on").count()).toBe(1);
       expect(await page.getByRole("checkbox", { name: "Security: Email" }).count()).toBe(0);
       expect(await page.getByLabel("Instant").isChecked()).toBe(true);
-      await page.screenshot({ path: join(SHOTS, `alerts-${theme}.png`), fullPage: true });
+      await savePicture(page, { path: join(SHOTS, `alerts-${theme}.png`), fullPage: true });
       await page.context().close();
     }
   }, 60_000);
@@ -113,7 +114,7 @@ describe.skipIf(!SUPABASE_URL)("alert settings, end to end in a browser", () => 
     expect(await page.getByLabel("Messages: Text").isChecked()).toBe(true);
     expect(await page.getByLabel("Results and reports: Email").isChecked()).toBe(false);
     expect(await page.getByLabel("Daily digest").isChecked()).toBe(true);
-    await page.screenshot({ path: join(SHOTS, "alerts-saved-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "alerts-saved-dark.png"), fullPage: true });
     await page.context().close();
   }, 60_000);
 });
