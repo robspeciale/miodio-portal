@@ -66,6 +66,10 @@ jobs:
             echo "TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA"
             echo "CALCOM_WEBHOOK_SECRET=e2e-calcom-webhook-secret"
             echo "CALCOM_EVENT_TYPES=9001=clarity_remote,9002=kickoff"
+            # The booking calendar talks to a pretend Google
+            # (tests/e2e/calendar.test.ts), so any values will do.
+            echo "GOOGLE_CALENDAR_CLIENT_ID=pretend"
+            echo "GOOGLE_CALENDAR_CLIENT_SECRET=pretend"
           } > .env.local
           # A throwaway push (VAPID) key pair, made fresh for this run, so the
           # "Turn on phone alerts" button is live (tests/e2e/pwa.test.ts).
@@ -79,7 +83,7 @@ jobs:
       - run: npm run build
       - name: Browser tests
         run: |
-          npx next start -p 3000 &
+          NODE_OPTIONS="--import ./tests/e2e/pretend-google.mjs" npx next start -p 3000 &
           npx -y wait-on http://localhost:3000/sign-in
           set -a; . ./.env.local; set +a
           E2E_SUPABASE_URL=http://127.0.0.1:54321 npx vitest run tests/e2e

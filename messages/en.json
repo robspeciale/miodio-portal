@@ -4549,7 +4549,8 @@
     "next": {
       "connect": "Connect your Google Calendar to start. Visitors can only book times that are free there.",
       "nobody": "Nobody can be booked right now. Connect Google Calendar again, or choose who takes the calls under Open hours.",
-      "hours": "Last step: paint the hours you want to take calls under Open hours. Until then nobody can book."
+      "hours": "Last step: paint the hours you want to take calls under Open hours. Until then nobody can book.",
+      "ready": "Visitors can book now. They’re offered only the hours you paint here, minus what’s busy in Google Calendar."
     },
     "google": {
       "notSetUp": "Google Calendar isn’t set up yet",

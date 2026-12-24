@@ -29,9 +29,8 @@ export default async function CalendarPage({ searchParams }: PageProps<"/team/ca
         right={<Connection state={!week.setUp ? "notSetUp" : !mine ? "none" : mine.working ? "working" : "broken"} email={mine?.googleEmail ?? ""} />} />
       {params.connected && <Toast clear={["connected"]}>{t("google.connected")}</Toast>}
       {problem && <p role="alert" className="mb-5 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{t(`google.problem.${problem}`)}</p>}
-      {next && <p className="mb-5 rounded-xl border border-ice/30 bg-ice/10 px-4 py-3 text-sm text-ink">{t(`next.${next}`)}</p>}
 
-      <TeamCalendar week={week} />
+      <TeamCalendar week={week} next={next} />
       {!next && week.setUp && (
         <p className="mt-5 text-sm text-ink-2">{t("bookingPage")} <a className="text-blue hover:underline" href="/book" target="_blank">{portalUrl("/book").replace(/^https?:\/\//, "")}</a></p>
       )}

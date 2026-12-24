@@ -22,7 +22,10 @@ const button = "inline-flex min-h-11 w-full items-center justify-center rounded-
 const quiet = `${button} border border-hair bg-surface-2 hover:border-ink-3`;
 const round = "grid size-11 place-items-center rounded-full border border-hair text-xl leading-none text-ink-2 hover:border-ink-3 hover:text-ink";
 
-export function TeamCalendar({ week }: { week: Week }) {
+// next: the one thing left to do before bookings can come in.
+export type NextStep = "connect" | "nobody" | "hours" | null;
+
+export function TeamCalendar({ week, next }: { week: Week; next: NextStep }) {
   const t = useTranslations("calendar");
   const locale = useLocale();
   const router = useRouter();
@@ -46,6 +49,10 @@ export function TeamCalendar({ week }: { week: Week }) {
     return { ...c, from, day: at.day, minute: at.minute, length: (Date.parse(c.ends) - Date.parse(c.starts)) / 60_000 };
   });
   const painting = mode === "hours";
+  // The hint above the calendar stays while painting, with new words once it
+  // is done: if it went away, the calendar would jump under the pointer.
+  const [firstNext] = useState(next);
+  const hint = next ?? (painting && firstNext === "hours" ? "ready" : null);
   // Monday to Friday, plus the weekend when a call is there.
   const weekend = !painting && calls.some((c) => weekday(c.day) > 5);
   const days = Array.from({ length: weekend ? 7 : 5 }, (_, i) => addDays(week.monday, i));
@@ -77,7 +84,7 @@ export function TeamCalendar({ week }: { week: Week }) {
       if (ok) router.refresh();
     });
   }
-  const paint = useRef<{ on: boolean; rules: CalendarRules } | null>(null);
+  const paint = useRef<{ on: boolean; rules: CalendarRules; day: string; minute: number } | null>(null);
   function setCell(day: string, minute: number, on: boolean, from: CalendarRules): CalendarRules {
     const key = String(weekday(day));
     const cells = cellsOf(from.hours[key]);
@@ -97,7 +104,7 @@ export function TeamCalendar({ week }: { week: Week }) {
     if (cell) {
       e.preventDefault();
       const on = !cellsOf(rules.hours[String(weekday(cell[0]))]).has(Number(cell[1]));
-      paint.current = { on, rules: setCell(cell[0], Number(cell[1]), on, rules) };
+      paint.current = { on, rules: setCell(cell[0], Number(cell[1]), on, rules), day: cell[0], minute: Number(cell[1]) };
       setRules(paint.current.rules);
       return;
     }
@@ -106,20 +113,29 @@ export function TeamCalendar({ week }: { week: Week }) {
     justDragged.current = false;
     if (!painting && call?.movable && !busy) {
       drag.current = { call, x: e.clientX, y: e.clientY, grab: e.clientY - el!.getBoundingClientRect().top, moved: false, to: null };
-      e.currentTarget.setPointerCapture(e.pointerId); // keep following the pointer outside the grid
     }
   }
   function pointerMove(e: PointerEvent<HTMLDivElement>) {
     if (paint.current) {
       const cell = cellUnder(e);
       if (!cell) return;
-      paint.current.rules = setCell(cell[0], Number(cell[1]), paint.current.on, paint.current.rules);
-      setRules(paint.current.rules);
+      const p = paint.current, minute = Number(cell[1]);
+      // A quick drag skips cells: fill in the ones between the last and this.
+      const last = p.day === cell[0] ? p.minute : minute;
+      for (let m = Math.min(last, minute); m <= Math.max(last, minute); m += STEP) p.rules = setCell(cell[0], m, p.on, p.rules);
+      p.day = cell[0];
+      p.minute = minute;
+      setRules(p.rules);
       return;
     }
     const d = drag.current;
     if (!d || (!d.moved && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 6)) return;
-    d.moved = true;
+    if (!d.moved) {
+      d.moved = true;
+      // Keep following the pointer outside the grid. Only now: captured from
+      // the start, a plain tap would never reach the call's button.
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }
     const column = [...e.currentTarget.querySelectorAll<HTMLElement>("[data-day]")].find((c) => {
       const r = c.getBoundingClientRect();
       return r.width > 0 && e.clientX >= r.left && e.clientX < r.right;
@@ -188,6 +204,7 @@ export function TeamCalendar({ week }: { week: Week }) {
         ? <p key={message.n} role="alert" className="mb-4 rounded-xl border border-red/40 bg-red/10 px-4 py-2.5 text-sm text-red">{message.text}</p>
         : <Toast key={message.n}>{message.text}</Toast>)}
 
+      {hint && <p className="mb-5 rounded-xl border border-ice/30 bg-ice/10 px-4 py-3 text-sm text-ink">{t(`next.${hint}`)}</p>}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         {week.canManage ? (
           <div role="group" aria-label={t("show")} className="flex w-full rounded-xl border border-hair bg-surface p-1 sm:w-auto">
@@ -197,7 +214,7 @@ export function TeamCalendar({ week }: { week: Week }) {
         <div className="flex w-full items-center justify-between gap-2 sm:w-auto">
           <button type="button" className={round} aria-label={t("earlier")} onClick={() => go(addDays(week.monday, -7))}>‹</button>
           <strong className="min-w-40 text-center font-medium">
-            {t("week", { from: dayWord(days[0], { month: "long", day: "numeric" }), to: dayWord(days[days.length - 1], { month: "long", day: "numeric" }) })}
+            {t("week", { from: dayWord(days[0], { month: "short", day: "numeric" }), to: dayWord(days[days.length - 1], { month: "short", day: "numeric" }) })}
           </strong>
           <button type="button" className={round} aria-label={t("later")} onClick={() => go(addDays(week.monday, 7))}>›</button>
           {!days.includes(week.today) && (
@@ -255,7 +272,8 @@ export function TeamCalendar({ week }: { week: Week }) {
                       <button key={c.id} type="button" data-call={c.id} aria-pressed={c.id === selected} disabled={painting}
                         aria-label={`${c.name}, ${when(day, c.minute)}`}
                         className={`ev b ${c.movable ? "can" : "fixed"}${dragging?.id === c.id ? " drag" : ""}`} style={box(c.id, c.minute, c.length)}
-                        onClick={() => { if (!justDragged.current) { setSelected(c.id); setAsking(false); } justDragged.current = false; }}>
+                        // detail 0 = pressed with the keyboard, never the end of a drag.
+                        onClick={(e) => { if (e.detail === 0 || !justDragged.current) { setSelected(c.id); setAsking(false); } }}>
                         <b>{c.name}</b>{clock(c.minute)}
                       </button>
                     ))}

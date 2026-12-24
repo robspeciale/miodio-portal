@@ -56,6 +56,26 @@ alter table public.calendar_connections enable row level security;
 revoke all on public.calendar_connections from public, anon, authenticated, service_role;
 grant select, insert, update, delete on public.calendar_connections to service_role;
 
+-- Only our server reads this table (no policy lets anyone else in), but every
+-- table carries the same two safety locks: staff need two-factor, and nothing
+-- changes while viewing as a client.
+create policy "calendar_connections: staff need two-factor" on public.calendar_connections as restrictive for all
+  to authenticated
+  using (not (select private.is_staff()) or (select private.is_aal2()))
+  with check (not (select private.is_staff()) or (select private.is_aal2()));
+create policy "calendar_connections: read-only while viewing as (insert)" on public.calendar_connections
+  as restrictive for insert to authenticated with check ((select private.viewing_org()) is null);
+create policy "calendar_connections: read-only while viewing as (update)" on public.calendar_connections
+  as restrictive for update to authenticated using ((select private.viewing_org()) is null);
+create policy "calendar_connections: read-only while viewing as (delete)" on public.calendar_connections
+  as restrictive for delete to authenticated using ((select private.viewing_org()) is null);
+
+-- The audit log records that these changed, never what they hold. The uid
+-- too: for our own bookings it is the visitor's secret link.
+insert into private.audit_redacted_columns (table_name, column_name) values
+  ('bookings', 'attendee_time_zone'), ('bookings', 'meet_url'), ('bookings', 'cal_booking_uid'),
+  ('calendar_connections', 'sealed'), ('calendar_connections', 'sealed_key');
+
 -- ---------------------------------------------------------------------
 -- 3. Open hours and rules. No hours yet, so nothing can be booked until the
 --    team paints them on Team > Calendar > Open hours.
