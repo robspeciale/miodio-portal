@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -183,7 +184,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     // Copy and download are offered.
     await page.getByRole("button", { name: "Copy codes" }).waitFor();
     expect(await page.getByRole("link", { name: "Download .txt" }).getAttribute("download")).toBe("miodio-recovery-codes.txt");
-    await page.screenshot({ path: join(SHOTS, "recovery-codes-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "recovery-codes-dark.png"), fullPage: true });
 
     const stored = (await db.query("select code_hash from private.recovery_codes where user_id = $1", [ids.staff])).rows;
     expect(stored).toHaveLength(10);
@@ -307,7 +308,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
       await p.getByText(/Recovery code accepted/).waitFor();
       await p.getByTestId("totp-secret").waitFor(); // the "add an app" box is already open
     }
-    await p.screenshot({ path: join(SHOTS, "recovery-client-dark.png"), fullPage: true });
+    await savePicture(p, { path: join(SHOTS, "recovery-client-dark.png"), fullPage: true });
     // The used code does not open anything again: there is no app to recover.
     expect(await auditCount(ids.client, "recovery_codes.used")).toBe(1);
     await context.close();

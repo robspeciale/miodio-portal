@@ -24,6 +24,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -80,7 +81,7 @@ describe.skipIf(!SUPABASE_URL)("view as client, audit log and access page, end t
   let team: BrowserContext; // the superadmin's browser, kept between steps
 
   const path = (page: Page) => new URL(page.url()).pathname;
-  const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+  const shot = (page: Page, name: string) => savePicture(page, { path: join(SHOTS, `${name}.png`), fullPage: true });
   async function newContext(theme: "dark" | "light" = "dark") {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: theme });
     if (theme === "light") await context.addCookies([{ name: "theme", value: "light", url: APP }]);

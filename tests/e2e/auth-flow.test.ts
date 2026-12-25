@@ -29,6 +29,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -175,7 +176,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
       const page = await context.newPage();
       await page.goto(`${APP}/sign-in`);
       await expect(page.getByRole("heading", { name: "Welcome back" }).isVisible()).resolves.toBe(true);
-      await page.screenshot({ path: join(SHOTS, `sign-in-${theme}.png`), fullPage: true });
+      await savePicture(page, { path: join(SHOTS, `sign-in-${theme}.png`), fullPage: true });
       await context.close();
     }
   }, 30_000);
@@ -204,7 +205,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     const secretBox = page.getByTestId("totp-secret");
     await secretBox.waitFor();
     await page.locator('img[alt^="QR code"]').waitFor();
-    await page.screenshot({ path: join(SHOTS, "setup-2fa-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "setup-2fa-dark.png"), fullPage: true });
     staffSecret = (await secretBox.getAttribute("data-secret"))!;
 
     // A wrong code is refused with a friendly message.
@@ -251,7 +252,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByRole("button", { name: "Add a passkey" }).click();
     await page.waitForURL("**/account/security?done=passkey");
     await page.getByText(/Passkey added/).first().waitFor();
-    await page.screenshot({ path: join(SHOTS, "account-security-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "account-security-dark.png"), fullPage: true });
 
     await page.getByRole("button", { name: "Sign out" }).click();
     await page.waitForURL("**/sign-in");
@@ -275,7 +276,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.goto(`${APP}/team/setup-2fa`);
     expect(path(page)).toBe("/home");
     await expect(page.getByRole("heading", { name: `Welcome, ${clientEmail}` }).isVisible()).resolves.toBe(true);
-    await page.screenshot({ path: join(SHOTS, "home-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "home-dark.png"), fullPage: true });
     await context.close();
   }, 30_000);
 
@@ -403,7 +404,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signInByLink(page, email);
     await page.waitForURL("**/auth/set-password?from=prompt");
     await page.getByRole("heading", { name: "Add a password?" }).waitFor();
-    await page.screenshot({ path: join(SHOTS, "add-password-prompt-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "add-password-prompt-dark.png"), fullPage: true });
     await page.getByLabel("New password").fill(PASSWORD);
     await page.getByLabel("Type it again").fill(PASSWORD);
     await page.getByRole("button", { name: "Save password" }).click();
@@ -501,7 +502,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // The "Password / Email link" switch (radio buttons drawn as two tabs).
     if (method === "link") await page.getByText("Email link", { exact: true }).click();
     else await page.getByLabel("Create a password").fill(PASSWORD);
-    if (screenshot) await page.screenshot({ path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
+    if (screenshot) await savePicture(page, { path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
     // The button stays disabled until the bot check hands over its token;
     // click() waits for that.
     await page.getByRole("button", { name: method === "password" ? "Create account" : "Email me a link to finish" }).click();

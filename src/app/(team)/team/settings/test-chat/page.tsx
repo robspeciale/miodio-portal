@@ -11,7 +11,7 @@ import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/agreements/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { testToolsOn } from "@/lib/bots/test-tools";
-import { testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
+import { testChatContact, testChatSend, testLeadCreate } from "@/lib/bots/test-chat-actions";
 import { PlanReviewTimes } from "@/components/bots/plan-review";
 import { money } from "@/lib/intake/format";
 import type { PlanCard } from "@/lib/intake/plan-card";
@@ -35,7 +35,7 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
   const admin = createAdminClient();
   const [{ data: leads }, chat, plan, quote] = await Promise.all([
     admin.from("organizations").select("id, name").eq("status", "lead").order("name").limit(200),
-    session ? admin.from("intake_sessions").select("transcript, org_id").eq("id", session).maybeSingle() : null,
+    session ? admin.from("intake_sessions").select("transcript, org_id, contact_requested_at").eq("id", session).maybeSingle() : null,
     session ? admin.from("live_plans").select("recommendations").eq("intake_session_id", session).maybeSingle() : null,
     session ? admin.from("quotes").select("id, proposal_number").eq("intake_session_id", session).maybeSingle() : null,
   ]);
@@ -44,7 +44,8 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
   const draft = quote?.data as { id: string; proposal_number: number } | null | undefined;
 
   // Once the chat has offered the free plan review, the open times stay at the
-  // end of the chat until one is booked.
+  // end of the chat until one is booked. With no open times, the name and
+  // email form is there instead, until it is filled in.
   const offered = lines.some((l) => l.offerBooking);
   const times = offered && !(await bookedReview(session, admin)) ? (await reviewTimes()) ?? [] : null;
 
@@ -97,7 +98,20 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
                   ))}
                 </ol>
               )}
-              {times && (
+              {times?.length === 0 && !chat?.data?.contact_requested_at && (
+                <fieldset className="rounded-lg border border-hair bg-surface p-3 text-sm">
+                  <legend className="px-1 font-medium">{t("contact.title")}</legend>
+                  <p className="text-ink-3">{t("contact.intro")}</p>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-3">
+                    <Field label={t("contact.name")}><input name="name" maxLength={100} autoComplete="name" className={input} /></Field>
+                    <Field label={t("contact.email")}><input name="email" maxLength={254} inputMode="email" autoComplete="email" className={input} /></Field>
+                    <Field label={t("contact.phone")}><input name="phone" maxLength={30} inputMode="tel" autoComplete="tel" className={input} /></Field>
+                  </div>
+                  {/* formNoValidate: the empty message box must not stop this form. */}
+                  <button type="submit" formAction={testChatContact} formNoValidate className={`${buttonSecondary} mt-3`}>{t("contact.send")}</button>
+                </fieldset>
+              )}
+              {times && times.length > 0 && (
                 <PlanReviewTimes times={times} inputClass={input} buttonClass={buttonSecondary} labels={{
                   title: t("review.title"), intro: t("review.intro"), name: t("review.name"), email: t("review.email"),
                   pick: t("review.pick"), zone: t("review.zone"), more: t("review.more"), none: t("review.none"),

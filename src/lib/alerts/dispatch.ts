@@ -36,7 +36,7 @@ export type AlertEvent =
   | { type: "bookingHeld"; bookingId: string; orgId: string | null }
   | { type: "inviteAccepted"; invitationId: string; actorId: string | null }
   | BillingAlertEvent // care plan payment failed / past due, paid booking not confirmed (src/lib/billing/alerts.ts)
-  | IntakeAlertEvent // a lead's brief is ready (src/lib/intake/alerts.ts)
+  | IntakeAlertEvent // a lead's brief is ready, a visitor left their details (src/lib/intake/alerts.ts)
   | NewWorkAlertEvent // a client sent a new-work request (src/lib/new-work/alerts.ts)
   | ReferralAlertEvent // referral joined, reward earned, lead registered (src/lib/referrals/alerts.ts)
   | PartnerAlertEvent; // partners and cash payouts (src/lib/payouts/alerts.ts)
@@ -84,6 +84,7 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
     case "billingConfirmFailed":
       return billingAlertPlan(event, deps.db);
     case "leadBrief":
+    case "chatContact":
       return intakeAlertPlan(event, deps.db);
     case "newWorkSubmitted":
       return newWorkAlertPlan(event, deps.db, deps.orgName);

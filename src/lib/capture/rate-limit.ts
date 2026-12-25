@@ -20,6 +20,7 @@ export const LIMITS = {
   signup: { limit: 5, windowSeconds: 3600 }, // 5 "create account" tries per hour per IP (/sign-up)
   intake_chat: { limit: 40, windowSeconds: 600 }, // 40 chat messages per 10 minutes per IP (/api/intake/chat)
   intake_book: { limit: 10, windowSeconds: 3600 }, // 10 plan review bookings tried per hour per IP (/api/intake/book)
+  intake_contact: { limit: 10, windowSeconds: 3600 }, // 10 "get in touch with me" per hour per IP (/api/intake/contact)
   toolkit_click: { limit: 30, windowSeconds: 600 }, // 30 counted toolkit clicks per 10 minutes per IP (/api/toolkit/open)
   referral_click: { limit: 20, windowSeconds: 600 }, // 20 referral visits per 10 minutes per IP (/api/referrals/click, /r/<code>)
   partner_apply: { limit: 3, windowSeconds: 3600 }, // 3 partner applications per hour per IP (/api/partners/apply)
