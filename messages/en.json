@@ -2523,7 +2523,49 @@
       "briefReady": {
         "title": "A brief is ready for your Strategy Session lead",
         "body": "Open the lead to read the brief and add your notes."
+      },
+      "chatContact": {
+        "title": "A website visitor wants to hear from you",
+        "body": "They left their name and email in the website chat. Open the chat to read it and get in touch."
       }
+    },
+    "chats": {
+      "eyebrow": "Leads",
+      "title": "Website chats",
+      "open": "Website chats",
+      "summary": "Every conversation from the chat on miodiollc.com, newest first.",
+      "none": "No website chats yet. Each conversation shows up here as soon as a visitor sends their first message.",
+      "columns": {
+        "visitor": "Visitor",
+        "first": "First message",
+        "status": "Status",
+        "last": "Last activity"
+      },
+      "anonymous": "No name yet",
+      "status": {
+        "waiting": "Wants to hear from us",
+        "booked": "Plan review booked",
+        "lead": "Lead account",
+        "open": "Chatting",
+        "done": "Finished"
+      },
+      "back": "All website chats",
+      "chat": "The conversation",
+      "visitor": "Visitor",
+      "assistant": "MioDio chat",
+      "contact": "How to reach them",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "asked": "Asked on",
+      "review": "Plan review",
+      "noContact": "They have not left any contact details.",
+      "unconfirmed": "This email address is not confirmed yet.",
+      "lead": "Open the lead",
+      "readChat": "Read the chat",
+      "yourPlan": "Their plan",
+      "source": "Came from",
+      "empty": "This chat has no messages."
     }
   },
   "valueReport": {
@@ -4424,7 +4466,15 @@
       },
       "newLeadName": "New test lead company",
       "newLeadPlaceholder": "Bright Paws Pet Grooming",
-      "newLead": "Make test lead"
+      "newLead": "Make test lead",
+      "contact": {
+        "title": "Have our team reach out",
+        "intro": "No open times to show right now. This saves the details on the chat and alerts the team, as on the website.",
+        "name": "Your name",
+        "email": "Your email",
+        "phone": "Phone (optional)",
+        "send": "Have someone reach out"
+      }
     }
   }
 }

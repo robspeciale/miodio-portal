@@ -93,6 +93,26 @@ export function parseBook(body: unknown): BookBody | null {
   return { intakeSessionId, start, name, email, timeZone, turnstileToken };
 }
 
+// What the site sends to POST /api/intake/contact: who to get in touch with.
+export type ContactBody = { intakeSessionId: string; name: string; email: string; phone: string | null; turnstileToken: string };
+
+export function parseContact(body: unknown): ContactBody | null {
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "name", "email", "phone", "turnstileToken"])) return null;
+  const intakeSessionId = readUuid(body.intakeSessionId);
+  const name = readPersonName(body.name);
+  const email = readEmail(body.email);
+  const phone = body.phone === undefined ? null : readPhone(body.phone);
+  const turnstileToken = readToken(body.turnstileToken);
+  if (!intakeSessionId || !name || !email || (body.phone !== undefined && !phone) || !turnstileToken) return null;
+  return { intakeSessionId, name, email, phone, turnstileToken };
+}
+
+// A phone number as people write it: digits, spaces and ()+-./x, 7 to 30 characters.
+export function readPhone(v: unknown): string | null {
+  const phone = typeof v === "string" ? v.trim() : "";
+  return /^[0-9 ()+\-./x]{7,30}$/i.test(phone) && (phone.match(/\d/g)?.length ?? 0) >= 7 ? phone : null;
+}
+
 // A name of 1 to 100 characters, on one line.
 export function readPersonName(v: unknown): string | null {
   const name = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";

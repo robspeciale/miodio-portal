@@ -13,9 +13,24 @@ import type { RecipientDb } from "../alerts/recipients";
 
 const t = createTranslator({ locale: "en", messages, namespace: "intake.alerts" });
 
-export type IntakeAlertEvent = { type: "leadBrief"; orgId: string };
+export type IntakeAlertEvent =
+  | { type: "leadBrief"; orgId: string }
+  // A website visitor left their name and email and is waiting to hear from
+  // us. Every admin is told, because the chat may not belong to anyone yet.
+  | { type: "chatContact"; sessionId: string; orgId: string | null };
 
 export async function intakeAlertPlan(event: IntakeAlertEvent, db: RecipientDb): Promise<{ userId: string; alert: AlertContent }[]> {
+  if (event.type === "chatContact") {
+    const team = await db.rpc("intake_contact_team", {});
+    if (team.error) throw Object.assign(new Error("chat contact recipients"), { code: team.error.code ?? "db_error" });
+    return ((team.data ?? []) as { user_id: string }[]).map((r) => ({
+      userId: r.user_id,
+      alert: {
+        kind: "projects", title: t("chatContact.title"), body: t("chatContact.body"),
+        link: `/team/leads/chats/${event.sessionId}`, orgId: event.orgId ?? undefined,
+      },
+    }));
+  }
   const { data, error } = await db.rpc("intake_brief_recipient", { p_org: event.orgId });
   if (error) throw Object.assign(new Error("brief alert recipient"), { code: error.code ?? "db_error" });
   if (typeof data !== "string") return [];

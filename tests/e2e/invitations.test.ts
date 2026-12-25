@@ -22,6 +22,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -134,7 +135,7 @@ describe.skipIf(!SUPABASE_URL)("accepting invitations, end to end in a browser",
     // Signed out: the page names the company and asks them to sign in first.
     await page.goto(`${APP}/invite/${token}`);
     await page.getByRole("heading", { name: "Join E2E Invite Co" }).waitFor();
-    await page.screenshot({ path: join(SHOTS, "invite-signed-out-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "invite-signed-out-dark.png"), fullPage: true });
 
     await page.goto(`${APP}/sign-in`);
     await page.getByLabel("Email").fill(existingEmail);
@@ -171,7 +172,7 @@ describe.skipIf(!SUPABASE_URL)("accepting invitations, end to end in a browser",
     await page.waitForURL(`**/invite/${token}?link=expired`);
     expect(path(page)).toBe(`/invite/${token}`);
     await page.getByRole("button", { name: "Send me a fresh link" }).waitFor();
-    await page.screenshot({ path: join(SHOTS, "invite-fresh-link-dark.png"), fullPage: true });
+    await savePicture(page, { path: join(SHOTS, "invite-fresh-link-dark.png"), fullPage: true });
     await page.context().close();
   }, 60_000);
 });

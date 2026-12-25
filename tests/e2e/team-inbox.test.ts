@@ -36,6 +36,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -98,7 +99,7 @@ describe.skipIf(!SUPABASE_URL)("team inbox and team vault, end to end in a brows
   let lastStep = 0;            // the newest 30-second window whose code was used
 
   const path = (page: Page) => new URL(page.url()).pathname;
-  const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+  const shot = (page: Page, name: string) => savePicture(page, { path: join(SHOTS, `${name}.png`), fullPage: true });
   // What the page shows, for a useful message when a wait fails (CI
   // screenshots cannot be looked at from where these tests are written).
   async function context(page: Page) {

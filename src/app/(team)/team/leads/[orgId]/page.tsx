@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { getLead, type PlanOffer } from "@/lib/team/queries";
+import { chatsOfLead } from "@/lib/intake/team-chats";
 import { readNotices } from "@/lib/team/notices";
 import { dollars, moment, stamp } from "@/lib/team/format";
 import { addLeadNote } from "@/lib/team/actions";
@@ -27,6 +28,8 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
   const notices = readNotices(query);
   const lead = await getLead(orgId);
   if (!lead) notFound();
+  const chats = await chatsOfLead(lead.orgId);
+  const c = await getTranslations("intake.chats");
 
   const t = await getTranslations("team.lead");
   const d = await getTranslations("team.dashboard");
@@ -139,6 +142,20 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
               </ul>
             )}
           </Panel>
+
+          {/* What they said, word for word: their conversations on the website. */}
+          {chats.length > 0 && (
+            <Panel title={c("title")}>
+              <ul className="flex flex-col gap-2 text-sm">
+                {chats.map((chat) => (
+                  <li key={chat.id}>
+                    <Link href={`/team/leads/chats/${chat.id}`} className="font-medium text-blue hover:underline">{c("readChat")}</Link>
+                    <span className="text-ink-3"> · {stamp(format, chat.lastActivity)}</span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          )}
 
           <Panel title={t("deal.title")}>
             {!deal ? <Empty>{t("deal.none")}</Empty> : (

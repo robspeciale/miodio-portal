@@ -75,7 +75,7 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
 - `recommendations` and `alternatives`: only when this reply recommends. Each time they are the full current list, so replace the cards you show. An **empty** `recommendations` list means the visitor turned the last one down: take the cards away. `listedPriceCents` appears **only** on offers with a listed price. AI Fibers and Custom Software never have a price. Show "Quoted by the team" for them.
 - `askBudget`: present (always `true`) when this reply asks for the budget comfort range. Show the budget buttons, and send the visitor's pick as `budget` with their next message. It is never sent once a budget is saved.
 - `plan`: present when the visitor liked the recommendation. Show it under the reply as a card called **Your plan** (never "proposal" or "quote"): each service with its `does` lines, its price only when `listedPriceCents` is there, then a note that someone on the team verifies everything before anything gets set up, with the `verify` lines (may be empty). A later `plan` replaces it.
-- `offerBooking` and `bookingTimes`: present when this reply offers the **free 20-minute plan review**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the plan review"). An **empty** list means the calendar is full or can't be reached: show "Email sales@miodiollc.com and the team will find you a time."
+- `offerBooking` and `bookingTimes`: present when this reply offers the **free 20-minute plan review**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the plan review"). An **empty** list means the calendar is full or can't be reached: show the name and email form instead (see "Leaving a name and email"). The AI is told which of the two is on screen, so its words match.
 - Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line, with `offerBooking: true` unless a review is already booked. It is still `mode: "ai"`, so nothing special is needed.
 - `livePlanId`: the Live plan once there are recommendations, else `null`. Use it (or `intakeSessionId`) with `POST /api/capture/plan` for "Email me my plan".
 
@@ -102,6 +102,20 @@ All errors are `{ "ok": false, "error": "<code>" }`, with no details.
 | 415 | `unsupported_media_type` | Not `application/json`. |
 | 429 | `rate_limited` | More than 40 messages in 10 minutes from this IP address. Wait and retry. |
 | 500 | `server_error` | Something broke on the portal. Fall back to the scripted chat. |
+
+## Leaving a name and email
+
+When `offerBooking` comes with no `bookingTimes`, and whenever the AI is paused, show a short form: name, email and an optional phone number.
+
+```
+POST https://app.miodiollc.com/api/intake/contact
+```
+
+```json
+{ "intakeSessionId": "uuid", "name": "Ana Diaz", "email": "ana@example.com", "phone": "555 010 2030", "turnstileToken": "<from the widget>" }
+```
+
+Leave `phone` out when it is empty. The answer is `{ "ok": true, "reply": "Thanks, Ana! …" }`: show `reply` and take the form away. The portal saves the details on the chat, alerts the team's admins (Team > Leads > Website chats) and emails a new visitor their "set up your account" link. Sending it again corrects the details. The errors are the same as below, except that the body may be at most 4 KB and the limit is 10 an hour from one IP address.
 
 ## Booking the plan review
 

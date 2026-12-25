@@ -36,9 +36,12 @@ export function SignUpForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   // On a slow connection someone (or their password manager) can fill the
-  // password in before this code is running. React does not know about that
-  // text and would wipe it at the next update, and "Create account" would then
-  // do nothing. So as soon as the form starts, pick up what is already there.
+  // password in before this code is running. Two things keep that text safe:
+  //   1. The box uses defaultValue, not value: the browser owns the text and
+  //      React never writes over it. (With "value", a click right at start-up
+  //      could empty the box before step 2 had finished.)
+  //   2. As soon as the form starts, "password" picks up what is already
+  //      there, for the checklist and the hidden "confirm" field.
   const passwordBox = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (passwordBox.current?.value) setPassword(passwordBox.current.value);
@@ -142,7 +145,7 @@ export function SignUpForm() {
               <AuthGlass kind="field" />
               <input ref={passwordBox} id="password" name="password" type={showPassword ? "text" : "password"} required
                 autoComplete="new-password" minLength={10} pattern={pattern} title={t("ruleTitle")}
-                value={password} onChange={(ev) => setPassword(ev.target.value)}
+                defaultValue={password} onChange={(ev) => setPassword(ev.target.value)}
                 aria-describedby="password-rules" className={`${inputClass} pr-12`} />
               <button type="button" onClick={() => setShowPassword((v) => !v)}
                 aria-label={showPassword ? t("hidePassword") : t("showPassword")}

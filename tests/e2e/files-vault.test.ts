@@ -32,6 +32,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { open } from "../../src/lib/crypto/seal";
+import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -87,7 +88,7 @@ describe.skipIf(!SUPABASE_URL)("client files and vault, end to end in a browser"
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL(`${APP}/home`);
   }
-  const shot = (page: Page, name: string) => page.screenshot({ path: join(SHOTS, `${name}.png`), fullPage: true });
+  const shot = (page: Page, name: string) => savePicture(page, { path: join(SHOTS, `${name}.png`), fullPage: true });
   // Waits until a database query returns a row (a server action finished).
   async function waitForRow(sql: string, params: unknown[]) {
     for (let i = 0; i < 60; i++) {

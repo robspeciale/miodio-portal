@@ -135,7 +135,7 @@ function makeStore(session: Partial<SessionRow> | null = {}) {
   const audits: { action: string; details: Record<string, unknown> }[] = [];
   const store: IntakeStore = {
     loadSession: async (id) => (session === null || id !== SESSION ? null : {
-      id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, ...session,
+      id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false, ...session,
     }),
     startSession: async () => SESSION,
     saveTurn: async (_s, _u, changes) => { saved.push(changes); },

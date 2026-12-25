@@ -15,6 +15,12 @@
 //      return addresses, the access-token hook, authenticator codes, the
 //      invite email).
 // It prints names and statuses only, never a key's value.
+//
+// THE LIVE PORTAL uses the same script, started by the "Set up the live
+// portal" workflow with supabase/live-setup.json. A "live" block in that file
+// switches on the differences: the real Cloudflare bot check, nameless
+// sign-ins for the website's AI chat, no sample accounts, and keys saved only
+// for the live address (never for preview copies of a branch).
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { ml_kem768_x25519 as kem } from "@noble/post-quantum/hybrid.js";
@@ -28,10 +34,26 @@ type Request = {
   portal_url: string; // the address the test copy is served at
   pay_url?: string; // the proposal and payment pages' address (default: portal_url, one address)
   seed_email?: string; // a Gmail address; sample accounts use its "+name" forms
+  live?: { turnstile_site_key: string }; // only for the live portal; the site key is public
 };
 const req: Request = JSON.parse(readFileSync(process.argv[2], "utf8"));
 const { SUPABASE_ACCESS_TOKEN, VERCEL_TOKEN, RESEND_API_KEY } = process.env;
 if (!SUPABASE_ACCESS_TOKEN || !VERCEL_TOKEN) throw new Error("Missing a token.");
+
+// ---- stop before anything is changed if the request looks wrong ------------
+// This Supabase project holds another app's data. Never point the portal at it.
+if (req.supabase_ref === "hljsbtmuskjqzkaapgpp") throw new Error("That Supabase project belongs to another app.");
+const turnstileSecret = process.env.LIVE_TURNSTILE_SECRET_KEY ?? "";
+// Cloudflare's published test keys start with 1x, 2x or 3x; real ones with 0x.
+const realTurnstileKey = (key: string) => key.startsWith("0x");
+if (req.live) {
+  const staging: Request = JSON.parse(readFileSync("supabase/staging-setup.json", "utf8"));
+  if (req.supabase_ref === staging.supabase_ref || req.vercel_project === staging.vercel_project)
+    throw new Error("The live portal needs its own Supabase and Vercel projects, not the test copy's.");
+  if (req.seed_email) throw new Error("Sample accounts are never added to the live portal.");
+  if (!realTurnstileKey(req.live.turnstile_site_key) || !realTurnstileKey(turnstileSecret))
+    throw new Error("The live portal needs a real Cloudflare Turnstile site key and secret key.");
+}
 
 // Tell GitHub to hide a value if it ever shows up in the log.
 const mask = (v: string) => console.log(`::add-mask::${v}`);
@@ -82,8 +104,14 @@ set("PORTAL_URL", req.portal_url, false);
 // Proposal links: on the test copy they open on its own address unless a
 // separate pay address is given (see src/lib/pay-host.ts).
 set("PAY_URL", req.pay_url ?? req.portal_url, false);
-// Cloudflare's published TEST secret: the bot check always passes on staging.
-set("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA", false);
+if (req.live) {
+  // The real bot check: the site key is public, the secret key is not.
+  set("NEXT_PUBLIC_TURNSTILE_SITE_KEY", req.live.turnstile_site_key, false);
+  set("TURNSTILE_SECRET_KEY", turnstileSecret, true);
+} else {
+  // Cloudflare's published TEST secret: the bot check always passes on staging.
+  set("TURNSTILE_SECRET_KEY", "1x0000000000000000000000000000000AA", false);
+}
 
 // Made once, then kept (rotating the vault pair would lock saved logins).
 if (!has.has("VAULT_SECRET_KEY")) {
@@ -120,7 +148,10 @@ if (!has.has("PORTAL_CLIENT_IP_KEY")) {
   console.log("3. IP-signing key already set; kept.");
 }
 
-// ---- 4. save to Vercel (preview + production) ------------------------------
+// ---- 4. save to Vercel -----------------------------------------------------
+// The test copy's settings also serve preview copies of a branch. The live
+// ones never do, so unfinished code can't reach real customers' data.
+const target = req.live ? ["production"] : ["production", "preview"];
 await vercel(`/v10/projects/${req.vercel_project}/env?upsert=true`, {
   method: "POST",
   body: JSON.stringify(
@@ -128,7 +159,7 @@ await vercel(`/v10/projects/${req.vercel_project}/env?upsert=true`, {
       key: e.key,
       value: e.value,
       type: e.secret ? "sensitive" : "plain",
-      target: ["production", "preview"],
+      target,
     })),
   ),
 });
@@ -152,6 +183,9 @@ await supa("/config/auth", {
     // Anyone may create an account (/sign-up), but only after clicking the
     // link in the confirmation email (proves the address is theirs).
     disable_signup: false,
+    // The website's AI chat gives each visitor a private, nameless sign-in,
+    // so nobody else can read their chat. Only the live portal needs it.
+    ...(req.live ? { external_anonymous_users_enabled: true } : {}),
     mailer_autoconfirm: false,
     mailer_subjects_invite: "You're invited to the MioDio portal",
     mailer_templates_invite_content: invite,
