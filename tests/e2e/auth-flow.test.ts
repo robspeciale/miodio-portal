@@ -520,6 +520,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // The form is filled and sent up to two times, because the bot check talks
     // to Cloudflare over the internet. When nothing happens, the test prints
     // what the page shows, so the cause can be found, and starts again.
+    // A taller window, so the whole form fits and the page never scrolls. The
+    // recorded failures all had the page scrolled right before the button press,
+    // which puts the button where the bot check's frame was a moment earlier. The
+    // browser can then hand the press to that frame, and our page never hears it.
+    await page.setViewportSize({ width: 1440, height: 1200 });
     const whatHappened = await watchSignUp(page);
     for (let attempt = 1; ; attempt++) {
       if (await fillAndSendSignUp(page, email, method, attempt === 1)) break;
