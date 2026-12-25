@@ -185,7 +185,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "toolkit_items.kind", "toolkit_items.url", "toolkit_items.affiliate_url", "toolkit_items.audience",
         // 20261212107000 toolkit and newsletter: the team's own content and fixed lists
         "toolkit_items.category", "newsletter_issues.subject", "newsletter_issues.body", "newsletter_issues.status",
-        "bookings.booking_type", "bookings.cal_booking_uid", "bookings.cal_event_type_id", "bookings.status",
+        "bookings.booking_type", "bookings.cal_event_type_id", "bookings.status",
         "bookings.stripe_checkout_session_id", "settings.key", "settings.value", "settings.description",
         "impersonation_sessions.reason",   // the staff member's own justification, kept on purpose
         // 20261208000800 vault and run logging: fixed lists, and the run id an automation

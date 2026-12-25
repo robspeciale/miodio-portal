@@ -9,5 +9,8 @@
     { "path": "/api/jobs/referrals", "schedule": "0 9 * * *" },
     { "path": "/api/jobs/retention", "schedule": "0 10 * * *" },
     { "path": "/api/jobs/payouts", "schedule": "30 9 * * *" }
-  ]
+  ],
+  "schedules": {
+    "calendar": { "schedule": "*/15 * * * *", "path": "/api/jobs/calendar", "requestMethod": "GET" }
+  }
 }

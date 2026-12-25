@@ -5,7 +5,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { AiIcon, AuditIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
+import { AiIcon, AuditIcon, CalendarIcon, ChatIcon, ClientsIcon, DashboardIcon, LeadsIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
 import { NewWorkIcon } from "@/components/new-work/icons";
 import { ContentIcon } from "@/components/toolkit/icons";
@@ -24,6 +24,8 @@ export const ITEMS = [
   { href: "/team/leads", key: "leads", Icon: LeadsIcon },
   // The pipeline board (label in pipeline.nav).
   { href: "/team/pipeline", key: "pipeline", Icon: PipelineIcon },
+  // The booking calendar (label in calendar.nav).
+  { href: "/team/calendar", key: "calendar", Icon: CalendarIcon },
   { href: "/team/clients", key: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", Icon: ChatIcon },
   // Billing's label lives in its own "billing" message namespace.
@@ -75,9 +77,10 @@ export function useNavEntries(show: Props["show"]) {
   const o = useTranslations("ops");
   const p = useTranslations("pipeline");
   const dr = useTranslations("retention");
+  const cal = useTranslations("calendar");
   // Each piece keeps its menu label in its own namespace; the rest are in "nav".
   const label = (key: string) =>
-    key === "ops" ? o("nav") : key === "pipeline" ? p("nav") : key === "dataRetention" ? dr("nav")
+    key === "ops" ? o("nav") : key === "pipeline" ? p("nav") : key === "calendar" ? cal("nav") : key === "dataRetention" ? dr("nav")
       : key === "affiliates" ? r("teamNav") : key === "billing" ? tb("nav") : key === "quotes" || key === "templates" ? a(key)
       : key === "newWork" ? nw("nav") : key === "content" ? tk("content") : t(key);
   return ITEMS.filter((item) => !("needs" in item) || show[item.needs as keyof typeof show])

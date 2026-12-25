@@ -1,0 +1,89 @@
+/* The visitor's booking page (/book). Always the dark night look, whatever
+   the portal's theme, because the light fibers need the dark. Everything is
+   under .bk, so nothing here touches other pages. No positions are written in
+   the page's HTML (the security policy blocks that): the browser sets them. */
+.bk{--ink:#f4f7fc;--ink2:#a6b1c4;--ink3:#8490a6;--blue:#0a84ff;--ice:#7cc4ff;--hair:rgb(255 255 255/.09);--glass:rgb(255 255 255/.04);--ease:cubic-bezier(.22,1,.36,1);
+ color-scheme:dark;color:var(--ink);position:relative;min-height:100dvh;padding:28px clamp(16px,4vw,64px) 40px;display:flex;flex-direction:column;overflow:clip;
+ background:radial-gradient(70% 55% at 68% 48%,rgb(16 66 158/.36),transparent 72%),radial-gradient(40% 40% at 5% 100%,rgb(10 60 150/.2),transparent),#040a1c}
+.bk :focus-visible{outline:2px solid var(--ice);outline-offset:3px}
+.bk canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.bk>*:not(canvas){position:relative}
+.bk .primary,.bk .quiet{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:14px;font-weight:550;transition:background .25s,box-shadow .25s,transform .25s var(--ease)}
+.bk .primary{background:var(--blue);color:#fff;box-shadow:inset 0 1px 0 rgb(255 255 255/.35),0 10px 34px -8px rgb(10 132 255/.75)}
+.bk .primary:hover{background:#2491ff;transform:translateY(-1px)}
+.bk .primary:active,.bk .quiet:active{transform:scale(.98)}
+.bk .primary:disabled{opacity:.6;transform:none}
+.bk .quiet{background:var(--glass);box-shadow:inset 0 0 0 1px var(--hair)}
+.bk .quiet:hover{background:rgb(255 255 255/.09)}
+.bk .round{width:44px;height:44px;border-radius:50%;font-size:24px;line-height:1;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--hair);background:rgb(4 10 28/.6)}
+.bk .round:hover:not(:disabled){color:var(--ink);box-shadow:inset 0 0 0 1px rgb(124 196 255/.6)}
+.bk .round:disabled{opacity:.3}
+.bk .round+.round{margin-left:8px}
+.bk .book{flex:1;width:100%;max-width:1280px;margin:auto;padding-block:20px;display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:clamp(32px,6vw,96px);align-items:center;transition:opacity .5s}
+.bk .book.alone{grid-template-columns:minmax(0,520px)}
+/* The words sit in the middle beside the week. When the week is taller than
+   the screen, they stay in view while the week scrolls. */
+@media(min-width:901px){.bk .book:not(.alone)>section:first-child{align-self:start;position:sticky;top:20px;min-height:min(100%,calc(100vh - 130px));display:grid;align-content:center}}
+.bk.finished .book{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
+.bk h1{font-size:clamp(34px,3.6vw,50px);line-height:1.04;letter-spacing:-.035em;font-weight:560;text-wrap:balance}
+.bk .lead{margin-top:18px;color:var(--ink2);max-width:36ch;text-wrap:pretty}
+.bk .facts{margin-top:26px;display:grid;gap:12px}
+.bk .facts li{display:flex;gap:12px;align-items:center;color:var(--ink2);font-size:15px}
+.bk .facts svg{width:20px;height:20px;flex:none;stroke:var(--ice);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bk form{display:grid;gap:14px;margin-top:24px;animation:bk-rise .6s var(--ease)}
+.bk label{display:grid;gap:6px;font-size:14px;color:var(--ink2)}
+.bk input{height:50px;padding:0 16px;font-size:16px;color:var(--ink);border:0;border-radius:14px;background:rgb(4 10 28/.72);box-shadow:inset 0 0 0 1px rgb(255 255 255/.16)}
+.bk input:focus{outline:2px solid var(--blue);outline-offset:0}
+.bk input[aria-invalid=true]{box-shadow:inset 0 0 0 1px #ff8c8c}
+.bk .err{color:#ff9c9c;font-size:14px}
+.bk .row{display:flex;gap:10px;flex-wrap:wrap}.bk .row .primary{flex:1}
+.bk .lead+.row{margin-top:26px}
+.bk .weekbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.bk .weekbar h2{font-size:18px;font-weight:500}
+.bk .strands{display:grid;grid-template-columns:52px repeat(var(--cols,5),minmax(0,1fr));--h:62px}
+.bk .hours{position:relative;margin-top:74px;height:calc(var(--h)*var(--rows))}
+.bk .hours span{position:absolute;translate:0 -50%;font-size:13px;color:var(--ink3);white-space:nowrap}
+.bk .day{text-align:center;transition:opacity .5s}
+.bk .day h3{height:60px;font-weight:450;font-size:14px;color:var(--ink2);line-height:1.2}
+.bk .day h3 b{display:block;font-size:27px;font-weight:520;color:var(--ink);letter-spacing:-.03em}
+.bk .track{position:relative;margin-top:14px;height:calc(var(--h)*var(--rows))}
+.bk .day.shut h3,.bk .day.shut h3 b{color:var(--ink3)}
+.bk .closed{position:absolute;inset:44% 0 auto;font-size:13px;color:var(--ink2)}
+.bk .bead{position:absolute;left:50%;translate:-50% -50%;width:min(92px,calc(100% - 6px));height:29px;padding:0;border-radius:999px;font-size:15px;font-weight:520;font-variant-numeric:tabular-nums;
+ color:#eaf5ff;background:linear-gradient(180deg,rgb(30 72 138/.72),rgb(7 22 54/.82));
+ box-shadow:inset 0 1px 0 rgb(190 225 255/.5),inset 0 0 0 1px rgb(124 196 255/.34),0 0 20px rgb(10 132 255/.24);transition:scale .35s var(--ease),box-shadow .3s,background .3s,opacity .4s}
+.bk .bead::after{content:"";position:absolute;inset:-1px -4px}
+.bk .bead:hover{scale:1.1;background:linear-gradient(180deg,rgb(38 116 220/.92),rgb(9 58 140/.92));box-shadow:inset 0 1px 0 rgb(220 240 255/.8),inset 0 0 0 1px rgb(160 215 255/.8),0 0 34px rgb(10 132 255/.7)}
+.bk .bead[aria-pressed=true]{scale:1.16;color:#04122e;background:linear-gradient(180deg,#fff,#bfe2ff);box-shadow:0 0 0 5px rgb(124 196 255/.22),0 0 60px 8px rgb(10 132 255/.85)}
+.bk .picking .bead[aria-pressed=false]:not(:hover){color:#a9bad4;background:rgb(6 16 40/.94);box-shadow:inset 0 0 0 1px rgb(124 196 255/.2)}
+.bk>.done{position:absolute;inset:0;display:grid;place-items:center;padding:76px 16px 40px}
+.bk .ticket{width:min(480px,100%);border-radius:28px;padding:34px;text-align:center;background:linear-gradient(180deg,rgb(17 41 90/.93),rgb(5 13 34/.96));backdrop-filter:blur(22px);
+ box-shadow:inset 0 1px 0 rgb(200 230 255/.5),inset 0 0 0 1px rgb(124 196 255/.24),0 40px 120px rgb(0 0 0/.55),0 0 120px rgb(10 132 255/.3);animation:bk-ticket 1s .55s var(--ease) both}
+.bk .num{font-size:112px;line-height:.86;font-weight:560;letter-spacing:-.065em;margin:12px 0 18px}
+.bk .when{font-size:18px;color:var(--ice)}
+.bk .ticket h2{margin-top:24px;font-size:27px;letter-spacing:-.025em;font-weight:560;line-height:1.15;outline:none}
+.bk .ticket p{margin-top:10px;color:var(--ink2);text-wrap:pretty;overflow-wrap:anywhere}
+.bk .ticket .row{margin-top:24px}.bk .ticket .row>*{flex:1 1 150px;padding:0 14px;white-space:nowrap}
+.bk .links{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bk .links button{min-height:44px;padding:0 14px;color:var(--ink2);text-decoration:underline;text-underline-offset:4px;text-decoration-color:rgb(255 255 255/.25)}
+.bk .links button:hover{color:var(--ink)}
+@keyframes bk-rise{from{opacity:0;transform:translateY(14px)}}
+@keyframes bk-sheet{from{transform:translateY(100%)}}
+@keyframes bk-ticket{from{opacity:0;transform:scale(.9) translateY(24px)}}
+
+@media(max-width:900px){
+ .bk{padding-top:20px}
+ .bk .book{grid-template-columns:minmax(0,1fr);gap:28px;align-items:start}
+ .bk>.done{position:relative;inset:auto;flex:1;padding:24px 0}.bk.finished .book{display:none}
+ .bk h1{font-size:34px;max-width:14ch}.bk .lead{margin-top:12px;max-width:46ch}
+ .bk .facts{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:16px}
+ .bk .strands{--h:70px;grid-template-columns:44px repeat(var(--cols,5),minmax(0,1fr))}
+ .bk .bead{height:33px;font-size:14px}
+ /* On a phone the form comes up from the bottom, so the picked time stays in view. */
+ .bk form{position:fixed;z-index:15;inset:auto 0 0;margin:0;padding:22px 20px calc(22px + env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:rgb(8 18 44/.97);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgb(190 225 255/.35),0 -30px 80px rgb(0 0 0/.6);animation-name:bk-sheet}
+ .bk:has(form) .loom{padding-bottom:360px}
+}
+@media(max-width:680px){
+ .bk .ticket{padding:28px 20px}.bk .ticket .row>*{flex-basis:100%}.bk .num{font-size:92px}
+}
+@media(prefers-reduced-motion:reduce){.bk *{animation:none!important;transition:none!important}}

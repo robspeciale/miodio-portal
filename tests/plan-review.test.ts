@@ -1,7 +1,7 @@
 // The end of the chat (Rob, 2026-12-23): "Your plan", the real open times,
 // and booking the free plan review. Everything outside the portal (the AI,
-// Cal.com, the database) is a stand-in here; the database part is tested in
-// tests/db/plan-review.test.ts.
+// the calendar, the database) is a stand-in here; the database part is tested
+// in tests/db/plan-review.test.ts and the calendar in tests/booking-calendar.test.ts.
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
@@ -99,64 +99,33 @@ describe("a chat turn with the plan", () => {
   });
 });
 
-describe("Cal.com", () => {
-  const TYPES = new Map([["77", "plan_review" as const]]);
-  const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
-  const NOW = () => new Date("2027-01-04T12:00:00Z");
-  const review = { start: T1, name: "Ana Diaz", email: "ana@example.test", timeZone: "America/Chicago", sessionId: SESSION };
-  const accepted = {
-    uid: "cal-1", status: "accepted", start: "2027-01-05T15:00:00Z", end: "2027-01-05T15:20:00Z",
-    hosts: [{ name: "Host", email: "host@example.test" }],
-  };
+describe("the chat's door to the calendar", () => {
+  const review = { start: T1, name: "Ana Diaz", email: "ana@example.test", timeZone: "America/Chicago" };
+  const booking = { uid: "a".repeat(32), eventTypeId: "portal" as const, starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: "h@example.test", hostName: "Host" };
   beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
 
-  it("reads the open times of the plan review, soonest first, never one in the past", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => json({ status: "success", data: {
-      "2027-01-05": [{ start: "2027-01-05T14:00:00.000-05:00" }, { start: "2027-01-05T10:00:00.000-05:00" }],
-      "2027-01-04": [{ start: "2027-01-04T11:00:00Z" }],
-    } }));
-    expect(await reviewCalendar(fetchFn, "key", TYPES, NOW).openTimes()).toEqual([T1, T2]);
-    const [url, init] = fetchFn.mock.calls[0];
-    expect(String(url)).toContain("https://api.cal.com/v2/slots?eventTypeId=77&start=2027-01-04");
-    expect(init?.headers).toMatchObject({ "cal-api-version": "2024-09-04", Authorization: "Bearer key" });
+  it("keeps the open times for a minute, and looks again after a booking", async () => {
+    let time = 1_000_000;
+    const openTimes = vi.fn(async (): Promise<string[] | null> => [T1, T2]);
+    const calendar = reviewCalendar({ openTimes, book: async () => ({ ok: false }) }, () => time);
+    await calendar.openTimes();
+    expect(await calendar.openTimes()).toEqual([T1, T2]);
+    expect(openTimes).toHaveBeenCalledTimes(1);
+    time += 61_000;
+    await calendar.openTimes();
+    expect(openTimes).toHaveBeenCalledTimes(2);
+    expect(await calendar.book(review, async () => 1)).toEqual({ ok: false, reason: "refused" });
+    openTimes.mockResolvedValue(null);
+    expect(await calendar.openTimes()).toBeNull(); // looked again, and "not available" is never kept
+    openTimes.mockRejectedValue(new Error("db down"));
+    expect(await calendar.openTimes()).toBeNull();
   });
 
-  it("no key, no event type, an error or no network: not available", async () => {
-    const never = vi.fn<typeof fetch>();
-    expect(await reviewCalendar(never, undefined, TYPES).openTimes()).toBeNull();
-    expect(await reviewCalendar(never, "key", new Map()).openTimes()).toBeNull();
-    expect(never).not.toHaveBeenCalled();
-    expect(await reviewCalendar(async () => json({}, 500), "key", TYPES).openTimes()).toBeNull();
-    expect(await reviewCalendar(async () => { throw new Error("offline"); }, "key", TYPES).openTimes()).toBeNull();
-  });
-
-  it("books the time for the visitor and tells who hosts it", async () => {
-    const fetchFn = vi.fn<typeof fetch>(async () => json({ status: "success", data: accepted }, 201));
-    expect(await reviewCalendar(fetchFn, "key", TYPES).book(review)).toEqual({ ok: true, booking: {
-      uid: "cal-1", eventTypeId: "77", starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: "host@example.test", hostName: "Host",
-    } });
-    expect(JSON.parse(String(fetchFn.mock.calls[0][1]?.body))).toEqual({
-      eventTypeId: 77, start: T1, attendee: { name: "Ana Diaz", email: "ana@example.test", timeZone: "America/Chicago", language: "en" },
-      metadata: { source: "website_chat", intakeSessionId: SESSION },
-    });
-  });
-
-  it("never calls it booked without a clear yes", async () => {
-    const book = (answer: typeof fetch) => reviewCalendar(answer, "key", TYPES).book(review);
-    expect(await book(async () => json({ status: "error" }, 400))).toEqual({ ok: false, reason: "refused" });
-    expect(await book(async () => json({}, 502))).toEqual({ ok: false, reason: "unsure" });
-    expect(await book(async () => { throw new Error("timeout"); })).toEqual({ ok: false, reason: "unsure" });
-    expect(await book(async () => json({ data: { ...accepted, status: "cancelled" } }))).toEqual({ ok: false, reason: "unsure" });
-  });
-
-  it("a booking that waits for a yes is accepted at once (the review is free)", async () => {
-    const urls: string[] = [];
-    const result = await reviewCalendar(async (url) => {
-      urls.push(String(url));
-      return json({ status: "success", data: { ...accepted, status: "pending" } });
-    }, "key", TYPES).book(review);
-    expect(result.ok).toBe(true);
-    expect(urls[1]).toMatch(/\/bookings\/cal-1\/confirm$/);
+  it("never calls it booked when something broke on the way", async () => {
+    const book = async <T,>(_start: string, _guest: unknown, save: (b: typeof booking) => Promise<T>) => ({ ok: true as const, call: booking, saved: await save(booking) });
+    const calendar = reviewCalendar({ openTimes: async () => [], book });
+    expect(await calendar.book(review, async () => "saved")).toEqual({ ok: true, booking, saved: "saved" });
+    expect(await calendar.book(review, async () => { throw new Error("db down"); })).toEqual({ ok: false, reason: "unsure" });
   });
 
   it("shows up to three times a day, spread out, over six days", () => {
@@ -171,10 +140,13 @@ describe("Cal.com", () => {
 
 describe("booking the plan review", () => {
   const input = { intakeSessionId: SESSION, start: T1, name: "Ana Diaz", email: "ana@example.test", timeZone: "America/New_York", userId: "user-1" };
-  const yes: BookResult = { ok: true, booking: { uid: "cal-1", eventTypeId: "77", starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: null, hostName: null } };
+  const booking = { uid: "a".repeat(32), eventTypeId: "portal" as const, starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: "h@example.test", hostName: "Host" };
+  type No = Extract<BookResult, { ok: false }>;
 
-  function setup({ session = row(), open = [T1, T2] as string[] | null, result = yes, needsAccount = false } = {}) {
+  function setup({ session = row(), open = [T1, T2] as string[] | null, result = null as No | null, needsAccount = false } = {}) {
     const lines: TranscriptEntry[] = [];
+    // Books by saving, like the real one; `result` is a "no" instead.
+    const book: BookDeps["calendar"]["book"] = async (_review, save) => result ?? { ok: true, booking, saved: await save(booking) };
     const deps = {
       store: {
         loadSession: vi.fn(async (): Promise<SessionRow | null> => session),
@@ -182,7 +154,7 @@ describe("booking the plan review", () => {
         claimReview: vi.fn(async () => true), releaseReview: vi.fn(async () => {}),
         saveReview: vi.fn(async () => ({ needsAccount })),
       },
-      calendar: { openTimes: vi.fn(async () => open), book: vi.fn(async () => result) },
+      calendar: { openTimes: vi.fn(async () => open), book: vi.fn(book) as typeof book },
       sendAccountLink: vi.fn(async () => "sent"), scheduleBrief: vi.fn(),
     } satisfies BookDeps;
     return { deps, lines };
@@ -247,8 +219,8 @@ describe("booking the plan review", () => {
 
   it("no clear answer from the calendar is never called booked", async () => {
     for (const [open, result, status] of [
-      [null, yes, "unavailable"], [[T1], { ok: false, reason: "unsure" }, "unsure"], [[T1], { ok: false, reason: "refused" }, "unsure"],
-    ] as [string[] | null, BookResult, string][]) {
+      [null, null, "unavailable"], [[T1], { ok: false, reason: "unsure" }, "unsure"], [[T1], { ok: false, reason: "refused" }, "unsure"],
+    ] as [string[] | null, No | null, string][]) {
       const { deps, lines } = setup({ open, result });
       const out = await bookPlanReview(input, deps);
       expect(out).toMatchObject({ status });
@@ -257,10 +229,11 @@ describe("booking the plan review", () => {
     }
   });
 
-  it("booked on the calendar but our own save failed: the visitor still hears it is booked", async () => {
+  it("booked, but the chat line or the account email failed: the visitor still hears it is booked", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { deps } = setup();
-    deps.store.saveReview.mockRejectedValue(new Error("db down"));
+    const { deps } = setup({ needsAccount: true });
+    deps.store.saveTurn.mockRejectedValue(new Error("db down"));
+    deps.sendAccountLink.mockRejectedValue(new Error("mail down"));
     expect(await bookPlanReview(input, deps)).toMatchObject({ status: "booked" });
   });
 });
