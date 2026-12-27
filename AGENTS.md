@@ -18,6 +18,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## GitHub checks (free minutes are limited)
 
-- Run `npm run lint`, `npm run typecheck` and `npm test` yourself before pushing. Every push to a pull request uses GitHub Actions minutes, so push finished work, not each small step.
-- The browser tests in `tests/e2e` do not run on every push. When a pull request is finished, add the label `ready-to-merge` to start them, and merge only after they pass. After more commits, remove the label and add it again.
+- GitHub does not check each push, and it does not check `main` after a merge. Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` yourself before every push.
+- When a pull request is finished, add the label `ready-to-merge`. That starts all the checks, including the browser tests in `tests/e2e`. Merge only after they pass on the latest commit. After more commits, remove the label and add it again.
+- Before adding the label, bring the branch up to date with `main`, because the merged result is not checked again.
 - Screenshots from the browser tests are kept only when a test fails, for 3 days.
