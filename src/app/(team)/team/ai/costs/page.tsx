@@ -23,7 +23,7 @@ export default async function CostsPage({ searchParams }: PageProps<"/team/ai/co
   const t = await getTranslations("ai.costs");
   const format = await getFormatter();
   const filters = parseUsageFilters(await searchParams);
-  const [models, usage] = await Promise.all([listModels(), listUsage(filters)]);
+  const [models, usage] = await Promise.all([listModels({ all: true }), listUsage(filters)]);
   const name = (id: string) => models.find((m) => m.id === id)?.name ?? t("unknownModel");
   const th = "pb-3 pr-4 font-normal";
   // The per-job donut: hidden when one job is picked (it would be one slice).

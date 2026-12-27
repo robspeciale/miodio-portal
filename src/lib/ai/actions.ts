@@ -8,11 +8,12 @@
 //      checks llm.manage (superadmins, after two-factor) and writes THEIR
 //      name in the audit log. The secret-key client is used only for the
 //      key test's cost row and to register the vault's public key.
-//   3. Go back to the page with a short message key (?ok=... or ?error=...),
+//   3. Most go back to the page with a short message key (?ok=... or ?error=...),
 //      shown from messages/en.json (ai.notices). The page is built here,
 //      never taken from the form.
 // A pasted API key is never logged, never put in an error and never sent
 // back to the browser.
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,7 +22,8 @@ import { parseDollarsToCents, parsePricePerMillion } from "./cost";
 import { isAiJob, isAiProvider } from "./jobs";
 import { removeProviderKey, saveProviderKey } from "./keys";
 import { callModel } from "./providers";
-import { testProviderKey } from "./run";
+import { testProviderKey, type KeyTestFailure } from "./run";
+import { COMPANY_PRESETS, checkBaseUrl, checkKeysUrl, customSlug, isApiModelId } from "./companies";
 import { listActiveModels, supabaseAiStore } from "./store";
 import { AI_ERROR_KEYS, AI_OK_KEYS, type AiErrorKey, type AiOkKey } from "./notices";
 
@@ -36,10 +38,13 @@ function back(page: Page, notice: { ok?: AiOkKey; error?: AiErrorKey }): never {
   redirect(`/team/ai/${page}${query.size ? `?${query}` : ""}`);
 }
 
-// A database refusal as a message key (42501 not allowed; 23514 and 22xxx
-// a value the database's rules refuse).
+// A database refusal as a message key (42501 not allowed; 23505 already
+// there; 23503 still used somewhere; 23514 and 22xxx a value the database's
+// rules refuse).
 function errorFor(error: { code?: string } | null): AiErrorKey {
   if (error?.code === "42501") return "notAllowed";
+  if (error?.code === "23505") return "exists";
+  if (error?.code === "23503") return "stillUsed";
   if (error?.code === "23514" || error?.code?.startsWith("22")) return "invalid";
   return "generic";
 }
@@ -48,27 +53,40 @@ function errorFor(error: { code?: string } | null): AiErrorKey {
 // Providers
 // ---------------------------------------------------------------------
 
+// What the key form gets back. It stays on the page (no redirect), because
+// the card itself shows how the test ended (src/components/ai/key-form.tsx).
+// The words are in messages/en.json (ai.providers.keyErrors).
+export type SaveKeyAnswer =
+  | { ok: true; replaced: boolean }
+  | { ok: false; error: "invalid" | "notAllowed" | "notConfigured" | "generic" | KeyTestFailure };
+
 // Adds or replaces a provider's key: one tiny real call checks it, then it
 // is sealed and saved. Form: provider, key.
-export async function saveProviderKeyAction(form: FormData): Promise<void> {
+export async function saveProviderKeyAction(form: FormData): Promise<SaveKeyAnswer> {
   const provider = text(form, "provider");
-  if (!isAiProvider(provider)) back("providers", { error: "invalid" });
+  if (!isAiProvider(provider)) return { ok: false, error: "invalid" };
   let admin;
   try {
     admin = createAdminClient();
   } catch {
-    back("providers", { error: "notConfigured" });
+    return { ok: false, error: "notConfigured" };
   }
-  const { supabase } = await getAuth();
-  const result = await saveProviderKey(supabase, admin, { provider, key: String(form.get("key") ?? "") },
-    async (p, key) => testProviderKey(
-      { callModel, store: supabaseAiStore(admin), models: await listActiveModels(admin) }, p, key));
-  if (!result.ok) {
-    const map = { invalid: "invalid", key_failed: "keyFailed", not_allowed: "notAllowed",
-      not_configured: "notConfigured", failed: "generic" } as const;
-    back("providers", { error: map[result.code] });
+  try {
+    const { supabase } = await getAuth();
+    const result = await saveProviderKey(supabase, admin, { provider, key: String(form.get("key") ?? "") },
+      async (p, key) => testProviderKey(
+        { callModel, store: supabaseAiStore(admin), models: await listActiveModels(admin) }, p, key));
+    if (!result.ok) {
+      if (result.code === "key_failed") return { ok: false, error: result.reason };
+      const map = { invalid: "invalid", not_allowed: "notAllowed", not_configured: "notConfigured", failed: "generic" } as const;
+      return { ok: false, error: map[result.code] };
+    }
+    revalidatePath("/team/ai/providers");   // the card behind the form now shows the new key
+    return { ok: true, replaced: result.value === "replace" };
+  } catch {
+    console.error("ai key save failed", provider);
+    return { ok: false, error: "generic" };
   }
-  back("providers", { ok: result.value === "replace" ? "keyReplaced" : "keyAdded" });
 }
 
 // Removes a provider's key. Form: provider.
@@ -79,6 +97,66 @@ export async function removeProviderKeyAction(form: FormData): Promise<void> {
   const result = await removeProviderKey(supabase, provider);
   if (!result.ok) back("providers", { error: result.code === "not_allowed" ? "notAllowed" : "generic" });
   back("providers", { ok: "keyRemoved" });
+}
+
+// Reads the model part of a form: modelId, modelName, input, output and
+// cached (dollars per million tokens). An empty cached price means the
+// company gives no discount for repeated input, so it equals the input
+// price. Null when something is missing or not a price.
+function readModel(form: FormData) {
+  const apiModelId = text(form, "modelId");
+  const name = text(form, "modelName") || apiModelId.slice(0, 80);
+  const input = parsePricePerMillion(text(form, "input"));
+  const output = parsePricePerMillion(text(form, "output"));
+  const cached = text(form, "cached") ? parsePricePerMillion(text(form, "cached")) : input;
+  if (!isApiModelId(apiModelId) || name.length > 80 || input === null || output === null || cached === null) return null;
+  return { apiModelId, name, input, output, cached };
+}
+
+// Adds an AI company with its first model. For a well-known one (preset) the
+// addresses come from our own list, never from the form.
+// Form: preset ("custom" or an id from companies.ts), name, baseUrl,
+// keysUrl, and the model fields above. On success it goes back to the page;
+// on a problem it answers with the message key, so nothing typed is lost.
+export async function addCompanyAction(form: FormData): Promise<{ error: AiErrorKey }> {
+  const preset = COMPANY_PRESETS.find((p) => p.slug === text(form, "preset"));
+  const name = preset?.name ?? text(form, "name");
+  const slug = preset?.slug ?? customSlug(name);
+  const baseUrl = preset?.baseUrl ?? checkBaseUrl(text(form, "baseUrl"));
+  const keysUrl = preset?.keysUrl ?? checkKeysUrl(text(form, "keysUrl"));
+  const model = readModel(form);
+  if (!slug || name.length > 60 || !baseUrl || !keysUrl || !model) return { error: "invalid" };
+  const { supabase } = await getAuth();
+  const { error } = await supabase.rpc("llm_company_add", {
+    p_provider: slug, p_name: name, p_base_url: baseUrl, p_keys_url: keysUrl,
+    p_api_model_id: model.apiModelId, p_model_name: model.name,
+    p_input_micro_usd: model.input, p_output_micro_usd: model.output, p_cached_micro_usd: model.cached,
+  });
+  if (error) return { error: errorFor(error) };
+  back("providers", { ok: "providerAdded" });
+}
+
+// Removes an added AI company with its key. Form: provider.
+export async function removeCompanyAction(form: FormData): Promise<void> {
+  const provider = text(form, "provider");
+  if (!isAiProvider(provider)) back("providers", { error: "invalid" });
+  const { supabase } = await getAuth();
+  const { error } = await supabase.rpc("llm_company_remove", { p_provider: provider });
+  back("providers", error ? { error: errorFor(error) } : { ok: "providerRemoved" });
+}
+
+// Adds one more model to an AI company. Form: provider and the model fields.
+export async function addModelAction(form: FormData): Promise<{ error: AiErrorKey }> {
+  const provider = text(form, "provider");
+  const model = readModel(form);
+  if (!isAiProvider(provider) || !model) return { error: "invalid" };
+  const { supabase } = await getAuth();
+  const { error } = await supabase.from("llm_models").insert({
+    provider, api_model_id: model.apiModelId, name: model.name, input_micro_usd: model.input,
+    output_micro_usd: model.output, cached_micro_usd: model.cached, prices_checked_on: new Date().toISOString().slice(0, 10),
+  });
+  if (error) return { error: errorFor(error) };
+  back("providers", { ok: "modelAdded" });
 }
 
 // ---------------------------------------------------------------------

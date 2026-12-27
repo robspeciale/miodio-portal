@@ -24,13 +24,27 @@ function rows<T>(result: { data: T | null; error: { code?: string } | null }): T
 export type ModelListRow = {
   id: string; provider: AiProvider; api_model_id: string; name: string; active: boolean;
   input_micro_usd: number; output_micro_usd: number; cached_micro_usd: number; prices_checked_on: string;
+  company: { name: string; archived_at: string | null };
 };
 
-export async function listModels(): Promise<ModelListRow[]> {
+// Every model of the companies on the Providers page. all: also the models
+// of companies that were removed, for pages about the past (the cost log
+// and the results still name them).
+export async function listModels({ all = false } = {}): Promise<ModelListRow[]> {
   const db = await createClient();
-  return rows(await db.from("llm_models")
-    .select("id, provider, api_model_id, name, active, input_micro_usd, output_micro_usd, cached_micro_usd, prices_checked_on")
-    .order("provider").order("name"));
+  const list = rows(await db.from("llm_models")
+    .select("id, provider, api_model_id, name, active, input_micro_usd, output_micro_usd, cached_micro_usd, prices_checked_on, company:llm_companies(name, archived_at)")
+    .order("provider").order("name")) as unknown as ModelListRow[];
+  return all ? list : list.filter((m) => !m.company.archived_at);
+}
+
+// The Providers page: the AI companies, the three built-in ones first, then
+// the added ones in the order they were added. Removed ones are left out.
+export type CompanyRow = { provider: AiProvider; name: string; base_url: string | null; keys_url: string; built_in: boolean };
+export async function listCompanies(): Promise<CompanyRow[]> {
+  const db = await createClient();
+  return rows(await db.from("llm_companies").select("provider, name, base_url, keys_url, built_in")
+    .is("archived_at", null).order("built_in", { ascending: false }).order("created_at").order("provider"));
 }
 
 // The Providers page: which companies have a key (never the key itself).

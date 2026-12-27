@@ -48,7 +48,7 @@ describe("saving a key", () => {
   it("tests the key first, then seals it so only this provider's context opens it", async () => {
     const db = fakeDb({ can: { data: true }, llm_provider_save: { data: "add" } });
     const admin = fakeDb({ vault_register_key: { data: fingerprint } });
-    const test = vi.fn(async () => true);
+    const test = vi.fn(async () => ({ ok: true }) as const);
     const result = await saveProviderKey(db.client, admin.client, { provider: "anthropic", key: KEY }, test);
     expect(result).toEqual({ ok: true, value: "add" });
     expect(test).toHaveBeenCalledWith("anthropic", KEY);
@@ -65,14 +65,14 @@ describe("saving a key", () => {
   it("a key whose test call fails is not saved", async () => {
     const db = fakeDb({ can: { data: true } });
     const admin = fakeDb({ vault_register_key: { data: fingerprint } });
-    expect(await saveProviderKey(db.client, admin.client, { provider: "openai", key: KEY }, async () => false))
-      .toEqual({ ok: false, code: "key_failed" });
+    expect(await saveProviderKey(db.client, admin.client, { provider: "openai", key: KEY }, async () => ({ ok: false, reason: "refused" }) as const))
+      .toEqual({ ok: false, code: "key_failed", reason: "refused" });
     expect(db.calls.map((c) => c.fn)).toEqual(["can"]);
   });
 
   it("someone without llm.manage cannot even trigger a test call", async () => {
     const db = fakeDb({ can: { data: false } });
-    const test = vi.fn(async () => true);
+    const test = vi.fn(async () => ({ ok: true }) as const);
     expect(await saveProviderKey(db.client, fakeDb({}).client, { provider: "google", key: KEY }, test))
       .toEqual({ ok: false, code: "not_allowed" });
     expect(test).not.toHaveBeenCalled();
@@ -80,7 +80,7 @@ describe("saving a key", () => {
 
   it("a malformed key or a server without vault keys stops before anything else", async () => {
     const db = fakeDb({ can: { data: true } });
-    const test = vi.fn(async () => true);
+    const test = vi.fn(async () => ({ ok: true }) as const);
     expect(await saveProviderKey(db.client, fakeDb({}).client, { provider: "google", key: "bad key" }, test))
       .toEqual({ ok: false, code: "invalid" });
     vi.stubEnv("VAULT_PUBLIC_KEY", "");
@@ -93,7 +93,7 @@ describe("saving a key", () => {
   it("a refusal from the database is 'not_allowed'", async () => {
     const db = fakeDb({ can: { data: true }, llm_provider_save: { error: { message: "Not allowed to manage AI providers", code: "42501" } } });
     const admin = fakeDb({ vault_register_key: { data: fingerprint } });
-    expect(await saveProviderKey(db.client, admin.client, { provider: "anthropic", key: KEY }, async () => true))
+    expect(await saveProviderKey(db.client, admin.client, { provider: "anthropic", key: KEY }, async () => ({ ok: true }) as const))
       .toEqual({ ok: false, code: "not_allowed" });
   });
 
@@ -108,7 +108,7 @@ describe("opening a key for a call", () => {
   it("opens the sealed key with the vault's private key", async () => {
     const db = fakeDb({ can: { data: true }, llm_provider_save: { data: "add" } });
     await saveProviderKey(db.client, fakeDb({ vault_register_key: { data: fingerprint } }).client,
-      { provider: "google", key: KEY }, async () => true);
+      { provider: "google", key: KEY }, async () => ({ ok: true }) as const);
     const sealed = db.calls.find((c) => c.fn === "llm_provider_save")!.args!.p_sealed;
     const admin = fakeDb({ llm_provider_sealed: { data: { key: fingerprint, sealed } } });
     expect(await openProviderKey(admin.client, "google")).toBe(KEY);

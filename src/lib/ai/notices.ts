@@ -3,8 +3,9 @@
 // matching words from messages/en.json (ai.notices). Only keys on these
 // lists are ever shown, so a hand-typed address cannot make a page say
 // anything else.
-export const AI_OK_KEYS = ["keyAdded", "keyReplaced", "keyRemoved", "pricesSaved", "assignmentSaved", "settingsSaved"] as const;
-export const AI_ERROR_KEYS = ["notAllowed", "invalid", "keyFailed", "notConfigured", "generic"] as const;
+export const AI_OK_KEYS = ["keyRemoved", "pricesSaved", "assignmentSaved", "settingsSaved",
+  "providerAdded", "providerRemoved", "modelAdded"] as const;
+export const AI_ERROR_KEYS = ["notAllowed", "invalid", "notConfigured", "generic", "exists", "stillUsed"] as const;
 
 export type AiOkKey = (typeof AI_OK_KEYS)[number];
 export type AiErrorKey = (typeof AI_ERROR_KEYS)[number];

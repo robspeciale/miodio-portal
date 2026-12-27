@@ -1,12 +1,18 @@
 // One call shape for every AI provider (Build spec, "AI specifics").
 //
-// callModel() takes the same request for Anthropic, OpenAI and Google and
+// callModel() takes the same request for every AI company and
 // returns the same answer: the text, the tokens with cached tokens apart, and
 // the time to the first words of the reply. It uses the Vercel AI SDK
 // ("ai" package, version 7) with one small provider package per company:
 //   @ai-sdk/anthropic  createAnthropic({ apiKey })
 //   @ai-sdk/openai     createOpenAI({ apiKey })
 //   @ai-sdk/google     createGoogleGenerativeAI({ apiKey })
+// Companies added on the Providers page (they have a baseUrl) all go through
+//   @ai-sdk/openai-compatible  createOpenAICompatible({ baseURL, apiKey })
+// which speaks OpenAI's "chat completions" format to any address. Because a
+// person typed that address, those calls use guarded-fetch: it looks up where
+// the name leads at the moment it connects and refuses private and internal
+// addresses, so the server can never be pointed at its own network.
 // The API key is passed in for each call. It comes from the sealed store
 // (src/lib/ai/keys.ts), NEVER from an environment variable, and it is not
 // kept after the call.
@@ -23,6 +29,8 @@ import { APICallError, streamText, type ModelMessage, type SystemModelMessage } 
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createOpenAI } from "@ai-sdk/openai";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
+import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
+import { createGuardedFetch } from "guarded-fetch";
 import type { AiProvider } from "./jobs";
 import type { TokenCounts } from "./cost";
 
@@ -31,6 +39,9 @@ export type AiMessage = { role: "user" | "assistant"; content: string };
 
 export type ModelRequest = {
   provider: AiProvider;
+  // The API address of a company added on the Providers page; empty for the
+  // three built-in ones.
+  baseUrl?: string | null;
   apiModelId: string;        // e.g. "claude-opus-5-5"
   apiKey: string;
   instructions: string;      // the fixed instructions: they lead every request
@@ -58,8 +69,19 @@ export class ModelCallError extends Error {
 // A call function. The real one is below; tests pass pretend ones.
 export type CallModel = (request: ModelRequest) => Promise<ModelAnswer>;
 
+// One guarded fetch for the whole server, so its connections are reused.
+const guardedFetch = createGuardedFetch();
+
 // The provider's language model for one call, built with this call's key.
-function languageModel(provider: AiProvider, apiModelId: string, apiKey: string) {
+function languageModel({ provider, baseUrl, apiModelId, apiKey }: ModelRequest) {
+  if (baseUrl) {
+    return createOpenAICompatible({
+      name: provider, baseURL: baseUrl, apiKey, fetch: guardedFetch,
+      // Asks for the token counts at the end of a streamed reply. Mistral
+      // always sends them and does not document this setting.
+      includeUsage: new URL(baseUrl).hostname !== "api.mistral.ai",
+    })(apiModelId);
+  }
   switch (provider) {
     case "anthropic":
       return createAnthropic({ apiKey })(apiModelId);
@@ -67,6 +89,8 @@ function languageModel(provider: AiProvider, apiModelId: string, apiKey: string)
       return createOpenAI({ apiKey })(apiModelId);
     case "google":
       return createGoogleGenerativeAI({ apiKey })(apiModelId);
+    default:
+      throw new ModelCallError("rejected");   // an added company without an address
   }
 }
 
@@ -104,11 +128,14 @@ export const callModel: CallModel = async (request) => {
   let text = "";
   try {
     const result = streamText({
-      model: languageModel(request.provider, request.apiModelId, request.apiKey),
+      model: languageModel(request),
       instructions: instructionsMessage(request.provider, request.instructions),
       messages: request.messages as ModelMessage[],
       maxOutputTokens: request.maxOutputTokens,
       maxRetries: 0,
+      // Errors arrive in the stream below. Without this line the SDK also
+      // prints the company's whole answer to the server log.
+      onError: () => {},
       timeout: { totalMs: request.timeoutMs ?? 60_000 },
     });
     let usage: Awaited<typeof result.usage> | null = null;
@@ -127,7 +154,15 @@ export const callModel: CallModel = async (request) => {
     // read from the cache. Tokens written to the cache are fresh input.
     const cached = usage.inputTokenDetails?.cacheReadTokens ?? 0;
     const input = Math.max((usage.inputTokens ?? 0) - cached, 0);
-    return { text, firstReplyMs, tokens: { inputTokens: input, cachedInputTokens: cached, outputTokens: usage.outputTokens ?? 0 } };
+    let output = usage.outputTokens ?? 0;
+    if (request.baseUrl) {
+      // Some companies (xAI, for one) leave the model's thinking out of the
+      // output count but bill for it. Their total does include it, so the
+      // output is at least "total minus input".
+      const total = (usage.raw as { total_tokens?: unknown } | undefined)?.total_tokens;
+      if (typeof total === "number") output = Math.max(output, total - (usage.inputTokens ?? 0));
+    }
+    return { text, firstReplyMs, tokens: { inputTokens: input, cachedInputTokens: cached, outputTokens: output } };
   } catch (error) {
     throw classifyError(error);
   }

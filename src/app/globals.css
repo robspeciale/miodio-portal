@@ -171,3 +171,41 @@ html {
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px); } }
 @media (prefers-reduced-motion: reduce) { .toast-in { animation-name: toast-fade; } }
 @keyframes toast-fade { from { opacity: 0; } }
+
+/* (Portal) The picture while an API key is tested (src/components/ai/key-scene.tsx):
+   light runs along the strands, through a turning glass lens. */
+.key-scene { fill: none; stroke: var(--blue); stroke-linecap: round; }
+.key-strands { stroke-width: 1; opacity: 0.22; }
+/* A dash 14 long and a gap of 86 on a strand 100 long: one light per strand. */
+.key-light, .key-glow { stroke-dasharray: 14 86; }
+.key-light { stroke: var(--ice); stroke-width: 1.8; }
+.key-glow { stroke-width: 7; opacity: 0.35; filter: blur(4px); }
+.key-light path, .key-glow path { animation: key-run 1.9s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite; }
+/* Different speeds and starts, so the strands never move in step. */
+.key-light path:nth-child(2), .key-glow path:nth-child(2) { animation-duration: 2.3s; animation-delay: -0.9s; }
+.key-light path:nth-child(3), .key-glow path:nth-child(3) { animation-duration: 1.6s; animation-delay: -0.4s; }
+.key-light path:nth-child(4), .key-glow path:nth-child(4) { animation-duration: 2.1s; animation-delay: -1.4s; }
+.key-light path:nth-child(5), .key-glow path:nth-child(5) { animation-duration: 2.6s; animation-delay: -1.9s; }
+@keyframes key-run { from { stroke-dashoffset: 14; } to { stroke-dashoffset: -100; } }
+.key-halo { fill: var(--blue); stroke: none; opacity: 0.22; filter: blur(12px); transform-origin: 160px 60px; animation: key-breathe 1.9s ease-in-out infinite alternate; }
+@keyframes key-breathe { from { transform: scale(0.8); opacity: 0.14; } to { transform: scale(1.15); opacity: 0.34; } }
+/* The glass hides the strands behind it: page color, tinted blue. */
+.key-glass { fill: color-mix(in srgb, var(--blue) 12%, var(--bg)); stroke: color-mix(in srgb, var(--blue) 40%, transparent); }
+.key-arc { stroke: var(--ice); stroke-width: 2.2; stroke-dasharray: 22 78; transform-origin: 160px 60px; animation: cursor-spin 1.5s linear infinite; }
+.key-arc-back { stroke: var(--blue); stroke-width: 1.2; stroke-dasharray: 12 38; animation-duration: 4s; animation-direction: reverse; opacity: 0.7; }
+.key-core { fill: var(--ice); stroke: none; transform-origin: 160px 60px; animation: key-breathe-core 0.95s ease-in-out infinite alternate; }
+@keyframes key-breathe-core { from { transform: scale(0.65); opacity: 0.6; } to { transform: scale(1.1); opacity: 1; } }
+/* Saved: every strand lights up, the lens fills with blue and the tick draws itself. */
+.key-scene-done .key-strands { opacity: 0.7; transition: opacity 0.5s; }
+.key-scene-done .key-light, .key-scene-done .key-glow { display: none; }
+.key-scene-done .key-glass { fill: var(--blue); stroke: var(--blue); transform-origin: 160px 60px; animation: key-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+.key-scene-done .key-arc { stroke-dasharray: none; opacity: 0; }
+.key-scene-done .key-halo { opacity: 0.4; animation: none; }
+@keyframes key-pop { from { transform: scale(0.8); } 55% { transform: scale(1.1); } to { transform: scale(1); } }
+.key-tick { stroke: #fff; stroke-width: 3.2; stroke-linejoin: round; stroke-dasharray: 100; animation: key-tick 0.45s 0.12s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+@keyframes key-tick { from { stroke-dashoffset: 100; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .key-light, .key-glow { stroke-dasharray: none; opacity: 0.35; }
+  .key-light path, .key-glow path, .key-arc, .key-glass, .key-tick, .key-core { animation: none !important; }
+  .key-halo { animation: toast-fade 1.6s ease-in-out infinite alternate; }
+}

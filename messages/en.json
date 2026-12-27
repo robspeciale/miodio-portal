@@ -2187,27 +2187,24 @@
     },
     "notices": {
       "ok": {
-        "keyAdded": "Key tested and saved.",
-        "keyReplaced": "Key tested and replaced.",
         "keyRemoved": "Key removed.",
         "pricesSaved": "Prices saved.",
         "assignmentSaved": "Assignment saved.",
-        "settingsSaved": "Spending settings saved."
+        "settingsSaved": "Spending settings saved.",
+        "providerAdded": "Provider added. Now add its key.",
+        "providerRemoved": "Provider removed.",
+        "modelAdded": "Model added. You can pick it on the Assignments page."
       },
       "error": {
         "notAllowed": "You can't do that.",
         "invalid": "Something in the form isn't right. Check the values and try again.",
-        "keyFailed": "The test call with this key didn't work, so it wasn't saved. Check the key and the provider's account.",
         "notConfigured": "The server isn't set up to seal keys yet (vault keys or the server key are missing).",
-        "generic": "That didn't work. Please try again."
+        "generic": "That didn't work. Please try again.",
+        "exists": "That's already on the list.",
+        "stillUsed": "One of this provider's models is still in use. Pick another model for it on Assignments, Spending or Split tests first."
       }
     },
     "providers": {
-      "names": {
-        "anthropic": "Anthropic (Claude)",
-        "openai": "OpenAI (GPT)",
-        "google": "Google (Gemini)"
-      },
       "connected": "Key saved",
       "noKey": "No key",
       "noKeyHint": "No key yet. Models from this company can't answer until one is added.",
@@ -2220,16 +2217,62 @@
       "replace": "Replace the key",
       "pasteKey": "Paste the API key",
       "testNote": "The portal makes one tiny real call with the key (a fraction of a cent), then seals it. The key is never shown again.",
-      "testAndSave": "Test and save",
+      "testAndSave": "Test & Save",
       "remove": "Remove the key",
-      "removeNote": "Jobs on this company's models switch to their backup model."
+      "removeNote": "Jobs on this company's models switch to their backup model.",
+      "openKeysPage": "Open the API keys page",
+      "newTab": "(opens in a new tab)",
+      "testing": "Testing the key with {name}…",
+      "saved": "The key works and is saved.",
+      "savedReplaced": "The new key works and is saved.",
+      "keyErrors": {
+        "invalid": "That doesn't look like a full API key. Copy it again and paste it here.",
+        "refused": "{name} didn't accept this key, so it wasn't saved. Check that you copied all of it.",
+        "not_found": "{name} answered, but not in a way the portal understands, so the key wasn't saved. Check the model's ID and the API address. If both are right, this company doesn't accept OpenAI's format.",
+        "busy": "{name} said there were too many requests or there's no credit on the account, so the key wasn't saved. Check the account's billing, then try again.",
+        "no_answer": "{name} didn't answer, so the key wasn't saved. Try again in a minute.",
+        "no_usage": "{name} answered but doesn't report how much was used, so the portal couldn't track its cost. The key wasn't saved.",
+        "notAllowed": "You can't do that.",
+        "notConfigured": "The server isn't set up to seal keys yet (vault keys or the server key are missing).",
+        "generic": "That didn't work, and the key wasn't saved. Please try again."
+      },
+      "models": "Models",
+      "prices": "{input} in, {output} out",
+      "addModel": "Add a model",
+      "addThisModel": "Add model",
+      "addProvider": "Add a provider",
+      "addProviderHint": "Use models from another AI company, such as xAI, Mistral or DeepSeek.",
+      "pickProvider": "Provider",
+      "pickHint": "Pick a company, or Custom for any other one.",
+      "custom": "Custom",
+      "alreadyThere": "{name} (added)",
+      "customNote": "This works with companies that accept OpenAI's request format, which most do. Test & Save tells you if one doesn't.",
+      "companyName": "Company name",
+      "baseUrl": "API address",
+      "baseUrlHint": "Their docs call it the base URL.",
+      "keysUrl": "API keys page",
+      "keysUrlHint": "Where you create and find your keys.",
+      "firstModel": "First model",
+      "seePrices": "See the models and prices of {name}",
+      "addThis": "Add provider",
+      "cancel": "Cancel",
+      "removeProvider": "Remove this provider",
+      "removeProviderNote": "This deletes its key and takes its models off the lists. Past costs stay in the cost log.",
+      "removeProviderYes": "Remove {name}",
+      "model": {
+        "id": "Model ID",
+        "idHint": "Exactly as the company writes it.",
+        "example": "Such as {example}",
+        "name": "Name to show",
+        "nameHint": "Leave empty to use the ID.",
+        "input": "Input $ per million tokens",
+        "output": "Output $ per million tokens",
+        "cached": "Cached input $ per million",
+        "optional": "Optional",
+        "pricesNote": "The portal uses these prices to track your AI spending and keep to the monthly cap. Leave cached input empty if the company doesn't list one."
+      }
     },
     "models": {
-      "providers": {
-        "anthropic": "Anthropic",
-        "openai": "OpenAI",
-        "google": "Google"
-      },
       "model": "Model",
       "input": "Input $/M",
       "output": "Output $/M",

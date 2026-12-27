@@ -1,6 +1,6 @@
-// The AI jobs and providers the portal knows, as fixed lists. The database
-// holds the same lists (migration 20261212102000_ai_foundation.sql), so a
-// new entry must be added in both places. No server-only import here: the
+// The AI jobs the portal knows, as a fixed list. The database holds the same
+// list (migration 20261212102000_ai_foundation.sql), so a new job must be
+// added in both places. No server-only import here: the
 // screens use these names too.
 
 // The jobs that run on a model (llm_assignments has one row for each):
@@ -22,12 +22,13 @@ export type AiJob = (typeof AI_JOBS)[number];
 export const USAGE_JOBS = [...AI_JOBS, "key_test"] as const;
 export type UsageJob = (typeof USAGE_JOBS)[number];
 
-// The AI companies the portal has an adapter for (src/lib/ai/providers.ts).
-export const AI_PROVIDERS = ["anthropic", "openai", "google"] as const;
-export type AiProvider = (typeof AI_PROVIDERS)[number];
+// The short id of an AI company: "anthropic", "openai" and "google" (built
+// in), or one a superadmin added on the Providers page ("xai",
+// "custom-acme"). The list itself is the table public.llm_companies.
+export type AiProvider = string;
 
 export const isAiJob = (v: unknown): v is AiJob => typeof v === "string" && (AI_JOBS as readonly string[]).includes(v);
 export const isUsageJob = (v: unknown): v is UsageJob =>
   typeof v === "string" && (USAGE_JOBS as readonly string[]).includes(v);
 export const isAiProvider = (v: unknown): v is AiProvider =>
-  typeof v === "string" && (AI_PROVIDERS as readonly string[]).includes(v);
+  typeof v === "string" && /^[a-z][a-z0-9-]{1,59}$/.test(v);

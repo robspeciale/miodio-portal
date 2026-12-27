@@ -324,15 +324,25 @@ describe("the key test", () => {
   it("makes one tiny call on the provider's cheapest model and logs it as key_test", async () => {
     const t = setup();
     const ok = await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "anthropic", "sk-new");
-    expect(ok).toBe(true);
+    expect(ok).toEqual({ ok: true });
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]).toMatchObject({ provider: "anthropic", apiModelId: "claude-haiku-5-5", apiKey: "sk-new", maxOutputTokens: 16 });
     expect(t.usage[0]).toMatchObject({ job: "key_test", conversation_id: null, model_id: "haiku" });
   });
 
-  it("answers false when the call fails, and logs no cost", async () => {
+  it("says why when the call fails, and logs no cost", async () => {
     const t = setup(undefined, { "gpt-6-luna": [new ModelCallError("rejected", 401)] });
-    expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "openai", "bad")).toBe(false);
+    expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "openai", "bad"))
+      .toEqual({ ok: false, reason: "refused" });
+    expect(t.usage).toEqual([]);
+  });
+
+  it("an answer without tokens is not a success: a web page, or a company that gives no counts", async () => {
+    const t = setup();
+    for (const [text, reason] of [["", "not_found"], ["OK", "no_usage"]] as const) {
+      const callModel = async () => ({ text, firstReplyMs: null, tokens: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 } });
+      expect(await testProviderKey({ callModel, store: t.store, models: MODELS }, "openai", "key")).toEqual({ ok: false, reason });
+    }
     expect(t.usage).toEqual([]);
   });
 });

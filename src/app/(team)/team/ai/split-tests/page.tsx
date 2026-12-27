@@ -32,7 +32,7 @@ export default async function SplitTestsPage({ searchParams }: PageProps<"/team/
   const t = await getTranslations("aiResults");
   const format = await getFormatter();
   const [models, tests, settings, month, assignments] = await Promise.all([
-    listModels(), listExperiments(), getSettings(), getMonth(), listAssignments(),
+    listModels({ all: true }), listExperiments(), getSettings(), getMonth(), listAssignments(),
   ]);
   const name = (id: string | null) => models.find((m) => m.id === id)?.name ?? t("unknownModel");
   const running = tests.filter((x) => x.status === "running");
