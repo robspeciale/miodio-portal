@@ -15,8 +15,8 @@ const VIEW_AS = "e0000000-0000-4000-8000-0000000000ab";
 const add = (provider = "xai", url = "https://api.grok.com/v1", keysUrl = "https://console.x.ai/keys", model = "grok-4.7") =>
   `select public.llm_company_add('${provider}', ' xAI (Grok) ', '${url}', '${keysUrl}', '${model}', 'Grok', 3000000, 15000000, 750000)`;
 const remove = (provider = "xai") => `select public.llm_company_remove('${provider}')`;
-const saveKey = (provider = "xai") =>
-  `select public.llm_provider_save('${provider}', '1234', '${fingerprint}',
+const saveKey = (provider = "xai", url: string | null = "https://api.grok.com/v1") =>
+  `select public.llm_company_key_save('${provider}', ${url ? `'${url}'` : "null"}, '1234', '${fingerprint}',
      '${JSON.stringify(seal("key-for-a-test-1234", keys.publicKey, `miodio-llm/provider:${provider}`))}'::jsonb) as action`;
 const keyCount = async (q: Query) => (await q("select 1 from public.llm_provider_list()")).length;
 
@@ -56,6 +56,7 @@ describe.skipIf(!ADMIN_URL)("AI companies", () => {
     for (const [user, aal] of [["admin", "aal2"], ["manager1", "aal2"], ["super1", "aal1"], ["ownerA", "aal1"]] as const) {
       expect(await h.as(user, aal, (q) => fails(q(add())))).toMatch(/Not allowed/);
       expect(await h.as(user, aal, (q) => fails(q(remove())))).toMatch(/Not allowed/);
+      expect(await h.as(user, aal, (q) => fails(q(saveKey("openai", null))))).toMatch(/Not allowed/);
     }
     expect(await h.as("anon", "aal1", (q) => fails(q(add())))).toMatch(/permission denied/);
     expect(await h.as("super1", "aal2", (q) => fails(q(add())), undefined, { "x-view-as": VIEW_AS })).toMatch(/Not allowed/);
@@ -93,6 +94,16 @@ describe.skipIf(!ADMIN_URL)("AI companies", () => {
         url: (await q("select base_url from public.llm_companies where provider = 'xai' and archived_at is null"))[0].base_url };
     });
     expect(r).toEqual({ before: 1, removed: { keys: 0, archived: true, active: 0 }, keysAfter: 0, active: 1, url: "https://new.example/v1" });
+  });
+
+  it("a key is saved only for the address it was tested at", async () => {
+    expect(await h.as("super1", "aal2", async (q) => (await q(saveKey("openai", null)))[0].action)).toBe("add");   // built in: no address
+    // Removed and added again at a new address while the old test was running.
+    expect(await h.as("super1", "aal2", async (q) => {
+      await q(add()); await q(remove()); await q(add("xai", "https://new.example/v1"));
+      return fails(q(saveKey()));
+    })).toMatch(/changed while its key was tested/);
+    expect(await h.as("super1", "aal2", async (q) => { await q(add()); await q(remove()); return fails(q(saveKey())); })).toMatch(/changed while/);
   });
 
   it("a built-in company, or one whose model a job still uses, cannot be removed", async () => {

@@ -77,8 +77,10 @@ export async function saveProviderKey(
   if (!(await ensureKeyRegistered(admin, keys.publicKey, keys.fingerprint))) return fail("not_configured");
 
   const sealed = seal(clean.key, keys.publicKey, providerKeyContext(input.provider));
-  const { data, error } = await db.rpc("llm_provider_save", {
-    p_provider: input.provider, p_key_last4: clean.last4, p_key: keys.fingerprint, p_sealed: sealed,
+  // The address goes along: the database refuses the key when the company was
+  // replaced by one at another address while the test was running.
+  const { data, error } = await db.rpc("llm_company_key_save", {
+    p_provider: input.provider, p_base_url: tested.baseUrl, p_key_last4: clean.last4, p_key: keys.fingerprint, p_sealed: sealed,
   });
   if (error) return fail(codeFor(error));
   return { ok: true, value: data === "replace" ? "replace" : "add" };

@@ -351,7 +351,7 @@ export async function checkProjection(deps: AiDeps = realAiDeps()): Promise<{ pr
 //   no_usage   it answered but did not say how many tokens it used, so the
 //              portal could not keep track of the spending
 export type KeyTestFailure = "refused" | "not_found" | "busy" | "no_answer" | "no_usage";
-export type KeyTest = { ok: true } | { ok: false; reason: KeyTestFailure };
+export type KeyTest = { ok: true; baseUrl: string | null } | { ok: false; reason: KeyTestFailure };
 
 function failureOf(error: unknown): KeyTestFailure {
   if (!(error instanceof ModelCallError)) return "no_answer";
@@ -387,7 +387,7 @@ export async function testProviderKey(
     } catch {
       console.error("ai usage row failed", "key_test");
     }
-    return { ok: true };
+    return { ok: true, baseUrl: model.base_url ?? null };
   } catch (error) {
     console.error("ai key test failed", provider, error instanceof ModelCallError ? error.kind : "error");
     return { ok: false, reason: failureOf(error) };

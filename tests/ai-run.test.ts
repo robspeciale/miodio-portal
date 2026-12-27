@@ -324,7 +324,7 @@ describe("the key test", () => {
   it("makes one tiny call on the provider's cheapest model and logs it as key_test", async () => {
     const t = setup();
     const ok = await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "anthropic", "sk-new");
-    expect(ok).toEqual({ ok: true });
+    expect(ok).toEqual({ ok: true, baseUrl: null });
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]).toMatchObject({ provider: "anthropic", apiModelId: "claude-haiku-5-5", apiKey: "sk-new", maxOutputTokens: 16 });
     expect(t.usage[0]).toMatchObject({ job: "key_test", conversation_id: null, model_id: "haiku" });

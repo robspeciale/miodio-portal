@@ -16,6 +16,8 @@
 --      letters, "/", ":" and "@", as other companies use them.
 --   3. public.llm_company_add      adds a company with its first model.
 --   4. public.llm_company_remove   takes an added company away again.
+--   5. public.llm_company_key_save saves a tested key, but only when the
+--                              company still has the address it was tested at.
 --
 -- Two safety rules:
 --   * The API address of a company never changes while it has a key: the
@@ -160,13 +162,41 @@ begin
 end;
 $$;
 
+-- ---------------------------------------------------------------------
+-- 5. Save a key that was tested at one address
+-- ---------------------------------------------------------------------
+
+-- Testing a key takes a few seconds. Meanwhile someone could remove the
+-- company and add it again at another address. This function saves the key
+-- (with llm_provider_save, which checks the rights and writes the audit
+-- log) only when the address is still the tested one. The row lock makes a
+-- removal wait until the key is saved, and then it deletes that key too.
+create function public.llm_company_key_save(
+  p_provider text, p_base_url text, p_key_last4 text, p_key text, p_sealed jsonb
+) returns text
+language plpgsql security definer set search_path = ''
+as $$
+begin
+  if (select private.viewing_org()) is not null or not private.has_permission('llm.manage', null) then
+    raise exception 'Not allowed to manage AI providers' using errcode = 'insufficient_privilege';
+  end if;
+  perform 1 from public.llm_companies c
+   where c.provider = p_provider and c.archived_at is null and c.base_url is not distinct from p_base_url
+     for share;
+  if not found then
+    raise exception 'This AI provider changed while its key was tested' using errcode = 'check_violation';
+  end if;
+  return public.llm_provider_save(p_provider, p_key_last4, p_key, p_sealed);
+end;
+$$;
+
 revoke all on function public.llm_company_add(text, text, text, text, text, text, bigint, bigint, bigint),
-  public.llm_company_remove(text) from public, anon;
+  public.llm_company_remove(text), public.llm_company_key_save(text, text, text, text, jsonb) from public, anon;
 grant execute on function public.llm_company_add(text, text, text, text, text, text, bigint, bigint, bigint),
-  public.llm_company_remove(text) to authenticated;
+  public.llm_company_remove(text), public.llm_company_key_save(text, text, text, text, jsonb) to authenticated;
 
 -- ---------------------------------------------------------------------
--- 5. Rights: the team and the server read; only the functions write
+-- 6. Rights: the team and the server read; only the functions write
 -- ---------------------------------------------------------------------
 revoke all on public.llm_companies from public, anon, authenticated, service_role;
 grant select on public.llm_companies to authenticated, service_role;
