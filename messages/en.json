@@ -2222,7 +2222,7 @@
       "removeNote": "Jobs on this company's models switch to their backup model.",
       "openKeysPage": "Open the API keys page",
       "newTab": "(opens in a new tab)",
-      "testing": "Testing the key with {name}…",
+      "testing": "Connecting to {name}…",
       "saved": "The key works and is saved.",
       "savedReplaced": "The new key works and is saved.",
       "keyErrors": {

@@ -1,41 +1,41 @@
-// The picture shown while an API key is being tested: strands of light run
-// into a glass lens and out again, and the lens turns. When the key is
-// saved the lens lights up and a tick draws itself.
+// The small picture shown while an API key is being tested: MioDio on the
+// left, the AI provider on the right, and a dotted line between them. A soft
+// light goes back and forth along the line, like a question and its answer.
+// When the key is saved the line becomes solid and a small tick appears.
 //
 // It is decoration, not a measure of progress: it plays for as long as the
-// test takes. The words next to it say what is happening.
+// test takes. The words under it say what is happening.
 //
-// How it moves: every strand is drawn twice, once as a faint line and once
-// as a short bright dash. Sliding the dash along the line looks like light
-// travelling. All movement is in globals.css (.key-scene), because the
-// portal's security rules block style="..." in the page. People who ask
-// their device for less motion get a slow, soft glow instead.
+// All movement is in globals.css (.key-scene), because the portal's security
+// rules block style="..." in the page. People who ask their device for less
+// motion see the same picture standing still.
 
-// The strands, as curves in a 320 x 120 box. They meet at the lens (160, 60).
-const STRANDS = [
-  "M-10 14 C60 14 100 56 160 60 S260 100 330 104",
-  "M-10 36 C50 38 104 60 160 60 S266 78 330 80",
-  "M-10 60 C60 56 104 62 160 60 S260 64 330 58",
-  "M-10 84 C54 80 100 62 160 60 S264 44 330 36",
-  "M-10 106 C60 106 100 64 160 60 S258 22 330 14",
-];
+// The M of the MioDio logo (from public/brand/mark-white.svg).
+const M = "M225.28 278.04H326.77L458.79 558.94L590.81 278.04H692.29V727.1H597.1V480.59L481.24 727.1H436.33L320.48 480.59V727.1H225.28Z";
 
-export function KeyScene({ done }: { done: boolean }) {
+// The line between the two tiles.
+const LINE = "M42 18 H158";
+
+export function KeyScene({ name, done }: { name: string; done: boolean }) {
   return (
-    <svg viewBox="0 0 320 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"
-      className={`key-scene h-28 w-full ${done ? "key-scene-done" : ""}`}>
-      {/* pathLength={100}: every strand counts as 100 long, so one rule in the CSS fits all. */}
-      <g className="key-strands">{STRANDS.map((d) => <path key={d} d={d} pathLength={100} />)}</g>
-      <g className="key-glow">{STRANDS.map((d) => <path key={d} d={d} pathLength={100} />)}</g>
-      <g className="key-light">{STRANDS.map((d) => <path key={d} d={d} pathLength={100} />)}</g>
-      {/* The lens: a soft halo, the glass, and two arcs that turn against each other. */}
-      <circle className="key-halo" cx="160" cy="60" r="40" />
-      <circle className="key-glass" cx="160" cy="60" r="25" />
-      <circle className="key-arc" cx="160" cy="60" r="25" pathLength={100} />
-      <circle className="key-arc key-arc-back" cx="160" cy="60" r="31" pathLength={100} />
-      {done
-        ? <path className="key-tick" d="M149.5 60.5 L157 68 L171 52.5" pathLength={100} />
-        : <circle className="key-core" cx="160" cy="60" r="5" />}
+    <svg viewBox="0 0 200 36" aria-hidden="true" className={`key-scene h-9 w-50 ${done ? "key-scene-done" : ""}`}>
+      {/* MioDio's tile. The logo is drawn on a big sheet, so it is moved and made smaller. */}
+      <rect className="key-tile" x="1" y="2" width="32" height="32" rx="9" />
+      <path className="key-letter" d={M} transform="translate(17 18) scale(0.032) translate(-458.8 -502.6)" />
+      {/* The provider's tile, with the first letter of its name. */}
+      <rect className="key-tile" x="167" y="2" width="32" height="32" rx="9" />
+      <text className="key-letter" x="183" y="18" fontSize="15" fontWeight="600" textAnchor="middle" dominantBaseline="central">
+        {name.charAt(0).toUpperCase()}
+      </text>
+      <path className="key-dots" d={LINE} />
+      {/* pathLength={100}: the line counts as 100 long, which keeps the numbers in the CSS simple. */}
+      <path className="key-light" d={LINE} pathLength={100} />
+      {done && (
+        <g className="key-tick">
+          <circle cx="100" cy="18" r="8" />
+          <path d="M96.5 18.2 L99 20.7 L103.7 15.6" />
+        </g>
+      )}
     </svg>
   );
 }
