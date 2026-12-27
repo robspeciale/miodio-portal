@@ -4,7 +4,7 @@
 //
 //   closed   just the line "Add a key" / "Replace the key"
 //   form     the box for the key; a red message when the last test failed
-//   testing  the animation (src/components/ai/key-scene.tsx). The form is
+//   testing  a small animation (src/components/ai/key-scene.tsx). The form is
 //            gone meanwhile, so a key can't be sent twice.
 //   saved    the same picture with a tick, then it closes by itself
 //
@@ -18,9 +18,9 @@ import { button, input, link } from "./form-styles";
 
 // The animation plays at least this long (milliseconds). Many tests finish
 // in half a second, and a picture that flashes by looks like a mistake.
-const SHOW_AT_LEAST = 2200;
+const SHOW_AT_LEAST = 1500;
 // How long the tick stays before the form closes.
-const SHOW_SAVED = 4500;
+const SHOW_SAVED = 3500;
 
 type Props = {
   action: (form: FormData) => Promise<SaveKeyAnswer>;
@@ -62,9 +62,9 @@ export function KeyForm({ action, provider, name, hasKey }: Props) {
 
   if (testing || saved) {
     return (
-      <div role="status" className="overflow-hidden rounded-xl border border-blue/25 bg-blue/5">
-        <KeyScene done={saved} />
-        <p className="px-4 pb-4 text-center text-sm font-medium">
+      <div role="status" className="flex flex-col items-center gap-3 rounded-xl border border-hair p-4">
+        <KeyScene name={name} done={saved} />
+        <p className="text-center text-sm text-ink-2">
           {saved ? t(answer.replaced ? "savedReplaced" : "saved") : t("testing", { name })}
         </p>
       </div>
