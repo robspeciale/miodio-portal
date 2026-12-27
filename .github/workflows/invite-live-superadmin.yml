@@ -1,0 +1,58 @@
+# Invites one person to the LIVE portal as a superadmin (the top team role).
+# Needed only for the first people: after that, the team invites others from
+# inside the portal. Run it once per person:
+#   Actions > Invite a live superadmin > Run workflow
+#
+# Run it after the live portal is published, because the link in the email
+# opens the portal. Only people who can change this repository can start it.
+#
+# It needs one repository secret, SUPABASE_ACCESS_TOKEN. With it, the job looks
+# up the live database's secret key itself, so nobody has to copy that key.
+name: Invite a live superadmin
+on:
+  workflow_dispatch:
+    inputs:
+      full_name:
+        description: "The person's full name"
+        required: true
+      email:
+        description: "Their email address (the invite goes there)"
+        required: true
+permissions:
+  contents: read
+# One at a time, so two runs never add the same person at once.
+concurrency:
+  group: invite-live-superadmin
+  cancel-in-progress: false
+jobs:
+  invite:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Send the invite
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          # The name and email are read from the run's own event file, not
+          # written into this script: the log would print them, and text typed
+          # into the form could otherwise run as a command.
+          name=$(jq -r .inputs.full_name "$GITHUB_EVENT_PATH")
+          email=$(jq -r .inputs.email "$GITHUB_EVENT_PATH")
+          # "add-mask" tells GitHub to show *** wherever this value appears.
+          echo "::add-mask::$email"
+          # Which Supabase project is the live one.
+          ref=$(jq -er .supabase_ref supabase/live-setup.json)
+          # Ask Supabase for the project's secret key and hide it from the log.
+          key=$(curl -fsS -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+            "https://api.supabase.com/v1/projects/$ref/api-keys?reveal=true" \
+            | jq -er 'first(.[] | select(.type == "secret")) | .api_key')
+          echo "::add-mask::$key"
+          # Send the email and give the account the superadmin role.
+          NEXT_PUBLIC_SUPABASE_URL="https://$ref.supabase.co" SUPABASE_SECRET_KEY="$key" \
+            node --experimental-strip-types scripts/invite-superadmin.ts "$name" "$email"
