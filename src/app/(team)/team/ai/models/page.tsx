@@ -49,7 +49,7 @@ export default async function ModelsPage({ searchParams }: PageProps<"/team/ai/m
                 <input type="hidden" name="id" value={m.id} />
                 <span className="col-span-3 min-w-0 xl:col-span-1">
                   <span className="block font-medium">{m.name}</span>
-                  <span className="block font-mono text-xs text-ink-3">{t(`providers.${m.provider}`)} · {m.api_model_id}</span>
+                  <span className="block font-mono text-xs text-ink-3">{m.company.name} · {m.api_model_id}</span>
                 </span>
                 <span className="flex min-w-0 flex-col gap-1">
                   <span aria-hidden="true" className={cap}>{t("input")}</span>

@@ -15,14 +15,16 @@ import { open, seal, type SealedSecret } from "../crypto/seal";
 import { readVaultKeyPair, readVaultPublicKey } from "../vault/keys";
 import { ensureKeyRegistered, type RpcClient } from "../vault/service";
 import type { AiProvider } from "./jobs";
+import type { KeyTest, KeyTestFailure } from "./run";
 
 export type KeyErrorCode =
   | "invalid"         // the key is empty, too long, has spaces, or an odd ending
-  | "key_failed"      // the test call with the key did not work
   | "not_allowed"     // no llm.manage, or viewing as a client
   | "not_configured"  // the vault keys are missing on this server
   | "failed";         // anything else
-export type KeyResult<T> = { ok: true; value: T } | { ok: false; code: KeyErrorCode };
+export type KeyResult<T> = { ok: true; value: T } | { ok: false; code: KeyErrorCode }
+  // The test call with the key did not work, and why (src/lib/ai/run.ts).
+  | { ok: false; code: "key_failed"; reason: KeyTestFailure };
 const fail = (code: KeyErrorCode): { ok: false; code: KeyErrorCode } => ({ ok: false, code });
 
 // The text bound into the encryption of one provider's key.
@@ -47,13 +49,13 @@ const codeFor = (error: { message: string; code?: string }): KeyErrorCode =>
 //          and writes their name in the audit log;
 //   admin  the server's secret-key client, only to register the vault's
 //          public key (once per server);
-//   test   makes one tiny real call with the key; true when it worked.
+//   test   makes one tiny real call with the key.
 // The key is tested BEFORE it is sealed and saved.
 export async function saveProviderKey(
   db: RpcClient,
   admin: RpcClient,
   input: { provider: AiProvider; key: string },
-  test: (provider: AiProvider, key: string) => Promise<boolean>,
+  test: (provider: AiProvider, key: string) => Promise<KeyTest>,
 ): Promise<KeyResult<"add" | "replace">> {
   const clean = checkApiKey(input.key);
   if (!clean) return fail("invalid");
@@ -70,12 +72,15 @@ export async function saveProviderKey(
   const { data: allowed, error: canError } = await db.rpc("can", { perm: "llm.manage", target_org: null });
   if (canError || allowed !== true) return fail("not_allowed");
 
-  if (!(await test(input.provider, clean.key))) return fail("key_failed");
+  const tested = await test(input.provider, clean.key);
+  if (!tested.ok) return { ok: false, code: "key_failed", reason: tested.reason };
   if (!(await ensureKeyRegistered(admin, keys.publicKey, keys.fingerprint))) return fail("not_configured");
 
   const sealed = seal(clean.key, keys.publicKey, providerKeyContext(input.provider));
-  const { data, error } = await db.rpc("llm_provider_save", {
-    p_provider: input.provider, p_key_last4: clean.last4, p_key: keys.fingerprint, p_sealed: sealed,
+  // The address goes along: the database refuses the key when the company was
+  // replaced by one at another address while the test was running.
+  const { data, error } = await db.rpc("llm_company_key_save", {
+    p_provider: input.provider, p_base_url: tested.baseUrl, p_key_last4: clean.last4, p_key: keys.fingerprint, p_sealed: sealed,
   });
   if (error) return fail(codeFor(error));
   return { ok: true, value: data === "replace" ? "replace" : "add" };

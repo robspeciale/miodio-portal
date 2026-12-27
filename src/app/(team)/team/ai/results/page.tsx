@@ -25,7 +25,7 @@ export default async function ResultsPage({ searchParams }: PageProps<"/team/ai/
   if (!access.manage) return <AiNotAllowed />;
   const t = await getTranslations("aiResults");
   const period = parsePeriod((await searchParams).period);
-  const [models, results] = await Promise.all([listModels(), listResults(period)]);
+  const [models, results] = await Promise.all([listModels({ all: true }), listResults(period)]);
   const name = (id: string) => models.find((m) => m.id === id)?.name ?? t("unknownModel");
   const th = "pb-3 pr-4 font-normal";
 

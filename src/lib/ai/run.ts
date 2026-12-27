@@ -42,7 +42,11 @@ import type { AiJob, AiProvider, UsageJob } from "./jobs";
 // What runAiJob needs from the outside world. The real ones are in
 // ./store.ts; the tests pass pretend ones.
 // ---------------------------------------------------------------------
-export type ModelRow = ModelPrices & { id: string; provider: AiProvider; api_model_id: string; name: string; active: boolean };
+export type ModelRow = ModelPrices & {
+  id: string; provider: AiProvider; api_model_id: string; name: string; active: boolean;
+  // The API address of a company added on the Providers page (else empty).
+  base_url?: string | null;
+};
 export type SettingsRow = CapSettings & PickSettings & { conversation_limit_cents: number };
 export type MonthRow = { cost_micro_usd: number; events: string[] };
 export type ConversationRow = {
@@ -174,7 +178,7 @@ async function callWithRetry(deps: AiDeps, model: ModelRow, input: RunAiJobInput
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
       return await deps.callModel({
-        provider: model.provider, apiModelId: model.api_model_id, apiKey,
+        provider: model.provider, baseUrl: model.base_url, apiModelId: model.api_model_id, apiKey,
         instructions: input.instructions, messages: input.messages,
         maxOutputTokens: input.maxOutputTokens, timeoutMs: input.timeoutMs,
       });
@@ -337,30 +341,55 @@ export async function checkProjection(deps: AiDeps = realAiDeps()): Promise<{ pr
 // Uses the provider's cheapest active model (by output price). The call is
 // logged in the cost log as "key_test", with no conversation. It is not
 // held back by the cap: a key must be testable to set the AI up at all.
+//
+// When it fails, the reason tells the superadmin where to look:
+//   refused    the company did not accept the key
+//   not_found  the company did not accept the request: a wrong model id or
+//              address, or it does not take OpenAI's format
+//   busy       too many requests, or no credit left on the account
+//   no_answer  no answer in time, or the company had a problem
+//   no_usage   it answered but did not say how many tokens it used, so the
+//              portal could not keep track of the spending
+export type KeyTestFailure = "refused" | "not_found" | "busy" | "no_answer" | "no_usage";
+export type KeyTest = { ok: true; baseUrl: string | null } | { ok: false; reason: KeyTestFailure };
+
+function failureOf(error: unknown): KeyTestFailure {
+  if (!(error instanceof ModelCallError)) return "no_answer";
+  if (error.status === 401 || error.status === 403) return "refused";
+  if (error.status === 402 || error.kind === "rate_limit") return "busy";
+  return error.kind === "rejected" ? "not_found" : "no_answer";
+}
+
 export async function testProviderKey(
   deps: Pick<AiDeps, "callModel"> & { store: Pick<AiStore, "insertUsage">; models: ModelRow[] },
   provider: AiProvider,
   apiKey: string,
-): Promise<boolean> {
+): Promise<KeyTest> {
   const model = deps.models
     .filter((m) => m.provider === provider && m.active)
     .sort((a, b) => a.output_micro_usd - b.output_micro_usd)[0];
-  if (!model) return false;
+  if (!model) return { ok: false, reason: "not_found" };
   try {
     const answer = await deps.callModel({
-      provider, apiModelId: model.api_model_id, apiKey,
+      provider, baseUrl: model.base_url, apiModelId: model.api_model_id, apiKey,
       instructions: "This is a connection test. Reply with the single word OK.",
       messages: [{ role: "user", content: "Test" }],
       maxOutputTokens: 16, timeoutMs: 20_000,
     });
+    const { inputTokens, cachedInputTokens, outputTokens } = answer.tokens;
+    if (inputTokens + cachedInputTokens + outputTokens === 0) {
+      // No tokens and no words: that was not an AI's answer (for example a
+      // web page at a wrong address). Words without tokens: no usage given.
+      return { ok: false, reason: answer.text ? "no_usage" : "not_found" };
+    }
     try {
       await deps.store.insertUsage(usageRow("key_test", null, model, answer, { isBackup: false, isSaver: false }));
     } catch {
       console.error("ai usage row failed", "key_test");
     }
-    return true;
+    return { ok: true, baseUrl: model.base_url ?? null };
   } catch (error) {
     console.error("ai key test failed", provider, error instanceof ModelCallError ? error.kind : "error");
-    return false;
+    return { ok: false, reason: failureOf(error) };
   }
 }

@@ -234,6 +234,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "ai_cap_events.event", "ai_conversations.job", "ai_conversations.outcome", "ai_monthly_spend.events",
         "ai_prompts.key", "ai_settings.alert_percents", "ai_usage.job", "llm_assignments.job",
         "llm_models.api_model_id", "llm_models.name", "llm_models.provider",
+        // 20261227220000 AI companies: public company names and web addresses, never a key.
+        "llm_companies.provider", "llm_companies.name", "llm_companies.base_url", "llm_companies.keys_url",
         // 20261212104000 AI assistant: the fixed list of handoff reasons. (The summary
         // and messages.ai_sources are in private.audit_redacted_columns.)
         "ai_handoffs.reason",

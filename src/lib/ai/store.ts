@@ -21,7 +21,12 @@ function check<T>(result: { data: T; error: { code?: string } | null }): T {
   return result.data;
 }
 
-const MODEL_COLUMNS = "id, provider, api_model_id, name, active, input_micro_usd, output_micro_usd, cached_micro_usd";
+const MODEL_COLUMNS = "id, provider, api_model_id, name, active, input_micro_usd, output_micro_usd, cached_micro_usd, company:llm_companies(base_url)";
+
+// The database hands the company's address over as { company: { base_url } };
+// the rest of the code wants it on the model itself.
+type RawModel = Omit<ModelRow, "base_url"> & { company: { base_url: string | null } | null };
+const modelRow = ({ company, ...model }: RawModel): ModelRow => ({ ...model, base_url: company?.base_url ?? null });
 
 export function supabaseAiStore(db: SupabaseClient): AiStore {
   return {
@@ -37,7 +42,8 @@ export function supabaseAiStore(db: SupabaseClient): AiStore {
         .eq("job", job).maybeSingle());
     },
     async loadModel(id) {
-      return check(await db.from("llm_models").select(MODEL_COLUMNS).eq("id", id).maybeSingle()) as ModelRow | null;
+      const row = check(await db.from("llm_models").select(MODEL_COLUMNS).eq("id", id).maybeSingle()) as unknown as RawModel | null;
+      return row && modelRow(row);
     },
     async loadMonth(month) {
       return check(await db.from("ai_monthly_spend").select("cost_micro_usd, events").eq("month", month).maybeSingle());
@@ -78,7 +84,7 @@ export function supabaseAiStore(db: SupabaseClient): AiStore {
 
 // Every active model, for the key test (it picks the provider's cheapest).
 export async function listActiveModels(db: SupabaseClient): Promise<ModelRow[]> {
-  return check(await db.from("llm_models").select(MODEL_COLUMNS).eq("active", true)) as ModelRow[];
+  return (check(await db.from("llm_models").select(MODEL_COLUMNS).eq("active", true)) as unknown as RawModel[]).map(modelRow);
 }
 
 // The real dependencies. Throws when the server's secret key is not set.
