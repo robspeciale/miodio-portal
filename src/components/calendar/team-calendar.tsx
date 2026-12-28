@@ -8,6 +8,7 @@
 import { useMemo, useRef, useState, useSyncExternalStore, useTransition, type PointerEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
+import { PortalInvite } from "@/components/team/portal-invite";
 import { Toast } from "@/components/ui/toast";
 import { cancelCall, moveCall, saveRules, setTakesCalls } from "@/lib/calendar/actions";
 import { STEP, addDays, cellsOf, inTeamZone, isFree, isHoliday, momentOf, openSlots, spansOf, weekday, type CalendarRules } from "@/lib/calendar/rules";
@@ -346,6 +347,7 @@ function CallPanel({ call, when, busy, asking, setAsking, onCancel, onMove }: {
       <div className="mt-5 grid gap-2.5">
         {call.meetUrl && <a className={`${button} bg-blue text-white hover:opacity-90`} href={call.meetUrl} target="_blank" rel="noreferrer">{t("join")}</a>}
         {call.leadId && <a className={quiet} href={`/team/leads/${call.leadId}`}>{t("openLead")}</a>}
+        {call.portal && <PortalInvite key={call.id} bookingId={call.id} access={call.portal} className={quiet} />}
         {call.movable && (asking ? (
           <>
             <button type="button" className={`${button} border border-red/40 text-red hover:bg-red/10`} disabled={busy} onClick={onCancel}>{busy ? t("working") : t("cancelYes")}</button>

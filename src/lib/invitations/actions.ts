@@ -6,7 +6,8 @@
 //
 // Each action returns a small state with a message KEY (the words live in
 // messages/en.json under "invitations"), never raw text.
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { getAuth } from "../auth/session";
 import { createAdminClient } from "../supabase/admin";
@@ -16,6 +17,8 @@ import { previewInvitation } from "./queries";
 import { sendInvitation, sendSupabaseInvite, type SentVia } from "./send";
 import { hashInviteToken, newInviteToken } from "./token";
 import { alertAfter } from "../alerts/dispatch";
+import { creditInvitedLead } from "../capture/writes";
+import { REF_COOKIE } from "../referrals/code";
 
 export type InviteErrorKey =
   | "notAllowed" | "alreadyIn" | "invalid" | "notValid" | "wrongEmail" | "tooSoon" | "hasAccount" | "generic";
@@ -85,6 +88,28 @@ export async function createInvitation(_prev: InviteState, form: FormData): Prom
   return { sent };
 }
 
+// "Send portal invite" on a call (form: booking). The person who booked
+// becomes the Owner of their lead company once they accept. Their address and
+// company come from the booking itself, read as the signed-in team member, so
+// the button can only ever invite the person on a call they may see.
+export async function invitePersonOnCall(prev: InviteState, form: FormData): Promise<InviteState> {
+  const id = text(form, "booking");
+  if (!UUID.test(id)) return { error: "invalid" };
+  const { supabase, state } = await getAuth();
+  if (!state.staffRole) return { error: "notAllowed" };
+  const { data } = await supabase.from("bookings").select("org_id, attendee_name, attendee_email").eq("id", id).maybeSingle();
+  const call = data as { org_id: string | null; attendee_name: string | null; attendee_email: string | null } | null;
+  if (!call?.org_id || !call.attendee_email) return { error: "invalid" };
+  const invite = new FormData();
+  invite.set("org_id", call.org_id);
+  invite.set("email", call.attendee_email);
+  invite.set("role", "owner");
+  invite.set("full_name", (call.attendee_name ?? "").slice(0, 120));
+  const result = await createInvitation(prev, invite);
+  if (!result.error) refresh(); // the page behind the button now says "Invited"
+  return result;
+}
+
 // Withdraw an open invitation (form: id).
 export async function revokeInvitation(_prev: InviteState, form: FormData): Promise<InviteState> {
   const id = text(form, "id");
@@ -106,6 +131,7 @@ export async function acceptInvitation(_prev: InviteState, form: FormData): Prom
   // Tell whoever sent the invitation, after the answer has gone back.
   if (typeof invitationId === "string") {
     alertAfter({ type: "inviteAccepted", invitationId, actorId: (me?.sub as string | undefined) ?? null });
+    if (me?.sub) await creditInvitedLead(invitationId, me.sub as string, (await cookies()).get(REF_COOKIE)?.value ?? null);
   }
 
   const { data } = await supabase.auth.refreshSession();

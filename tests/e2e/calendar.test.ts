@@ -8,6 +8,8 @@
 //   * the visitor changes the time, and Google follows;
 //   * the team sees the call, drags it to another time, and Google follows;
 //   * a call moved inside Google Calendar moves in the portal too;
+//   * whoever books is a lead at once, and gets into the portal only when the
+//     team presses "Send portal invite"; then their plan and call are there;
 //   * the visitor cancels: gone from Google, and the time is open again.
 // Screenshots go to .shots/ (desktop and phone, dark and light).
 //
@@ -30,6 +32,17 @@ const DB_URL = process.env.E2E_DATABASE_URL ?? "postgresql://postgres:postgres@1
 const SHOTS = join(__dirname, "../../.shots");
 const PASSWORD = "E2e-password-123";
 const HOUR = 3_600_000;
+const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
+
+// The newest email to an address, from Mailpit's API.
+async function latestEmailHtml(to: string): Promise<string> {
+  for (let i = 0; i < 40; i++) {
+    const { messages } = (await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`)).json()) as { messages: { ID: string }[] };
+    if (messages?.length) return ((await (await fetch(`${MAILPIT}/api/v1/message/${messages[0].ID}`)).json()) as { HTML: string }).HTML;
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error(`No email arrived for ${to}`);
+}
 
 // Playwright is not a project dependency, so its types are not here.
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -134,7 +147,9 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
 
   afterAll(async () => {
     await browser?.close();
+    await db?.query("delete from public.organizations where id in (select org_id from public.bookings where attendee_email = $1)", [guestEmail]).catch(() => {});
     await db?.query("delete from public.bookings where attendee_email = $1", [guestEmail]).catch(() => {});
+    await db?.query("delete from auth.users where email = $1", [guestEmail]).catch(() => {});
     await db?.query("update public.settings set value = jsonb_set(value, '{hours}', '{}') where key = 'booking_calendar'").catch(() => {});
     await db?.query("delete from public.staff_members where user_id = $1", [adminId]).catch(() => {});
     await auth?.auth.admin.deleteUser(adminId).catch(() => {});
@@ -195,7 +210,7 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
     await shot(visitor, "all-set");
     uid = new URL(visitor.url()).pathname.split("/")[2];
     expect(google.get(uid)?.attendees).toEqual([{ email: guestEmail, displayName: "Dana Whitfield" }]);
-    // Booking makes no portal account, so no portal invite email goes out either.
+    // Booking makes a lead but no portal account, so no portal invite email goes out either.
     expect((await db.query("select 1 from auth.users where email = $1", [guestEmail])).rowCount).toBe(0);
     expect(startInGoogle()).toBe(await startInPortal());
     expect(await visitor.getByRole("link", { name: "Join the video call" }).getAttribute("href")).toContain("meet.google.com");
@@ -254,6 +269,63 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
     await team.locator("[data-call]").waitFor();
     expect(await startInPortal()).toBe(startInGoogle());
   }, 60_000);
+
+  it("the booking made a lead, and the team's invitation opens the portal with the plan and the call", async () => {
+    const lead = (await db.query("select o.id, o.name, o.status, (select count(*)::int from public.org_members m where m.org_id = o.id) as people from public.bookings b join public.organizations o on o.id = b.org_id where b.cal_booking_uid = $1", [uid])).rows[0];
+    expect(lead).toMatchObject({ name: "Dana Whitfield", status: "lead", people: 0 });
+    // The website chat this call came from, with the plan it showed.
+    const plan = { items: [
+      { offer: "ai_fibers", name: "AI Fibers", does: ["Turns finished jobs into invoices the same day", "Follows up on quotes nobody has answered", "Asks happy customers for a review"] },
+    ], verify: [] };
+    const chat = (await db.query("insert into public.intake_sessions (email, status, transcript) values ($1, 'finished', $2) returning id", [guestEmail,
+      JSON.stringify([{ role: "user", text: "Invoices eat my evenings", at: new Date().toISOString() }, { role: "assistant", text: "Your plan is below.", at: new Date().toISOString(), plan }])])).rows[0].id;
+    await db.query("update public.bookings set intake_session_id = $1 where cal_booking_uid = $2", [chat, uid]);
+
+    await team.goto(`${APP}/team/leads`);
+    await team.getByText("Dana Whitfield").first().waitFor();
+    const day = new Date(startInGoogle()).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    await team.goto(`${APP}/team/calendar?week=${day}`);
+    await team.locator("[data-call]").click();
+    await team.getByText("Not invited yet.").waitFor();
+    await shot(team, "invite-before");
+    await team.getByRole("button", { name: "Send portal invite" }).click();
+    await team.getByText(/^Invited /).waitFor();
+    await team.getByRole("button", { name: "Send the invite again" }).waitFor();
+    await shot(team, "invite-after");
+    const state = await team.context().storageState();
+    for (const size of ["desktop", "phone"] as const) {
+      const page = await newPage(size, "dark", state);
+      await page.goto(`${APP}/team/leads/${lead.id}`);
+      await page.getByRole("heading", { name: "Portal access" }).waitFor();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+      await shot(page, `lead-${size}`);
+      await page.context().close();
+    }
+
+    // The visitor opens the invitation, sets a password and is at home.
+    const guest = await newPage();
+    // (Emails name the portal's usual address; the test runs it on APP.)
+    const link = new URL(((await latestEmailHtml(guestEmail)).match(/href="([^"]+)"/)?.[1] ?? "").replaceAll("&amp;", "&"));
+    await guest.goto(`${APP}${link.pathname}${link.search}`);
+    await guest.waitForURL("**/set-password**");
+    await guest.goto(`${APP}/home`);
+    await guest.getByRole("heading", { name: "Your plan" }).waitFor();
+    await guest.getByText("Turns finished jobs into invoices the same day").waitFor();
+    await guest.getByRole("link", { name: "Change or cancel" }).waitFor();
+    await shot(guest, "home-desktop");
+    const phone = await newPage("phone", "dark", await guest.context().storageState());
+    await phone.goto(`${APP}/home`);
+    await phone.getByRole("heading", { name: "Your plan" }).waitFor();
+    expect(await phone.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await shot(phone, "home-phone");
+
+    // One company, with the person as its Owner and the chat linked.
+    expect((await db.query("select m.role from public.org_members m where m.org_id = $1", [lead.id])).rows).toEqual([{ role: "owner" }]);
+    expect((await db.query("select org_id from public.intake_sessions where id = $1", [chat])).rows[0].org_id).toBe(lead.id);
+    await team.reload();
+    await team.locator("[data-call]").click();
+    await team.getByText("They have access to the portal.").waitFor();
+  }, 90_000);
 
   it("the visitor cancels: gone from Google, and the page says so", async () => {
     await visitor.goto(`${APP}/book/${uid}`);

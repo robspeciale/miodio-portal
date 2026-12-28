@@ -8,8 +8,8 @@
 //   3. The booking is saved on the lead (the database refuses a time that is
 //      taken) and put in Google Calendar, which emails the invitation.
 //   4. Both lines go in the chat.
-// The invitation is the only email: nobody who books gets an invite to the
-// portal they did not ask for (Rob, 2026-12-27).
+// Whoever books is a lead from then on. The invitation is the only email: the
+// team invites them to the portal when it wants to (Rob, 2026-12-27).
 // Every outcome is a line in the chat, so the visitor always gets an answer.
 // The outside world comes in through `deps`: tests/plan-review.test.ts.
 import "server-only";
@@ -115,6 +115,6 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
   } catch (error) {
     console.error("plan review chat lines failed", (error as { code?: string })?.code ?? "unknown");
   }
-  if (session.org_id) deps.scheduleBrief(session.id);
+  deps.scheduleBrief(session.id); // the booking made the chat a lead (nothing happens if not)
   return { status: "booked", startsAt: result.booking.starts, reply };
 }

@@ -10,13 +10,15 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { getLead, type PlanOffer } from "@/lib/team/queries";
 import { chatsOfLead } from "@/lib/intake/team-chats";
+import { portalAccess } from "@/lib/invitations/access";
 import { readNotices } from "@/lib/team/notices";
 import { dollars, moment, stamp } from "@/lib/team/format";
 import { addLeadNote } from "@/lib/team/actions";
-import { Empty, Field, Notices, PageHeader, Panel, Pill, buttonPrimary, input } from "@/components/team/parts";
+import { Empty, Field, Notices, PageHeader, Panel, Pill, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { BookingPill, DecideButtons, StagePill } from "@/components/team/lead-bits";
 import { BackIcon } from "@/components/client/icons";
 import { LeadBriefPanel } from "@/components/intake/brief-panel";
+import { PortalInvite } from "@/components/team/portal-invite";
 
 // Offer keys from the plan ("ai_fibers") shown as words ("Ai fibers").
 const offerName = (key: string) => key.replace(/[_-]+/g, " ").replace(/^\w/, (c) => c.toUpperCase());
@@ -30,6 +32,11 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
   if (!lead) notFound();
   const chats = await chatsOfLead(lead.orgId);
   const c = await getTranslations("intake.chats");
+  // Portal access: only for those who may open the company (they may invite).
+  // The invitation goes to whoever booked the newest call.
+  const access = lead.status ? (await portalAccess([lead.orgId])).get(lead.orgId) : undefined;
+  const newestCall = [...lead.bookings].sort((x, y) => y.createdAt.localeCompare(x.createdAt))[0];
+  const i = await getTranslations("invitations.call");
 
   const t = await getTranslations("team.lead");
   const d = await getTranslations("team.dashboard");
@@ -142,6 +149,12 @@ export default async function LeadPage({ params, searchParams }: PageProps<"/tea
               </ul>
             )}
           </Panel>
+
+          {access && newestCall && (
+            <Panel title={i("title")}>
+              <PortalInvite bookingId={newestCall.id} access={access} className={buttonSecondary} />
+            </Panel>
+          )}
 
           {/* What they said, word for word: their conversations on the website. */}
           {chats.length > 0 && (

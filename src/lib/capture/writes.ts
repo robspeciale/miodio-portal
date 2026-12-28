@@ -88,6 +88,20 @@ export async function finishLeadSignup(userId: string, refCode: string | null = 
   }
 }
 
+// Called after someone accepted a team invitation. When they are the first
+// person of a lead (it was made by their booking, so nobody was in it yet),
+// whoever referred them gets the credit now, as for any other new lead.
+// Never throws: attributeReferral only logs its problems.
+export async function creditInvitedLead(invitationId: string, userId: string, refCode: string | null): Promise<void> {
+  if (!process.env.SUPABASE_SECRET_KEY) return;
+  const db = createAdminClient();
+  const { data } = await db.from("invitations").select("org_id, organizations(status)").eq("id", invitationId).maybeSingle();
+  const invite = data as { org_id: string | null; organizations: { status: string } | null } | null;
+  if (!invite?.org_id || invite.organizations?.status !== "lead") return;
+  const { count } = await db.from("org_members").select("user_id", { count: "exact", head: true }).eq("org_id", invite.org_id);
+  if (count === 1) await attributeReferral(db, invite.org_id, userId, refCode);
+}
+
 // Saves one Cal.com booking event. See capture_record_booking.
 export async function recordBooking(
   db: SupabaseClient,
