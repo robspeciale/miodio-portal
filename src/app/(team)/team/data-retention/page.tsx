@@ -1,4 +1,5 @@
-// /team/data-retention (superadmins: retention.manage). The plan's Data
+// /team/data-retention (superadmins: retention.manage), a tab of the
+// Settings page. The plan's Data
 // retention screen: how long each kind of data is kept, what is coming up
 // for deletion and whether its warning has gone out, the clients and
 // referrers (partners, client referral programs) on hold, and what the last
@@ -17,6 +18,7 @@ import { liftHoldAction, requestEarlyAction, runNowAction, setHoldAction, setPau
   setReferrerHoldAction } from "@/lib/retention/actions";
 import { ExportPanel } from "@/components/retention/export-panel";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
+import { SettingsHead } from "@/components/team/settings-head";
 import { Toast } from "@/components/ui/toast";
 import { DateField } from "@/components/ui/date-field";
 
@@ -25,7 +27,7 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
   const t = await getTranslations("retention");
   const [manage, exportRight] = await Promise.all([can("retention.manage"), can("data.export")]);
   if (!manage && !exportRight) {
-    return <Panel><p className="text-sm text-ink-2">{t("notAllowed")}</p></Panel>;
+    return <><SettingsHead current="retention" /><Panel><p className="text-sm text-ink-2">{t("notAllowed")}</p></Panel></>;
   }
   const notices = readRetentionNotices(await searchParams);
   // Done: a pop-up. A problem: a red bar that stays.
@@ -38,7 +40,8 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
     const [companies, exports] = await Promise.all([listCompanies(), listExports()]);
     return (
       <>
-        <PageHeader eyebrow={t("eyebrow")} title={t("export.title")} />
+        <SettingsHead current="retention" />
+        <PageHeader section title={t("export.title")} />
         {noticeBar}
         <Panel id="export"><ExportPanel exports={exports} back="/team/data-retention" companies={companies} /></Panel>
       </>
@@ -58,7 +61,8 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
 
   return (
     <>
-      <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary")}
+      <SettingsHead current="retention" />
+      <PageHeader section title={t("title")} summary={t("summary")}
         right={
           <div className="flex flex-wrap items-center gap-2">
             {paused && <Pill tone="amber">{t("pausedPill")}</Pill>}

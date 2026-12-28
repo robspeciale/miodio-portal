@@ -55,3 +55,26 @@ export const QuotesIcon = () => (
 export const TemplatesIcon = () => (
   <Icon><path d="M7 3h7l4 4v13a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" /><path d="M9 11h6M9 14h6M9 17h4" /></Icon>
 );
+// The avatar menu: Profile, Team settings, Alert settings, Language, Theme and Log out.
+export const PersonIcon = () => (
+  <Icon><circle cx="12" cy="8" r="3.5" /><path d="M5 20c0-3.6 3-6 7-6s7 2.4 7 6" /></Icon>
+);
+export const PeopleIcon = () => (
+  <Icon><circle cx="9" cy="8.5" r="3" /><path d="M3 19c0-3 2.6-5 6-5s6 2 6 5" /><path d="M15.5 5.8a3 3 0 0 1 0 5.4M17.5 14.4c2.1.7 3.5 2.4 3.5 4.6" /></Icon>
+);
+export const BellIcon = () => (
+  <Icon><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z" /><path d="M10 20.5h4" /></Icon>
+);
+export const GlobeIcon = () => (
+  <Icon><circle cx="12" cy="12" r="8.5" /><path d="M3.5 12h17M12 3.5c2.4 2.3 3.6 5.2 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.2-3.6-8.5s1.2-6.2 3.6-8.5z" /></Icon>
+);
+export const MoonIcon = () => (
+  <Icon><path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7z" /></Icon>
+);
+export const LogOutIcon = () => (
+  <Icon><path d="M14 4.5H6.5A1.5 1.5 0 0 0 5 6v12a1.5 1.5 0 0 0 1.5 1.5H14M10.5 12H20M16.5 8.5 20 12l-3.5 3.5" /></Icon>
+);
+// The pin that keeps the side menu open. Its head is filled in while it is pinned.
+export const PinIcon = ({ filled }: { filled: boolean }) => (
+  <Icon size={18}><path d="M9 4h6l-.8 6 3.3 3.2v1.3h-11v-1.3L9.8 10z" fill={filled ? "currentColor" : "none"} /><path d="M12 14.5V20" /></Icon>
+);

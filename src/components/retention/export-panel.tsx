@@ -28,9 +28,10 @@ export async function ExportPanel({ orgId, exports, back, companies }: {
       <form action={startExportAction} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="back" value={back} />
         {orgId ? <input type="hidden" name="org" value={orgId} /> : (
-          <label className="flex flex-col gap-1">
+          // max-w-full: a long client name must not push the page wider than a phone.
+          <label className="flex max-w-full flex-col gap-1">
             <span className="text-xs text-ink-3">{t("company")}</span>
-            <select name="org" required className="rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm">
+            <select name="org" required className="max-w-full rounded-lg border border-hair bg-surface-2 px-3 py-2 text-sm">
               {(companies ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
           </label>

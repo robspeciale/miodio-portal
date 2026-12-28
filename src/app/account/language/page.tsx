@@ -10,6 +10,7 @@ import { homeFor } from "@/lib/auth/route-for";
 import { locales } from "@/i18n/locales";
 import { saveLanguage } from "@/lib/translation/language-actions";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { AccountFrame, inTeamPortal } from "@/components/account/account-frame";
 import { Notice, primaryButton } from "@/components/auth/form-bits";
 
 const ERRORS = ["invalid", "saveFailed"] as const;
@@ -34,7 +35,7 @@ export default async function LanguagePage({ searchParams }: PageProps<"/account
   }
 
   return (
-    <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} wide>
+    <AccountFrame eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")}>
       <div className="flex flex-col gap-6">
         {params.saved && <Notice>{t("saved")}</Notice>}
         {error && <Notice>{t(`errors.${error}`)}</Notice>}
@@ -53,8 +54,8 @@ export default async function LanguagePage({ searchParams }: PageProps<"/account
           <p className="text-xs text-ink-3">{t("note")}</p>
           <button type="submit" className={primaryButton}>{t("save")}</button>
         </form>
-        <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
+        {!(await inTeamPortal()) && <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>}
       </div>
-    </AuthShell>
+    </AccountFrame>
   );
 }

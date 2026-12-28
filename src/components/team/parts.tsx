@@ -125,16 +125,19 @@ export async function Notices({ ok, error }: { ok?: OkKey; error?: ErrorKey }) {
 }
 
 // The top of a team page: a small mono eyebrow, the title and a summary line.
-export function PageHeader({ eyebrow, title, summary, right }: {
-  eyebrow: string; title: string; summary?: ReactNode; right?: ReactNode;
+// "section": this heading sits under a bigger one (a tab of the Settings
+// page), so it is one step smaller and an <h2>.
+export function PageHeader({ eyebrow, title, summary, right, section = false }: {
+  eyebrow?: string; title: string; summary?: ReactNode; right?: ReactNode; section?: boolean;
 }) {
+  const Heading = section ? "h2" : "h1";
   return (
     // The title block never narrows below 20rem (or the full width on a
     // phone): anything on the right moves underneath instead of squeezing it.
     <header className="mb-6 flex flex-wrap items-end gap-4">
       <div className="min-w-[min(100%,20rem)] flex-1">
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>
-        <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        {eyebrow && <p className="mb-2 font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>}
+        <Heading className={`font-display font-semibold tracking-tight ${section ? "text-xl" : "text-2xl sm:text-3xl"}`}>{title}</Heading>
         {summary && <p className="mt-1.5 text-ink-2">{summary}</p>}
       </div>
       {right}

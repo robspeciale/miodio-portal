@@ -7,6 +7,7 @@ import Link from "next/link";
 import { guardPage } from "@/lib/auth/session";
 import { homeFor } from "@/lib/auth/route-for";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { AccountFrame, inTeamPortal } from "@/components/account/account-frame";
 import { Notice, secondaryButton } from "@/components/auth/form-bits";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { AddApp, AddPasskey, RemoveForm } from "./security-controls";
@@ -23,6 +24,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   const c = await getTranslations("auth.common");
   const v = await getTranslations("viewAs");
   const r = await getTranslations("recovery");
+  const tabs = await getTranslations("team.settingsTabs");
 
   // Viewing as a client: security settings are hidden (the plan's view-as
   // rules). These would be the superadmin's own, not the client's.
@@ -51,7 +53,7 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
   const team = !!state.staffRole;
 
   return (
-    <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} wide>
+    <AccountFrame eyebrow={t("eyebrow")} title={team ? tabs("security") : t("title")} subtitle={t("subtitle")} settingsTab>
       <div className="flex flex-col gap-8">
         {notice && <Notice>{t(notice)}</Notice>}
         {recoveryNotice && <Notice>{r(recoveryNotice)}</Notice>}
@@ -120,11 +122,14 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
           <Link href="/account/access" className="text-sm text-ice hover:underline">{v("accessLink")}</Link>
         )}
 
-        <div className="flex items-center justify-between">
-          <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
-          <SignOutButton subtle />
-        </div>
+        {/* The team portal has its own way home and its own Log out. */}
+        {!(await inTeamPortal()) && (
+          <div className="flex items-center justify-between">
+            <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
+            <SignOutButton subtle />
+          </div>
+        )}
       </div>
-    </AuthShell>
+    </AccountFrame>
   );
 }

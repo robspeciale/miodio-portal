@@ -9,7 +9,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { homeFor } from "@/lib/auth/route-for";
 import { getMyAlertSettings } from "@/lib/notifications/queries";
-import { AuthShell } from "@/components/auth/auth-shell";
+import { AccountFrame, inTeamPortal } from "@/components/account/account-frame";
 import { Notice } from "@/components/auth/form-bits";
 import { PhoneAlerts } from "@/components/pwa/phone-alerts";
 import { AlertSettingsForm } from "./alert-settings-form";
@@ -28,14 +28,14 @@ export default async function NotificationSettingsPage() {
   }));
 
   return (
-    <AuthShell eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")} wide>
+    <AccountFrame eyebrow={t("eyebrow")} title={t("title")} subtitle={t("subtitle")}>
       <div className="flex flex-col gap-6">
         {settings.loadFailed && <Notice>{t("loadFailed")}</Notice>}
         <AlertSettingsForm settings={settings} hours={hours} />
         {/* Reminds people to pick the Push switches if none is on yet. */}
         <PhoneAlerts anyPushOn={Object.values(settings.prefs).some((p) => p.push)} />
-        <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>
+        {!(await inTeamPortal()) && <Link href={homeFor(state)} className="text-sm text-ice hover:underline">{c("backHome")}</Link>}
       </div>
-    </AuthShell>
+    </AccountFrame>
   );
 }
