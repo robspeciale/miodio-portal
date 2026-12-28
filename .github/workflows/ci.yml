@@ -1,14 +1,28 @@
-# Runs on every push and pull request: code checks, all tests (including the
-# database security tests against a real Postgres), and a production build.
+# The full checks: code checks, all tests (including the database security
+# tests against a real Postgres), a production build, and the slow real-browser
+# tests. They run once per pull request, just before it is merged, because
+# GitHub's free plan gives a limited number of minutes each month.
+#
+# Two ways to start them:
+#   1. Add the label "ready-to-merge" to the pull request. If more commits are
+#      pushed after that, take the label off and add it again.
+#   2. By hand: Actions > CI > Run workflow, and pick the branch.
 name: CI
 on:
-  push:
-    branches: [main]
   pull_request:
+    types: [labeled]
+  workflow_dispatch:
 permissions:
   contents: read
+# Starting them again on the same pull request or branch stops the older run.
+# Other labels get a group of their own, so they never stop a running check.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}-${{ github.event.label.name }}
+  cancel-in-progress: true
 jobs:
   check:
+    # Any other label on a pull request starts nothing (a skipped job is free).
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready-to-merge'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -37,6 +51,7 @@ jobs:
   # screens that read and write data are clicked through, because the data API
   # cannot run in the cloud workspace the code is written in.
   e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'ready-to-merge'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -87,12 +102,14 @@ jobs:
           npx -y wait-on http://localhost:3000/sign-in
           set -a; . ./.env.local; set +a
           E2E_SUPABASE_URL=http://127.0.0.1:54321 npx vitest run tests/e2e
-      # Screenshots from the run, for a visual check.
+      # Screenshots, kept only when a test fails and only for 3 days, because
+      # GitHub's free plan stores 500 MB in total.
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
           name: e2e-screens
           path: .shots/
+          retention-days: 3
           if-no-files-found: ignore
           # .shots starts with a dot, and hidden folders are skipped unless asked.
           include-hidden-files: true
