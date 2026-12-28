@@ -131,4 +131,17 @@ export async function recordChatReview(
   return { result: "created", ...saved };
 }
 
+// A plan review booked on Cal.com itself, without a chat: the person becomes a
+// lead, as on our own booking page. A repeat changes nothing. See calendar_record_call.
+export async function recordPlanReview(
+  db: SupabaseClient,
+  b: { uid: string; eventTypeId: string | null; starts: string | null; ends: string | null; attendeeName: string | null; attendeeEmail: string | null; hostEmail: string | null; hostName: string | null },
+): Promise<Awaited<ReturnType<typeof recordBooking>>> {
+  const saved = check(await db.rpc("calendar_record_call", {
+    p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
+    p_name: b.attendeeName, p_email: b.attendeeEmail, p_host_email: b.hostEmail, p_host_name: b.hostName,
+  })) as { booking_id: string; org_id: string | null };
+  return { result: "created", needs_account: false, ...saved };
+}
+
 export { check };

@@ -2,6 +2,7 @@
 // (20261228010000_booking_leads.sql): the lead a booking makes, who may join
 // it, and the plan a client sees on their home page.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { Client } from "pg";
 import { ADMIN_URL, ORG, U, createHarness, fails, type Query } from "./harness";
 
 const h = createHarness("portal_test_booking_leads");
@@ -133,6 +134,40 @@ describe.skipIf(!ADMIN_URL)("the person joins their lead", () => {
       expect(await orgOfChat(q)).toBe(org);
       expect(await q("select role from public.org_members where org_id = $1", [org])).toEqual([{ role: "owner" }]);
     }, chat() + person));
+
+  it("an invitation as Member makes them a Member, not an Owner", () =>
+    server(async (q) => {
+      const { org_id: org } = await fromPage(q, "p1");
+      await become(q, U.super1);
+      await q("select public.create_invitation($1, $2, 'member', null, 'New Person', $3)", [org, EMAIL, HASH]);
+      await become(q, PERSON);
+      await q("select public.accept_invitation($1)", [HASH]);
+      await beServer(q);
+      expect(await q("select user_id, role from public.org_members where org_id = $1", [org])).toEqual([{ user_id: PERSON, role: "member" }]);
+    }, person));
+
+  it("signing up and booking in the same second: one company", async () => {
+    // Two real connections, because the point is what one sees of the other. This data is kept
+    // (nothing is rolled back), so it has its own address and day; the database is dropped at the end.
+    const url = new URL(ADMIN_URL!);
+    url.pathname = "/portal_test_booking_leads";
+    const [signup, booking] = [new Client({ connectionString: url.href }), new Client({ connectionString: url.href })];
+    const [id, email] = ["52000000-0000-4000-8000-000000000009", "same.second@example.test"];
+    try {
+      await Promise.all([signup.connect(), booking.connect()]);
+      await signup.query("insert into auth.users (id, email, email_confirmed_at) values ($1, $2, now())", [id, email]);
+      await signup.query("begin");
+      const org = (await signup.query("select public.signup_create_lead($1) as org", [id])).rows[0].org;
+      expect(org).toBeTruthy();
+      const booked = fromPage(async (sql, params) => (await booking.query(sql, params)).rows, "p20", email);
+      // The booking is waiting for the sign-up now: let it get there, then finish the sign-up.
+      await new Promise((done) => setTimeout(done, 300));
+      await signup.query("commit");
+      expect((await booked).org_id).toBe(org);
+    } finally {
+      await Promise.allSettled([signup.end(), booking.end()]);
+    }
+  });
 });
 
 describe.skipIf(!ADMIN_URL)("the plan on the home page", () => {

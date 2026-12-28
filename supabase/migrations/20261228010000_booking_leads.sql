@@ -12,7 +12,7 @@
 --      private.lead_of_booking          finds or makes the lead of a new call
 --   3. public.calendar_record_call      saves a call booked on /book
 --      public.intake_plan_review_save   the same as before, for the chat
---   4. public.capture_finish_lead_signup the same as before, but a person
+--   4. public.capture_finish_lead_signup (private.finish_lead_signup) the same as before, but a person
 --      whose lead is already waiting joins it (no second company)
 --      public.accept_invitation         the same as before, and links the rest
 --   5. public.my_plan                   "Your plan" for the client's home page
@@ -52,6 +52,7 @@ $$;
 
 -- The lead of a call that belongs to no company yet: the waiting one, else a
 -- new one. Null when the call has a company, or is a team member's own test.
+-- The caller holds lead_email_lock since before it looked for a company.
 create function private.lead_of_booking(p_booking uuid) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
@@ -65,7 +66,6 @@ begin
      or exists (select 1 from public.staff_members s where s.active and lower(s.email) = lower(v_booking.attendee_email)) then
     return null;
   end if;
-  perform private.lead_email_lock(v_booking.attendee_email);
   v_lead := private.waiting_lead(v_booking.attendee_email);
   v_new := v_lead is null;
   if v_new then
@@ -90,7 +90,8 @@ revoke all on function private.lead_email_lock(text), private.waiting_lead(text)
 -- 3. Saving a call
 -- ---------------------------------------------------------------------
 
--- A call booked on the booking page (/book). Returns {"booking_id", "org_id"}.
+-- A plan review booked on the booking page (/book), or on Cal.com without a
+-- chat. Returns {"booking_id", "org_id"}.
 create function public.calendar_record_call(
   p_uid text, p_event_type_id text, p_starts timestamptz, p_ends timestamptz,
   p_name text, p_email text, p_host_email text, p_host_name text
@@ -101,6 +102,9 @@ declare
   v_saved jsonb;
   v_lead  uuid;
 begin
+  -- Before looking for their company: a sign-up in the same second is either
+  -- finished (and found) or waits for this booking.
+  perform private.lead_email_lock(p_email);
   v_saved := public.capture_record_booking('BOOKING_CREATED', p_uid, null, 'plan_review', p_event_type_id,
     p_starts, p_ends, p_name, p_email, p_host_email, p_host_name);
   v_lead := private.lead_of_booking((v_saved ->> 'booking_id')::uuid);
@@ -126,6 +130,7 @@ declare
   v_booking public.bookings;
   v_lead    uuid;
 begin
+  perform private.lead_email_lock(p_email);   -- first, see calendar_record_call
   select * into v_session from public.intake_sessions where id = p_session for update;
   if not found or p_user is null or v_session.user_id is distinct from p_user then
     raise exception 'Not this visitor''s chat' using errcode = 'insufficient_privilege';
@@ -174,7 +179,8 @@ $$;
 -- ---------------------------------------------------------------------
 
 -- They proved they own their address (see 20261208001200, section 5).
-create or replace function public.capture_finish_lead_signup(p_user uuid) returns uuid
+-- p_role: Owner when they sign up on their own, else the invitation's role.
+create function private.finish_lead_signup(p_user uuid, p_role public.client_role) returns uuid
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -226,7 +232,7 @@ begin
   if not v_waiting then
     insert into public.organizations (name, status) values (v_name, 'lead') returning id into v_org;
   end if;
-  insert into public.org_members (org_id, user_id, role) values (v_org, p_user, 'owner');
+  insert into public.org_members (org_id, user_id, role) values (v_org, p_user, p_role);
 
   -- Link everything that was waiting for this address.
   update public.intake_sessions
@@ -290,6 +296,11 @@ begin
   return v_org;
 end;
 $$;
+revoke all on function private.finish_lead_signup(uuid, public.client_role) from public, anon, authenticated, service_role;
+
+create or replace function public.capture_finish_lead_signup(p_user uuid) returns uuid
+language sql security definer set search_path = ''
+as $$ select private.finish_lead_signup(p_user, 'owner') $$;
 
 -- They accept the team's invitation (see 20261208000900, section 1).
 create or replace function public.accept_invitation(p_token_hash text) returns uuid
@@ -318,7 +329,7 @@ begin
     -- The lead that was waiting for exactly this person: also link their other
     -- chats and calls, and note it on the deal.
     if v_inv.org_id = private.waiting_lead(v_email) then
-      perform public.capture_finish_lead_signup(v_uid);
+      perform private.finish_lead_signup(v_uid, v_inv.client_role);
     end if;
     -- Join the company. Someone who was removed comes back; an existing
     -- Owner is never lowered to Member by an invite.

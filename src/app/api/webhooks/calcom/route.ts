@@ -28,7 +28,7 @@
 import { readCapped } from "@/lib/capture/public-route";
 import { parseCalWebhook, SIGNATURE_HEADER, verifyCalSignature } from "@/lib/capture/calcom";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recordBooking, recordChatReview, sendAccountLink } from "@/lib/capture/writes";
+import { recordBooking, recordChatReview, recordPlanReview, sendAccountLink } from "@/lib/capture/writes";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { scheduleBriefForOrg } from "@/lib/intake/brief";
 
@@ -56,7 +56,9 @@ export async function POST(request: Request) {
     const db = createAdminClient();
     // Booked from the website chat: also tie it to that chat.
     const fromChat = b.chatId && b.trigger === "BOOKING_CREATED" ? await recordChatReview(db, b.chatId, b) : null;
-    const saved = fromChat ?? await recordBooking(db, {
+    // A new plan review without a chat: the person becomes a lead too.
+    const newReview = !fromChat && b.bookingType === "plan_review" && b.trigger === "BOOKING_CREATED";
+    const saved = fromChat ?? (newReview ? await recordPlanReview(db, b) : await recordBooking(db, {
       p_trigger: b.trigger,
       p_uid: b.uid,
       p_previous_uid: b.previousUid,
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
       p_attendee_email: b.attendeeEmail,
       p_host_email: b.hostEmail,
       p_host_name: b.hostName,
-    });
+    }));
     // A new Strategy Session is held: alert the deal's owner. The database
     // decides who that is, and checks the booking is still held.
     if (saved.result === "created" && saved.booking_id
