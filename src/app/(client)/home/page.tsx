@@ -106,7 +106,7 @@ export default async function HomePage() {
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
-          {projects.length === 0 && planCard && <>{planCard}<BuyOnlineEntry orgId={org.id} /></>}
+          {projects.length === 0 && planCard && <>{planCard}<div className="*:mb-0"><BuyOnlineEntry orgId={org.id} /></div></>}
 
           {/* What needs the client: approvals waiting, projects waiting on them. */}
           <Card title={t("needsYou")}
