@@ -14,10 +14,10 @@ export function POST(request: Request) {
   return handlePublicPost(
     request,
     { route: "intake_book", bucket: "intake_book", maxBytes: 4 * 1024, parse: parseBook },
-    async (input, { db, portalOrigin }) => {
+    async (input, { db }) => {
       const userId = await visitorFrom(db, request.headers.get("authorization"));
       if (!userId) return fail(request, 401, "unauthorized");
-      const result = await bookPlanReview({ ...input, userId }, realBookDeps(portalOrigin, db));
+      const result = await bookPlanReview({ ...input, userId }, realBookDeps(db));
       if ("notFound" in result) return fail(request, 404, "not_found");
       return reply(request, 200, { ok: true, ...result });
     },

@@ -85,8 +85,7 @@ export async function testChatBook(start: string, form: FormData) {
   const { claims } = await getAuth();
   const userId = typeof claims?.sub === "string" ? claims.sub : null;
   if (!userId) redirect("/sign-in");
-  const origin = `https://${(await headers()).get("host")}`; // this site, for links in emails
-  const result = await bookPlanReview({ ...input, userId }, realBookDeps(origin, createAdminClient()));
+  const result = await bookPlanReview({ ...input, userId }, realBookDeps(createAdminClient()));
   back(org, session, "notFound" in result ? "failed" : undefined);
 }
 

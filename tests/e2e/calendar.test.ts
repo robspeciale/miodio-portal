@@ -195,6 +195,8 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
     await shot(visitor, "all-set");
     uid = new URL(visitor.url()).pathname.split("/")[2];
     expect(google.get(uid)?.attendees).toEqual([{ email: guestEmail, displayName: "Dana Whitfield" }]);
+    // Booking makes no portal account, so no portal invite email goes out either.
+    expect((await db.query("select 1 from auth.users where email = $1", [guestEmail])).rowCount).toBe(0);
     expect(startInGoogle()).toBe(await startInPortal());
     expect(await visitor.getByRole("link", { name: "Join the video call" }).getAttribute("href")).toContain("meet.google.com");
   }, 60_000);

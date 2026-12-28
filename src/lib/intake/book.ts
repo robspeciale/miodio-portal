@@ -8,6 +8,8 @@
 //   3. The booking is saved on the lead (the database refuses a time that is
 //      taken) and put in Google Calendar, which emails the invitation.
 //   4. Both lines go in the chat.
+// The invitation is the only email: nobody who books gets an invite to the
+// portal they did not ask for (Rob, 2026-12-27).
 // Every outcome is a line in the chat, so the visitor always gets an answer.
 // The outside world comes in through `deps`: tests/plan-review.test.ts.
 import "server-only";
@@ -29,13 +31,12 @@ export type BookStore = {
   // True for one booking attempt per chat at a time; false when another is under way.
   claimReview(sessionId: string, userId: string): Promise<boolean>;
   releaseReview(sessionId: string, userId: string): Promise<void>; // nothing was booked: another try is fine
-  saveReview(sessionId: string, userId: string, input: BookRequest, booking: BookedReview): Promise<{ needsAccount: boolean }>;
+  saveReview(sessionId: string, userId: string, input: BookRequest, booking: BookedReview): Promise<void>;
 };
 
 export type BookDeps = {
   store: BookStore;
   calendar: ReviewCalendar;
-  sendAccountLink: (email: string) => Promise<unknown>; // a visitor with no account gets one
   scheduleBrief: (sessionId: string) => void;
   now?: () => Date;
 };
@@ -115,9 +116,5 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
     console.error("plan review chat lines failed", (error as { code?: string })?.code ?? "unknown");
   }
   if (session.org_id) deps.scheduleBrief(session.id);
-  if (result.saved.needsAccount) {
-    await deps.sendAccountLink(input.email).catch((error) =>
-      console.error("plan review account email failed", (error as { code?: string })?.code ?? "unknown"));
-  }
   return { status: "booked", startsAt: result.booking.starts, reply };
 }

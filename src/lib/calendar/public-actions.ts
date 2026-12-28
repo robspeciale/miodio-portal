@@ -10,10 +10,9 @@ import { createAdminClient } from "../supabase/admin";
 import { clientIpFrom } from "../supabase/client-ip";
 import { underLimit } from "../capture/rate-limit";
 import { verifyTurnstile } from "../capture/turnstile";
-import { recordBooking, sendAccountLink } from "../capture/writes";
+import { recordBooking } from "../capture/writes";
 import { readEmail } from "../capture/validate";
 import { readPersonName, readStart, readTimeZone } from "../intake/validate";
-import { portalUrl } from "../email/templates/layout";
 import { realCalendar } from "./real";
 import { calendarStore, check, isOn, type Call } from "./store";
 
@@ -48,7 +47,7 @@ export async function bookCall(input: { start: string; name: string; email: stri
       p_starts: b.starts, p_ends: b.ends, p_attendee_name: name, p_attendee_email: email, p_host_email: b.hostEmail, p_host_name: b.hostName,
     }));
     if (!done.ok) return { status: "taken", times: (await calendar.openTimes()) ?? [] };
-    if (done.saved.needs_account) await sendAccountLink(db, email, new URL(portalUrl("/")).origin).catch((e) => log("account email", e));
+    // The call invitation is the only email: no invite to the portal (Rob, 2026-12-27).
     const { uid, starts, ends } = done.call;
     const saved = await calendarStore(db).call(uid).catch(() => null); // has the video link by now
     return { status: "booked", call: saved ? mine(saved) : { uid, starts, ends, name, email, meetUrl: null } };

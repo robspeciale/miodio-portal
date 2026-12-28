@@ -78,7 +78,8 @@ export async function POST(request: Request) {
       // host, after the response (src/lib/intake/brief.ts).
       if (saved.org_id) scheduleBriefForOrg(saved.org_id);
     }
-    if (saved.needs_account && b.attendeeEmail) {
+    // A free plan review sends no portal invite, only the call invitation.
+    if (saved.needs_account && b.attendeeEmail && b.bookingType !== "plan_review") {
       // The booking is already saved, so a failed email must not make Cal.com
       // send the event again (the repeat would be a no-op anyway).
       await sendAccountLink(db, b.attendeeEmail, new URL(request.url).origin).catch((error) =>
