@@ -242,6 +242,7 @@ describe.skipIf(!SUPABASE_URL)("team menus, end to end in a browser", () => {
       page.getByRole("button", { name: "Choose a photo" }).click(),
     ]);
     await chooser.setFiles(join(__dirname, "../../public/brand/logo-dark-600.png"));
+    await page.getByRole("button", { name: "Use this photo" }).click();
     await page.getByRole("button", { name: "Remove photo" }).waitFor();
     await page.getByRole("button", { name: "Save changes" }).click();
     await page.getByText("Your profile is saved.").waitFor();
@@ -249,7 +250,7 @@ describe.skipIf(!SUPABASE_URL)("team menus, end to end in a browser", () => {
     await you(page).click();
     await page.locator("#user-menu").getByText("Robin Valentine").waitFor();
     await shot(page, "profile");
-    const saved = (await db.query("select s.full_name, length(p.photo) as n from public.staff_members s join public.staff_photos p using (user_id) where user_id = $1", [userId])).rows[0];
+    const saved = (await db.query("select s.full_name, length(p.photo) as n from public.staff_members s join public.profile_photos p using (user_id) where user_id = $1", [userId])).rows[0];
     expect(saved.full_name).toBe("Robin Valentine");
     expect(saved.n).toBeLessThan(90_000);
 

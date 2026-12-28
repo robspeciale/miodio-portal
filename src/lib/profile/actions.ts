@@ -1,11 +1,11 @@
 "use server";
-// Saves the signed-in team member's own name and photo (/account/profile).
-// The database function save_my_profile decides who may (team members after
-// two-factor, not while viewing as a client) and only ever changes the
-// person's own row. A changed name goes in the audit log.
+// Saves the signed-in person's own name and photo (/account/profile), for the
+// team and for clients. The database function save_my_profile decides who may
+// (team members after two-factor, nobody while viewing as a client) and only
+// ever changes the person's own rows.
 import { revalidatePath } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
-import { NAME_MAX, isPhoto } from "./profile";
+import { NAME_MAX, isPhoto } from "./photo";
 
 // What the form shows afterwards: saved, or which problem to explain.
 export type ProfileState = { saved?: boolean; error?: "name" | "photo" | "saveFailed" };

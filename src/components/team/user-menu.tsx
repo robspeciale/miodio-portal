@@ -12,7 +12,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { signOut } from "@/lib/auth/actions";
 import { themeFromCookies } from "@/lib/theme";
 import { ThemeSwitcher } from "@/components/theme-switcher";
-import { Avatar } from "./avatar";
+import { Avatar } from "@/components/people/avatar";
 import { LogOutIcon, MoonIcon } from "./icons";
 import { useNavEntries, type NavShow } from "./nav";
 

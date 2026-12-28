@@ -15,6 +15,8 @@ import {
 } from "@/lib/team/actions";
 import { Empty, Field, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input, summaryLink, type Tone } from "./parts";
 import { PlusIcon } from "./icons";
+import { Avatar } from "@/components/people/avatar";
+import { getPhotos } from "@/lib/profile/queries";
 import { DateField } from "@/components/ui/date-field";
 
 const PROJECT_STATUSES = ["planning", "in_progress", "waiting_on_client", "live", "done"] as const;
@@ -316,6 +318,7 @@ export async function CompanyPanel({ ws }: { ws: Workspace }) {
 export async function ManagersPanel({ ws }: { ws: Workspace }) {
   const t = await getTranslations("team.workspace.managers");
   const r = await getTranslations("invitations.roles");
+  const photos = await getPhotos(ws.managers.map((m) => m.userId));
   const free = ws.staff.filter((s) => !ws.managers.some((m) => m.userId === s.userId));
   return (
     <Panel title={t("title")}>
@@ -323,7 +326,8 @@ export async function ManagersPanel({ ws }: { ws: Workspace }) {
         <ul className="flex flex-col gap-2">
           {ws.managers.map((m: StaffMember) => (
             <li key={m.userId} className="flex items-center gap-2 text-sm">
-              <span className="flex-1">{m.name} <span className="text-ink-3">· {r(m.role)}</span></span>
+              <Avatar name={m.name} photo={photos[m.userId]} className="size-8 text-xs" />
+              <span className="min-w-0 flex-1">{m.name} <span className="text-ink-3">· {r(m.role)}</span></span>
               {ws.may.manageClients && (
                 <form action={setManager}>
                   <Org id={ws.org.id} />
@@ -355,12 +359,14 @@ export async function PeoplePanel({ members }: { members: Member[] }) {
   const t = await getTranslations("team.workspace.people");
   const r = await getTranslations("invitations.roles");
   const format = await getFormatter();
+  const photos = await getPhotos(members.map((m) => m.userId));
   return (
     <Panel title={t("title")}>
       {members.length === 0 ? <Empty>{t("none")}</Empty> : (
         <ul className="flex flex-col divide-y divide-hair">
           {members.map((m) => (
             <li key={m.userId} className="flex items-center gap-3 py-2.5 first:pt-0 last:pb-0">
+              <Avatar name={m.name ?? m.email ?? t("unnamed")} photo={photos[m.userId]} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{m.name ?? m.email ?? t("unnamed")}</span>
                 <span className="block truncate text-xs text-ink-3">

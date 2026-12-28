@@ -1,42 +1,36 @@
 "use client";
-// The form on the Profile page. Picking a photo shows it straight away; it is
-// only kept once "Save changes" is pressed. The browser cuts the photo to a
-// small square itself, so a big picture from a phone never has to be sent.
+// The form on the Profile page, for the team and for clients. After picking a
+// picture you place it in a circle (photo-cropper.tsx). The new photo then
+// shows here, and is kept once "Save changes" is pressed. The browser makes
+// the small square itself, so a big picture from a phone is never sent.
 import { useActionState, useRef, useState, type ChangeEvent } from "react";
 import { useTranslations } from "next-intl";
 import { ErrorNote } from "@/components/auth/form-bits";
-import { Avatar } from "@/components/team/avatar";
+import { Avatar } from "@/components/people/avatar";
 import { buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { Toast } from "@/components/ui/toast";
-import { NAME_MAX, PHOTO_SIZE, middleSquare } from "@/lib/team/profile";
-import { saveProfile, type ProfileState } from "@/lib/team/profile-actions";
+import { NAME_MAX } from "@/lib/profile/photo";
+import { saveProfile, type ProfileState } from "@/lib/profile/actions";
+import { PhotoCropper } from "./photo-cropper";
 
-// Turns a picture file into a small square JPEG, written out as text.
-async function toSmallSquare(file: File): Promise<string> {
-  const picture = await createImageBitmap(file); // fails when the file is not a picture
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = PHOTO_SIZE;
-  const paint = canvas.getContext("2d")!;
-  // A JPEG cannot be see-through, so a see-through picture gets white behind it.
-  paint.fillStyle = "#fff";
-  paint.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  paint.imageSmoothingQuality = "high";
-  const { x, y, size } = middleSquare(picture.width, picture.height);
-  paint.drawImage(picture, x, y, size, size, 0, 0, PHOTO_SIZE, PHOTO_SIZE);
-  picture.close();
-  return canvas.toDataURL("image/jpeg", 0.88);
-}
+type Props = {
+  name: string;
+  email: string;
+  photo: string | null;
+  hint: string;                                // who gets to see the photo
+  facts: { label: string; value: string }[];   // shown under the email, not editable
+};
 
-type Props = { name: string; email: string; role: string; photo: string | null };
-
-export function ProfileForm({ name: savedName, email, role, photo: savedPhoto }: Props) {
-  const t = useTranslations("team.profile");
+export function ProfileForm({ name: savedName, email, photo: savedPhoto, hint, facts }: Props) {
+  const t = useTranslations("profile");
   const [state, action, saving] = useActionState(saveProfile, {} as ProfileState);
   const [name, setName] = useState(savedName);
   // The photo change waiting to be saved: undefined = none, null = take the
   // photo away, text = a new photo.
   const [change, setChange] = useState<string | null | undefined>(undefined);
   const [badFile, setBadFile] = useState(false);
+  // The picture being placed in the circle right now, if any.
+  const [placing, setPlacing] = useState<ImageBitmap | null>(null);
   const file = useRef<HTMLInputElement>(null);
   const photo = change === undefined ? savedPhoto : change;
 
@@ -45,11 +39,17 @@ export function ProfileForm({ name: savedName, email, role, photo: savedPhoto }:
     e.target.value = ""; // so picking the same file again also counts
     if (!chosen) return;
     try {
-      setChange(await toSmallSquare(chosen));
+      setPlacing(await createImageBitmap(chosen)); // fails when the file is not a picture
       setBadFile(false);
     } catch {
       setBadFile(true);
     }
+  }
+
+  // Closes the crop box and lets go of the big picture's memory.
+  function donePlacing() {
+    placing?.close();
+    setPlacing(null);
   }
 
   const problem = badFile ? "photo" : state.error;
@@ -59,8 +59,9 @@ export function ProfileForm({ name: savedName, email, role, photo: savedPhoto }:
       {state.saved && !saving && <Toast>{t("saved")}</Toast>}
       {problem && <ErrorNote>{t(`errors.${problem}`)}</ErrorNote>}
 
-      <div className="flex items-center gap-5">
-        <Avatar name={name || email} photo={photo} className="size-20 text-2xl" />
+      {placing && <PhotoCropper picture={placing} onUse={(made) => { setChange(made); donePlacing(); }} onCancel={donePlacing} />}
+      <div className={placing ? "hidden" : "flex items-center gap-5"}>
+        <Avatar name={name || email.split("@")[0]} photo={photo} className="size-20 text-2xl" />
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={() => file.current?.click()} className={buttonSecondary}>
@@ -72,7 +73,8 @@ export function ProfileForm({ name: savedName, email, role, photo: savedPhoto }:
               </button>
             )}
           </div>
-          <p className="text-xs text-ink-3">{t("photoHint")}</p>
+          {/* A photo that is not saved yet says so. */}
+          <p className="text-xs text-ink-3">{change !== undefined && !state.saved ? t("photoUnsaved") : hint}</p>
         </div>
         {/* The browser's own file picker, opened by the button above. It has
             no name, so the original file is never sent. */}
@@ -93,13 +95,15 @@ export function ProfileForm({ name: savedName, email, role, photo: savedPhoto }:
           <dd className="mt-1 break-all">{email}</dd>
           <dd className="mt-1 text-xs text-ink-3">{t("emailHint")}</dd>
         </div>
-        <div>
-          <dt className="text-ink-2">{t("role")}</dt>
-          <dd className="mt-1">{t("roleName", { role })}</dd>
-        </div>
+        {facts.map((f) => (
+          <div key={f.label}>
+            <dt className="text-ink-2">{f.label}</dt>
+            <dd className="mt-1 break-words">{f.value}</dd>
+          </div>
+        ))}
       </dl>
 
-      <button type="submit" disabled={saving} className={`self-start ${buttonPrimary}`}>
+      <button type="submit" disabled={saving || !!placing} className={`self-start ${buttonPrimary}`}>
         {saving ? t("saving") : t("save")}
       </button>
     </form>

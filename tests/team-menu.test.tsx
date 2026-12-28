@@ -16,7 +16,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/team/leads/abc" }));
 
 import { ITEMS, TeamNav, useNavEntries, type NavShow } from "@/components/team/nav";
 import { parsePinned, pinnedFromCookies } from "@/lib/team/menu-pin";
-import { isPhoto, middleSquare } from "@/lib/team/profile";
+import { START_VIEW, cutSquare, drag, isPhoto, keepInside, photoUrl } from "@/lib/profile/photo";
 
 const ALL: NavShow = { audit: true, viewAs: true, templates: true, ai: true, affiliates: true, retention: true };
 const NONE: NavShow = { audit: false, viewAs: false, templates: false, ai: false, affiliates: false, retention: false };
@@ -96,8 +96,28 @@ describe("profile photo", () => {
     expect(isPhoto("https://example.com/me.jpg")).toBe(false);
     expect(isPhoto(`data:image/jpeg;base64,/9j/${"A".repeat(90_000)}`)).toBe(false);
   });
-  it("cuts the largest square out of the middle", () => {
-    expect(middleSquare(400, 200)).toEqual({ x: 100, y: 0, size: 200 });
-    expect(middleSquare(200, 300)).toEqual({ x: 0, y: 50, size: 200 });
+  it("gets a new address when a new photo is saved", () => {
+    expect(photoUrl("u1", "2026-12-28T20:00:00Z")).not.toBe(photoUrl("u1", "2026-12-28T20:00:01Z"));
+  });
+});
+
+describe("placing a photo in the circle", () => {
+  const wide = { width: 400, height: 200 };
+  it("starts with the largest square out of the middle", () => {
+    expect(cutSquare(wide, START_VIEW)).toEqual({ x: 100, y: 0, size: 200 });
+    expect(cutSquare({ width: 200, height: 300 }, START_VIEW)).toEqual({ x: 0, y: 50, size: 200 });
+  });
+  it("zooming in cuts a smaller square around the same middle", () => {
+    expect(cutSquare(wide, { ...START_VIEW, zoom: 2 })).toEqual({ x: 150, y: 50, size: 100 });
+  });
+  it("dragging the picture right shows more of its left side", () => {
+    expect(cutSquare(wide, drag(wide, START_VIEW, 0.25, 0))).toEqual({ x: 50, y: 0, size: 200 });
+  });
+  it("never leaves the picture, however far it is dragged or zoomed", () => {
+    expect(cutSquare(wide, drag(wide, START_VIEW, 9, 9))).toEqual({ x: 0, y: 0, size: 200 });
+    expect(cutSquare(wide, drag(wide, START_VIEW, -9, -9))).toEqual({ x: 200, y: 0, size: 200 });
+    // Zooming back out in a corner pulls the square back inside.
+    expect(keepInside(wide, { zoom: 1, x: 1, y: 1 })).toEqual({ zoom: 1, x: 0.75, y: 0.5 });
+    expect(keepInside(wide, { zoom: 99, x: 0.5, y: 0.5 }).zoom).toBe(4);
   });
 });

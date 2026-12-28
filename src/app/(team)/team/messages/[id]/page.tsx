@@ -18,11 +18,13 @@ import { TeamMarkRead } from "@/components/team-inbox/mark-read";
 import { BackIcon } from "@/components/client/icons";
 import { getAssistantPanel } from "@/lib/assistant/queries";
 import { TeamAssistantPanel } from "@/components/assistant/team-panel";
+import { Avatar, TeamMark } from "@/components/people/avatar";
+import { getPhotos } from "@/lib/profile/queries";
 import { AiBadge } from "@/components/assistant/ai-message";
 
 export default async function TeamThreadPage({ params }: PageProps<"/team/messages/[id]">) {
   const { id } = await params;
-  const { claims } = await guardPage(`/team/messages/${id}`);
+  const { claims, email } = await guardPage(`/team/messages/${id}`);
   const me = (claims?.sub as string | undefined) ?? null;
   const t = await getTranslations("teamInbox.thread");
   const c = await getTranslations("teamInbox.composer");
@@ -52,6 +54,16 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
     if (m.authorId && m.authorId === me) return t("you");
     if (m.kind === "staff") return (m.authorId && th.staffNames[m.authorId]) || t("someoneOnTeam");
     return (m.authorId && th.clientNames[m.authorId]) || t("client");
+  }
+
+  // The round picture beside a message: the writer's photo, or their initials.
+  const photos = await getPhotos(thread.messages.map((m) => m.authorId));
+  function picture(m: TeamMessage, th: TeamThread, size?: string) {
+    if (m.kind === "assistant") return <TeamMark />;
+    // Their real name, so your own initials are yours and not "Y" for "You".
+    const known = m.authorId && (th.staffNames[m.authorId] || th.clientNames[m.authorId]);
+    const name = known || (m.authorId === me ? email.split("@")[0] : who(m, th));
+    return <Avatar name={name} photo={m.authorId && photos[m.authorId]} className={size} />;
   }
 
   return (
@@ -89,6 +101,7 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
                   <span className="rounded-md border border-amber/40 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.15em] text-amber">
                     {t("internalTag")}
                   </span>
+                  {picture(m, thread, "size-6 text-[10px]")}
                   <span className="font-medium">{who(m, thread)}</span>
                   <span className="text-ink-3">{stamp(format, m.createdAt)}</span>
                 </p>
@@ -100,17 +113,20 @@ export default async function TeamThreadPage({ params }: PageProps<"/team/messag
           const team = m.kind === "staff";
           return (
             <li key={m.id} data-testid="team-message"
-              className={`flex max-w-[75%] flex-col gap-1 ${team ? "items-end self-end" : "self-start"}`}>
-              <span className="flex items-center gap-2 text-sm">
-                <span className="font-medium">{who(m, thread)}</span>
-                {m.kind === "assistant" && <AiBadge />}
-                <span className="text-ink-3">{stamp(format, m.createdAt)}</span>
-              </span>
-              <p className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${
-                team ? "border-blue/40 bg-blue/15" : "border-hair bg-surface"}`}>
-                {m.body}
-              </p>
-              {team && <span className="text-xs text-ink-3">{t("shownAs")}</span>}
+              className={`flex max-w-[95%] gap-2.5 sm:max-w-[80%] ${team ? "flex-row-reverse self-end" : "self-start"}`}>
+              {picture(m, thread)}
+              <div className={`flex min-w-0 flex-col gap-1 ${team ? "items-end" : "items-start"}`}>
+                <span className="flex items-center gap-2 text-sm">
+                  <span className="font-medium">{who(m, thread)}</span>
+                  {m.kind === "assistant" && <AiBadge />}
+                  <span className="text-ink-3">{stamp(format, m.createdAt)}</span>
+                </span>
+                <p className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${
+                  team ? "border-blue/40 bg-blue/15" : "border-hair bg-surface"}`}>
+                  {m.body}
+                </p>
+                {team && <span className="text-xs text-ink-3">{t(m.authorId && photos[m.authorId] ? "shownAsPhoto" : "shownAs")}</span>}
+              </div>
             </li>
           );
         })}

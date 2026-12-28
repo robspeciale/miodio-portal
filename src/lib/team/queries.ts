@@ -76,15 +76,6 @@ export const getMe = cache(async (): Promise<StaffMember | null> => {
   return (await getStaff()).find((s) => s.userId === userId) ?? null;
 });
 
-// The signed-in team member's own photo, or null when they have none.
-// A photo is only decoration, so a problem reading it never breaks the page:
-// the person then sees their initials.
-export const getMyPhoto = cache(async (): Promise<string | null> => {
-  const { supabase, userId } = await viewer();
-  const { data } = await supabase.from("staff_photos").select("photo").eq("user_id", userId ?? "").maybeSingle();
-  return (data as { photo: string } | null)?.photo ?? null;
-});
-
 // A quick way to name a team member by id ("" when unknown).
 async function staffNames(): Promise<Map<string, string>> {
   return new Map((await getStaff()).map((s) => [s.userId, s.name]));

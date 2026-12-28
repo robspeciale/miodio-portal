@@ -118,7 +118,8 @@
       "homeLink": "Inicio de MioDio",
       "accountMenu": "Menú de la cuenta",
       "security": "Seguridad",
-      "loading": "Cargando"
+      "loading": "Cargando",
+      "profile": "Perfil"
     },
     "status": {
       "planning": "En planificación",
@@ -1119,6 +1120,40 @@
       "failed": "Algo falló de nuestro lado, así que nada cambió. Inténtalo en un minuto o escribe a sales@miodiollc.com.",
       "blocked": "La verificación de que eres una persona no carga aquí. Prueba otro navegador o escribe a {email}.",
       "noTimes": "No hay otras horas disponibles ahora. Escribe a {email} y el equipo te buscará una."
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "subtitle": "Tu nombre, foto y correo.",
+    "photo": "Foto",
+    "choosePhoto": "Elegir una foto",
+    "changePhoto": "Cambiar foto",
+    "removePhoto": "Quitar foto",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "emailHint": "Inicias sesión con esta dirección. No se puede cambiar aquí.",
+    "save": "Guardar cambios",
+    "saving": "Guardando…",
+    "saved": "Tu perfil se guardó.",
+    "errors": {
+      "name": "Escribe tu nombre, de hasta 120 letras.",
+      "photo": "Ese archivo no se pudo usar como foto. Prueba con una imagen JPG o PNG.",
+      "saveFailed": "No se pudo guardar tu perfil. Inténtalo de nuevo."
+    },
+    "eyebrow": "Tu cuenta",
+    "photoUnsaved": "Aún no se ha guardado. Pulsa Guardar cambios para conservarla.",
+    "hintTeam": "Aparece junto a tus mensajes, para el equipo y los clientes con los que trabajas.",
+    "hintClient": "Aparece junto a tus mensajes, para tus colegas y el equipo de MioDio.",
+    "company": "Empresa",
+    "role": "Rol",
+    "roleName": "{role, select, superadmin {Superadministrador} admin {Administrador} manager {Gerente} owner {Propietario} other {Miembro}}",
+    "crop": {
+      "title": "Coloca tu foto",
+      "box": "Tu foto. Usa las flechas del teclado para moverla.",
+      "hint": "Arrastra la imagen para moverla. Lo que queda dentro del círculo es tu foto.",
+      "zoom": "Zoom",
+      "use": "Usar esta foto",
+      "cancel": "Cancelar"
     }
   }
 }

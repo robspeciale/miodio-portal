@@ -3,6 +3,8 @@
 // add a comment or reply when the person may comment.
 import { getFormatter, getTranslations } from "next-intl/server";
 import { authorLabel, type ApprovalDetail, type ApprovalVersion } from "@/lib/approvals/queries";
+import { Avatar, TeamMark } from "@/components/people/avatar";
+import { getPhotos } from "@/lib/profile/queries";
 import { CommentForm } from "./comment-form";
 
 type Props = {
@@ -26,6 +28,15 @@ export async function CommentsPanel({ item, shown, pinNumbers }: Props) {
     if (label.kind === "member") return label.name ?? t("who.member");
     return t(`who.${label.kind}`);
   }
+  // The small round picture before the name: a photo, or initials. The team
+  // shows the MioDio mark when the writer has no photo, because clients never
+  // see a team member's name.
+  const photos = await getPhotos(item.comments.map((c) => c.authorId));
+  function picture(authorId: string | null) {
+    const photo = authorId && photos[authorId];
+    if (!photo && authorLabel(item.authors, authorId).kind === "team") return <TeamMark className="size-7" />;
+    return <Avatar name={(authorId && item.authors.members[authorId]) || who(authorId)} photo={photo} className="size-7 text-[10px]" />;
+  }
   const when = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
   return (
@@ -48,6 +59,7 @@ export async function CommentsPanel({ item, shown, pinNumbers }: Props) {
           return (
             <li key={comment.id} data-testid="comment" className="flex flex-col gap-2">
               <div className="flex flex-wrap items-center gap-2 text-sm">
+                {picture(comment.authorId)}
                 <span className="font-medium">{who(comment.authorId)}</span>
                 {number !== undefined && (
                   <span aria-hidden="true" className="grid size-5 place-items-center rounded-full bg-amber font-mono text-[11px] text-bg">
@@ -72,6 +84,7 @@ export async function CommentsPanel({ item, shown, pinNumbers }: Props) {
               {replies(comment.id).map((reply) => (
                 <div key={reply.id} className="ml-3 border-l border-hair pl-3">
                   <div className="flex items-center gap-2 text-sm">
+                    {picture(reply.authorId)}
                     <span className="font-medium">{who(reply.authorId)}</span>
                     <span className="ml-auto text-xs text-ink-3">{when(reply.createdAt)}</span>
                   </div>
