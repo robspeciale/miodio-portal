@@ -58,6 +58,19 @@ export function UserMenu({ name, role, photo, show }: Props) {
     };
   }, [open]);
 
+  // With the "System" theme, the portal follows the device when it switches
+  // between dark and light. The theme buttons below do that only while the
+  // menu is open, so this keeps listening while it is closed.
+  useEffect(() => {
+    const light = matchMedia("(prefers-color-scheme: light)");
+    const onChange = () => {
+      if (themeFromCookies(document.cookie) !== "system") return;
+      document.documentElement.setAttribute("data-theme", light.matches ? "light" : "dark");
+    };
+    light.addEventListener("change", onChange);
+    return () => light.removeEventListener("change", onChange);
+  }, []);
+
   // One line that opens a page. Left out when this person does not get the page.
   const page = (key: (typeof entries)[number]["key"], value?: string) => {
     const entry = entries.find((e) => e.key === key);

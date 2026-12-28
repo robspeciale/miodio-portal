@@ -261,6 +261,28 @@ describe.skipIf(!SUPABASE_URL)("team menus, end to end in a browser", () => {
     await page.context().close();
   }, 60_000);
 
+  it("the System theme keeps following the device after the menu is closed", async () => {
+    const page = await newPage({ width: 1440, height: 900, theme: "dark" });
+    await page.goto(`${APP}/team`);
+    const shown = () => page.locator("html").getAttribute("data-theme");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await you(page).click();
+    await page.getByRole("radio", { name: "System" }).click();
+    await page.keyboard.press("Escape");
+    // The device switches to light mode while the menu is shut.
+    await page.emulateMedia({ colorScheme: "light" });
+    await expect.poll(shown, { timeout: 5_000 }).toBe("light");
+    // With a fixed choice, the device no longer matters.
+    await you(page).click();
+    await page.getByRole("radio", { name: "Dark" }).click();
+    await page.keyboard.press("Escape");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.waitForTimeout(200);
+    expect(await shown()).toBe("dark");
+    await page.context().close();
+  }, 60_000);
+
   it("on a phone everything fits, the menu slides in, and the round picture has the rest", async () => {
     for (const theme of ["dark", "light"]) {
       const page = await newPage({ width: 390, height: 844, theme });
