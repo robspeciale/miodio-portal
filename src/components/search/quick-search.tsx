@@ -9,6 +9,7 @@
 // Built for the portal (no outside library). It is a modal dialog: focus
 // stays inside while it is open and goes back to where it was on close.
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useNavEntries } from "@/components/team/nav";
@@ -127,7 +128,7 @@ export function QuickSearch({ show }: { show: Show }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} data-testid="quick-search-open" aria-label={t("button")}
-        className="flex items-center gap-2 rounded-xl border border-hair bg-surface p-2 text-sm text-ink-3 hover:border-ink-3 hover:text-ink-2 sm:w-56 sm:px-3 sm:py-1.5 lg:w-72">
+        className="flex size-9 items-center justify-center gap-2 rounded-full border border-hair bg-surface text-sm text-ink-3 hover:border-ink-3 hover:text-ink-2 sm:h-auto sm:w-56 sm:rounded-xl sm:px-3 sm:py-1.5 lg:w-72">
         {/* Phones: only the magnifying glass shows; the words and the
             shortcut appear from tablet width up. */}
         <svg aria-hidden="true" viewBox="0 0 20 20" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -137,7 +138,9 @@ export function QuickSearch({ show }: { show: Show }) {
         <kbd className="hidden rounded-md border border-hair bg-surface-2 px-1.5 font-mono text-[11px] sm:inline">{mac ? "⌘K" : "Ctrl K"}</kbd>
       </button>
 
-      {open && (
+      {/* Drawn at the end of the page, not here in the top bar: the bar blurs
+          what is behind it, and that would keep the dimmed layer inside the bar. */}
+      {open && createPortal(
         <div className="fixed inset-0 z-50 flex items-start justify-center bg-bg/60 px-4 pt-[12vh] backdrop-blur-sm"
           onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div role="dialog" aria-modal="true" aria-label={t("title")} data-testid="quick-search"
@@ -174,7 +177,8 @@ export function QuickSearch({ show }: { show: Show }) {
               ))}
             </ul>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

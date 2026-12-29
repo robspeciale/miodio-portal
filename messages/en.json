@@ -189,7 +189,8 @@
       "homeLink": "MioDio home",
       "accountMenu": "Account menu",
       "security": "Security",
-      "loading": "Loading"
+      "loading": "Loading",
+      "profile": "Profile"
     },
     "status": {
       "planning": "Planning",
@@ -623,17 +624,27 @@
       "badge": "{count}",
       "messages": "Messages",
       "ai": "AI",
-      "teamSettings": "Team settings"
+      "teamSettings": "Team settings",
+      "profile": "Profile",
+      "alertSettings": "Alert settings",
+      "groups": {
+        "overview": "Overview",
+        "sales": "Sales",
+        "clients": "Clients",
+        "tools": "Tools"
+      }
     },
     "shell": {
       "homeLink": "Team dashboard",
       "tag": "TEAM",
       "roleLine": "{role, select, superadmin {Superadmin} admin {Admin} other {Manager}} · 2FA on",
-      "portal": "MioDio team portal",
-      "alerts": "Alert settings",
       "addClient": "Add client",
       "openMenu": "Open menu",
-      "closeMenu": "Close menu"
+      "closeMenu": "Close menu",
+      "collapseMenu": "Collapse menu",
+      "pinMenu": "Keep menu open",
+      "yourMenu": "Your menu",
+      "logOut": "Log out"
     },
     "notices": {
       "ok": {
@@ -961,6 +972,13 @@
         "confirmText": "Archive {name}? This cannot be undone from this screen.",
         "confirm": "Yes, archive this client"
       }
+    },
+    "settingsTabs": {
+      "title": "Settings",
+      "label": "Settings tabs",
+      "security": "Sign-in and security",
+      "audit": "Audit log",
+      "retention": "Data retention"
     }
   },
   "files": {
@@ -1042,10 +1060,6 @@
     }
   },
   "audit": {
-    "breadcrumb": "Breadcrumb",
-    "crumbTeam": "Team",
-    "crumbAdmin": "Admin",
-    "eyebrow": "Admin · Audit",
     "title": "Audit log",
     "subtitle": "Every sensitive action, who did it and why. Nobody can change or delete an entry, and each one is kept 7 years.",
     "notAllowed": "The audit log is open to admins and superadmins only.",
@@ -1403,7 +1417,8 @@
       "client": "Client",
       "you": "You",
       "assistant": "Assistant",
-      "system": "MioDio"
+      "system": "MioDio",
+      "shownAsPhoto": "The client sees this from “The team”, with this photo"
     },
     "composer": {
       "modeLabel": "What are you writing?",
@@ -4676,6 +4691,40 @@
         "permission": "Google didn’t give access to the calendar. Connect again and leave the calendar box ticked.",
         "failed": "Google Calendar couldn’t be connected. Try again in a minute."
       }
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Your name, photo and email.",
+    "photo": "Photo",
+    "choosePhoto": "Choose a photo",
+    "changePhoto": "Change photo",
+    "removePhoto": "Remove photo",
+    "name": "Name",
+    "email": "Email",
+    "emailHint": "You sign in with this address. It cannot be changed here.",
+    "save": "Save changes",
+    "saving": "Saving…",
+    "saved": "Your profile is saved.",
+    "errors": {
+      "name": "Enter your name, up to 120 letters.",
+      "photo": "That file could not be used as a photo. Try a JPG or PNG picture.",
+      "saveFailed": "Your profile could not be saved. Please try again."
+    },
+    "eyebrow": "Your account",
+    "photoUnsaved": "Not saved yet. Press Save changes to keep it.",
+    "hintTeam": "Shown next to your messages, to the team and to the clients you work with.",
+    "hintClient": "Shown next to your messages, to your colleagues and the MioDio team.",
+    "company": "Company",
+    "role": "Role",
+    "roleName": "{role, select, superadmin {Superadmin} admin {Admin} manager {Manager} owner {Owner} other {Member}}",
+    "crop": {
+      "title": "Place your photo",
+      "box": "Your photo. Use the arrow keys to move it.",
+      "hint": "Drag the picture to move it. What is inside the circle is your photo.",
+      "zoom": "Zoom",
+      "use": "Use this photo",
+      "cancel": "Cancel"
     }
   }
 }

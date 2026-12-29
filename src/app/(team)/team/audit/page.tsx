@@ -1,4 +1,4 @@
-// /team/audit: the audit log. Every sensitive action, who did it, when, from
+// /team/audit: the audit log, a tab of the Settings page. Every sensitive action, who did it, when, from
 // where, and (opened) which columns changed. Filter by company, person,
 // action and dates; newest first, 50 at a time; export the filtered entries
 // as a CSV file.
@@ -19,6 +19,8 @@ import {
 } from "@/lib/audit/filters";
 import { inputClass } from "@/components/auth/form-bits";
 import { DateField } from "@/components/ui/date-field";
+import { PageHeader } from "@/components/team/parts";
+import { SettingsHead } from "@/components/team/settings-head";
 
 const PAGE_SIZE = 50;
 
@@ -41,24 +43,11 @@ export default async function AuditPage({ searchParams }: PageProps<"/team/audit
   const params = await searchParams;
 
   const frame = (body: ReactNode, actions?: ReactNode) => (
-    <main className="mx-auto flex min-h-dvh max-w-[1600px] flex-col gap-6 px-6 py-8 lg:px-10">
-      <div className="flex items-center justify-between gap-4">
-        <nav aria-label={t("breadcrumb")} className="text-sm text-ink-3">
-          <Link href="/team" className="hover:text-ink">{t("crumbTeam")}</Link>
-          <span aria-hidden="true"> › </span>
-          <span>{t("crumbAdmin")}</span>
-          <span aria-hidden="true"> › </span>
-          <span className="text-ink">{t("title")}</span>
-        </nav>
-        {actions}
-      </div>
-      <header>
-        <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{t("eyebrow")}</p>
-        <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <p className="mt-2 max-w-3xl text-ink-2">{t("subtitle")}</p>
-      </header>
-      {body}
-    </main>
+    <>
+      <SettingsHead current="audit" />
+      <PageHeader section title={t("title")} summary={t("subtitle")} right={actions} />
+      <div className="flex flex-col gap-6">{body}</div>
+    </>
   );
 
   if (!(await can("audit.view"))) {

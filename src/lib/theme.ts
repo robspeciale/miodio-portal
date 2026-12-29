@@ -18,6 +18,11 @@ export function parseTheme(value: string | undefined): Theme {
   return THEMES.includes(value as Theme) ? (value as Theme) : "dark";
 }
 
+// Finds the saved choice in the browser's cookie text ("theme=dark; ...").
+export function themeFromCookies(cookies: string): Theme {
+  return parseTheme(cookies.match(/(?:^|; )theme=([^;]*)/)?.[1]);
+}
+
 // Saves the visitor's choice in the browser for a year.
 export function saveThemeCookie(theme: Theme) {
   document.cookie = `${THEME_COOKIE}=${theme}; path=/; max-age=31536000; samesite=lax; secure`;

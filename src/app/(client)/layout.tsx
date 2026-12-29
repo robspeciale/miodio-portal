@@ -16,6 +16,7 @@ import { CLIENT_HOME, SIGN_IN, homeFor } from "@/lib/auth/route-for";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { getCounts, getCurrentOrg } from "@/lib/client/queries";
 import { countUnreadAlerts } from "@/lib/alerts/queries";
+import { getMyName, getMyPhoto } from "@/lib/profile/queries";
 import { ClientShell } from "@/components/client/shell";
 
 export default async function ClientLayout({ children }: { children: ReactNode }) {
@@ -29,12 +30,14 @@ export default async function ClientLayout({ children }: { children: ReactNode }
   const org = await getCurrentOrg();
   // The menu badges: approvals waiting and unread conversations.
   const counts = org ? await getCounts(org.id) : { approvalsWaiting: 0, unreadThreads: 0 };
+  // The person's own name and photo, for the round button at the top.
+  const [name, photo] = await Promise.all([getMyName(), getMyPhoto()]);
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
   // The bell's number: the person's own unread alerts (none while viewing as).
   const unreadAlerts = state.viewingAs ? null : await countUnreadAlerts();
 
   return (
-    <ClientShell orgName={org?.name ?? null} email={email} theme={theme}
+    <ClientShell orgName={org?.name ?? null} email={email} name={name} photo={photo} theme={theme}
       badges={{ approvals: counts.approvalsWaiting, messages: counts.unreadThreads }} unreadAlerts={unreadAlerts}>
       {children}
     </ClientShell>

@@ -94,6 +94,12 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await p.getByRole("button", { name: "Sign out" }).first().click();
     await waitForPath(p, "**/sign-in");
   }
+  // In the team portal, "Log out" sits in the menu behind the round picture.
+  async function logOutOfTeam(p: Page) {
+    await p.getByRole("button", { name: "Your menu" }).click();
+    await p.getByRole("button", { name: "Log out" }).click();
+    await waitForPath(p, "**/sign-in");
+  }
   // Sets up an authenticator app on the page in front of us; returns its key.
   async function setUpApp(p: Page) {
     const box = p.getByTestId("totp-secret");
@@ -204,7 +210,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
 
   it("a team member who lost their app uses a code and must set up a new app", async () => {
     await page.goto(`${APP}/team`);
-    await signOut(page);
+    await logOutOfTeam(page);
     await signIn(page, staffEmail);
     await waitForPath(page, "**/team/verify-2fa");
     await page.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();
@@ -237,7 +243,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await page.getByRole("button", { name: "I've saved my codes" }).click();
     await waitForPath(page, `${APP}/team`);
 
-    await signOut(page);
+    await logOutOfTeam(page);
     await signIn(page, staffEmail);
     await waitForPath(page, "**/team/verify-2fa");
     await page.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();

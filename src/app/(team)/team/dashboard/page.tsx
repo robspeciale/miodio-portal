@@ -24,6 +24,8 @@ import {
   type AttentionItem, type Workload,
 } from "@/lib/ops/queries";
 import { barPercent, changePercent, countByKind, groupByDay, netCents, openPipeline } from "@/lib/ops/math";
+import { Avatar } from "@/components/people/avatar";
+import { getPhotos } from "@/lib/profile/queries";
 import { Empty, PageHeader, Panel, Pill, StatTile, type Tone } from "@/components/team/parts";
 import { CssSize } from "@/components/charts/css-size";
 import { TrendChart } from "@/components/charts/trend-chart";
@@ -264,9 +266,10 @@ function MoneyTile({ label, value, hint, warning, testId }: {
 type T = Awaited<ReturnType<typeof getTranslations<"ops">>>;
 
 // The workload table: one row per manager (a manager sees only their own).
-function WorkloadPanel({ rows, title, usd, t }: {
+async function WorkloadPanel({ rows, title, usd, t }: {
   rows: Workload[]; title: string; usd: (cents: number) => string; t: T;
 }) {
+  const photos = await getPhotos(rows.map((w) => w.userId));
   const th = "pb-3 pr-4 font-normal";
   const cell = (n: number, tone?: string): ReactNode => (
     <td className={`py-2.5 pr-4 text-right font-mono ${n > 0 && tone ? tone : ""}`}>{n}</td>
@@ -291,8 +294,13 @@ function WorkloadPanel({ rows, title, usd, t }: {
             {rows.map((w) => (
               <tr key={w.userId}>
                 <td className="py-2.5 pr-4">
-                  <span className="block font-medium">{w.name}</span>
-                  <span className="block text-xs text-ink-3">{t(`roles.${w.role}`)}</span>
+                  <span className="flex items-center gap-2.5">
+                    <Avatar name={w.name} photo={photos[w.userId]} className="size-8 text-xs" />
+                    <span>
+                      <span className="block font-medium">{w.name}</span>
+                      <span className="block text-xs text-ink-3">{t(`roles.${w.role}`)}</span>
+                    </span>
+                  </span>
                 </td>
                 {cell(w.clients)}
                 <td className="py-2.5 pr-4 text-right font-mono">

@@ -14,11 +14,13 @@ import { ThreadList } from "@/components/messages/thread-list";
 import { ReplyForm } from "@/components/messages/reply-form";
 import { MarkRead } from "@/components/messages/mark-read";
 import { AiBadge, AiSources } from "@/components/assistant/ai-message";
+import { Avatar, TeamMark } from "@/components/people/avatar";
+import { getPhotos } from "@/lib/profile/queries";
 import { AssistantThinking } from "@/components/assistant/thinking";
 
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   const { id } = await params;
-  const { claims } = await guardPage(`/messages/${id}`);
+  const { claims, email } = await guardPage(`/messages/${id}`);
   const me = (claims?.sub as string | undefined) ?? null;
   const t = await getTranslations("messages");
   const format = await getFormatter();
@@ -46,6 +48,18 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
     const label = authorLabel(thread!.authors, m.authorId);
     if (label.kind === "member") return label.name ?? t("who.member");
     return t(label.kind === "self" ? "who.self" : "who.member");
+  }
+  // The round picture beside a message: the person's photo, or their initials.
+  // The team shows the MioDio mark when the writer has no photo, because
+  // clients see "The team" and never a team member's name. The database only
+  // gives a client the photos of their own company and of the team members
+  // they deal with.
+  const photos = await getPhotos(thread.messages.map((m) => m.authorId));
+  function picture(m: Message) {
+    const photo = m.authorId && photos[m.authorId];
+    if (m.kind === "assistant" || (m.kind === "staff" && !photo)) return <TeamMark />;
+    const name = (m.authorId && thread!.authors.members[m.authorId]) || (m.authorId === me ? email.split("@")[0] : who(m));
+    return <Avatar name={name} photo={photo} />;
   }
   const when = (iso: string) =>
     format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -81,20 +95,23 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
             // The person's own messages on the right, everyone else's on the left.
             const mine = m.kind === "client" && m.authorId === me;
             return (
-              <li key={m.id} data-testid="message" className={`flex max-w-[85%] flex-col gap-1 sm:max-w-[75%] ${mine ? "items-end self-end" : "self-start"}`}>
-                <span className="flex items-center gap-2 text-sm">
-                  <span className="font-medium">{who(m)}</span>
-                  {m.kind === "assistant" && <AiBadge />}
-                  <span className="text-ink-3">{when(m.createdAt)}</span>
-                </span>
-                <p
-                  className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${
-                    mine ? "border-blue/40 bg-blue/15" : "border-hair bg-surface"
-                  }`}
-                >
-                  {m.body}
-                </p>
-                {m.kind === "assistant" && <AiSources sources={m.sources} />}
+              <li key={m.id} data-testid="message" className={`flex max-w-[95%] gap-2.5 sm:max-w-[80%] ${mine ? "flex-row-reverse self-end" : "self-start"}`}>
+                {picture(m)}
+                <div className={`flex min-w-0 flex-col gap-1 ${mine ? "items-end" : "items-start"}`}>
+                  <span className="flex items-center gap-2 text-sm">
+                    <span className="font-medium">{who(m)}</span>
+                    {m.kind === "assistant" && <AiBadge />}
+                    <span className="text-ink-3">{when(m.createdAt)}</span>
+                  </span>
+                  <p
+                    className={`whitespace-pre-wrap break-words rounded-2xl border px-4 py-3 ${
+                      mine ? "border-blue/40 bg-blue/15" : "border-hair bg-surface"
+                    }`}
+                  >
+                    {m.body}
+                  </p>
+                  {m.kind === "assistant" && <AiSources sources={m.sources} />}
+                </div>
               </li>
             );
           })}

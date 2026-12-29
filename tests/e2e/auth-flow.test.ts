@@ -134,6 +134,13 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.waitForURL("**/sign-in");
   }
 
+  // In the team portal, "Log out" sits in the menu behind the round picture.
+  async function logOutOfTeam(page: Page) {
+    await page.getByRole("button", { name: "Your menu" }).click();
+    await page.getByRole("button", { name: "Log out" }).click();
+    await page.waitForURL("**/sign-in");
+  }
+
   beforeAll(async () => {
     const require = createRequire(import.meta.url);
     const { chromium } = require("playwright");
@@ -229,8 +236,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
   it("asks the team member for a code at the next sign-in", async () => {
     const page = await staff.newPage();
     await page.goto(`${APP}/team`);
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.waitForURL("**/sign-in");
+    await logOutOfTeam(page);
 
     await signInWithPassword(page, staffEmail);
     await page.waitForURL("**/team/verify-2fa");
@@ -254,8 +260,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await page.getByText(/Passkey added/).first().waitFor();
     await savePicture(page, { path: join(SHOTS, "account-security-dark.png"), fullPage: true });
 
-    await page.getByRole("button", { name: "Sign out" }).click();
-    await page.waitForURL("**/sign-in");
+    await logOutOfTeam(page);
     await page.getByRole("button", { name: /Use a passkey/ }).click();
     await page.waitForURL("**/team/verify-2fa");
 

@@ -2,7 +2,7 @@
 //   * computers: a menu on the left (logo, company, sections);
 //   * phones: a tab bar along the bottom (see nav.tsx);
 //   * always: a top bar with the company name, the theme switcher, the
-//     alerts bell and the account menu (Security, Sign out).
+//     alerts bell and the account menu (Profile, Security, Language, Sign out).
 // It only draws; src/app/(client)/layout.tsx checks who may see it and
 // fetches the numbers.
 import type { ReactNode } from "react";
@@ -10,6 +10,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import type { Theme } from "@/lib/theme";
 import { initials } from "@/lib/client/format";
+import { Avatar } from "@/components/people/avatar";
 import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SignOutButton } from "@/components/auth/sign-out-button";
@@ -19,6 +20,8 @@ import { ClientNav } from "./nav";
 type Props = {
   orgName: string | null; // null: not linked to a company yet
   email: string;
+  name: string | null;  // null: they have not given one yet
+  photo: string | null; // null: no photo, so initials are shown
   theme: Theme; // the saved theme choice, so the switcher starts on the right button
   badges: { approvals: number; messages: number };
   // Unread alerts for the bell, or null to hide it (alerts are personal, so
@@ -27,7 +30,7 @@ type Props = {
   children: ReactNode;
 };
 
-export async function ClientShell({ orgName, email, theme, badges, unreadAlerts, children }: Props) {
+export async function ClientShell({ orgName, email, name, photo, theme, badges, unreadAlerts, children }: Props) {
   const t = await getTranslations("client.shell");
   const company = orgName ?? t("noOrg");
 
@@ -65,7 +68,7 @@ export async function ClientShell({ orgName, email, theme, badges, unreadAlerts,
               <ThemeSwitcher initial={theme} />
             </div>
             {unreadAlerts !== null && <AlertBell href="/alerts" unread={unreadAlerts} />}
-            <AccountMenu email={email} theme={theme} />
+            <AccountMenu email={email} name={name} photo={photo} theme={theme} />
           </div>
         </header>
 
@@ -80,10 +83,11 @@ export async function ClientShell({ orgName, email, theme, badges, unreadAlerts,
   );
 }
 
-// The round button with the person's initials. It opens a small panel with
-// their email, Security, the theme switcher (phones) and Sign out.
+// The round button with the person's photo or initials. It opens a small panel
+// with their name and email, Profile, Security, Language, the theme switcher
+// (phones) and Sign out.
 // Built on <details>, so it opens and closes without any JavaScript.
-async function AccountMenu({ email, theme }: { email: string; theme: Theme }) {
+async function AccountMenu({ email, name, photo, theme }: Pick<Props, "email" | "name" | "photo" | "theme">) {
   const t = await getTranslations("client.shell");
   const lang = await getTranslations("translation.menu");
   return (
@@ -91,13 +95,16 @@ async function AccountMenu({ email, theme }: { email: string; theme: Theme }) {
       <summary
         aria-label={t("accountMenu")}
         className="flex cursor-pointer list-none items-center rounded-full border border-hair bg-surface p-1 hover:border-ink-3 [&::-webkit-details-marker]:hidden">
-        <span aria-hidden="true"
-          className="grid size-8 place-items-center rounded-full bg-blue font-display text-xs font-semibold text-white">
-          {initials(email.split("@")[0] ?? email)}
-        </span>
+        <Avatar name={name ?? email.split("@")[0]} photo={photo} className="size-8 text-xs" />
       </summary>
       <div className="absolute right-0 z-40 mt-2 flex w-72 flex-col gap-1 rounded-2xl border border-hair bg-bg p-2 shadow-2xl">
-        <p className="truncate px-3 pt-2 pb-3 text-sm text-ink-3">{email}</p>
+        <div className="px-3 pt-2 pb-3 text-sm">
+          {name && <p className="truncate font-medium">{name}</p>}
+          <p className="truncate text-ink-3">{email}</p>
+        </div>
+        <Link href="/account/profile" className="rounded-xl px-3 py-2 text-sm hover:bg-surface-2">
+          {t("profile")}
+        </Link>
         <Link href="/account/security" className="rounded-xl px-3 py-2 text-sm hover:bg-surface-2">
           {t("security")}
         </Link>
