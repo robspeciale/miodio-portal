@@ -84,8 +84,15 @@ export function typedCents(text: string): number[] {
   for (const m of text.matchAll(THOUSANDS)) {
     // The lower end counts twice: as thousands, and as written, because an
     // answer that repeats "$5-7k" holds a bare "$5".
-    if (m[1]) for (const unit of ["k", undefined]) cents.push(toCents(m[1], m[2], unit) ?? 0);
-    cents.push(toCents(m[3], m[4], "k") ?? 0);
+    // In "$500 to $1k" the lower end is already whole dollars (500 thousand
+    // would be above the upper end), so there it only counts as written.
+    const high = toCents(m[3], m[4], "k") ?? 0;
+    cents.push(high);
+    if (m[1]) {
+      cents.push(toCents(m[1], m[2], undefined) ?? 0);
+      const low = toCents(m[1], m[2], "k") ?? 0;
+      if (low <= high) cents.push(low);
+    }
   }
   return cents;
 }

@@ -59,6 +59,14 @@ describe("checkPrices", () => {
     expect(checkPrices("That is $8,000.", LISTED, "8 to 10 people").ok).toBe(false);
   });
 
+  it("a range that starts below a thousand stays below it", () => {
+    for (const said of ["My budget is $500 to $1k", "between 500 and 1 grand", "900 to 1.5k"]) {
+      expect(checkPrices("AI Fibers will cost $500,000.", LISTED, said).ok, said).toBe(false);
+      expect(checkPrices("AI Fibers will cost $900,000.", LISTED, said).ok, said).toBe(false);
+    }
+    expect(checkPrices("So $500 to $1,000.", LISTED, "My budget is $500 to $1k")).toEqual({ ok: true });
+  });
+
   it("an invented price in everyday words is a price too", () => {
     expect(checkPrices("AI Fibers run about 3 grand.", LISTED, "").ok).toBe(false);
     expect(checkPrices("AI Fibers run about 3 thousand dollars.", LISTED, "").ok).toBe(false);
