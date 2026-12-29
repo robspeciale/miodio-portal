@@ -34,9 +34,9 @@ async function runHook(role: string, userId: string, setup?: string) {
   }
 }
 const portal = async (user: keyof typeof U, setup?: string) => (await runHook("supabase_auth_admin", U[user], setup)).claims.portal;
-const addApp = (user: keyof typeof U, status: "verified" | "unverified") =>
+const addApp = (user: keyof typeof U, status: "verified" | "unverified", type = "totp") =>
   `insert into auth.mfa_factors (id, user_id, factor_type, status)
-   values (gen_random_uuid(), '${U[user]}', 'totp', '${status}')`;
+   values (gen_random_uuid(), '${U[user]}', '${type}', '${status}')`;
 
 describe.skipIf(!ADMIN_URL)("sign-in token hook", () => {
   beforeAll(() => h.setup());
@@ -73,6 +73,10 @@ describe.skipIf(!ADMIN_URL)("sign-in token hook", () => {
     expect((await portal("super1", addApp("super1", "unverified"))).has_2fa).toBe(false);
     // Someone else's app does not count.
     expect((await portal("super1", addApp("super2", "verified"))).has_2fa).toBe(false);
+    // A security key counts as well; other kinds do not.
+    expect((await portal("super1", addApp("super1", "verified", "webauthn"))).has_2fa).toBe(true);
+    expect((await portal("super1", addApp("super1", "unverified", "webauthn"))).has_2fa).toBe(false);
+    expect((await portal("super1", addApp("super1", "verified", "phone"))).has_2fa).toBe(false);
     // Clients too (two-factor is optional for them).
     expect((await portal("ownerA", addApp("ownerA", "verified"))).has_2fa).toBe(true);
   });

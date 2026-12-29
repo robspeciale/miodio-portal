@@ -28,7 +28,8 @@ export async function AuthShell({ eyebrow, title, subtitle, children, wide }: Pr
         <ThemeSwitcher initial={theme} />
       </header>
 
-      <section className="rounded-2xl border border-hair bg-surface p-8">
+      {/* The account pages hold more, so their card has slimmer edges on a phone. */}
+      <section className={`rounded-2xl border border-hair bg-surface ${wide ? "p-5 sm:p-8" : "p-8"}`}>
         <p className="font-mono text-xs uppercase tracking-widest text-ice">{eyebrow}</p>
         <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight">{title}</h1>
         {subtitle && <p className="mt-2 text-ink-2">{subtitle}</p>}

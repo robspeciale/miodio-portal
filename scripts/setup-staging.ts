@@ -12,8 +12,8 @@
 //   3. Saves the IP-signing key in Supabase Vault, where the database reads it.
 //   4. Saves every setting in Vercel (secrets marked "sensitive").
 //   5. Turns on the sign-in settings in Supabase (site address, allowed
-//      return addresses, the access-token hook, authenticator codes, the
-//      invite email).
+//      return addresses, the access-token hook, authenticator codes,
+//      security keys and passkeys, connecting Google, the emails).
 // It prints names and statuses only, never a key's value.
 //
 // THE LIVE PORTAL uses the same script, started by the "Set up the live
@@ -33,6 +33,7 @@ type Request = {
   vercel_team: string; // Vercel team id (team_...)
   portal_url: string; // the address the test copy is served at
   pay_url?: string; // the proposal and payment pages' address (default: portal_url, one address)
+  revision?: number; // raise it to run the setup again when only this script changed
   seed_email?: string; // a Gmail address; sample accounts use its "+name" forms
   live?: { turnstile_site_key: string }; // only for the live portal; the site key is public
 };
@@ -168,6 +169,12 @@ console.log(`4. Saved ${envs.length} settings in Vercel: ${envs.map((e) => e.key
 // ---- 5. Supabase sign-in settings -----------------------------------------
 const invite = readFileSync("supabase/templates/invite.html", "utf8");
 const confirm = readFileSync("supabase/templates/confirm.html", "utf8");
+const emailChange = readFileSync("supabase/templates/email-change.html", "utf8");
+// Passkeys and security keys belong to one web address (the "relying party").
+// Changing it later would make every key people already added stop working, so
+// an address that is already set is kept.
+const current: { webauthn_rp_id?: string | null; webauthn_rp_origins?: string | null } = await supa("/config/auth");
+const portal = new URL(req.portal_url);
 await supa("/config/auth", {
   method: "PATCH",
   body: JSON.stringify({
@@ -180,6 +187,19 @@ await supa("/config/auth", {
     // Authenticator-app codes (required for every team member).
     mfa_totp_enroll_enabled: true,
     mfa_totp_verify_enabled: true,
+    // Security keys as a second step, and passkeys for signing in.
+    mfa_web_authn_enroll_enabled: true,
+    mfa_web_authn_verify_enabled: true,
+    passkey_enabled: true,
+    webauthn_rp_display_name: "MioDio",
+    webauthn_rp_id: current.webauthn_rp_id || portal.hostname,
+    webauthn_rp_origins: current.webauthn_rp_origins || portal.origin,
+    // Account > Security: connecting Google to an account that has another
+    // way in, and changing the email (both addresses must confirm).
+    security_manual_linking_enabled: true,
+    mailer_secure_email_change_enabled: true,
+    mailer_subjects_email_change: "Confirm your MioDio email change",
+    mailer_templates_email_change_content: emailChange,
     // Anyone may create an account (/sign-up), but only after clicking the
     // link in the confirmation email (proves the address is theirs).
     disable_signup: false,

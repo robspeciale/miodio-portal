@@ -6,6 +6,7 @@
 //   * a client who signed in with an emailed link and has no password yet ->
 //     /auth/set-password?from=prompt, which offers (once) to add one and
 //     can be skipped with "Not now"
+//   * "confirm it's you" links and "Connect Google" -> Account > Security
 //   * everything else -> the person's start page (team or client)
 // A link that has expired or was already used goes back to sign-in with a message.
 //
@@ -21,6 +22,8 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SET_PASSWORD } from "@/lib/auth/route-for";
+import { editPath, readEdit } from "@/lib/auth/fresh";
+import { recordChange } from "@/lib/auth/security-log";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
 import { creditInvitedLead, finishLeadSignup } from "@/lib/capture/writes";
 import { REF_COOKIE } from "@/lib/referrals/code";
@@ -32,6 +35,9 @@ export async function GET(request: NextRequest) {
   const url = request.nextUrl;
   const go = (path: string) => NextResponse.redirect(new URL(path, url.origin));
   const supabase = await createClient();
+
+  // Coming back from Google after "Connect Google" in Account > Security.
+  if (url.searchParams.get("next") === "google") return go(await googleConnected(supabase, url.searchParams));
 
   let session = null;
   let setPassword = false;
@@ -83,6 +89,9 @@ export async function GET(request: NextRequest) {
   // whoever referred them (flow 8, step 2).
   await finishLeadSignup(session.user.id, refCode);
   if (setPassword) return go(SET_PASSWORD);
+  // "Confirm it's you" by emailed link, on the way to a change in Account >
+  // Security. "to" is one of a few fixed words (src/lib/auth/fresh.ts).
+  if (code && url.searchParams.get("next") === "confirm") return go(editPath(readEdit(url.searchParams.get("to"))));
 
   const { data } = await supabase.auth.getClaims(session.access_token);
   const state = { signedIn: true, ...readPortalClaims(data?.claims) };
@@ -90,6 +99,23 @@ export async function GET(request: NextRequest) {
     return go(`${SET_PASSWORD}?from=prompt`);
   }
   return go(homeFor(state));
+}
+
+// "Connect Google": by the time Google sends the person back here, Supabase has
+// already joined the Google account to theirs (or refused). The one-time code
+// in the address is deliberately NOT used: it would swap this sign-in for a
+// new one without the second step. We only look at how it went.
+async function googleConnected(supabase: Awaited<ReturnType<typeof createClient>>, params: URLSearchParams): Promise<string> {
+  const page = "/account/security";
+  if (params.get("error_code") === "identity_already_exists") return `${page}?problem=google-taken`;
+  const { data } = await supabase.auth.getUserIdentities();
+  const google = data?.identities.find((i) => i.provider === "google");
+  if (params.get("error") || !google) return `${page}?problem=google-failed`;
+  // Write it down once: opening this address again later is not a new change.
+  if (google.created_at && Date.now() - Date.parse(google.created_at) < 5 * 60_000) {
+    await recordChange(google.user_id, "google_connected");
+  }
+  return `${page}?done=google`;
 }
 
 // How Supabase names an emailed-link sign-in in the token's "amr" list.

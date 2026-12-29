@@ -7,11 +7,12 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { issueAfterSetup, type SetupResult } from "@/lib/recovery/actions";
+import type { Methods } from "@/lib/auth/two-factor";
 import { ErrorNote, Notice } from "@/components/auth/form-bits";
 import { CodesSheet } from "./codes-sheet";
 import { RegenerateForm } from "./regenerate-form";
 
-export function SetupCodes({ doneHref }: { doneHref: string }) {
+export function SetupCodes({ doneHref, methods }: { doneHref: string; methods: Methods }) {
   const t = useTranslations("recovery");
   const e = useTranslations("recovery.errors");
   const [result, setResult] = useState<SetupResult | null>(null);
@@ -34,7 +35,7 @@ export function SetupCodes({ doneHref }: { doneHref: string }) {
   return (
     <div className="flex flex-col gap-4">
       {result.status === "current" && <Notice>{t("current")}</Notice>}
-      <RegenerateForm hasCodes={result.status === "current"} startOpen={result.status === "needsCode"} doneHref={doneHref} />
+      <RegenerateForm methods={methods} hasCodes={result.status === "current"} startOpen={result.status === "needsCode"} doneHref={doneHref} />
       <Link href={doneHref} className="text-center text-sm text-ice hover:underline">{t("continue")}</Link>
     </div>
   );

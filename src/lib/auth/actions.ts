@@ -7,10 +7,13 @@
 // live in messages/en.json under auth.errors / auth.signIn), never raw text.
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import type { AuthError } from "@supabase/supabase-js";
 import { getAuth } from "./session";
-import { readPortalClaims } from "./claims";
-import { homeFor, safeReturnPath, SET_PASSWORD, SIGN_IN, TEAM_HOME, type AuthState } from "./route-for";
+import { homeForToken, isCode, siteOrigin, text, toErrorKey } from "./action-helpers";
+import { homeFor, safeReturnPath, SET_PASSWORD, SIGN_IN, TEAM_HOME } from "./route-for";
+import { editPath, needsConfirm, readEdit } from "./fresh";
+import { recordChange } from "./security-log";
+import { verifyAnyApp } from "./two-factor";
+import { recoveryCodesDue } from "@/lib/recovery/due";
 import { isStrongPassword } from "./password";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIpFrom } from "@/lib/supabase/client-ip";
@@ -20,7 +23,9 @@ import { verifyTurnstile } from "@/lib/capture/turnstile";
 export type ErrorKey =
   | "emailRequired" | "passwordRequired" | "invalidCredentials" | "tooManyRequests"
   | "googleUnavailable" | "codeFormat" | "codeInvalid" | "weakPassword" | "passwordMismatch"
-  | "samePassword" | "lastAppRequired" | "needsCode" | "nameRequired"
+  | "samePassword" | "lastMethodRequired" | "needsCode" | "nameRequired"
+  | "nameEmpty" | "nameTaken" | "tooManyMethods" | "emailUnavailable" | "sameEmail"
+  | "passwordOnly" | "passwordWrong" | "googleOnly" | "keyFailed"
   | "botCheck" | "botCheckUnavailable" | "generic";
 
 export type FormState = {
@@ -31,50 +36,6 @@ export type FormState = {
   fullName?: string;
   company?: string;
 };
-
-// ---------------------------------------------------------------------------
-// Small helpers
-// ---------------------------------------------------------------------------
-
-// The address of this portal, for links in emails and the Google return trip.
-// Browsers send it with every server action (and Next.js checks it matches
-// our own host). Supabase Auth also refuses any address not on its allow-list.
-async function siteOrigin() {
-  const h = await headers();
-  return h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
-
-// Turns a Supabase Auth error into one of our friendly message keys.
-function toErrorKey(error: AuthError): ErrorKey {
-  switch (error.code) {
-    case "invalid_credentials":
-      return "invalidCredentials";
-    case "over_request_rate_limit":
-    case "over_email_send_rate_limit":
-      return "tooManyRequests";
-    case "weak_password":
-      return "weakPassword";
-    case "same_password":
-      return "samePassword";
-    case "insufficient_aal":
-      return "needsCode";
-    case "mfa_verification_failed":
-    case "mfa_challenge_expired":
-      return "codeInvalid";
-  }
-  return error.status === 429 ? "tooManyRequests" : "generic";
-}
-
-// The start page for a freshly issued token (read from the token itself).
-async function homeForToken(accessToken: string) {
-  const { supabase } = await getAuth();
-  const { data } = await supabase.auth.getClaims(accessToken);
-  const state: AuthState = { signedIn: !!data?.claims, ...readPortalClaims(data?.claims) };
-  return homeFor(state);
-}
-
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const isCode = (code: string) => /^\d{6}$/.test(code);
 
 // ---------------------------------------------------------------------------
 // Signing in
@@ -214,14 +175,24 @@ export async function setPassword(_prev: FormState, form: FormData): Promise<For
   if (!isStrongPassword(password)) return { error: "weakPassword" };
   if (password !== String(form.get("confirm") ?? "")) return { error: "passwordMismatch" };
 
-  const { supabase, state } = await getAuth();
+  const { supabase, state, claims } = await getAuth();
   if (!state.signedIn) redirect(SIGN_IN);
+  const fromSecurity = text(form, "from") === "security";
+  if (state.viewingAs) redirect("/account/security");
+  // The person must have proved who they are in the last 15 minutes. Invite and
+  // reset links are such a proof themselves, so they pass straight through.
+  if (needsConfirm(claims, state)) redirect("/account/confirm?to=password");
+  // Did they have a password of their own before? (Read before saving.)
+  const hadPassword = (claims?.user_metadata as { password_set?: unknown } | undefined)?.password_set === true;
   // password_set: the person chose a password themselves, so the portal stops
   // offering to add one (src/app/auth/callback/route.ts).
   const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } });
   if (error) return { error: toErrorKey(error) };
+  // Write it down and tell the person, except on a brand-new account's first
+  // password, where the alert would only be noise.
+  if (fromSecurity || hadPassword) await recordChange(String(claims?.sub), "password_changed");
   // From Account > Security: back there, with a "saved" note.
-  if (text(form, "from") === "security") redirect("/account/security?done=password");
+  if (fromSecurity) redirect("/account/security?done=password");
   // Team members go on to two-factor setup (or the dashboard); clients home.
   redirect(homeFor(state));
 }
@@ -246,9 +217,14 @@ export type Enrollment = { factorId: string; qrCode: string; secret: string } | 
 // Starts adding an authenticator app: returns the QR code (an SVG picture as a
 // data: address) and the same key as text. Nothing is switched on until the
 // person types a code from the app (confirmEnrollment below).
-export async function startEnrollment(): Promise<Enrollment> {
-  const { supabase, state } = await getAuth();
-  if (!state.signedIn) return { error: "generic" };
+// "name" is what the person calls this app ("Work phone"), to tell several
+// apart; without one, the page shows only the date.
+export async function startEnrollment(name = ""): Promise<Enrollment> {
+  const { supabase, state, claims } = await getAuth();
+  if (!state.signedIn || state.viewingAs) return { error: "generic" };
+  // The person must have confirmed it is them (./fresh.ts).
+  if (needsConfirm(claims, state)) return { error: "needsCode" };
+  const chosen = String(name).trim().slice(0, 60);
 
   // Clear away earlier setups that were never finished (for example a page
   // that was closed), so they do not pile up. Ones from the last minute are
@@ -256,7 +232,8 @@ export async function startEnrollment(): Promise<Enrollment> {
   const { data: factors } = await supabase.auth.mfa.listFactors();
   const aMinuteAgo = Date.now() - 60_000;
   for (const f of factors?.all ?? []) {
-    if (f.factor_type === "totp" && f.status === "unverified" && Date.parse(f.created_at) < aMinuteAgo) {
+    if (f.factor_type === "totp" && f.status === "unverified"
+        && (Date.parse(f.created_at) < aMinuteAgo || (chosen !== "" && f.friendly_name === chosen))) {
       await supabase.auth.mfa.unenroll({ factorId: f.id });
     }
   }
@@ -265,7 +242,7 @@ export async function startEnrollment(): Promise<Enrollment> {
     factorType: "totp",
     issuer: "MioDio",
     // Supabase wants a different name for each app a person adds.
-    friendlyName: `Authenticator app ${new Date().toISOString()}`,
+    friendlyName: chosen || `Authenticator app ${new Date().toISOString()}`,
   });
   if (error) return { error: toErrorKey(error) };
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
@@ -276,13 +253,32 @@ export async function startEnrollment(): Promise<Enrollment> {
 export async function confirmEnrollment(_prev: FormState, form: FormData): Promise<FormState> {
   const code = text(form, "code");
   if (!isCode(code)) return { error: "codeFormat" };
-  const { supabase } = await getAuth();
+  const { supabase, claims } = await getAuth();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: text(form, "factorId"), code });
   if (error) return { error: toErrorKey(error) };
+  await recordChange(String(claims?.sub), "app_added");
+  // Already have recovery codes (this is a second method)? They keep working.
+  const fromSecurity = text(form, "from") === "security";
+  if (fromSecurity && (await recoveryCodesDue(supabase)) === false) redirect("/account/security?done=app");
   // Next: the person's recovery codes, shown once (src/app/account/recovery-codes).
   // From there, the team setup goes on to the dashboard and account security
   // goes back to the security page.
-  redirect(`/account/recovery-codes?from=${text(form, "from") === "security" ? "security" : "team"}`);
+  redirect(`/account/recovery-codes?from=${fromSecurity ? "security" : "team"}`);
+}
+
+// Where to go after the second step was entered, by code or by key.
+async function goOn(form: FormData, accessToken: string): Promise<never> {
+  const from = text(form, "from");
+  // "Confirm it's you" on the way to a change in Account > Security.
+  if (from === "confirm") redirect(editPath(readEdit(text(form, "to"))));
+  // The set-password page asks for the code first when it has to; go back there.
+  if (from === "set-password") redirect(SET_PASSWORD);
+  if (from === "set-password-security") redirect(`${SET_PASSWORD}?from=security`);
+  // A team member who came for a fresh code (to reveal a saved login) goes
+  // back to the page they came from, if it is a plain team page.
+  const home = await homeForToken(accessToken);
+  const next = safeReturnPath(text(form, "next"));
+  redirect(next && home === TEAM_HOME ? next : home);
 }
 
 // Asks for the code at sign-in (people who already have an app).
@@ -290,41 +286,17 @@ export async function verifyCode(_prev: FormState, form: FormData): Promise<Form
   const code = text(form, "code");
   if (!isCode(code)) return { error: "codeFormat" };
   const { supabase } = await getAuth();
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const factor = factors?.totp[0]; // verified authenticator apps only
-  if (!factor) return { error: "generic" };
-  const { data, error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  if (error) return { error: toErrorKey(error) };
-  // The set-password page asks for the code first when it has to; go back there.
-  if (text(form, "from") === "set-password") redirect(SET_PASSWORD);
-  if (text(form, "from") === "set-password-security") redirect(`${SET_PASSWORD}?from=security`);
-  // A team member who came for a fresh code (to reveal a saved login) goes
-  // back to the page they came from, if it is a plain team page.
-  const home = await homeForToken(data.access_token);
-  const next = safeReturnPath(text(form, "next"));
-  redirect(next && home === TEAM_HOME ? next : home);
+  const checked = await verifyAnyApp(supabase, code);
+  if ("error" in checked) return { error: checked.error ? toErrorKey(checked.error) : "generic" };
+  return goOn(form, checked.accessToken);
 }
 
-// Removes an authenticator app (account security page).
-export async function removeApp(_prev: FormState, form: FormData): Promise<FormState> {
+// After a security key worked in the browser. The browser's sign-in is already
+// two-step strength (Supabase checked the key); this only decides where to go.
+export async function continueAfterKey(_prev: FormState, form: FormData): Promise<FormState> {
   const { supabase, state } = await getAuth();
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  // Rob's rule: a team member always keeps at least one app.
-  if (state.staffRole && (factors?.totp.length ?? 0) <= 1) return { error: "lastAppRequired" };
-  const { error } = await supabase.auth.mfa.unenroll({ factorId: text(form, "factorId") });
-  if (error) return { error: toErrorKey(error) };
-  // Get a fresh token, so its "has two-factor" claim is up to date.
-  await supabase.auth.refreshSession();
-  redirect("/account/security?done=app-removed");
-}
-
-// ---------------------------------------------------------------------------
-// Passkeys (adding one happens in the browser; removing one happens here)
-// ---------------------------------------------------------------------------
-
-export async function removePasskey(_prev: FormState, form: FormData): Promise<FormState> {
-  const { supabase } = await getAuth();
-  const { error } = await supabase.auth.passkey.delete({ passkeyId: text(form, "passkeyId") });
-  if (error) return { error: toErrorKey(error) };
-  redirect("/account/security?done=passkey-removed");
+  if (state.aal !== "aal2") return { error: "keyFailed" };
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return { error: "keyFailed" };
+  return goOn(form, data.session.access_token);
 }
