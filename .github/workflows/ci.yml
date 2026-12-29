@@ -85,6 +85,9 @@ jobs:
             # (tests/e2e/calendar.test.ts), so any values will do.
             echo "GOOGLE_CALENDAR_CLIENT_ID=pretend"
             echo "GOOGLE_CALENDAR_CLIENT_SECRET=pretend"
+            # Security keys as a second step: hidden on the real sites, tested
+            # here (src/lib/auth/security-keys.ts says why).
+            echo "SECURITY_KEYS=on"
           } > .env.local
           # A throwaway push (VAPID) key pair, made fresh for this run, so the
           # "Turn on phone alerts" button is live (tests/e2e/pwa.test.ts).

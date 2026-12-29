@@ -13,7 +13,7 @@
 //   4. Saves every setting in Vercel (secrets marked "sensitive").
 //   5. Turns on the sign-in settings in Supabase (site address, allowed
 //      return addresses, the access-token hook, authenticator codes,
-//      security keys and passkeys, connecting Google, the emails).
+//      passkeys, connecting Google, the emails).
 // It prints names and statuses only, never a key's value.
 //
 // THE LIVE PORTAL uses the same script, started by the "Set up the live
@@ -187,9 +187,9 @@ await supa("/config/auth", {
     // Authenticator-app codes (required for every team member).
     mfa_totp_enroll_enabled: true,
     mfa_totp_verify_enabled: true,
-    // Security keys as a second step, and passkeys for signing in.
-    mfa_web_authn_enroll_enabled: true,
-    mfa_web_authn_verify_enabled: true,
+    // Passkeys for signing in. (Security keys as a SECOND step are not here:
+    // hosted Supabase refuses them, and then refuses this whole request. See
+    // src/lib/auth/security-keys.ts.)
     passkey_enabled: true,
     webauthn_rp_display_name: "MioDio",
     webauthn_rp_id: current.webauthn_rp_id || portal.hostname,
