@@ -94,13 +94,31 @@ export const addDays = (day: string, n: number): string => new Date(Date.parse(`
 export const weekday = (day: string): number => new Date(`${day}T00:00:00Z`).getUTCDay() || 7; // 1 = Monday ... 7 = Sunday
 export const mondayOf = (day: string): string => addDays(day, 1 - weekday(day));
 
-// The days nobody works: New Year's Day, July 4, Thanksgiving, Christmas.
+// The US national (federal) holidays. The website's chat has the same list in
+// lib/holidays.ts (miodio-llc): change both together.
 // (Any other day off: put an all-day "Busy" event in Google Calendar.)
-export function isHoliday(day: string): boolean {
+const FIXED_HOLIDAYS = ["01-01", "06-19", "07-04", "11-11", "12-25"]; // New Year's Day, Juneteenth, July 4, Veterans Day, Christmas
+function onHoliday(day: string): boolean {
   const monthDay = day.slice(5);
-  return monthDay === "01-01" || monthDay === "07-04" || monthDay === "12-25"
-    || (monthDay >= "11-22" && monthDay <= "11-28" && weekday(day) === 4);
+  if (FIXED_HOLIDAYS.includes(monthDay)) return true;
+  const within = (from: string, to: string) => monthDay >= from && monthDay <= to;
+  if (weekday(day) === 4) return within("11-22", "11-28");  // Thanksgiving: 4th Thursday of November
+  return weekday(day) === 1 && (
+    within("01-15", "01-21")       // Martin Luther King Jr. Day: 3rd Monday of January
+    || within("02-15", "02-21")    // Presidents' Day: 3rd Monday of February
+    || within("05-25", "05-31")    // Memorial Day: last Monday of May
+    || within("09-01", "09-07")    // Labor Day: 1st Monday of September
+    || within("10-08", "10-14"));  // Columbus Day: 2nd Monday of October
 }
+// A holiday on a Saturday is also taken on the Friday before, and one on a
+// Sunday on the Monday after, as the government does.
+export function isHoliday(day: string): boolean {
+  return onHoliday(day)
+    || (weekday(day) === 5 && onHoliday(addDays(day, 1)))
+    || (weekday(day) === 1 && onHoliday(addDays(day, -1)));
+}
+// No visitor can book on these days, whatever the open hours say.
+export const isClosed = (day: string): boolean => weekday(day) > 5 || isHoliday(day);
 
 // ---- open times ----
 
@@ -120,7 +138,7 @@ export function openSlots(rules: CalendarRules, busy: Busy, now: number): number
   const today = inTeamZone(now).day;
   for (let n = 0; n <= rules.daysAhead; n++) {
     const day = addDays(today, n);
-    if (isHoliday(day)) continue;
+    if (isClosed(day)) continue;
     for (const [from, to] of rules.hours[weekday(day)] ?? []) {
       for (let m = from; m + rules.minutes <= to; m += STEP) {
         const start = momentOf(day, m);
