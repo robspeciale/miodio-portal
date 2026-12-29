@@ -27,6 +27,8 @@ end $$;
 -- Supabase Auth's list of two-factor methods (only the columns the hook reads).
 -- On Supabase, supabase_auth_admin owns this table.
 create table auth.mfa_factors (id uuid primary key, user_id uuid not null, factor_type text not null, status text not null);
+-- Ways of signing in a person has connected (only the columns our functions read).
+create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null, provider text not null, created_at timestamptz not null default now());
 grant usage on schema auth to supabase_auth_admin;
 grant select on auth.mfa_factors to supabase_auth_admin;
 -- Like Supabase: new functions in public are callable by the API roles unless a

@@ -58,3 +58,41 @@ export function SignInIcon() {
     </svg>
   );
 }
+
+export function KeyIcon() {
+  return (
+    <svg {...base}>
+      <circle cx="8" cy="15" r="4.5" />
+      <path d="m11.2 11.8 8.3-8.3" />
+      <path d="m16 7 3 3" />
+    </svg>
+  );
+}
+
+export function PhoneIcon() {
+  return (
+    <svg {...base}>
+      <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </svg>
+  );
+}
+
+export function LockIcon() {
+  return (
+    <svg {...base}>
+      <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+      <path d="M8 10.5V7.5a4 4 0 0 1 8 0v3" />
+    </svg>
+  );
+}
+
+// A sheet of paper with lines: the recovery codes.
+export function CodesIcon() {
+  return (
+    <svg {...base}>
+      <path d="M6 3h9l4 4v14H6z" />
+      <path d="M9.5 11h6M9.5 14.5h6M9.5 18h3.5" />
+    </svg>
+  );
+}

@@ -36,6 +36,8 @@ import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SETUP_2FA, SIGN_IN } from "@/lib/auth/route-for";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "@/lib/notifications/notify";
+import { myMethods, verifyAnyApp } from "@/lib/auth/two-factor";
+import { recoveryCodesDue } from "./due";
 import { findMatch, hashCode, newCodes, normalizeCode } from "./codes";
 
 export type RecoveryErrorKey =
@@ -46,9 +48,9 @@ export type RecoveryState = { error?: RecoveryErrorKey; codes?: string[] };
 // What the "your recovery codes" page should show after an app is set up.
 export type SetupResult =
   | { codes: string[] }        // a new set, to show once
-  | { status: "current" }      // the set is newer than the newest app: already shown
+  | { status: "current" }      // the person's set still counts: already shown
   | { status: "needsCode" }    // a new set is due, but a fresh authenticator code is needed first
-  | { status: "noApp" }        // no authenticator app: recovery codes do not apply
+  | { status: "noApp" }        // no second step at all: recovery codes do not apply
   | { error: "generic" };
 
 type Supabase = Awaited<ReturnType<typeof getAuth>>["supabase"];
@@ -86,23 +88,18 @@ async function alertLater(userId: string, kind: "used" | "regenerated") {
 // After setting up an authenticator app (/account/recovery-codes)
 // ---------------------------------------------------------------------------
 
-// Called once when the recovery codes page opens. Every newly set up
-// authenticator gets a fresh set of codes; opening the page again later does
-// not make another set (the set is then newer than the newest app).
+// Called once when the recovery codes page opens. The first second step a
+// person sets up gets a set of codes. Adding another app or key later keeps
+// that set (see ./due.ts), and so does opening the page again.
 export async function issueAfterSetup(): Promise<SetupResult> {
   const { supabase, state } = await getAuth();
   if (!state.signedIn || state.viewingAs) return { error: "generic" };
 
-  const [status, factors] = await Promise.all([
-    supabase.rpc("recovery_codes_status").single<{ total: number; remaining: number; created_at: string | null }>(),
-    supabase.auth.mfa.listFactors(),
-  ]);
-  if (status.error || factors.error) return { error: "generic" };
-  const apps = factors.data.totp; // verified authenticator apps only
-  if (apps.length === 0) return { status: "noApp" };
-  const newestApp = Math.max(...apps.map((f) => Date.parse(f.created_at)));
-  const setMade = status.data.created_at ? Date.parse(status.data.created_at) : 0;
-  if (setMade >= newestApp) return { status: "current" };
+  const { apps, keys } = await myMethods(supabase);
+  if (apps.length + keys.length === 0) return { status: "noApp" };
+  const due = await recoveryCodesDue(supabase);
+  if (due === null) return { error: "generic" };
+  if (!due) return { status: "current" };
 
   const made = await storeNewCodes(supabase);
   if (made.codes) return { codes: made.codes };
@@ -114,17 +111,22 @@ export async function issueAfterSetup(): Promise<SetupResult> {
 // ---------------------------------------------------------------------------
 
 export async function regenerateCodes(_prev: RecoveryState, form: FormData): Promise<RecoveryState> {
-  const code = String(form.get("code") ?? "").trim();
-  if (!/^\d{6}$/.test(code)) return { error: "codeFormat" };
   const { supabase, claims, state } = await getAuth();
   if (!state.signedIn || !claims?.sub || state.viewingAs) return { error: "generic" };
 
-  // The fresh check: a code from the person's authenticator app, right now.
-  const { data: factors } = await supabase.auth.mfa.listFactors();
-  const factor = factors?.totp[0];
-  if (!factor) return { error: "generic" };
-  const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: factor.id, code });
-  if (error) return { error: error.code === "mfa_verification_failed" || error.code === "mfa_challenge_expired" ? "codeInvalid" : "generic" };
+  // The fresh check, right now: a code from any of the person's authenticator
+  // apps, or a security key. The key was checked by Supabase in the browser
+  // just before this ran; the database looks at the sign-in's own record of it
+  // (recovery_codes_issue refuses unless it is under 5 minutes old).
+  if (form.get("method") !== "key") {
+    const code = String(form.get("code") ?? "").trim();
+    if (!/^\d{6}$/.test(code)) return { error: "codeFormat" };
+    const checked = await verifyAnyApp(supabase, code);
+    if ("error" in checked) {
+      const wrong = checked.error?.code === "mfa_verification_failed" || checked.error?.code === "mfa_challenge_expired";
+      return { error: wrong ? "codeInvalid" : "generic" };
+    }
+  }
 
   const made = await storeNewCodes(supabase);
   if (made.codes) await alertLater(String(claims.sub), "regenerated");
@@ -145,9 +147,9 @@ export async function signInWithRecoveryCode(_prev: RecoveryState, form: FormDat
   if (state.aal === "aal2") return { error: "generic" };
   const userId = String(claims.sub);
 
-  // Only people with an authenticator app have anything to recover.
-  const { data: own } = await supabase.auth.mfa.listFactors();
-  if (!own || own.totp.length === 0) return { error: "generic" };
+  // Only people with an authenticator app or a security key have anything to recover.
+  const { apps, keys } = await myMethods(supabase);
+  if (apps.length + keys.length === 0) return { error: "generic" };
 
   let admin: ReturnType<typeof createAdminClient>;
   try {
@@ -172,7 +174,7 @@ export async function signInWithRecoveryCode(_prev: RecoveryState, form: FormDat
   const redeemed = await admin.rpc("recovery_code_redeem", { p_user: userId, p_code: match });
   if (redeemed.error || typeof redeemed.data !== "number" || redeemed.data < 0) return { error: "invalid" };
 
-  // 4. Remove the lost authenticator app(s) so a new one can be set up. If
+  // 4. Remove the lost authenticator app(s) and security key(s) so a new one can be set up. If
   // this fails the code is already used; the person can try another one
   // (they have the rest of the set) or ask the team.
   const listed = await admin.auth.admin.mfa.listFactors({ userId });
@@ -196,5 +198,5 @@ export async function signInWithRecoveryCode(_prev: RecoveryState, form: FormDat
   const next = homeFor({ signedIn: true, ...readPortalClaims(data?.claims) });
   if (next === SETUP_2FA) redirect(`${SETUP_2FA}?recovered=1`);
   // Clients: Account security, with the "add a new app" box already open.
-  redirect(state.staffRole ? next : "/account/security?done=recovered");
+  redirect(state.staffRole ? next : "/account/security?done=recovered&edit=app");
 }

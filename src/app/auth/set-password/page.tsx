@@ -7,19 +7,24 @@
 // password after the code, so the page asks for the code first.
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { guardPage } from "@/lib/auth/session";
+import { needsConfirm } from "@/lib/auth/fresh";
 import { skipPasswordPrompt } from "@/lib/auth/actions";
 import { AuthShell } from "@/components/auth/auth-shell";
-import { VerifyForm } from "@/components/auth/verify-form";
+import { VerifyStep } from "@/components/auth/verify-step";
 import { SignOutButton } from "@/components/auth/sign-out-button";
 import { SetPasswordForm } from "./set-password-form";
 
 export default async function SetPasswordPage({ searchParams }: PageProps<"/auth/set-password">) {
-  const { state } = await guardPage("/auth/set-password");
+  const { state, claims } = await guardPage("/auth/set-password");
   const fromParam = (await searchParams).from;
   const from = fromParam === "security" || fromParam === "prompt" ? fromParam : undefined;
   const t = await getTranslations("auth.setPassword");
   const needsCode = state.hasTwoFactor && state.aal !== "aal2";
+  // Too long since they proved who they are (src/lib/auth/fresh.ts)? Ask again
+  // first, so nobody can set a new password on a computer left unlocked.
+  if (!needsCode && needsConfirm(claims, state)) redirect("/account/confirm?to=password");
   const prompt = from === "prompt" && !needsCode;
   return (
     <AuthShell
@@ -28,7 +33,7 @@ export default async function SetPasswordPage({ searchParams }: PageProps<"/auth
       subtitle={needsCode ? t("codeFirst") : prompt ? t("promptSubtitle") : t("subtitle")}
     >
       {needsCode
-        ? <VerifyForm from={from === "security" ? "set-password-security" : "set-password"} />
+        ? <VerifyStep from={from === "security" ? "set-password-security" : "set-password"} />
         : <SetPasswordForm from={from} />}
       <div className="mt-6 flex justify-center">
         {from === "security" ? (

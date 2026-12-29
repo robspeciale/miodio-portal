@@ -309,7 +309,8 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signInWithPassword(page, clientEmail);
     await page.waitForURL(`${APP}/home`);
     await page.goto(`${APP}/account/security`);
-    await page.getByRole("button", { name: "Add an authenticator app" }).click();
+    await page.getByRole("link", { name: "Add an authenticator app" }).click();
+    await page.getByRole("button", { name: "Continue" }).click(); // the name can stay empty
     const secretBox = page.getByTestId("totp-secret");
     await secretBox.waitFor();
     const secret = (await secretBox.getAttribute("data-secret"))!;
@@ -334,6 +335,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // Clients may turn it off again.
     await page.goto(`${APP}/account/security`);
     await page.getByRole("button", { name: "Remove" }).click();
+    await page.getByRole("button", { name: "Yes, remove" }).click();
     await page.waitForURL("**/account/security?done=app-removed");
     await context.close();
   }, 90_000);
@@ -608,7 +610,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
 
     // The Security page links to "Set your password", marked as opened from there.
     await page.goto(`${APP}/account/security`);
-    await page.getByRole("link", { name: "Set or change your password" }).click();
+    await page.getByRole("link", { name: "Change password" }).click();
     await page.waitForURL("**/auth/set-password?from=security");
     await page.getByRole("link", { name: "Back to account security" }).waitFor();
 

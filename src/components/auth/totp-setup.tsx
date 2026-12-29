@@ -1,14 +1,15 @@
 "use client";
 // Adds an authenticator app: shows a QR code (and the same key as text), then
 // checks the first 6-digit code. Used by the team's required setup page and by
-// the account security page. Nothing is switched on until the code checks out.
+// the account security page (which asks for a name first, to tell several
+// apps apart). Nothing is switched on until the code checks out.
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { confirmEnrollment, startEnrollment, type Enrollment, type FormState } from "@/lib/auth/actions";
 import { ErrorNote, primaryButton } from "./form-bits";
 import { CodeInput } from "./code-input";
 
-export function TotpSetup({ from }: { from: "team" | "security" }) {
+export function TotpSetup({ from, name = "" }: { from: "team" | "security"; name?: string }) {
   const t = useTranslations("auth.setup2fa");
   const c = useTranslations("auth.common");
   const e = useTranslations("auth.errors");
@@ -21,8 +22,8 @@ export function TotpSetup({ from }: { from: "team" | "security" }) {
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    startEnrollment().then(setEnrollment);
-  }, []);
+    startEnrollment(name).then(setEnrollment);
+  }, [name]);
 
   if (!enrollment) return <p className="text-ink-2">{t("loading")}</p>;
   if ("error" in enrollment) return <ErrorNote>{e(enrollment.error)}</ErrorNote>;

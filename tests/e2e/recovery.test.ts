@@ -213,7 +213,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await logOutOfTeam(page);
     await signIn(page, staffEmail);
     await waitForPath(page, "**/team/verify-2fa");
-    await page.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();
+    await page.getByRole("button", { name: "Lost your phone or key? Use a recovery code" }).click();
 
     // A made-up code is refused.
     await tryRecoveryCode(page, "aaaa-aaaa");
@@ -246,7 +246,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await logOutOfTeam(page);
     await signIn(page, staffEmail);
     await waitForPath(page, "**/team/verify-2fa");
-    await page.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();
+    await page.getByRole("button", { name: "Lost your phone or key? Use a recovery code" }).click();
     // Tries so far in this 15 minutes: 2. Two more: the used code, then an unused one from the replaced set.
     await tryRecoveryCode(page, firstSet[0]);
     await page.getByText(/That recovery code didn.t work/).waitFor();
@@ -298,7 +298,8 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await signIn(p, clientEmail);
     await waitForPath(p, `${APP}/home`);
     await p.goto(`${APP}/account/security`);
-    await p.getByRole("button", { name: "Add an authenticator app" }).click();
+    await p.getByRole("link", { name: "Add an authenticator app" }).click();
+    await p.getByRole("button", { name: "Continue" }).click(); // the name can stay empty
     await setUpApp(p);
     const codes = await readCodes(p);
     await p.getByRole("button", { name: "I've saved my codes" }).click();
@@ -307,12 +308,12 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     await signOut(p);
     await signIn(p, clientEmail);
     await waitForPath(p, "**/account/verify-2fa");
-    await p.getByRole("button", { name: "Lost your phone? Use a recovery code" }).click();
+    await p.getByRole("button", { name: "Lost your phone or key? Use a recovery code" }).click();
     await tryRecoveryCode(p, codes[3]);
     await afterRecovery(p, clientEmail, "/account/security");
     if (new URL(p.url()).searchParams.get("done") === "recovered") {
       await p.getByText(/Recovery code accepted/).waitFor();
-      await p.getByTestId("totp-secret").waitFor(); // the "add an app" box is already open
+      await p.getByLabel("Name (optional)").waitFor(); // the "add an app" box is already open
     }
     await savePicture(p, { path: join(SHOTS, "recovery-client-dark.png"), fullPage: true });
     // The used code does not open anything again: there is no app to recover.
