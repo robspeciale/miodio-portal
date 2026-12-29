@@ -22,7 +22,7 @@ import { createClient } from "@/lib/supabase/server";
 import { readPortalClaims } from "@/lib/auth/claims";
 import { homeFor, SET_PASSWORD } from "@/lib/auth/route-for";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
-import { finishLeadSignup } from "@/lib/capture/writes";
+import { creditInvitedLead, finishLeadSignup } from "@/lib/capture/writes";
 import { REF_COOKIE } from "@/lib/referrals/code";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
@@ -67,10 +67,12 @@ export async function GET(request: NextRequest) {
 
   if (!session) return go("/sign-in?error=link");
 
+  const refCode = request.cookies.get(REF_COOKIE)?.value ?? null;
   if (inviteToken) {
-    const { error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(inviteToken) });
+    const { data: invitationId, error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(inviteToken) });
     // A fresh token, so a new team role shows up in its claims straight away.
     if (!error) await supabase.auth.refreshSession();
+    if (typeof invitationId === "string") await creditInvitedLead(invitationId, session.user.id, refCode);
     // If it could not be accepted (withdrawn or expired in the meantime), the
     // person still sets a password; the invitation page explains the rest.
   }
@@ -79,7 +81,7 @@ export async function GET(request: NextRequest) {
   // free lead account (plan, flow 1). Does nothing for everyone else.
   // The referral cookie from a /r/<code> link, if any, links a new lead to
   // whoever referred them (flow 8, step 2).
-  await finishLeadSignup(session.user.id, request.cookies.get(REF_COOKIE)?.value ?? null);
+  await finishLeadSignup(session.user.id, refCode);
   if (setPassword) return go(SET_PASSWORD);
 
   const { data } = await supabase.auth.getClaims(session.access_token);

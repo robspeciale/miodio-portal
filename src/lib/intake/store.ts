@@ -172,14 +172,13 @@ export function realChatDeps(db: SupabaseClient = createAdminClient()): ChatDeps
   return { store: supabaseIntakeStore(db), runAi: (input) => runAiJob(input), scheduleBrief, openTimes: reviewTimes };
 }
 
-export function realBookDeps(portalOrigin: string, db: SupabaseClient = createAdminClient()): BookDeps {
+export function realBookDeps(db: SupabaseClient = createAdminClient()): BookDeps {
   const { loadSession, saveTurn } = supabaseIntakeStore(db);
   const saveReview: BookStore["saveReview"] = async (sessionId, userId, input, b) => {
-    const saved = check(await db.rpc("intake_plan_review_save", {
+    check(await db.rpc("intake_plan_review_save", {
       p_session: sessionId, p_user: userId, p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
       p_name: input.name, p_email: input.email, p_host_email: b.hostEmail, p_host_name: b.hostName,
-    })) as { needs_account: boolean };
-    return { needsAccount: saved.needs_account };
+    }));
   };
   const who = (p_session: string, p_user: string) => ({ p_session, p_user });
   const claimReview: BookStore["claimReview"] = async (s, u) => check(await db.rpc("intake_review_claim", who(s, u))) === true;
@@ -187,7 +186,6 @@ export function realBookDeps(portalOrigin: string, db: SupabaseClient = createAd
   return {
     store: { loadSession, saveTurn, saveReview, claimReview, releaseReview },
     calendar: reviewCalendar(),
-    sendAccountLink: (email) => sendAccountLink(db, email, portalOrigin),
     scheduleBrief,
   };
 }

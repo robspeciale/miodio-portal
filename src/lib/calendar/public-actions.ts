@@ -10,10 +10,8 @@ import { createAdminClient } from "../supabase/admin";
 import { clientIpFrom } from "../supabase/client-ip";
 import { underLimit } from "../capture/rate-limit";
 import { verifyTurnstile } from "../capture/turnstile";
-import { recordBooking, sendAccountLink } from "../capture/writes";
 import { readEmail } from "../capture/validate";
 import { readPersonName, readStart, readTimeZone } from "../intake/validate";
-import { portalUrl } from "../email/templates/layout";
 import { realCalendar } from "./real";
 import { calendarStore, check, isOn, type Call } from "./store";
 
@@ -43,12 +41,13 @@ export async function bookCall(input: { start: string; name: string; email: stri
     if (coming.length) return { status: "already" };
 
     const calendar = realCalendar(db);
-    const done = await calendar.book(start, { name, email, timeZone }, (b) => recordBooking(db, {
-      p_trigger: "BOOKING_CREATED", p_uid: b.uid, p_previous_uid: null, p_booking_type: "plan_review", p_event_type_id: b.eventTypeId,
-      p_starts: b.starts, p_ends: b.ends, p_attendee_name: name, p_attendee_email: email, p_host_email: b.hostEmail, p_host_name: b.hostName,
-    }));
+    const done = await calendar.book(start, { name, email, timeZone }, async (b) => check(await db.rpc("calendar_record_call", {
+      p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
+      p_name: name, p_email: email, p_host_email: b.hostEmail, p_host_name: b.hostName,
+    })));
     if (!done.ok) return { status: "taken", times: (await calendar.openTimes()) ?? [] };
-    if (done.saved.needs_account) await sendAccountLink(db, email, new URL(portalUrl("/")).origin).catch((e) => log("account email", e));
+    // They are a lead now, and the call invitation is the only email: the
+    // team invites them to the portal when it wants to (Rob, 2026-12-27).
     const { uid, starts, ends } = done.call;
     const saved = await calendarStore(db).call(uid).catch(() => null); // has the video link by now
     return { status: "booked", call: saved ? mine(saved) : { uid, starts, ends, name, email, meetUrl: null } };

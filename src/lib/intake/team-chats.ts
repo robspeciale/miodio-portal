@@ -67,7 +67,12 @@ export const listChats = cache(async (): Promise<ChatRow[]> => {
 export const chatsOfLead = cache(async (orgId: string): Promise<{ id: string; lastActivity: string }[]> => {
   if (!isUuid(orgId)) return [];
   const { supabase } = await getAuth();
-  const rows = must(await supabase.from("intake_sessions").select("id, last_activity_at").eq("org_id", orgId)
+  // The lead's own chats, and the chat one of their calls was booked in (it
+  // is not linked yet when nobody has confirmed the address typed there).
+  const calls = must(await supabase.from("bookings").select("intake_session_id").eq("org_id", orgId)
+    .not("intake_session_id", "is", null).limit(20)) as { intake_session_id: string }[];
+  const own = [`org_id.eq.${orgId}`, ...(calls.length ? [`id.in.(${calls.map((b) => b.intake_session_id).join(",")})`] : [])];
+  const rows = must(await supabase.from("intake_sessions").select("id, last_activity_at").or(own.join(","))
     .not("transcript->0", "is", null).order("last_activity_at", { ascending: false }).limit(20)) as { id: string; last_activity_at: string }[];
   return rows.map((r) => ({ id: r.id, lastActivity: r.last_activity_at }));
 });

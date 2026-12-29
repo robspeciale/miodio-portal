@@ -8,6 +8,7 @@ import { guardPage } from "@/lib/auth/session";
 import {
   getCounts, getCurrentOrg, getDisplayName, getLatestUpdates, getRecentFiles, listProjects, type Project,
 } from "@/lib/client/queries";
+import { getMyCall, getMyPlan } from "@/lib/client/plan";
 import { shortDate } from "@/lib/client/format";
 import {
   Card, CountPill, FileList, MilestoneTimeline, MoreLink, StatusPill, StepProgress, UpdatesFeed,
@@ -57,8 +58,9 @@ export default async function HomePage() {
     );
   }
 
-  const [counts, projects, updates, files] = await Promise.all([
+  const [counts, projects, updates, files, plan, call] = await Promise.all([
     getCounts(org.id), listProjects(org.id), getLatestUpdates(org.id, 10), getRecentFiles(org.id, 5),
+    getMyPlan(org.id), getMyCall(org.id),
   ]);
   const lead = leadProject(projects);
   const others = projects.filter((p) => p !== lead && p.status !== "done");
@@ -67,14 +69,45 @@ export default async function HomePage() {
   const leadUpdate = lead ? updates.find((u) => u.project_id === lead.id) : undefined;
   const projectNames = new Map(projects.map((p) => [p.id, p.name]));
 
+  // What the website chat put together for them. It leads the page until the
+  // first project starts; after that the project matters more.
+  const planCard = plan.length > 0 && (
+    <Card title={t("plan")}>
+      <ul className="flex flex-col gap-3">
+        {plan.map((item) => (
+          <li key={item.offer} className="rounded-2xl border border-hair bg-surface-2 p-4 sm:p-5">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+              <h3 className="font-medium">{item.name}</h3>
+              <span className="text-sm text-ink-3">
+                {item.listedPriceCents === undefined ? t("planQuoted")
+                  : format.number(item.listedPriceCents / 100, { style: "currency", currency: "USD", maximumFractionDigits: 0 })}
+              </span>
+            </div>
+            <ul className="mt-3 flex flex-col gap-2 text-[15px] text-ink-2">
+              {item.does.map((line) => (
+                <li key={line} className="flex gap-3">
+                  <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-ice" />
+                  <span className="min-w-0">{line}</span>
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-4 text-sm text-ink-3">{t("planNote")}</p>
+    </Card>
+  );
+
   return (
     <>
       {header(t("summary", { count: counts.approvalsWaiting }))}
-      {/* "Start MioDio Command Center online" for the Owner while the company has no project yet. */}
-      {projects.length === 0 && <BuyOnlineEntry orgId={org.id} />}
+      {/* "Start MioDio Command Center online" for the Owner while the company has no project yet (under their plan, when they have one). */}
+      {projects.length === 0 && !planCard && <BuyOnlineEntry orgId={org.id} />}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          {projects.length === 0 && planCard && <>{planCard}<div className="*:mb-0"><BuyOnlineEntry orgId={org.id} /></div></>}
+
           {/* What needs the client: approvals waiting, projects waiting on them. */}
           <Card title={t("needsYou")}
             pill={needsYou > 0 ? <CountPill>{t("openCount", { count: needsYou })}</CountPill> : undefined}
@@ -146,9 +179,29 @@ export default async function HomePage() {
               </ul>
             </Card>
           )}
+
+          {projects.length > 0 && planCard}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          {/* Their coming call, with the video link and a way to change it. */}
+          {call && (
+            <Card title={t("call")}>
+              <p className="text-ink-2">
+                {t("callTime", {
+                  date: format.dateTime(new Date(call.starts), { weekday: "long", month: "long", day: "numeric" }),
+                  time: format.dateTime(new Date(call.starts), { hour: "numeric", minute: "2-digit", timeZoneName: "short" }),
+                })}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+                {call.meetUrl && (
+                  <a href={call.meetUrl} target="_blank" rel="noreferrer"
+                    className="inline-flex min-h-11 items-center rounded-xl bg-blue px-4 text-sm font-medium text-white hover:opacity-90">{t("join")}</a>
+                )}
+                {call.changeUrl && <Link href={call.changeUrl} className="text-sm font-medium text-blue hover:underline">{t("changeCall")}</Link>}
+              </div>
+            </Card>
+          )}
           <Card title={t("messages")}
             pill={counts.unreadThreads > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue/30 bg-blue/10 px-2.5 py-0.5 text-xs font-medium text-blue">
