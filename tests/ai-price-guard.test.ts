@@ -46,6 +46,25 @@ describe("checkPrices", () => {
     expect(checkPrices("AI Fibers are $3,000.", LISTED, "around 4000 maybe").ok).toBe(false);
   });
 
+  it("understands how people say thousands: grand, thousand, and one unit for a whole range", () => {
+    const range = "I can't say yet if $8,000 to $10,000 covers it.";
+    for (const said of ["8 to 10 grand", "maybe 8 to 10 thousand", "8-10k", "$8-10k", "between 8 and 10 grand"]) {
+      expect(checkPrices(range, LISTED, said), said).toEqual({ ok: true });
+    }
+    expect(checkPrices("A $6,000 job is a big one to lose.", LISTED, "a reroof is 6 grand")).toEqual({ ok: true });
+    // Said the same way back, the first number has no unit of its own.
+    expect(checkPrices("Only a fixed quote can speak to that $5-7k.", LISTED, "5-7k")).toEqual({ ok: true });
+    // Other amounts still fail, and so do small numbers that are not money.
+    expect(checkPrices("AI Fibers are $9,000.", LISTED, "8 to 10 grand").ok).toBe(false);
+    expect(checkPrices("That is $8,000.", LISTED, "8 to 10 people").ok).toBe(false);
+  });
+
+  it("an invented price in everyday words is a price too", () => {
+    expect(checkPrices("AI Fibers run about 3 grand.", LISTED, "").ok).toBe(false);
+    expect(checkPrices("AI Fibers run about 3 thousand dollars.", LISTED, "").ok).toBe(false);
+    expect(checkPrices("So about 6 grand is comfortable.", LISTED, "6 grand")).toEqual({ ok: true });
+  });
+
   it("an answer with no amounts passes", () => {
     expect(checkPrices("The team will quote that after a Strategy Session.", LISTED, "")).toEqual({ ok: true });
   });

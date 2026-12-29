@@ -67,7 +67,7 @@ export function catalogText(offers: OfferInfo[]): string {
 // The exact answer format. Kept in code, not in the editable instruction, so
 // a wording change by a superadmin can never break how the portal reads it.
 export const CHAT_FORMAT = `ANSWER FORMAT (required for every reply)
-First write your reply to the visitor as plain text. Then end with exactly one fenced JSON block, like this:
+First write your reply to the visitor as plain text. Everything you write outside the JSON block goes straight to the visitor, so write only the finished reply, once: no notes to yourself, no corrections, no second version. Then end with exactly one fenced JSON block, like this:
 \`\`\`json
 {"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false, "plan": {"items": [{"offer": "<catalog key>", "does": ["<one short line>", "<one short line>"]}], "verify": ["<one short line>"]}}
 \`\`\`

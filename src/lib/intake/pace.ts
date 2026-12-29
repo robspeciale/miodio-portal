@@ -42,6 +42,12 @@ export const CHAT_CLOSING_BOOKED =
   "We've covered a lot, and your plan review is booked, so the team will take it from here. " +
   "Email sales@miodiollc.com if anything comes up before then.";
 
+// Shown instead of an answer that stated a made-up price twice. The visitor
+// is still deciding, so it points to the free call, not to the paid session.
+export const CHAT_PRICE_FALLBACK =
+  "I can't put a number on that one: the price depends on what gets built, and the team fixes it before any work starts. " +
+  "The easiest way to find out is the free plan review, a 20-minute call with our team. What else would you like that call to answer?";
+
 const NOTE_START = "(Note from the MioDio portal, not from the visitor: ";
 
 // True when this visitor message is past the last one the AI answers.
