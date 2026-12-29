@@ -24,7 +24,7 @@ export type FoundAmount = {
 
 // Matches the ways people and models write US dollar amounts:
 //   $1,500   $1500.00   $ 1,500   $2.5k   $3K   $1.2m
-//   1,500 dollars   1500 USD   USD 1,500   2k dollars
+//   1,500 dollars   1500 USD   USD 1,500   2k dollars   3 grand
 // The number part allows thousands commas and up to two decimals, and an
 // optional k (thousand) or m (million) right after it.
 const NUM = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?\s?([kKmM])?\b`;
@@ -32,6 +32,7 @@ const PATTERNS = [
   new RegExp(String.raw`\$\s?` + NUM, "g"),                                     // $1,500
   new RegExp(String.raw`\bUSD\s?` + NUM, "g"),                                  // USD 1,500
   new RegExp(NUM + String.raw`\s?(?:dollars?|bucks|USD)\b`, "gi"),              // 1,500 dollars
+  new RegExp(NUM + String.raw`\s?(grand|thousand\s(?:dollars?|bucks|USD))\b`, "gi"),  // 3 grand, 3 thousand dollars
 ];
 
 // Turns the matched pieces into cents. Returns null for nonsense.
@@ -54,7 +55,8 @@ export function findAmounts(text: string): FoundAmount[] {
       const at = m.index ?? 0;
       // Skip a number another pattern already caught (it starts inside it).
       if ([...taken].some((t) => Math.abs(t - at) <= 4)) continue;
-      const cents = toCents(m[1], m[2], m[3]);
+      // m[4] is only there for "grand" and "thousand dollars": both mean k.
+      const cents = toCents(m[1], m[2], m[4] ? "k" : m[3]);
       if (cents === null) continue;
       taken.add(at);
       found.push({ at, amount: { text: m[0].trim(), cents } });
@@ -67,11 +69,30 @@ export function findAmounts(text: string): FoundAmount[] {
 // numbers of three digits or more ("4000", "4,000", "4k"). Only for the
 // person's own words: in an AI answer, a plain number is not a price.
 const PLAIN = new RegExp(String.raw`(?<![\d.,$])` + NUM, "g");
+// People also say "8 grand" or "8 thousand", and give a range one unit for
+// both ends: "8 to 10 grand", "5-7k", "between 8 and 10 thousand".
+const DIGITS = String.raw`(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?`;
+const THOUSANDS = new RegExp(
+  String.raw`(?:${DIGITS}\s*(?:-|–|to|or|and)\s*\$?\s?)?` + // the lower end, when it is a range
+  String.raw`${DIGITS}\s?(?:k|grand|thousand)\b`, "gi");
 export function typedCents(text: string): number[] {
   const cents = findAmounts(text).map((a) => a.cents);
   for (const m of text.matchAll(PLAIN)) {
     const c = toCents(m[1], m[2], m[3]);
     if (c !== null && c >= 100_00) cents.push(c);
+  }
+  for (const m of text.matchAll(THOUSANDS)) {
+    // The lower end counts twice: as thousands, and as written, because an
+    // answer that repeats "$5-7k" holds a bare "$5".
+    // In "$500 to $1k" the lower end is already whole dollars (500 thousand
+    // would be above the upper end), so there it only counts as written.
+    const high = toCents(m[3], m[4], "k") ?? 0;
+    cents.push(high);
+    if (m[1]) {
+      cents.push(toCents(m[1], m[2], undefined) ?? 0);
+      const low = toCents(m[1], m[2], "k") ?? 0;
+      if (low <= high) cents.push(low);
+    }
   }
   return cents;
 }

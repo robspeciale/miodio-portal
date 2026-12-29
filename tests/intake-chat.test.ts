@@ -28,7 +28,7 @@ vi.mock("../src/lib/supabase/admin", () => ({
 }));
 vi.mock("../src/lib/intake/store", () => ({ realChatDeps: () => ({}) }));
 
-import { QUOTED_PRICE_FALLBACK } from "../src/lib/ai/price-guard";
+import { CHAT_PRICE_FALLBACK } from "../src/lib/intake/pace";
 import type { RunAiJobInput, RunAiJobResult } from "../src/lib/ai/run";
 import { chatInstructions, cleanReasons, readBudget, readChatData, splitAnswer, type OfferInfo } from "../src/lib/intake/format";
 import { parseChat } from "../src/lib/intake/validate";
@@ -238,8 +238,11 @@ describe("one chat turn", () => {
       recommendations: [{ offer: "custom_software", reason: "Usually $20,000" }],
     })));
     const result = await chatTurn(turn("Price?"), { store, runAi, scheduleBrief: vi.fn(), openTimes });
-    expect(result).toMatchObject({ reply: QUOTED_PRICE_FALLBACK, recommendations: [{ offer: "custom_software", reason: "" }] });
-    expect(saved[0].entries[1].text).toBe(QUOTED_PRICE_FALLBACK);
+    expect(result).toMatchObject({ reply: CHAT_PRICE_FALLBACK, recommendations: [{ offer: "custom_software", reason: "" }] });
+    expect(saved[0].entries[1].text).toBe(CHAT_PRICE_FALLBACK);
+    // The next step is the free review, never the paid session.
+    expect(CHAT_PRICE_FALLBACK).toMatch(/free plan review/);
+    expect(CHAT_PRICE_FALLBACK).not.toMatch(/Strategy Session/);
     expect(audits).toEqual([{ action: "ai.price_fallback", details: { job: "intake_chat", amounts: 2 } }]);
   });
 

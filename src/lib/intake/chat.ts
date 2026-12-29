@@ -13,7 +13,7 @@
 //      transcript after, so providers can cache the instructions;
 //   4. reads the reply and its JSON block (src/lib/intake/format.ts) and runs
 //      the price guard: a failed answer is asked for once more, then
-//      replaced by QUOTED_PRICE_FALLBACK, and the event is audited;
+//      replaced by CHAT_PRICE_FALLBACK, and the event is audited;
 //   5. saves the turn (transcript, budget, conversation id) and the
 //      recommendations on the Live plan;
 //   6. when the chat already belongs to a lead, rewrites the brief after the
@@ -25,14 +25,13 @@
 // Everything outside (database, AI, brief) comes in through `deps`, so the
 // tests can pass pretend ones: tests/intake-chat.test.ts.
 import "server-only";
-import { QUOTED_PRICE_FALLBACK } from "../ai/price-guard";
 import type { RunAiJobInput, RunAiJobResult } from "../ai/run";
 import type { AiMessage } from "../ai/providers";
 import {
   chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
-import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, chatIsOver, paceNote } from "./pace";
+import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_PRICE_FALLBACK, chatIsOver, paceNote } from "./pace";
 import { planCardText, type PlanCard } from "./plan-card";
 import type { ChatRequest } from "./validate";
 
@@ -279,7 +278,7 @@ export async function chatTurn(
     if (!check.ok) {
       // Twice over: the fixed line, and an audit entry (amounts and words
       // are not copied into the log, only how many there were).
-      reply = QUOTED_PRICE_FALLBACK;
+      reply = CHAT_PRICE_FALLBACK;
       await store.audit("ai.price_fallback", session.org_id, session.id,
         "The Intake Chat stated a price that is not listed twice; the fixed line was shown instead",
         { job: "intake_chat", amounts: check.offending.length });
