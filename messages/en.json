@@ -245,7 +245,14 @@
       "messagesBody": "{count, plural, =0 {No unread messages.} one {You have one unread conversation with the team.} other {You have # unread conversations with the team.}}",
       "latestUpdates": "Latest updates",
       "recentFiles": "Recent files",
-      "allFiles": "All files"
+      "allFiles": "All files",
+      "plan": "Your plan",
+      "planNote": "Someone on our team verifies everything with you before anything gets set up.",
+      "planQuoted": "Quoted by the team",
+      "call": "Your call with the team",
+      "callTime": "{date} at {time}",
+      "join": "Join video call",
+      "changeCall": "Change or cancel"
     },
     "projects": {
       "eyebrow": "Projects",
@@ -515,6 +522,15 @@
       "failed": "Invitation saved, but the email could not be sent. Try sending it again."
     },
     "revoked": "Invitation withdrawn.",
+    "call": {
+      "title": "Portal access",
+      "send": "Send portal invite",
+      "again": "Send the invite again",
+      "sending": "Sending…",
+      "hint": "Not invited yet. Once they accept, they can sign in and see their plan and this call.",
+      "invited": "Invited {date}. They haven’t accepted yet.",
+      "in": "They have access to the portal."
+    },
     "email": {
       "subjectOrg": "You're invited to join {org} on the MioDio portal",
       "subjectTeam": "You're invited to join the MioDio team",
@@ -2494,7 +2510,7 @@
     "brief": {
       "title": "Brief for the session host",
       "version": "Version {version}",
-      "none": "No brief yet. It is written once the visitor confirms their email or books a Strategy Session.",
+      "none": "No brief yet. It is written once the visitor books a call from the chat or confirms their email.",
       "writtenBy": "Written by {model} · {prompt} · {date}",
       "template": "Filled from the template (the AI was paused) · {date}",
       "recommended": "Recommended",

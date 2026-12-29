@@ -88,6 +88,20 @@ export async function finishLeadSignup(userId: string, refCode: string | null = 
   }
 }
 
+// Called after someone accepted a team invitation. When they are the first
+// person of a lead (it was made by their booking, so nobody was in it yet),
+// whoever referred them gets the credit now, as for any other new lead.
+// Never throws: attributeReferral only logs its problems.
+export async function creditInvitedLead(invitationId: string, userId: string, refCode: string | null): Promise<void> {
+  if (!process.env.SUPABASE_SECRET_KEY) return;
+  const db = createAdminClient();
+  const { data } = await db.from("invitations").select("org_id, organizations(status)").eq("id", invitationId).maybeSingle();
+  const invite = data as { org_id: string | null; organizations: { status: string } | null } | null;
+  if (!invite?.org_id || invite.organizations?.status !== "lead") return;
+  const { count } = await db.from("org_members").select("user_id", { count: "exact", head: true }).eq("org_id", invite.org_id);
+  if (count === 1) await attributeReferral(db, invite.org_id, userId, refCode);
+}
+
 // Saves one Cal.com booking event. See capture_record_booking.
 export async function recordBooking(
   db: SupabaseClient,
@@ -115,6 +129,19 @@ export async function recordChatReview(
     p_name: b.attendeeName, p_email: b.attendeeEmail, p_host_email: b.hostEmail, p_host_name: b.hostName,
   })) as { booking_id: string; org_id: string | null; needs_account: boolean };
   return { result: "created", ...saved };
+}
+
+// A plan review booked on Cal.com itself, without a chat: the person becomes a
+// lead, as on our own booking page. A repeat changes nothing. See calendar_record_call.
+export async function recordPlanReview(
+  db: SupabaseClient,
+  b: { uid: string; eventTypeId: string | null; starts: string | null; ends: string | null; attendeeName: string | null; attendeeEmail: string | null; hostEmail: string | null; hostName: string | null },
+): Promise<Awaited<ReturnType<typeof recordBooking>>> {
+  const saved = check(await db.rpc("calendar_record_call", {
+    p_uid: b.uid, p_event_type_id: b.eventTypeId, p_starts: b.starts, p_ends: b.ends,
+    p_name: b.attendeeName, p_email: b.attendeeEmail, p_host_email: b.hostEmail, p_host_name: b.hostName,
+  })) as { booking_id: string; org_id: string | null };
+  return { result: "created", needs_account: false, ...saved };
 }
 
 export { check };

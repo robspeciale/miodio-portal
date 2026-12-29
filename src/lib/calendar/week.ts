@@ -3,6 +3,7 @@ import "server-only";
 import { getAuth } from "../auth/session";
 import { can } from "../auth/permissions";
 import type { Brief } from "../intake/brief";
+import { portalAccess, type PortalAccess } from "../invitations/access";
 import { googleSettings } from "./google";
 import { realCalendar } from "./real";
 import { addDays, inTeamZone, momentOf, mondayOf, type Busy, type CalendarRules, type Span } from "./rules";
@@ -16,6 +17,7 @@ export type WeekCall = {
   declined: boolean;   // the visitor said "No" to the invitation
   waiting: boolean;    // Google Calendar has not heard about the last change yet
   pains: string[]; offers: string[];
+  portal: PortalAccess | null; // can they sign in? null: not this person's to see
 };
 export type WeekEvent = { id: string; title: string | null; host: string; span: Span; allDay: boolean };
 export type Person = { id: string; name: string; googleEmail: string; takesCalls: boolean; working: boolean };
@@ -59,6 +61,8 @@ export async function loadWeek(wanted: unknown): Promise<Week> {
     supabase.from("lead_briefs").select("org_id, brief").in("org_id", orgs).order("version", { ascending: false }),
   ]) : [{ data: [] }, { data: [] }];
   const nameOf = new Map(((names.data ?? []) as { id: string; name: string }[]).map((o) => [o.id, o.name]));
+  // Only for companies this person may open: they are the ones who may invite.
+  const access = await portalAccess([...nameOf.keys()]);
   const briefOf = (org: string | null) => ((briefs.data ?? []) as { org_id: string; brief: Brief }[]).find((b) => b.org_id === org)?.brief;
 
   const visible = new Set(rows.map((r) => r.cal_booking_uid));
@@ -75,6 +79,7 @@ export async function loadWeek(wanted: unknown): Promise<Week> {
         declined: inGoogle.get(r.cal_booking_uid)?.declined ?? false,
         waiting: r.cal_event_type_id === "portal" && !r.google_synced_at,
         pains: (brief?.pain_points ?? []).slice(0, 4), offers: (brief?.recommended ?? []).map((o) => o.name).slice(0, 5),
+        portal: (r.org_id && access.get(r.org_id)) || null,
       };
     }),
     // Titles only for the calendar's owner: for everyone else it says "Busy".

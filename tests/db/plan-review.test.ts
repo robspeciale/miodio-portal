@@ -29,7 +29,7 @@ describe.skipIf(!ADMIN_URL)("the free plan review", () => {
     }
   });
 
-  it("a new visitor: confirmed at once, tied to the chat, and the chat remembers the email", async () => {
+  it("a new visitor: confirmed at once, tied to the chat and to a new lead, and the chat remembers the email", async () => {
     const out = await server(async (q) => {
       const r = await save(q);
       return {
@@ -38,8 +38,8 @@ describe.skipIf(!ADMIN_URL)("the free plan review", () => {
         chat: await one(q, "select email, status from public.intake_sessions where id = $1", [SESSION]),
       };
     }, chat());
-    expect(out.r).toMatchObject({ org_id: null, needs_account: true });
-    expect(out.booking).toEqual({ booking_type: "plan_review", status: "confirmed", intake_session_id: SESSION, org_id: null, host_id: U.manager1 });
+    expect(out.r).toMatchObject({ org_id: expect.any(String), needs_account: false });
+    expect(out.booking).toEqual({ booking_type: "plan_review", status: "confirmed", intake_session_id: SESSION, org_id: out.r.org_id, host_id: U.manager1 });
     expect(out.chat).toEqual({ email: "new.person@example.test", status: "finished" });
   });
 

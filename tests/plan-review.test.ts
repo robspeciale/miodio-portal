@@ -143,7 +143,7 @@ describe("booking the plan review", () => {
   const booking = { uid: "a".repeat(32), eventTypeId: "portal" as const, starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: "h@example.test", hostName: "Host" };
   type No = Extract<BookResult, { ok: false }>;
 
-  function setup({ session = row(), open = [T1, T2] as string[] | null, result = null as No | null, needsAccount = false } = {}) {
+  function setup({ session = row(), open = [T1, T2] as string[] | null, result = null as No | null } = {}) {
     const lines: TranscriptEntry[] = [];
     // Books by saving, like the real one; `result` is a "no" instead.
     const book: BookDeps["calendar"]["book"] = async (_review, save) => result ?? { ok: true, booking, saved: await save(booking) };
@@ -152,10 +152,10 @@ describe("booking the plan review", () => {
         loadSession: vi.fn(async (): Promise<SessionRow | null> => session),
         saveTurn: vi.fn(async (_s: string, _u: string, c: TurnChanges) => { lines.push(...c.entries); }),
         claimReview: vi.fn(async () => true), releaseReview: vi.fn(async () => {}),
-        saveReview: vi.fn(async () => ({ needsAccount })),
+        saveReview: vi.fn(async () => {}),
       },
       calendar: { openTimes: vi.fn(async () => open), book: vi.fn(book) as typeof book },
-      sendAccountLink: vi.fn(async () => "sent"), scheduleBrief: vi.fn(),
+      scheduleBrief: vi.fn(),
     } satisfies BookDeps;
     return { deps, lines };
   }
@@ -168,13 +168,6 @@ describe("booking the plan review", () => {
     expect(lines[1].text).toMatch(/^You're all set, Ana! Your free plan review is booked for Tuesday, January 5 at 9:00 AM CST\. The invitation is on its way to ana@example\.test\./);
     expect(deps.store.saveReview).toHaveBeenCalledOnce();
     expect(deps.scheduleBrief).toHaveBeenCalledWith(SESSION);
-    expect(deps.sendAccountLink).not.toHaveBeenCalled();
-  });
-
-  it("a visitor with no account gets the account link", async () => {
-    const { deps } = setup({ needsAccount: true });
-    await bookPlanReview(input, deps);
-    expect(deps.sendAccountLink).toHaveBeenCalledWith("ana@example.test");
   });
 
   it("someone else's chat is not found, and nothing is booked", async () => {
@@ -229,11 +222,10 @@ describe("booking the plan review", () => {
     }
   });
 
-  it("booked, but the chat line or the account email failed: the visitor still hears it is booked", async () => {
+  it("booked, but the chat line failed: the visitor still hears it is booked", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const { deps } = setup({ needsAccount: true });
+    const { deps } = setup();
     deps.store.saveTurn.mockRejectedValue(new Error("db down"));
-    deps.sendAccountLink.mockRejectedValue(new Error("mail down"));
     expect(await bookPlanReview(input, deps)).toMatchObject({ status: "booked" });
   });
 });
