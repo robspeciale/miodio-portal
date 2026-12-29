@@ -13,15 +13,14 @@ import { verifyTurnstile } from "../capture/turnstile";
 import { readEmail } from "../capture/validate";
 import { readPersonName, readStart, readTimeZone } from "../intake/validate";
 import { realCalendar } from "./real";
+import { mine, type MyCall } from "./my-call";
+import { canMove, isSession } from "./rules";
 import { calendarStore, check, isOn, type Call } from "./store";
 
-// What the visitor's page needs to know about their call.
-export type MyCall = { uid: string; starts: string; ends: string; name: string; email: string; meetUrl: string | null };
 export type BookAnswer =
   | { status: "booked"; call: MyCall }
   | { status: "taken" | "already" | "robot" | "busy" | "invalid" | "failed"; times?: string[] };
 
-const mine = (c: Call): MyCall => ({ uid: c.uid, starts: c.starts, ends: c.ends, name: c.name, email: c.email, meetUrl: c.meetUrl });
 const log = (what: string, error: unknown) => console.error(`calendar page ${what} failed`, (error as { code?: string })?.code ?? "unknown");
 
 export async function bookCall(input: { start: string; name: string; email: string; timeZone: string; token: string }): Promise<BookAnswer> {
@@ -50,7 +49,7 @@ export async function bookCall(input: { start: string; name: string; email: stri
     // team invites them to the portal when it wants to (Rob, 2026-12-27).
     const { uid, starts, ends } = done.call;
     const saved = await calendarStore(db).call(uid).catch(() => null); // has the video link by now
-    return { status: "booked", call: saved ? mine(saved) : { uid, starts, ends, name, email, meetUrl: null } };
+    return { status: "booked", call: saved ? mine(saved) : { uid, starts, ends, name, email, meetUrl: null, session: false, canMove: true, address: null } };
   } catch (error) {
     log("booking", error);
     return { status: "failed" };
@@ -66,7 +65,7 @@ async function comingCall(uid: unknown): Promise<Call | null> {
 export async function timesToMove(uid: string): Promise<string[] | null> {
   try {
     const call = await comingCall(uid);
-    return call && await realCalendar().timesFor(call);
+    return call && canMove(call) ? await realCalendar().timesFor(call) : null;
   } catch (error) {
     log("times", error);
     return null;
@@ -78,11 +77,11 @@ export async function moveMyCall(uid: string, start: string): Promise<BookAnswer
   if (!to) return { status: "invalid" };
   try {
     const call = await comingCall(uid);
-    if (!call) return { status: "failed" };
+    if (!call || !canMove(call)) return { status: "failed" };
     const calendar = realCalendar();
     if ((await calendar.moveByVisitor(call, to)) === "taken") return { status: "taken", times: (await calendar.timesFor(call)) ?? [] };
     const length = Date.parse(call.ends) - Date.parse(call.starts);
-    return { status: "booked", call: { ...mine(call), starts: to, ends: new Date(Date.parse(to) + length).toISOString() } };
+    return { status: "booked", call: { ...mine({ ...call, moved: true, starts: to }), ends: new Date(Date.parse(to) + length).toISOString() } };
   } catch (error) {
     log("move", error);
     return { status: "failed" };
@@ -92,7 +91,7 @@ export async function moveMyCall(uid: string, start: string): Promise<BookAnswer
 export async function cancelMyCall(uid: string): Promise<boolean> {
   try {
     const call = await comingCall(uid);
-    return !!call && await realCalendar().cancel(call, "the visitor");
+    return !!call && !isSession(call.kind) && await realCalendar().cancel(call, "the visitor");
   } catch (error) {
     log("cancel", error);
     return false;

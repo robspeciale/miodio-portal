@@ -106,24 +106,26 @@ describe("the chat's door to the calendar", () => {
 
   it("keeps the open times for a minute, and looks again after a booking", async () => {
     let time = 1_000_000;
-    const openTimes = vi.fn(async (): Promise<string[] | null> => [T1, T2]);
-    const calendar = reviewCalendar({ openTimes, book: async () => ({ ok: false }) }, () => time);
+    const all = (times: string[]) => ({ plan_review: times, clarity_remote: [T2], clarity_onsite: [] });
+    const openFor = vi.fn(async () => all([T1, T2]) as ReturnType<typeof all> | null);
+    const calendar = reviewCalendar({ openFor: openFor as never, book: async () => ({ ok: false }) }, () => time);
     await calendar.openTimes();
     expect(await calendar.openTimes()).toEqual([T1, T2]);
-    expect(openTimes).toHaveBeenCalledTimes(1);
+    expect(await calendar.sessionTimes()).toEqual({ remote: [T2], onsite: [] });
+    expect(openFor).toHaveBeenCalledTimes(1);
     time += 61_000;
     await calendar.openTimes();
-    expect(openTimes).toHaveBeenCalledTimes(2);
+    expect(openFor).toHaveBeenCalledTimes(2);
     expect(await calendar.book(review, async () => 1)).toEqual({ ok: false, reason: "refused" });
-    openTimes.mockResolvedValue(null);
+    openFor.mockResolvedValue(null);
     expect(await calendar.openTimes()).toBeNull(); // looked again, and "not available" is never kept
-    openTimes.mockRejectedValue(new Error("db down"));
+    openFor.mockRejectedValue(new Error("db down"));
     expect(await calendar.openTimes()).toBeNull();
   });
 
   it("never calls it booked when something broke on the way", async () => {
     const book = async <T,>(_start: string, _guest: unknown, save: (b: typeof booking) => Promise<T>) => ({ ok: true as const, call: booking, saved: await save(booking) });
-    const calendar = reviewCalendar({ openTimes: async () => [], book });
+    const calendar = reviewCalendar({ openFor: (async () => null) as never, book });
     expect(await calendar.book(review, async () => "saved")).toEqual({ ok: true, booking, saved: "saved" });
     expect(await calendar.book(review, async () => { throw new Error("db down"); })).toEqual({ ok: false, reason: "unsure" });
   });

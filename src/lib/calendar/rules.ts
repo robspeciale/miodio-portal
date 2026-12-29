@@ -18,18 +18,29 @@ export type CalendarRules = {
   gap: number;         // the break between two calls
   noticeHours: number; // the shortest notice for a booking
   daysAhead: number;   // how far ahead visitors can book
+  remoteMinutes: number;     // how long a paid Strategy Session is: by video,
+  onsiteMinutes: number;     // or at the client's place
+  onsiteNoticeHours: number; // the shortest notice for an onsite one (someone has to get there)
 };
+// What can be booked: the free plan review, or a paid Strategy Session. The
+// names are the booking types in the database.
+export type CallKind = "plan_review" | "clarity_remote" | "clarity_onsite";
+export const isSession = (kind: CallKind): boolean => kind !== "plan_review";
+// A paid session can be moved once, up to two days before (Terms of Service, 7.8).
+export const SESSION_MOVE_HOURS = 48;
+export const canMove = (call: { kind: CallKind; moved: boolean; starts: string }, now = Date.now()): boolean =>
+  !isSession(call.kind) || (!call.moved && Date.parse(call.starts) - now >= SESSION_MOVE_HOURS * 3_600_000);
 // What is already on someone's calendar. Calls keep a break around them;
 // other events only block their own time.
 export type Busy = { events: Span[]; calls: Span[] };
 
-const DEFAULTS: CalendarRules = { hours: {}, minutes: 20, gap: 10, noticeHours: 24, daysAhead: 21 };
+const DEFAULTS: CalendarRules = { hours: {}, minutes: 20, gap: 10, noticeHours: 24, daysAhead: 21, remoteMinutes: 90, onsiteMinutes: 180, onsiteNoticeHours: 120 };
 
 // Reads the saved rules defensively: anything odd falls back to the default,
 // and odd hours are dropped (closed is safer than wrongly open).
 export function readRules(value: unknown): CalendarRules {
   const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
-  const whole = (key: "minutes" | "gap" | "noticeHours" | "daysAhead", min: number, max: number) => {
+  const whole = (key: Exclude<keyof CalendarRules, "hours">, min: number, max: number) => {
     const n = v[key];
     return typeof n === "number" && Number.isInteger(n) && n >= min && n <= max ? n : DEFAULTS[key];
   };
@@ -48,7 +59,16 @@ export function readRules(value: unknown): CalendarRules {
     hours,
     minutes: whole("minutes", 10, 240), gap: whole("gap", 0, 120),
     noticeHours: whole("noticeHours", 0, 720), daysAhead: whole("daysAhead", 1, 60),
+    remoteMinutes: whole("remoteMinutes", 30, 480), onsiteMinutes: whole("onsiteMinutes", 30, 480),
+    onsiteNoticeHours: whole("onsiteNoticeHours", 0, 720),
   };
+}
+
+// The same rules with the length and notice of one kind of call.
+export function rulesFor(rules: CalendarRules, kind: CallKind): CalendarRules {
+  if (kind === "clarity_remote") return { ...rules, minutes: rules.remoteMinutes };
+  if (kind === "clarity_onsite") return { ...rules, minutes: rules.onsiteMinutes, noticeHours: Math.max(rules.noticeHours, rules.onsiteNoticeHours) };
+  return rules;
 }
 
 // Half-hour cells ("600", "630", ...) as stretches ([600, 660]), and back.

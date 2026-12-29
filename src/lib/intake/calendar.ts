@@ -1,7 +1,9 @@
 // The chat's door to the team's own booking calendar (src/lib/calendar/).
-// The chat only needs two things: the open times, and booking one of them.
+// The chat only needs two things: the open times (for the free plan review and
+// for a paid Strategy Session), and booking one of them.
 import "server-only";
 import { realCalendar } from "../calendar/real";
+import type { CallKind } from "../calendar/rules";
 import type { BookingCalendar, NewCall } from "../calendar/service";
 
 export type NewReview = { start: string; name: string; email: string; timeZone: string };
@@ -14,32 +16,43 @@ export type ReviewCalendar = {
   openTimes(): Promise<string[] | null>; // ISO times (UTC), soonest first; null: not available
   // `save` writes the booking on the lead. The database refuses it when the
   // time was taken a moment ago, so it is part of booking.
-  book<T>(review: NewReview, save: (booking: BookedReview) => Promise<T>): Promise<BookResult<T>>;
+  book<T>(review: NewReview, save: (booking: BookedReview) => Promise<T>, kind?: CallKind): Promise<BookResult<T>>;
 };
+// Where a Strategy Session happens, and the open times for each.
+export type Place = "remote" | "onsite";
+export type SessionTimes = Record<Place, string[]>;
+export type SessionCalendar = ReviewCalendar & { sessionTimes(): Promise<SessionTimes | null> };
+export const KIND = { remote: "clarity_remote", onsite: "clarity_onsite" } as const satisfies Record<Place, CallKind>;
 
 // The chat asks for the open times before every reply. Reading Google each
 // time would slow the chat down, so an answer is kept for a minute. Booking
 // itself always looks again.
 const KEEP_MS = 60_000;
-let kept: { times: string[]; until: number } | null = null;
+type Times = Record<CallKind, string[]>;
+let kept: { times: Times; until: number } | null = null;
 
-export function reviewCalendar(calendar: Pick<BookingCalendar, "openTimes" | "book"> = realCalendar(), now = Date.now): ReviewCalendar {
+export function reviewCalendar(calendar: Pick<BookingCalendar, "openFor" | "book"> = realCalendar(), now = Date.now): SessionCalendar {
+  async function all(): Promise<Times | null> {
+    if (kept && kept.until > now()) return kept.times;
+    try {
+      const times: Times | null = await calendar.openFor(["plan_review", "clarity_remote", "clarity_onsite"]);
+      kept = times && { times, until: now() + KEEP_MS };
+      return times;
+    } catch (error) {
+      console.error("open times failed", (error as { code?: string })?.code ?? "unknown");
+      return null;
+    }
+  }
   return {
-    async openTimes() {
-      if (kept && kept.until > now()) return kept.times;
-      try {
-        const times = await calendar.openTimes();
-        kept = times && { times, until: now() + KEEP_MS };
-        return times;
-      } catch (error) {
-        console.error("plan review times failed", (error as { code?: string })?.code ?? "unknown");
-        return null;
-      }
+    openTimes: async () => (await all())?.plan_review ?? null,
+    async sessionTimes() {
+      const times = await all();
+      return times && { remote: times.clarity_remote, onsite: times.clarity_onsite };
     },
-    async book(review, save) {
+    async book(review, save, kind) {
       kept = null; // whatever happens, the open times are about to change
       try {
-        const done = await calendar.book(review.start, review, save);
+        const done = await calendar.book(review.start, review, save, kind);
         return done.ok ? { ok: true, booking: done.call, saved: done.saved } : { ok: false, reason: "refused" };
       } catch (error) {
         console.error("plan review booking failed", (error as { code?: string })?.code ?? "unknown");

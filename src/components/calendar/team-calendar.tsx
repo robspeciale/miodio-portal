@@ -381,7 +381,7 @@ function HoursPanel({ week, rules, count, saved, onSave, onTakes }: {
   onSave: (rules: CalendarRules) => void; onTakes: (id: string, on: boolean) => void;
 }) {
   const t = useTranslations("calendar");
-  const choose = (key: "minutes" | "gap" | "noticeHours" | "daysAhead", options: [number, string][]) => (
+  const choose = (key: Exclude<keyof CalendarRules, "hours">, options: [number, string][]) => (
     <label className="flex items-center justify-between gap-3 border-b border-hair py-2.5 text-sm">
       {t(`rules.${key}`)}
       <select className="min-h-11 rounded-lg border border-hair bg-surface-2 px-2.5 text-base sm:text-sm" value={rules[key]} onChange={(e) => onSave({ ...rules, [key]: Number(e.target.value) })}>
@@ -404,6 +404,9 @@ function HoursPanel({ week, rules, count, saved, onSave, onTakes }: {
         {choose("gap", [[0, t("none")], ...[5, 10, 15, 30].map(minutes)])}
         {choose("noticeHours", [[4, t("hours", { count: 4 })], ...[1, 2, 3, 7].map((d): [number, string] => [d * 24, t("days", { count: d })])])}
         {choose("daysAhead", [7, 14, 21, 28, 42].map((d): [number, string] => [d, t("weeks", { count: d / 7 })]))}
+        {choose("remoteMinutes", [60, 90, 120, 150, 180].map(minutes))}
+        {choose("onsiteMinutes", [90, 120, 180, 240, 300].map(minutes))}
+        {choose("onsiteNoticeHours", [2, 3, 5, 7, 10].map((d): [number, string] => [d * 24, t("days", { count: d })]))}
       </div>
       {week.people.length > 0 && (
         <fieldset className="mt-5">

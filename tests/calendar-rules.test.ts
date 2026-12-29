@@ -51,7 +51,7 @@ describe("saved rules", () => {
   });
   it("odd values fall back, odd hours are closed, touching hours are joined", () => {
     expect(readRules({ hours: { 1: [[600, 660], [660, 720], [1, 2], "x"], 9: [[600, 660]] }, minutes: 0, gap: "10", noticeHours: 4, daysAhead: 900 }))
-      .toEqual({ hours: { 1: [[600, 720]] }, minutes: 20, gap: 10, noticeHours: 4, daysAhead: 21 });
+      .toEqual({ hours: { 1: [[600, 720]] }, remoteMinutes: 90, onsiteMinutes: 180, onsiteNoticeHours: 120, minutes: 20, gap: 10, noticeHours: 4, daysAhead: 21 });
   });
   it("cells and stretches turn into each other", () => {
     expect(spansOf(cellsOf([[600, 690], [840, 870]]))).toEqual([[600, 690], [840, 870]]);

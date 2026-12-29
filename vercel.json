@@ -3,7 +3,6 @@
   "crons": [
     { "path": "/api/jobs/digest", "schedule": "0 13 * * *" },
     { "path": "/api/jobs/vault-purge", "schedule": "0 8 * * *" },
-    { "path": "/api/jobs/release-holds", "schedule": "30 8 * * *" },
     { "path": "/api/jobs/ai-projection", "schedule": "0 7 * * *" },
     { "path": "/api/jobs/value-report", "schedule": "0 14 * * *" },
     { "path": "/api/jobs/referrals", "schedule": "0 9 * * *" },
@@ -11,6 +10,7 @@
     { "path": "/api/jobs/payouts", "schedule": "30 9 * * *" }
   ],
   "schedules": {
-    "calendar": { "schedule": "*/15 * * * *", "path": "/api/jobs/calendar", "requestMethod": "GET" }
+    "calendar": { "schedule": "*/15 * * * *", "path": "/api/jobs/calendar", "requestMethod": "GET" },
+    "release-holds": { "schedule": "*/5 * * * *", "path": "/api/jobs/release-holds", "requestMethod": "GET" }
   }
 }

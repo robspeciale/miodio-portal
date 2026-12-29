@@ -10,6 +10,8 @@ import { sendEmail, type Email } from "@/lib/email/resend";
 import { getStripe } from "./config";
 import { supabaseStore, type BillingStore } from "./store";
 import { calcomClient, type CalcomClient } from "./calcom-api";
+import { realCalendar } from "@/lib/calendar/real";
+import { isCallUid } from "@/lib/calendar/store";
 import { rewardsAfterDispute, rewardsAfterRefund, rewardsForPaidInvoice } from "@/lib/referrals/earn";
 import { supabaseReferralStore } from "@/lib/referrals/store";
 import { applyProposalCheckout } from "@/lib/agreements/proposal-pay";
@@ -40,6 +42,24 @@ export type BillingDeps = {
   proposals?: { checkout: (session: Stripe.Checkout.Session, event: string) => Promise<unknown> };
 };
 
+// Confirms or lets go of a held session where it was booked. A time on our own
+// calendar is confirmed there (the visitor gets the invitation then), and
+// letting it go takes nothing more than its new status, which releaseHold
+// sets. Everything else goes to Cal.com. The two kinds of id never look alike.
+export function bookingConfirmer(calendar: () => { confirm(uid: string): Promise<boolean> }, calcom: CalcomClient): CalcomClient {
+  return {
+    async confirm(uid) {
+      if (!isCallUid(uid)) return calcom.confirm(uid);
+      try {
+        return (await calendar().confirm(uid)) ? { ok: true } : { ok: false, code: "not_held" };
+      } catch (error) {
+        return { ok: false, code: errorCode(error) };
+      }
+    },
+    decline: async (uid, reason) => (isCallUid(uid) ? { ok: true } : calcom.decline(uid, reason)),
+  };
+}
+
 // The real outside world. Throws BillingNotConfigured without Stripe keys,
 // and an error without the Supabase secret key.
 export function billingDeps(): BillingDeps {
@@ -48,7 +68,7 @@ export function billingDeps(): BillingDeps {
   return {
     stripe: getStripe(),
     store: supabaseStore(db),
-    calcom: calcomClient(),
+    calcom: bookingConfirmer(() => realCalendar(db), calcomClient()),
     alert: alertAfter,
     email: (e) => sendEmail(e),
     now: () => new Date(),

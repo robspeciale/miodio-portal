@@ -8,7 +8,8 @@ vi.mock("server-only", () => ({}));
 
 import { googleCalendar, EVENTS_SCOPE } from "@/lib/calendar/google";
 import { bookingCalendar } from "@/lib/calendar/service";
-import { readRules } from "@/lib/calendar/rules";
+import { canMove, readRules } from "@/lib/calendar/rules";
+import type { CallKind } from "@/lib/calendar/rules";
 import type { Call, CalendarStore, Connection } from "@/lib/calendar/store";
 import type { Email } from "@/lib/email/resend";
 
@@ -61,7 +62,7 @@ function pretendGoogle() {
 }
 
 // ---- a pretend database ----
-const RULES = readRules({ hours: { 2: [[600, 660]], 3: [[600, 660]] }, minutes: 20, gap: 10, noticeHours: 24, daysAhead: 5 }); // Tue + Wed 10-11
+const RULES = readRules({ hours: { 2: [[600, 660]], 3: [[600, 660]] }, minutes: 20, gap: 10, noticeHours: 24, daysAhead: 5, remoteMinutes: 30, onsiteMinutes: 60, onsiteNoticeHours: 72 }); // Tue + Wed 10-11
 const T10 = "2027-01-05T15:00:00.000Z", T1030 = "2027-01-05T15:30:00.000Z", W10 = "2027-01-06T15:00:00.000Z", W1030 = "2027-01-06T15:30:00.000Z";
 const plus = (iso: string, minutes: number) => new Date(Date.parse(iso) + minutes * 60_000).toISOString();
 
@@ -84,7 +85,7 @@ function setup(hosts = ["h1"]) {
     connect: async () => {}, disconnect: async () => {},
     markBroken: async (id) => { const p = people.find((x) => x.userId === id)!; const first = !p.broken; p.broken = true; return first; },
     liveCalls: async (from) => calls.filter((c) => live(c) && Date.parse(c.ends) > from).map((c) => ({ ...c })),
-    unsynced: async () => calls.filter((c) => !c.syncedAt).map((c) => ({ ...c })),
+    unsynced: async () => calls.filter((c) => !c.syncedAt && c.status !== "held").map((c) => ({ ...c })),
     call: async (uid) => { const c = calls.find((x) => x.uid === uid); return c ? { ...c } : null; },
     change: async (id, to) => {
       const c = calls.find((x) => x.id === id)!;
@@ -102,6 +103,8 @@ function setup(hosts = ["h1"]) {
     },
     timeZone: async (id, timeZone) => { calls.find((x) => x.id === id)!.timeZone = timeZone; },
     reminded: async (id, which) => { calls.find((x) => x.id === id)![which === "day" ? "remindedDay" : "remindedHour"] = true; },
+    confirm: async (uid) => { const c = calls.find((x) => x.uid === uid && x.status === "held"); if (c) Object.assign(c, { status: "confirmed", syncedAt: null }); return !!c; },
+    movedByVisitor: async (id) => { calls.find((x) => x.id === id)!.moved = true; },
   };
   const calendar = bookingCalendar({
     store, google: googleCalendar(google.fetchFn, SETTINGS), now: () => now,
@@ -109,16 +112,18 @@ function setup(hosts = ["h1"]) {
   });
   const guest = { name: "Ana Diaz", email: "ana@example.test", timeZone: "America/Chicago" };
   // Books the way the chat does: the save writes the row, or the database refuses.
-  const book = (start: string) => calendar.book(start, guest, async (b) => {
+  // A Strategy Session is only held until it is paid for.
+  const book = (start: string, kind: CallKind = "plan_review", address: string | null = null) => calendar.book(start, guest, async (b) => {
     const c: Call = {
-      id: `row-${calls.length}`, uid: b.uid, orgId: "org", hostId: b.hostEmail.split("@")[0], hostName: b.hostName, status: "confirmed",
+      id: `row-${calls.length}`, uid: b.uid, orgId: "org", hostId: b.hostEmail.split("@")[0], hostName: b.hostName, status: kind === "plan_review" ? "confirmed" : "held",
+      kind, address, moved: false,
       starts: b.starts, ends: b.ends, name: guest.name, email: guest.email, timeZone: null, meetUrl: null, syncedAt: null,
       createdAt: new Date(now).toISOString(), remindedDay: false, remindedHour: false,
     };
     noDouble(c);
     calls.push(c);
     return "saved";
-  });
+  }, kind);
   return { google, people, calls, mail, store, calendar, book, events: (id = "h1") => google.of(key(id)) };
 }
 const event = (id: string, start: string, end: string, extra: object = {}): Item => ({ id, status: "confirmed", summary: "Dentist", start: { dateTime: start }, end: { dateTime: end }, ...extra });
@@ -212,6 +217,47 @@ describe("booking", () => {
     s.google.state.noMeet = true;
     expect((await s.book(T10)).ok).toBe(true);
     expect(s.calls[0]).toMatchObject({ syncedAt: "now", meetUrl: null });
+  });
+});
+
+describe("a paid Strategy Session", () => {
+  it("has its own length and notice, and is only held until it is paid for", async () => {
+    const s = setup();
+    // Half an hour by video fits twice; an hour onsite fits once, and needs three days: neither day has that.
+    expect(await s.calendar.openFor(["clarity_remote", "clarity_onsite"])).toEqual({ clarity_remote: [T10, T1030, W10, W1030], clarity_onsite: [] });
+    expect(await s.book(T10, "clarity_remote")).toMatchObject({ ok: true, call: { ends: plus(T10, 30) } });
+    expect(s.google.writes()).toHaveLength(0); // no invitation yet
+    await s.calendar.sync();
+    expect(s.google.writes()).toHaveLength(0);
+    expect(await s.calendar.openTimes()).not.toContain(T10); // but nobody else gets the time
+
+    expect(await s.calendar.confirm(s.calls[0].uid)).toBe(true);
+    expect(s.google.writes()[0].body).toMatchObject({ summary: "MioDio Strategy Session: Ana Diaz", attendees: [{ email: "ana@example.test" }] });
+    expect(s.calls[0]).toMatchObject({ status: "confirmed", syncedAt: "now", meetUrl: "https://meet.google.com/abc-defg-hij" });
+    expect(await s.calendar.confirm(s.calls[0].uid)).toBe(false); // nothing is held any more
+  });
+
+  it("onsite: the address is in the invitation, and there is no video link", async () => {
+    now = Date.parse("2027-01-02T12:00:00Z"); // three days ahead
+    const s = setup();
+    expect((await s.book(T10, "clarity_onsite", "1 Main St, Tampa")).ok).toBe(true);
+    await s.calendar.confirm(s.calls[0].uid);
+    const { body } = s.google.writes()[0];
+    expect(body).toMatchObject({ location: "1 Main St, Tampa", end: { dateTime: plus(T10, 60) } });
+    expect(body).not.toHaveProperty("conferenceData");
+  });
+
+  it("can be moved once by the visitor, with two days' notice", async () => {
+    const session = { kind: "clarity_remote" as const, moved: false, starts: W10 };
+    expect(canMove(session, now)).toBe(true); // 51 hours ahead
+    expect(canMove({ ...session, starts: T10 }, now)).toBe(false); // 27 hours ahead
+    expect(canMove({ ...session, moved: true }, now)).toBe(false);
+    expect(canMove({ kind: "plan_review", moved: true, starts: T10 }, now)).toBe(true);
+    const s = setup();
+    await s.book(W10, "clarity_remote");
+    await s.calendar.confirm(s.calls[0].uid);
+    expect(await s.calendar.moveByVisitor({ ...s.calls[0] }, W1030)).toBe("moved");
+    expect(s.calls[0].moved).toBe(true);
   });
 });
 

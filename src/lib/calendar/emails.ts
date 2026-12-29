@@ -5,24 +5,31 @@ import { brandedEmail } from "../email/templates/brand";
 import { portalUrl } from "../email/templates/layout";
 import type { Email } from "../email/resend";
 import { timeWords } from "./words";
+import { isSession, SESSION_MOVE_HOURS } from "./rules";
 import type { Call, Connection } from "./store";
 
 // "Your call is coming up": the day before, and again about an hour before.
 export function reminderEmail(call: Call, which: "day" | "hour"): Email {
   const when = timeWords(call.starts, call.timeZone);
   const manage = portalUrl(`/book/${call.uid}`);
+  const session = isSession(call.kind);
+  const what = session ? "Strategy Session" : "plan review";
   const { html, text } = brandedEmail({
-    preview: `Your plan review is ${when}.`,
-    eyebrow: "Plan review",
-    heading: "Your call is coming up",
+    preview: `Your ${what} is ${when}.`,
+    eyebrow: session ? "Strategy Session" : "Plan review",
+    heading: session ? "Your Strategy Session is coming up" : "Your call is coming up",
     greeting: `Hi ${call.name.trim().split(/\s+/)[0]},`,
-    paragraphs: ["Someone on our team will go over your plan with you and answer your questions. No prep needed."],
-    summary: [{ label: "When", value: when, strong: true }, { label: "Where", value: call.meetUrl ? "Google Meet" : "See your invitation" }],
-    button: call.meetUrl ? { label: "Join the video call", url: call.meetUrl } : { label: "See your call", url: manage },
-    notes: [`Need another time, or can't make it? Change or cancel here: ${manage}`],
+    paragraphs: [session
+      ? "We'll work through your business with you and fine-tune your plan to exactly what you need. If you can, have the people who do the daily work close by."
+      : "Someone on our team will go over your plan with you and answer your questions. No prep needed."],
+    summary: [{ label: "When", value: when, strong: true }, { label: "Where", value: call.address ?? (call.meetUrl ? "Google Meet" : "See your invitation") }],
+    button: call.meetUrl ? { label: "Join the video call", url: call.meetUrl } : { label: session ? "See your session" : "See your call", url: manage },
+    notes: [session
+      ? `You can move your session once, up to ${SESSION_MOVE_HOURS} hours before it starts: ${manage}. Questions? Write to sales@miodiollc.com.`
+      : `Need another time, or can't make it? Change or cancel here: ${manage}`],
   });
   return {
-    to: call.email, subject: `Reminder: your MioDio call is ${when}`, html, text,
+    to: call.email, subject: `Reminder: your MioDio ${session ? what : "call"} is ${when}`, html, text,
     // The time is in the key, so a call that moved gets fresh reminders.
     idempotencyKey: `call-reminder/${call.uid}/${which}/${call.starts}`,
   };

@@ -4,14 +4,11 @@
 // is confirmed instead (and confirming is retried here if Cal.com failed).
 // The work: releaseExpiredHolds in src/lib/billing/checkout.ts.
 //
-// Called by Vercel Cron (vercel.json) with "Authorization: Bearer
-// <CRON_SECRET>" (src/lib/jobs/cron-auth.ts).
-// Schedule: the Build spec asks for every 5 minutes ("*/5 * * * *"). Today
-// (Vercel Hobby plan) a cron job may run only once a day, and a more
-// frequent schedule makes the deployment FAIL, so vercel.json runs it daily
-// ("30 8 * * *") as a safety net. On Vercel Pro, change it to "*/5 * * * *".
-// Meanwhile Stripe's own checkout.session.expired event releases each
-// unpaid hold on time (the Checkout Session ends when the hold does).
+// Called by Vercel with "Authorization: Bearer <CRON_SECRET>"
+// (src/lib/jobs/cron-auth.ts), from "schedules" in vercel.json, like the
+// calendar job: the older "crons" may run only once a day on the Hobby plan.
+// Stripe's own checkout.session.expired event usually releases an unpaid hold
+// first; this job covers a hold that never got a payment page, or a lost event.
 // Safe to run twice: a released booking is no longer held.
 // Answers: 200 { ok, released, confirmed } | 401 | 503 (not set up) | 500.
 import { isCronRequest, jobAnswer } from "@/lib/jobs/cron-auth";

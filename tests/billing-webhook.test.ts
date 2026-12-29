@@ -8,8 +8,9 @@ import Stripe from "stripe";
 
 vi.mock("server-only", () => ({}));
 
+import { bookingConfirmer } from "../src/lib/billing/deps";
 import { processWebhook } from "../src/lib/billing/webhook";
-import { releaseExpiredHolds, startClarityCheckout } from "../src/lib/billing/checkout";
+import { completeClarityCheckout, letGoOfHold, releaseExpiredHolds, startClarityCheckout } from "../src/lib/billing/checkout";
 import { BOOKING_ID, ORG_A, ORG_LEAD, fakeDeps } from "./billing-fakes";
 
 const SECRET = "whsec_test_fake";
@@ -160,6 +161,63 @@ describe("Strategy Session Checkout", () => {
     w.db.bookings[0].stripe_checkout_session_id = "cs_new";
     await send(w, delivery("checkout.session.expired", { id: "cs_old", object: "checkout.session", metadata: { booking_id: BOOKING_ID } }));
     expect(w.db.bookings[0].status).toBe("held");
+  });
+});
+
+describe("a session picked in the website chat (our own calendar)", () => {
+  const portal = () => {
+    const w = fakeDeps();
+    Object.assign(w.db.bookings[0], { cal_event_type_id: "portal", cal_booking_uid: "a".repeat(32) });
+    return w;
+  };
+  const url = "https://app.example.test";
+
+  it("onsite is paid within half an hour too, with the onsite line", async () => {
+    const w = portal();
+    Object.assign(w.db.bookings[0], { booking_type: "clarity_onsite", approved_at: "2027-01-01T12:00:00.000Z", travel_included: true });
+    await startClarityCheckout(w.deps, BOOKING_ID, url);
+    expect(w.db.bookings[0].hold_expires_at).toBe("2027-01-01T12:31:00.000Z");
+    expect([...w.stripe.sessions.values()]).toHaveLength(1);
+  });
+
+  it("picking another time ends the old payment page, without an email", async () => {
+    const w = portal();
+    await startClarityCheckout(w.deps, BOOKING_ID, url);
+    expect(await letGoOfHold(w.deps, BOOKING_ID)).toBe(true);
+    expect(w.db.bookings[0]).toMatchObject({ status: "released", stripe_checkout_session_id: null });
+    expect([...w.stripe.sessions.values()][0].status).toBe("expired");
+    expect(w.emails).toHaveLength(0);
+  });
+
+  it("a hold that was just paid for is kept and confirmed", async () => {
+    const w = portal();
+    await startClarityCheckout(w.deps, BOOKING_ID, url);
+    Object.assign([...w.stripe.sessions.values()][0], { status: "complete", payment_status: "paid" });
+    expect(await letGoOfHold(w.deps, BOOKING_ID)).toBe(false);
+    expect(w.db.bookings[0]).toMatchObject({ status: "confirmed" });
+  });
+
+  it("paid after the time was let go: the host is told", async () => {
+    const w = portal();
+    await startClarityCheckout(w.deps, BOOKING_ID, url);
+    w.db.bookings[0].status = "released";
+    const session = { ...[...w.stripe.sessions.values()][0], status: "complete", payment_status: "paid" };
+    await completeClarityCheckout(w.deps, session as never, null);
+    expect(w.db.bookings[0].status).toBe("released");
+    expect(w.alerts).toContainEqual(expect.objectContaining({ type: "billingConfirmFailed", bookingId: BOOKING_ID }));
+  });
+
+  it("is confirmed on our own calendar, everything else in Cal.com", async () => {
+    const confirm = vi.fn(async () => true);
+    const calcom = { confirm: vi.fn(async () => ({ ok: true as const })), decline: vi.fn(async () => ({ ok: true as const })) };
+    const both = bookingConfirmer(() => ({ confirm }), calcom);
+    expect(await both.confirm("a".repeat(32))).toEqual({ ok: true });
+    expect(await both.decline("a".repeat(32), "x")).toEqual({ ok: true });
+    expect(calcom.confirm).not.toHaveBeenCalled();
+    await both.confirm("calUid1");
+    expect(calcom.confirm).toHaveBeenCalledWith("calUid1");
+    confirm.mockResolvedValue(false);
+    expect(await both.confirm("a".repeat(32))).toEqual({ ok: false, code: "not_held" });
   });
 });
 
