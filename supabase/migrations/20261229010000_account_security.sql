@@ -78,9 +78,12 @@ $$;
 --    The server passes the person it identified from their own verified
 --    sign-in. Only the changes listed here are accepted. The entry never
 --    holds an address, a key or a code.
+--    Answers true when an entry was written. Answers false for a Google
+--    connection that is already written down: the page Google sends people
+--    back to can be opened again, and that is not a new change.
 -- ---------------------------------------------------------------------
 create function public.account_security_log(p_user uuid, p_change text)
-returns void
+returns boolean
 language plpgsql security definer set search_path = ''
 as $$
 declare
@@ -108,6 +111,19 @@ begin
     raise exception 'No such person' using errcode = 'invalid_parameter_value';
   end if;
 
+  if p_change = 'google_connected' then
+    -- One at a time per person, so two requests at once cannot both write.
+    perform pg_advisory_xact_lock(hashtextextended('google_connected:' || p_user::text, 0));
+    if exists (
+      select 1 from public.audit_log a
+       where a.actor_id = p_user and a.action = 'account.google_connected'
+         and a.at >= (select max(i.created_at) from auth.identities i
+                       where i.user_id = p_user and i.provider = 'google')
+    ) then
+      return false;
+    end if;
+  end if;
+
   -- The team list keeps its own copy of the address; keep it in step.
   if p_change = 'email_changed' and v_email is not null then
     update public.staff_members set email = v_email
@@ -124,6 +140,7 @@ begin
      null, 'account.' || p_change, 'account', p_user::text,
      v_summary, v_addr.ip, v_addr.source,
      left(private.request_header('user-agent'), 400), '{}'::jsonb);
+  return true;
 end;
 $$;
 revoke all on function public.account_security_log(uuid, text) from public, anon, authenticated;

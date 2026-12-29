@@ -1,7 +1,7 @@
 // Does this person need a (new) set of recovery codes? Yes when they have
-// none, or when the set is older than every app and key they have now: that
-// happens after a recovery code removed the old ones. Adding a second app or
-// key does not cancel the codes the person already saved.
+// none, or when one of the set was used: using a code removes every app and
+// key, so the person is starting over and gets a full set again. Adding or
+// removing an app or key does not cancel the codes the person already saved.
 // null: could not find out just now. Never treat that as "yes": making a new
 // set would cancel a good one. Server only.
 import "server-only";
@@ -13,10 +13,8 @@ type Supabase = Awaited<ReturnType<typeof getAuth>>["supabase"];
 export async function recoveryCodesDue(supabase: Supabase): Promise<boolean | null> {
   const [{ apps, keys }, { data: codes, error }] = await Promise.all([
     myMethods(supabase),
-    supabase.rpc("recovery_codes_status").single<{ created_at: string | null }>(),
+    supabase.rpc("recovery_codes_status").single<{ total: number; remaining: number }>(),
   ]);
   if (error || apps.length + keys.length === 0) return null;
-  if (!codes.created_at) return true;
-  const oldest = Math.min(...[...apps, ...keys].map((m) => Date.parse(m.created_at)));
-  return Date.parse(codes.created_at) < oldest;
+  return codes.total === 0 || codes.remaining < codes.total;
 }

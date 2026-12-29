@@ -19,8 +19,9 @@ export type SecurityChange =
 // to the server's log and never shown as if the change had failed.
 export async function recordChange(userId: string, change: SecurityChange): Promise<void> {
   try {
-    const { error } = await createAdminClient().rpc("account_security_log", { p_user: userId, p_change: change });
+    const { data, error } = await createAdminClient().rpc("account_security_log", { p_user: userId, p_change: change });
     if (error) console.error("account_security_log failed", change, error.code);
+    if (data === false) return; // already written down, so no second alert
   } catch {
     console.error("account_security_log failed", change);
   }

@@ -61,6 +61,22 @@ describe.skipIf(!ADMIN_URL)("account security", () => {
     }
   });
 
+  it("writes a Google connection down once, and again only after a new one", async () => {
+    await h.db.query("begin");
+    try {
+      const connect = (at: string) => h.db.query(`insert into auth.identities (id, user_id, provider, created_at) values (gen_random_uuid(), $1, 'google', ${at})`, [U.ownerA]);
+      const write = async () => (await h.db.query(log(U.ownerA, "google_connected"))).rows[0].account_security_log;
+      await connect("now() - interval '1 minute'");
+      expect(await write()).toBe(true);
+      expect(await write()).toBe(false); // the page was opened again
+      await h.db.query("delete from auth.identities where user_id = $1", [U.ownerA]);
+      await connect("now() + interval '1 minute'"); // disconnected, then connected anew
+      expect(await write()).toBe(true);
+    } finally {
+      await h.db.query("rollback");
+    }
+  });
+
   it("refuses changes and people it does not know", async () => {
     expect(await as("server", "aal1", (q) => fails(q(log(U.ownerA, "made_admin"))))).toMatch(/Unknown security change/);
     expect(await as("server", "aal1", (q) => fails(q(log("00000000-0000-4000-8000-0000000000ff", "key_added"))))).toMatch(/No such person/);
