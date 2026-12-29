@@ -16,6 +16,7 @@ import { redirect } from "next/navigation";
 import { guardPage } from "@/lib/auth/session";
 import { homeFor } from "@/lib/auth/route-for";
 import { needsConfirm, pendingEmailChange, readEdit } from "@/lib/auth/fresh";
+import { securityKeysOn } from "@/lib/auth/security-keys";
 import { myMethods, type Method } from "@/lib/auth/two-factor";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { AccountFrame, inTeamPortal } from "@/components/account/account-frame";
@@ -156,11 +157,14 @@ export default async function SecurityPage({ searchParams }: PageProps<"/account
             {edit === "app" && <AddApp />}
           </Row>
 
-          <Row icon={<KeyIcon />} title={t("keyTitle")} detail={t("keyBody")}
-            action={edit !== "key" && editLink("key", t("keyAdd"))}>
-            {keys.length > 0 && <ul className="flex flex-col gap-2">{keys.map((k) => methodItem(k, "key"))}</ul>}
-            {edit === "key" && <AddKey />}
-          </Row>
+          {/* Hidden where Supabase does not offer it; keys already added always show. */}
+          {(securityKeysOn() || keys.length > 0) && (
+            <Row icon={<KeyIcon />} title={t("keyTitle")} detail={t("keyBody")}
+              action={securityKeysOn() && edit !== "key" && editLink("key", t("keyAdd"))}>
+              {keys.length > 0 && <ul className="flex flex-col gap-2">{keys.map((k) => methodItem(k, "key"))}</ul>}
+              {securityKeysOn() && edit === "key" && <AddKey />}
+            </Row>
+          )}
 
           {/* Recovery codes: only useful with a second step to recover from. */}
           {twoStep > 0 && (
