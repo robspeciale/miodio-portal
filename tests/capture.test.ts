@@ -82,6 +82,18 @@ describe("CORS", () => {
     expect(checkOrigin("http://localhost:3001", "development")).toBe("allowed");
     expect(checkOrigin("http://localhost:3002", "development")).toBe("forbidden");
   });
+  it("lets a preview of the website in on the test site only", () => {
+    const preview = "https://preview.example";
+    vi.stubEnv("TEST_SITE_ORIGINS", `${preview}, http://not-secure.example`);
+    // The live portal has no test tools: the setting alone opens nothing.
+    vi.stubEnv("PORTAL_TEST_TOOLS", "");
+    expect(checkOrigin(preview, "production")).toBe("forbidden");
+    vi.stubEnv("PORTAL_TEST_TOOLS", "1");
+    expect(checkOrigin(preview, "production")).toBe("allowed");
+    expect(checkOrigin(`${preview}.evil.example`, "production")).toBe("forbidden");
+    expect(checkOrigin("http://not-secure.example", "production")).toBe("forbidden");
+    vi.unstubAllEnvs();
+  });
   it("answers an allowed site with its own origin, and others with nothing", () => {
     expect(corsHeaders("https://miodiollc.com", "production")).toMatchObject({
       "Access-Control-Allow-Origin": "https://miodiollc.com",
