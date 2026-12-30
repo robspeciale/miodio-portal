@@ -34,6 +34,7 @@ import {
 import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_CLOSING_PAY, CHAT_CLOSING_SESSION, CHAT_PRICE_FALLBACK, chatIsOver, paceNote } from "./pace";
 import { checkoutFor, type Checkout, type Shop } from "./checkout";
 import { planCardText, type PlanCard } from "./plan-card";
+import { soFarNote, updateSoFar, type SoFar } from "./so-far";
 import type { ChatRequest } from "./validate";
 
 export const FIT_RULES_KEY = "intake_chat.fit_rules";
@@ -47,6 +48,7 @@ export type TranscriptEntry = {
   text: string;
   at: string;
   plan?: PlanCard; // "Your plan", shown under this reply
+  soFar?: SoFar; // the live card beside the chat, when this reply changed it
   offerBooking?: true; // their choices (pay, book, or the open times) were shown under this reply
 };
 
@@ -108,6 +110,7 @@ export type ChatResult =
       alternatives?: { offer: string; name: string; reason: string; listedPriceCents?: number }[];
       askBudget?: true;
       plan?: PlanCard;
+      soFar?: SoFar; // the whole live card, when this reply changed it
       // With offerBooking: the open times. Empty when the calendar has none or
       // cannot be reached: the page then shows the name and email form.
       offerBooking?: true;
@@ -257,7 +260,8 @@ export async function chatTurn(
   }
 
   //    Otherwise ask the AI, with a reminder about length when it is time.
-  const note = [paceNote(visitorMessages), shownNote(session, times.length > 0, canPay)].filter(Boolean).join("\n") || null;
+  const card = session.transcript.findLast((e) => e.soFar)?.soFar ?? null;
+  const note = [paceNote(visitorMessages), shownNote(session, times.length > 0, canPay), card && soFarNote(card)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
@@ -317,12 +321,15 @@ export async function chatTurn(
   // A plan always comes with the times (or the form); a booked review is not offered again.
   const offerBooking = (data.offerBooking || data.plan !== null) && canOffer;
 
+  const soFar = updateSoFar(card, data.soFar);
+
   // 5. Save the turn and the plan.
   await store.saveTurn(session.id, input.userId, {
     ...base,
     entries: [visitor, {
       role: "assistant", text: reply, at: now(),
       ...(data.plan ? { plan: data.plan } : {}),
+      ...(soFar ? { soFar } : {}),
       ...(offerBooking ? { offerBooking: true as const } : {}),
     }],
     ...(data.budget && !input.budget ? { budget: { low_cents: data.budget.lowCents, high_cents: data.budget.highCents } } : {}),
@@ -344,6 +351,7 @@ export async function chatTurn(
     ...(data.alternatives ? { alternatives: forSite(data.alternatives, offers) } : {}),
     ...(data.askBudget && !hasBudget ? { askBudget: true as const } : {}),
     ...(data.plan ? { plan: data.plan } : {}),
+    ...(soFar ? { soFar } : {}),
     ...(offerBooking ? choices(data.plan) : {}),
   };
 }

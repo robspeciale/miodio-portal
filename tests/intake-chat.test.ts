@@ -101,7 +101,7 @@ describe("answer format", () => {
     expect(data).toEqual({
       recommendations: [{ offer: "ai_fibers", reason: "Built for you" }],
       alternatives: [{ offer: "custom_software", reason: "" }],
-      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true, plan: null,
+      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true, plan: null, soFar: undefined,
     });
     expect(readBudget({ low: 5000, high: null })).toEqual({ lowCents: 500000, highCents: null });
     expect(readBudget({ low: 5000, high: 100 })).toBeNull();
