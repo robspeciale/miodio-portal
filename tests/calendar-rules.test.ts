@@ -1,7 +1,7 @@
 // The booking calendar's rules: open hours, breaks, notice, holidays, and
 // the days the clocks change.
 import { describe, expect, it } from "vitest";
-import { cellsOf, inTeamZone, isHoliday, momentOf, mondayOf, openSlots, readRules, spansOf, type Busy } from "@/lib/calendar/rules";
+import { cellsOf, inTeamZone, isClosed, isHoliday, momentOf, mondayOf, openSlots, readRules, spansOf, type Busy } from "@/lib/calendar/rules";
 
 const at = (iso: string) => Date.parse(iso);
 const iso = (list: number[]) => list.map((t) => new Date(t).toISOString().slice(0, 16));
@@ -40,8 +40,22 @@ describe("open times", () => {
     const fridays = { ...tuesday, hours: { 5: [[600, 630]] as [number, number][] } };
     expect(iso(openSlots(fridays, FREE, at("2026-12-23T12:00:00Z")))).toEqual([]); // Christmas is that Friday
     expect(iso(openSlots({ ...fridays, daysAhead: 16 }, FREE, at("2026-12-23T12:00:00Z")))).toEqual(["2027-01-08T15:00"]); // and so is New Year's Day
-    expect(isHoliday("2027-11-25")).toBe(true); // Thanksgiving
-    expect(isHoliday("2027-11-18")).toBe(false);
+  });
+
+  it("knows every US national holiday, and the workday taken for one on a weekend", () => {
+    const closed = (year: number) => Array.from({ length: 366 }, (_, n) => new Date(Date.UTC(year, 0, 1 + n)).toISOString().slice(0, 10))
+      .filter((day) => day.startsWith(String(year)) && isHoliday(day)).map((day) => day.slice(5));
+    // As published by the US Office of Personnel Management. 2027: Juneteenth is a Saturday (so also
+    // Friday June 18), July 4 a Sunday (also Monday the 5th), Christmas a Saturday (also Friday the 24th),
+    // and New Year's Day 2028 a Saturday (so Friday December 31).
+    expect(closed(2027)).toEqual(["01-01", "01-18", "02-15", "05-31", "06-18", "06-19", "07-04", "07-05", "09-06", "10-11", "11-11", "11-25", "12-24", "12-25", "12-31"]);
+    expect(closed(2026)).toEqual(["01-01", "01-19", "02-16", "05-25", "06-19", "07-03", "07-04", "09-07", "10-12", "11-11", "11-26", "12-25"]);
+  });
+
+  it("never on a weekend, even when weekend hours are saved", () => {
+    const weekend = { ...tuesday, daysAhead: 14, hours: { 6: [[600, 720]], 7: [[600, 720]] } as typeof tuesday.hours };
+    expect(openSlots(weekend, FREE, NOW)).toEqual([]);
+    expect(["2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"].map(isClosed)).toEqual([false, true, true, false]); // Friday to Monday
   });
 });
 
