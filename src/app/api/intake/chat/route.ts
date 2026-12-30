@@ -7,7 +7,7 @@
 //   body:    { intakeSessionId?, message, answers?, budget?, recommendations?,
 //              referralCode?, trafficSource?, turnstileToken }
 //   200 { ok: true, mode: "ai", intakeSessionId, livePlanId, reply,
-//         recommendations?, alternatives?, askBudget?, offerBooking?,
+//         recommendations?, alternatives?, askBudget?, soFar?, offerBooking?,
 //         bookingTimes?, checkout? }
 //   200 { ok: true, mode: "scripted", intakeSessionId, livePlanId }
 //        the AI is paused: the site runs its scripted chat (never an error)

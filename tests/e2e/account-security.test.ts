@@ -327,6 +327,9 @@ describe.skipIf(!SUPABASE_URL)("account security, end to end", () => {
     await page.goto(SECURITY);
     await page.getByRole("listitem").filter({ hasText: "My laptop" }).getByRole("button", { name: "Remove" }).click();
     await page.getByRole("button", { name: "Yes, remove" }).click();
+    // Wait for the final page: the removal also renews the sign-in cookies, and
+    // that late answer would sign this browser back in after they are cleared.
+    await page.waitForURL("**?done=key-removed");
     await expect.poll(() => audited("key")).toEqual(["key_added", "app_added", "key_removed"]);
     await page.context().clearCookies();
     await signIn(page, address("key"));

@@ -38,6 +38,7 @@ export type ChatData = {
   askBudget: boolean;
   offerBooking: boolean; // show the open times for the free plan review
   plan: PlanCard | null; // "Your plan", once the visitor likes the recommendation
+  soFar: unknown; // news for the live card beside the chat, checked by updateSoFar (so-far.ts)
 };
 
 const MAX_ITEMS = 4; // at most 4 recommendations (and 4 alternatives) per plan
@@ -79,7 +80,7 @@ export function catalogText(offers: OfferInfo[]): string {
 export const CHAT_FORMAT = `ANSWER FORMAT (required for every reply)
 First write your reply to the visitor as plain text. Everything you write outside the JSON block goes straight to the visitor, so write only the finished reply, once: no notes to yourself, no corrections, no second version. Then end with exactly one fenced JSON block, like this:
 \`\`\`json
-{"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false, "plan": {"items": [{"offer": "<catalog key>", "does": ["<one short line>", "<one short line>"]}], "verify": ["<one short line>"]}}
+{"recommendations": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "alternatives": [{"offer": "<catalog key>", "reason": "<one short sentence>"}], "budget": {"low": 3000, "high": 6000}, "askBudget": false, "offerBooking": false, "plan": {"items": [{"offer": "<catalog key>", "does": ["<one short line>", "<one short line>"]}], "verify": ["<one short line>"]}, "soFar": {"business": "<short line>", "leak": "<short line>", "fibers": [{"name": "<short name>", "why": "<short line>"}]}}
 \`\`\`
 Rules for the JSON block:
 - "recommendations" and "alternatives": include them only in a reply that recommends, and then give the full current list (at most 4 each). Leave them out otherwise.
@@ -89,7 +90,11 @@ Rules for the JSON block:
 - "askBudget": true when this reply asks for the budget comfort range.
 - "plan": only in the reply that shows the visitor their plan, after they said they like the recommendation (or are ready to book or buy), and again in full if it changes. "items": the services they said yes to, each with 2 to 4 lines under "does", at most 15 words each, starting with a verb and using their own examples. "verify": 1 to 3 short lines on what the team should check with them before the work starts, such as a tool to connect or a detail still unknown. No prices, amounts or dates anywhere in it: the portal adds the listed price itself.
 - "offerBooking": true when this reply shows the plan or invites them to take the next step (start now, a Strategy Session or the free plan review). Their choices then appear under your reply.
-- The JSON block is never shown to the visitor.`;
+- "soFar": a small card beside the chat, titled "Your plan", that fills in while they talk. Send it from your first reply on, whenever you learn something for it, with only the parts that changed. It is your notes in their words, not a recommendation, so fill it in even while it is too early to recommend, and do not mention the card in your reply. Stop sending it once you have recommended.
+  - "business": what they do and how big they are, at most 10 words, such as "Plumbing company, 6 people". Only what they told you.
+  - "leak": the one problem that costs them most so far, at most 10 words, such as "Missed calls while on a job".
+  - "fibers": automations we could build for a problem they told you about, the full current list each time, best first, at most 4. "name": what it does, at most 9 words, such as "Missed call, friendly text back right away". "why": the reason in their terms, at most 10 words, written to them as "you". Leave "fibers" out until they have named a problem, and send [] if none fit any more. No prices or amounts anywhere in "soFar".
+- The JSON block is never shown to the visitor as it is.`;
 
 // The full fixed instructions for the Intake Chat.
 export function chatInstructions(fitRules: string, offers: OfferInfo[]): string {
@@ -158,6 +163,7 @@ export function readChatData(json: unknown, offers: OfferInfo[]): ChatData {
     askBudget: v.askBudget === true,
     offerBooking: v.offerBooking === true,
     plan: readPlanCard(v.plan, offers),
+    soFar: v.soFar,
   };
 }
 
