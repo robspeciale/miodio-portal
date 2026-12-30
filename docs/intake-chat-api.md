@@ -133,6 +133,24 @@ POST https://app.miodiollc.com/api/intake/contact
 
 Leave `phone` out when it is empty. The answer is `{ "ok": true, "reply": "Thanks, Ana! …" }`: show `reply` and take the form away. The portal saves the details on the chat, alerts the team's admins (Team > Leads > Website chats) and emails a new visitor their "set up your account" link. Sending it again corrects the details. The errors are the same as below, except that the body may be at most 4 KB and the limit is 10 an hour from one IP address.
 
+## All open times
+
+`bookingTimes` and `checkout.session.times` carry only a few times. The website's booking calendar shows every one, so it asks for them when it opens:
+
+```
+GET https://app.miodiollc.com/api/intake/times
+```
+
+```json
+{
+  "ok": true,
+  "times": { "review": ["2027-01-05T15:00:00.000Z"], "remote": ["2027-01-05T15:00:00.000Z"], "onsite": ["2027-01-11T14:00:00.000Z"] },
+  "minutes": { "review": 30, "remote": 90, "onsite": 180 }
+}
+```
+
+`review` is for the free call, the other two are for a Strategy Session. An empty list means no open times. No token, no sign-in and no Turnstile: it only reads open times, like the public booking page (`/book`). The limit is 60 looks per 10 minutes from one IP address. A `500` means the calendar can't be read right now: fall back to the times from the chat. Booking always checks the calendar again.
+
 ## Booking the plan review
 
 When the visitor taps a time, send it with their name and email. The portal checks the calendar again, books it, and answers with the line to show in the chat. **Only say "booked" when `status` is `booked`.**
