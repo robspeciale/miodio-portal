@@ -60,6 +60,7 @@ export type BookingRow = {
   org_id: string | null;
   booking_type: "clarity_remote" | "clarity_onsite" | "kickoff" | "plan_review";
   cal_booking_uid: string;
+  cal_event_type_id?: string | null; // "portal": booked on our own calendar
   starts_at: string;
   attendee_email: string;
   attendee_name: string;
@@ -279,7 +280,7 @@ const OFFER_COLS =
   "id, key, name, description, offer_type, pricing, list_price_cents, founding_price_cents, deposit_percent, " +
   "billing_interval, buy_online, stripe_product_id, stripe_price_id, stripe_card_price_id, tax_code, active, sort_order";
 const BOOKING_COLS =
-  "id, org_id, booking_type, cal_booking_uid, starts_at, attendee_email, attendee_name, host_id, status, " +
+  "id, org_id, booking_type, cal_booking_uid, cal_event_type_id, starts_at, attendee_email, attendee_name, host_id, status, " +
   "hold_expires_at, stripe_checkout_session_id, paid_at, approved_at, travel_included";
 
 export function supabaseStore(db: SupabaseClient): BillingStore {

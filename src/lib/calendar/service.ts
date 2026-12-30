@@ -19,7 +19,7 @@ import type { Email, SendResult } from "../email/resend";
 import { portalUrl } from "../email/templates/layout";
 import { reconnectEmail, reminderEmail } from "./emails";
 import { GoogleError, type Google, type GoogleEvent, type HostCalendar } from "./google";
-import { DAY_MS, isFree, openSlots, type Busy, type CalendarRules, type Span } from "./rules";
+import { DAY_MS, isFree, openSlots, isSession, rulesFor, SESSION_MOVE_HOURS, type Busy, type CalendarRules, type CallKind, type Span } from "./rules";
 import type { Call, CalendarStore, Connection } from "./store";
 
 export type CalendarDeps = {
@@ -133,12 +133,18 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
 
   // Portal -> Google, for one call. Throws when Google did not take it.
   async function push(api: HostCalendar, call: Call) {
-    if (call.status === "held" || call.status === "confirmed") {
+    // Not paid yet: the time is blocked here, but nobody gets an invitation.
+    if (call.status === "held") return;
+    if (call.status === "confirmed") {
+      const link = portalUrl(`/book/${call.uid}`);
+      const words = isSession(call.kind)
+        ? { title: `MioDio Strategy Session: ${call.name}`, description: "Your working session with the MioDio team, to fine-tune your plan to exactly what you need.\n\n"
+            + `You can move it once, up to ${SESSION_MOVE_HOURS} hours before: ${link}` }
+        : { title: `MioDio plan review: ${call.name}`, description: "A free call to go over your plan with someone on the MioDio team.\n\n"
+            + `Need another time, or can't make it? ${link}` };
       const event = await api.put({
-        uid: call.uid, starts: call.starts, ends: call.ends, email: call.email, name: call.name,
-        title: `MioDio plan review: ${call.name}`,
-        description: "A free call to go over your plan with someone on the MioDio team.\n\n"
-          + `Need another time, or can't make it? ${portalUrl(`/book/${call.uid}`)}`,
+        uid: call.uid, starts: call.starts, ends: call.ends, email: call.email, name: call.name, ...words,
+        ...(call.address ? { location: call.address } : {}),
       });
       await store.synced(call, event.meetUrl);
     } else {
@@ -168,18 +174,24 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
     return done;
   }
 
+  // The times a visitor can book, for each kind of call asked for: ISO,
+  // soonest first. One look at the calendars serves them all.
+  async function openFor<K extends CallKind>(kinds: K[]): Promise<Record<K, string[]> | null> {
+    const s = await lookAhead();
+    const hosts = s.hosts.filter((h) => h.person.takesCalls);
+    if (!hosts.length) return null;
+    return Object.fromEntries(kinds.map((kind) => {
+      const times = new Set(hosts.flatMap((h) => openSlots(rulesFor(s.rules, kind), busyOf(h, s.calls), now())));
+      return [kind, [...times].sort((a, b) => a - b).map((t) => new Date(t).toISOString())];
+    })) as Record<K, string[]>;
+  }
+
   return {
     look,
 
-    // The times a visitor can book: ISO, soonest first. Null when no
-    // calendar can be read right now.
-    async openTimes(): Promise<string[] | null> {
-      const s = await lookAhead();
-      const hosts = s.hosts.filter((h) => h.person.takesCalls);
-      if (!hosts.length) return null;
-      const times = new Set(hosts.flatMap((h) => openSlots(s.rules, busyOf(h, s.calls), now())));
-      return [...times].sort((a, b) => a - b).map((t) => new Date(t).toISOString());
-    },
+    // The open times. Null when no calendar can be read right now.
+    openFor,
+    openTimes: async (): Promise<string[] | null> => (await openFor(["plan_review"]))?.plan_review ?? null,
 
     // The times an existing call can move to (same host, so it stays on the same calendar).
     async timesFor(call: Call): Promise<string[] | null> {
@@ -188,21 +200,22 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
       if (!host) return null;
       // The call keeps its own length, which may differ from new calls'.
       const minutes = (Date.parse(call.ends) - Date.parse(call.starts)) / 60_000;
-      return openSlots({ ...s.rules, minutes }, busyOf(host, s.calls, call), now()).map((t) => new Date(t).toISOString()).filter((t) => t !== call.starts);
+      return openSlots({ ...rulesFor(s.rules, call.kind), minutes }, busyOf(host, s.calls, call), now()).map((t) => new Date(t).toISOString()).filter((t) => t !== call.starts);
     },
 
     // Books a time. `save` writes the booking (the chat and the booking page
     // each have their own way); the database refuses a double booking there.
-    async book<T>(start: string, guest: Guest, save: (call: NewCall) => Promise<T>): Promise<{ ok: true; call: NewCall; saved: T } | { ok: false }> {
+    async book<T>(start: string, guest: Guest, save: (call: NewCall) => Promise<T>, kind: CallKind = "plan_review"): Promise<{ ok: true; call: NewCall; saved: T } | { ok: false }> {
       const s = await lookAhead();
+      const rules = rulesFor(s.rules, kind);
       const at = Date.parse(start);
       const load = (h: Host) => s.calls.filter((c) => c.hostId === h.person.userId).length;
-      const hosts = s.hosts.filter((h) => h.person.takesCalls && openSlots(s.rules, busyOf(h, s.calls), now()).includes(at))
+      const hosts = s.hosts.filter((h) => h.person.takesCalls && openSlots(rules, busyOf(h, s.calls), now()).includes(at))
         .sort((a, b) => load(a) - load(b)); // whoever has the fewest calls coming up
       for (const { person } of hosts) {
         const call: NewCall = {
           uid: randomBytes(16).toString("hex"), eventTypeId: "portal",
-          starts: new Date(at).toISOString(), ends: new Date(at + s.rules.minutes * 60_000).toISOString(),
+          starts: new Date(at).toISOString(), ends: new Date(at + rules.minutes * 60_000).toISOString(),
           hostEmail: person.staffEmail, hostName: person.name,
         };
         let saved: T;
@@ -232,7 +245,9 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
       if (!times?.includes(start)) return "taken";
       const ends = new Date(Date.parse(start) + Date.parse(call.ends) - Date.parse(call.starts)).toISOString();
       try {
-        return (await change(call, { starts: start, ends }, "the visitor")) ? "moved" : "taken";
+        if (!(await change(call, { starts: start, ends }, "the visitor"))) return "taken";
+        await store.movedByVisitor(call.id);
+        return "moved";
       } catch (error) {
         if (isDoubleBooking(error)) return "taken";
         throw error;
@@ -255,6 +270,14 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
         if (isDoubleBooking(error)) return "taken";
         throw error;
       }
+    },
+
+    // A held session was paid for: it is on. Google hears about it now, which
+    // emails the invitation. False: the hold had already ended.
+    async confirm(uid: string): Promise<boolean> {
+      const done = await store.confirm(uid);
+      if (done) await pushSoon(uid);
+      return done;
     },
 
     cancel: (call: Call, by: string, author?: string) => change(call, null, by, author),

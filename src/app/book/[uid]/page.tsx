@@ -4,6 +4,7 @@
 import type { Metadata } from "next";
 import { io } from "next/cache";
 import { BookingPage } from "@/components/booking/booking-page";
+import { mine } from "@/lib/calendar/my-call";
 import { calendarStore, isOn } from "@/lib/calendar/store";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -17,6 +18,6 @@ export default async function Page({ params }: PageProps<"/book/[uid]">) {
   // An unknown address and a call that is over look the same.
   return (
     <BookingPage times={[]} minutes={minutes} gone={!live}
-      call={live ? { uid: call.uid, starts: call.starts, ends: call.ends, name: call.name, email: call.email, meetUrl: call.meetUrl } : null} />
+      call={live ? mine(call) : null} />
   );
 }

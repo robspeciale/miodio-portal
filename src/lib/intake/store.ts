@@ -19,7 +19,7 @@ import { underLimit } from "../capture/rate-limit";
 import type { BriefDeps, BriefSession, BriefStore } from "./brief";
 import { scheduleBrief } from "./brief";
 
-function check<T>(result: { data: T; error: { code?: string } | null }): T {
+export function check<T>(result: { data: T; error: { code?: string } | null }): T {
   if (result.error) throw Object.assign(new Error("intake store"), { code: result.error.code ?? "db_error" });
   return result.data;
 }
@@ -79,6 +79,14 @@ export async function bookedReview(sessionId: string, db: SupabaseClient): Promi
   return row ? new Date(row.starts_at).toISOString() : null;
 }
 
+// When this chat's Strategy Session is, once it is paid for (null: not yet).
+async function paidSession(sessionId: string, db: SupabaseClient): Promise<string | null> {
+  const row = check(await db.from("bookings").select("starts_at").eq("intake_session_id", sessionId)
+    .in("booking_type", ["clarity_remote", "clarity_onsite"]).not("paid_at", "is", null).in("status", ["held", "confirmed"])
+    .gt("ends_at", new Date().toISOString()).limit(1).maybeSingle()) as { starts_at: string } | null;
+  return row ? new Date(row.starts_at).toISOString() : null;
+}
+
 // The plan review times to show now; null when the calendar is not available.
 export async function reviewTimes(): Promise<string[] | null> {
   const open = await reviewCalendar().openTimes();
@@ -94,10 +102,11 @@ export function supabaseIntakeStore(db: SupabaseClient): IntakeStore {
           & { transcript: unknown; budget_range: string | null; contact_requested_at: string | null }) | null;
       if (!row) return null;
       const { budget_range, contact_requested_at, ...rest } = row;
+      const [review, session] = await Promise.all([bookedReview(id, db), paidSession(id, db)]);
       return {
         ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null,
         contact_left: contact_requested_at !== null,
-        review_starts_at: await bookedReview(id, db),
+        review_starts_at: review, paid_session_at: session,
       };
     },
     async startSession(userId, referralCode, trafficSource) {

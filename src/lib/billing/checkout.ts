@@ -5,7 +5,9 @@
 //      "held" (src/app/api/webhooks/calcom/route.ts).
 //   2. startClarityCheckout() makes a Stripe Checkout Session in payment
 //      mode, cards only (it settles at once), the booking id in metadata,
-//      expiring 30 minutes ahead (24 hours for an approved on-site session).
+//      expiring 30 minutes ahead (24 hours for an on-site session the team
+//      approved; one picked in the website chat is paid right away, so it
+//      also gets 30 minutes).
 //      The hold ends at the same time. No Stripe invoice is made (Rob,
 //      2026-12-14: no Stripe invoice fees); Stripe emails its receipt.
 //   3. Stripe sends checkout.session.completed (paid): completeClarityCheckout()
@@ -76,7 +78,7 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
 
   const settings = await store.settings();
   const org = booking.org_id ? await store.org(booking.org_id) : null;
-  const expires = new Date(deps.now().getTime() + (onsite ? ONSITE_HOLD_MS : REMOTE_HOLD_MS));
+  const expires = new Date(deps.now().getTime() + (onsite && booking.cal_event_type_id !== "portal" ? ONSITE_HOLD_MS : REMOTE_HOLD_MS));
   const meta = { booking_id: booking.id, kind: "clarity_session", ...(booking.org_id ? { org_id: booking.org_id } : {}) };
 
   const session = await stripe.checkout.sessions.create({
@@ -101,10 +103,15 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
   return session.url;
 }
 
-// Confirms a paid booking in Cal.com. On failure the booking stays held
+// Confirms a paid booking (in Cal.com, or on our own calendar: deps.ts). On failure the booking stays held
 // but paid (paid_at), the hold job tries again, and the host is alerted.
 async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<boolean> {
-  if (booking.status !== "held") return booking.status === "confirmed";
+  if (booking.status === "confirmed") return true;
+  if (booking.status !== "held") {
+    // Paid, but the time was let go or cancelled meanwhile: a person must sort it out.
+    deps.alert({ type: "billingConfirmFailed", bookingId: booking.id, orgId: booking.org_id });
+    return false;
+  }
   const result = await confirmWithRetry(deps.calcom, booking.cal_booking_uid);
   if (result.ok) {
     await deps.store.updateBooking(booking.id, { status: "confirmed" });
@@ -193,6 +200,36 @@ export async function releaseHold(deps: BillingDeps, booking: BookingRow): Promi
   if (!declined.ok) console.error("clarity decline failed", declined.code);
   await deps.store.updateBooking(booking.id, { status: "released" });
   await deps.email(releasedEmail(booking.attendee_email, booking.id)).catch((e) => console.error("release email failed", errorCode(e)));
+}
+
+// The visitor picks another time in the chat while a time is still held for
+// them: lets the old one go, without the "your hold ended" email. False when it
+// cannot be let go, because it was paid for after all.
+export async function letGoOfHold(deps: BillingDeps, bookingId: string): Promise<boolean> {
+  const booking = await deps.store.booking(bookingId);
+  if (!booking || booking.status === "released" || booking.status === "cancelled") return true;
+  if (booking.status !== "held" || booking.paid_at) return false;
+  const sessionId = booking.stripe_checkout_session_id;
+  if (sessionId) {
+    const session = await deps.stripe.checkout.sessions.retrieve(sessionId);
+    if (session.status === "complete") {
+      await completeClarityCheckout(deps, session, null);
+      return false;
+    }
+    if (session.status === "open") {
+      // First forget the session, so Stripe's "expired" message sends no email.
+      await deps.store.updateBooking(booking.id, { stripe_checkout_session_id: null });
+      try {
+        await deps.stripe.checkout.sessions.expire(sessionId); // refused by Stripe when it was just paid
+      } catch (error) {
+        await deps.store.updateBooking(booking.id, { stripe_checkout_session_id: sessionId });
+        throw error;
+      }
+    }
+  }
+  await deps.calcom.decline(booking.cal_booking_uid, "The visitor picked another time.");
+  await deps.store.updateBooking(booking.id, { status: "released" });
+  return true;
 }
 
 // checkout.session.expired: the visitor did not pay in time.

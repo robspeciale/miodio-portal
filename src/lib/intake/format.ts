@@ -50,14 +50,24 @@ export function money(cents: number): string {
   return `$${(cents / 100).toLocaleString("en-US", opts)}`;
 }
 
+// What an onsite Strategy Session costs in all: the session plus the onsite
+// extra, two lines in the catalog. Null when either is missing.
+export function onsiteCents(offers: OfferInfo[]): number | null {
+  const [session, extra] = ["clarity_onsite", "onsite_travel"].map((key) => offers.find((o) => o.key === key)?.priceCents ?? null);
+  return session !== null && extra !== null ? session + extra : null;
+}
+
 // The part of the instructions that lists the offers. Listed offers carry
 // their price; quoted ones say plainly that the team quotes them. This is
 // the ONLY place the model learns any price (Build spec, "No AI price for
 // quoted offers": AI features receive prices only for listed offers).
 export function catalogText(offers: OfferInfo[]): string {
-  const lines = offers.map((o) => {
-    const price = o.pricing === "listed" && o.priceCents !== null
-      ? `Listed price: ${money(o.priceCents)}.`
+  const onsite = onsiteCents(offers);
+  // The onsite extra is part of the onsite session's price, not a thing to sell.
+  const lines = offers.filter((o) => onsite === null || o.key !== "onsite_travel").map((o) => {
+    const cents = o.key === "clarity_onsite" && onsite !== null ? onsite : o.priceCents;
+    const price = o.pricing === "listed" && cents !== null
+      ? `Listed price: ${money(cents)}.`
       : "Quoted by the team after a Strategy Session: never give a price.";
     return `- ${o.key}: ${o.name}. ${o.description ?? ""} ${price}`.replace(/\s+/g, " ").trim();
   });
@@ -77,8 +87,8 @@ Rules for the JSON block:
 - Use only keys from the offer catalog, and only the services: a Strategy Session or a plan review is never listed as a recommendation. Never put a price or any amount in a reason. The visitor reads each reason on a card, so write it to them as "you" and "your", never as "he", "she", "they" or "the client".
 - "budget": only once the visitor has given a comfort range, in whole US dollars as they said it ("high": null means "over the low amount").
 - "askBudget": true when this reply asks for the budget comfort range.
-- "plan": only in the reply that shows the visitor their plan, after they said they like the recommendation (or are ready to book or buy), and again in full if it changes. "items": the services they said yes to, each with 2 to 4 lines under "does", at most 15 words each, starting with a verb and using their own examples. "verify": 1 to 3 short lines on what the team should check with them on the call, such as a tool to connect or a detail still unknown. No prices, amounts or dates anywhere in it: the portal adds the listed price itself.
-- "offerBooking": true when this reply shows the plan or invites them to pick a time for the free plan review. The open times then appear under your reply.
+- "plan": only in the reply that shows the visitor their plan, after they said they like the recommendation (or are ready to book or buy), and again in full if it changes. "items": the services they said yes to, each with 2 to 4 lines under "does", at most 15 words each, starting with a verb and using their own examples. "verify": 1 to 3 short lines on what the team should check with them before the work starts, such as a tool to connect or a detail still unknown. No prices, amounts or dates anywhere in it: the portal adds the listed price itself.
+- "offerBooking": true when this reply shows the plan or invites them to take the next step (start now, a Strategy Session or the free plan review). Their choices then appear under your reply.
 - The JSON block is never shown to the visitor.`;
 
 // The full fixed instructions for the Intake Chat.
@@ -159,7 +169,8 @@ export function visibleText(reply: string, data: ChatData): string {
 
 // Every listed figure in the catalog: the only prices the AI may state.
 export function listedCents(offers: OfferInfo[]): number[] {
-  return offers.flatMap((o) => (o.pricing === "listed" ? o.allowedCents : []));
+  const onsite = onsiteCents(offers);
+  return [...offers.flatMap((o) => (o.pricing === "listed" ? o.allowedCents : [])), ...(onsite === null ? [] : [onsite])];
 }
 
 // The price guard over one answer (src/lib/ai/price-guard.ts).

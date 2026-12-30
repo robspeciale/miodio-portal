@@ -45,7 +45,7 @@ describe("sideBySide", () => {
 });
 
 describe("add to your calendar", () => {
-  const call = { uid: "ab12", starts: "2027-01-05T15:00:00.000Z", ends: "2027-01-05T15:20:00.000Z", meetUrl: "https://meet.google.com/abc-defg-hij" };
+  const call = { uid: "ab12", starts: "2027-01-05T15:00:00.000Z", ends: "2027-01-05T15:20:00.000Z", meetUrl: "https://meet.google.com/abc-defg-hij", session: false, address: null };
   it("opens Google Calendar with the call filled in", () => {
     const q = new URL(googleLink(call, "https://app.example.test/book/ab12")).searchParams;
     expect(q.get("dates")).toBe("20270105T150000Z/20270105T152000Z");

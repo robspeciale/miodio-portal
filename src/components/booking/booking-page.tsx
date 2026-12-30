@@ -10,7 +10,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { Logo } from "@/components/logo";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { googleLink } from "@/lib/calendar/add-links";
-import { bookCall, cancelMyCall, moveMyCall, timesToMove, type BookAnswer, type MyCall } from "@/lib/calendar/public-actions";
+import type { MyCall } from "@/lib/calendar/my-call";
+import { bookCall, cancelMyCall, moveMyCall, timesToMove, type BookAnswer } from "@/lib/calendar/public-actions";
 import { isHoliday } from "@/lib/calendar/rules";
 import { startFibers, type Fibers } from "./fibers";
 import { weeksOf } from "./weeks";
@@ -202,8 +203,8 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
               {!done && problem}
               {!nothingOpen && (
                 <ul className="facts">
-                  <Fact icon="clock">{t("length", { minutes })}</Fact>
-                  <Fact icon="camera">{t("video")}</Fact>
+                  <Fact icon="clock">{t(call?.session ? "sessionLength" : "length", { minutes })}</Fact>
+                  {!call?.address && <Fact icon="camera">{t("video")}</Fact>}
                   {zone && <Fact icon="globe">{t("zone", { zone: zoneName(zone, locale) })}</Fact>}
                 </ul>
               )}
@@ -212,7 +213,7 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
           ) : (
             <>
               <h1>{t("when", { day: word(pick, { weekday: "long" }), time: time(pick) })}</h1>
-              <p className="lead">{t("picked", { date: word(pick, { month: "long", day: "numeric" }), minutes })}</p>
+              <p className="lead">{t(call?.address ? "pickedOnsite" : "picked", { date: word(pick, { month: "long", day: "numeric" }), minutes })}</p>
               <form onSubmit={submit} noValidate>
                 {!moving && (
                   <>
@@ -287,13 +288,14 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
             <div className="num">{word(call.starts, { day: "numeric" }).replace(/\D/g, "")}</div>
             <div className="when">{t("when", { day: word(call.starts, { weekday: "long" }), time: time(call.starts) })}</div>
             <h2 ref={title} tabIndex={-1}>{t("allSet", { name: call.name.split(/\s+/)[0] })}</h2>
-            <p>{t("allSetText", { email: call.email })}</p>
+            <p>{call.address ? t("allSetOnsite", { address: call.address, email: call.email }) : t(call.session ? "allSetSession" : "allSetText", { email: call.email })}</p>
             {problem}
             {call.meetUrl && <div className="row"><a className="primary" href={call.meetUrl} target="_blank" rel="noreferrer">{t("join")}</a></div>}
             <div className="row">
               <a className={call.meetUrl ? "quiet" : "primary"} href={googleLink(call, `${window.location.origin}/book/${call.uid}`)} target="_blank" rel="noreferrer">{t("addGoogle")}</a>
               <a className="quiet" href={`/book/${call.uid}/ics`} download>{t("addOther")}</a>
             </div>
+            {call.session && <p>{t(call.canMove ? "sessionMove" : "sessionFixed", { email: EMAIL })}</p>}
             <div className="links">
               {asking ? (
                 <>
@@ -302,8 +304,8 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
                 </>
               ) : (
                 <>
-                  <button type="button" disabled={busy} onClick={changeTime}>{busy ? t("working") : t("change")}</button>
-                  <button type="button" disabled={busy} onClick={() => setAsking(true)}>{t("cancel")}</button>
+                  {call.canMove && <button type="button" disabled={busy} onClick={changeTime}>{busy ? t("working") : t("change")}</button>}
+                  {!call.session && <button type="button" disabled={busy} onClick={() => setAsking(true)}>{t("cancel")}</button>}
                 </>
               )}
             </div>

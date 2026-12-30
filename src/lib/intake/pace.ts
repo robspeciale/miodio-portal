@@ -26,6 +26,11 @@ export const CHAT_CLOSING =
   "We've covered a lot, and the best next step is a real person. " +
   "Pick a time for a free plan review and your answers go straight to our team, or email sales@miodiollc.com with anything else.";
 
+// The same moment when they can pay online: their two choices are below it.
+export const CHAT_CLOSING_PAY =
+  "We've covered a lot, and you have everything you need to go ahead. " +
+  "Pick how you want to start below, or email sales@miodiollc.com with anything else.";
+
 // The same moment when the calendar has no open times: the page then shows a
 // short name and email form instead of times.
 export const CHAT_CLOSING_CONTACT =
@@ -40,6 +45,11 @@ export const CHAT_CLOSING_DONE =
 // The same moment when their plan review is already booked.
 export const CHAT_CLOSING_BOOKED =
   "We've covered a lot, and your plan review is booked, so the team will take it from here. " +
+  "Email sales@miodiollc.com if anything comes up before then.";
+
+// And when they paid for a Strategy Session.
+export const CHAT_CLOSING_SESSION =
+  "We've covered a lot, and your Strategy Session is booked, so the team will take it from here. " +
   "Email sales@miodiollc.com if anything comes up before then.";
 
 // Shown instead of an answer that stated a made-up price twice. The visitor

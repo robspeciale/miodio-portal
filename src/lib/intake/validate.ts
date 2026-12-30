@@ -93,6 +93,42 @@ export function parseBook(body: unknown): BookBody | null {
   return { intakeSessionId, start, name, email, timeZone, turnstileToken };
 }
 
+// What the site sends to POST /api/intake/session: a time for a paid Strategy
+// Session. "agreed" is their tick under the terms (no refunds, one move).
+export type SessionBody = Omit<BookBody, "turnstileToken"> & { place: "remote" | "onsite"; address: string | null; turnstileToken: string };
+
+export function parseSession(body: unknown): SessionBody | null {
+  if (!isObject(body)) return null;
+  const { place, address: rawAddress, agreed, ...rest } = body;
+  const base = parseBook(rest);
+  const address = rawAddress === undefined ? null : readLine(rawAddress, 5, 300);
+  if (!base || agreed !== true || (place !== "remote" && place !== "onsite")) return null;
+  // An address belongs to an onsite session, and only to one.
+  if ((place === "onsite") !== (address !== null) || (rawAddress !== undefined && !address)) return null;
+  return { ...base, place, address };
+}
+
+// What the site sends to POST /api/intake/buy: the service, and who signs.
+export type BuyBody = {
+  intakeSessionId: string; offer: string; name: string; title: string; email: string;
+  company: string; entity: string; address: string; turnstileToken: string;
+};
+
+export function parseBuy(body: unknown): BuyBody | null {
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "offer", "name", "title", "email", "company", "entity", "address", "turnstileToken"])) return null;
+  const intakeSessionId = readUuid(body.intakeSessionId);
+  const offer = typeof body.offer === "string" && /^[a-z][a-z0-9_]{1,59}$/.test(body.offer) ? body.offer : null;
+  const name = readLine(body.name, 1, 100);
+  const title = readLine(body.title, 1, 100);
+  const email = readEmail(body.email);
+  const company = readLine(body.company, 1, 200);
+  const entity = readLine(body.entity, 2, 100);
+  const address = readLine(body.address, 5, 300);
+  const turnstileToken = readToken(body.turnstileToken);
+  if (!intakeSessionId || !offer || !name || !title || !email || !company || !entity || !address || !turnstileToken) return null;
+  return { intakeSessionId, offer, name, title, email, company, entity, address, turnstileToken };
+}
+
 // What the site sends to POST /api/intake/contact: who to get in touch with.
 export type ContactBody = { intakeSessionId: string; name: string; email: string; phone: string | null; turnstileToken: string };
 
@@ -111,6 +147,13 @@ export function parseContact(body: unknown): ContactBody | null {
 export function readPhone(v: unknown): string | null {
   const phone = typeof v === "string" ? v.trim() : "";
   return /^[0-9 ()+\-./x]{7,30}$/i.test(phone) && (phone.match(/\d/g)?.length ?? 0) >= 7 ? phone : null;
+}
+
+// Text on one line, between two lengths. These lines go into agreements, so
+// characters that could change how a document is laid out are refused.
+export function readLine(v: unknown, min: number, max: number): string | null {
+  const line = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
+  return line.length >= min && line.length <= max && !/[<>{}[\]*_`|\\\p{Cc}]/u.test(line) ? line : null;
 }
 
 // A name of 1 to 100 characters, on one line.

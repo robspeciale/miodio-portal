@@ -76,6 +76,22 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
 - `askBudget`: present (always `true`) when this reply asks for the budget comfort range. Show the budget buttons, and send the visitor's pick as `budget` with their next message. It is never sent once a budget is saved.
 - `plan`: present when the visitor liked the recommendation. Show it under the reply as a card called **Your plan** (never "proposal" or "quote"): each service with its `does` lines, its price only when `listedPriceCents` is there, then a note that someone on the team verifies everything before anything gets set up, with the `verify` lines (may be empty). A later `plan` replaces it.
 - `offerBooking` and `bookingTimes`: present when this reply offers the **free 20-minute plan review**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the plan review"). An **empty** list means the calendar is full or can't be reached: show the name and email form instead (see "Leaving a name and email"). The AI is told which of the two is on screen, so its words match.
+- `checkout`: comes with `offerBooking` when the visitor can pay online (Stripe is set up). Show its two ways to go on as the main choices, and the free plan review (`bookingTimes`) as a small third link. Without `checkout`, show only the free plan review.
+
+  ```json
+  "checkout": {
+    "buy": [
+      { "offer": "mcc_starter", "name": "MioDio Command Center Starter", "listedPriceCents": 250000, "depositCents": 125000, "recommended": true },
+      { "offer": "mcc_full", "name": "MioDio Command Center Full", "listedPriceCents": 500000, "depositCents": 250000, "recommended": false }
+    ],
+    "session": {
+      "remoteCents": 150000, "onsiteCents": 250000, "remoteMinutes": 90, "onsiteMinutes": 180,
+      "times": { "remote": ["2027-01-05T15:00:00.000Z"], "onsite": ["2027-01-11T14:00:00.000Z"] }
+    }
+  }
+  ```
+
+  `buy` is empty when nothing on the plan has a listed price (AI Fibers, Custom Software): the Strategy Session is then the only paid way. An empty list in `times` means there are no open times. See "Booking a Strategy Session" and "Buying a service".
 - Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line, with `offerBooking: true` unless a review is already booked. It is still `mode: "ai"`, so nothing special is needed.
 - `livePlanId`: the Live plan once there are recommendations, else `null`. Use it (or `intakeSessionId`) with `POST /api/capture/plan` for "Email me my plan".
 
@@ -153,5 +169,43 @@ Every field is required. `start` is one of the `bookingTimes`, unchanged. `timeZ
 | `unavailable` | The calendar can't be reached. Nothing is booked. |
 
 Always show `reply`. The errors are the same as below, except that the body may be at most 4 KB and the limit is 10 tries an hour from one IP address.
+
+## Booking a Strategy Session
+
+```
+POST https://app.miodiollc.com/api/intake/session
+```
+
+```json
+{
+  "intakeSessionId": "uuid", "start": "2027-01-05T15:00:00.000Z", "place": "onsite", "address": "1 Main St, Tampa, FL 33601",
+  "name": "Ana Diaz", "email": "ana@example.com", "timeZone": "America/Chicago", "agreed": true, "turnstileToken": "<from the widget>"
+}
+```
+
+`place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
+
+| `status` | Meaning |
+| --- | --- |
+| `pay` | The time is held for 30 minutes. Send the visitor to `payUrl` (Stripe). It is booked only after they pay: the invitation then arrives by email. Until then they can pick another time, which lets this one go. |
+| `booked` | This chat already has a paid session, at `startsAt`. |
+| `taken`, `unsure`, `unavailable` | Nothing is held and nothing was charged. Show `reply` and the new `times` (`{ remote, onsite }`). |
+
+## Buying a service
+
+```
+POST https://app.miodiollc.com/api/intake/buy
+```
+
+```json
+{
+  "intakeSessionId": "uuid", "offer": "mcc_starter", "name": "Ana Diaz", "title": "Owner", "email": "ana@example.com",
+  "company": "Diaz Plumbing LLC", "entity": "Florida LLC", "address": "1 Main St, Tampa, FL 33601", "turnstileToken": "<from the widget>"
+}
+```
+
+`offer` is one of `checkout.buy`. The details go into the agreement, so they are plain text on one line. The answer is `{ "ok": true, "status": "sign", "reply": "…", "url": "https://pay.miodiollc.com/o/…" }`: send the visitor to `url`, where they get a code by email, sign, and pay the deposit or the full price. The link is emailed too. `"status": "unavailable"` means nothing was made or charged: show `reply`.
+
+For both: always show `reply`. The errors are the same as for the chat, except that the body may be at most 4 KB and the limit is 10 tries an hour from one IP address.
 
 Allowed origins: `https://miodiollc.com` and `https://www.miodiollc.com` (plus `http://localhost:3000` and `:3001` outside production). The CORS preflight allows the `Content-Type` and `Authorization` headers.

@@ -31,7 +31,8 @@ import {
   chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
-import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_PRICE_FALLBACK, chatIsOver, paceNote } from "./pace";
+import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_CLOSING_PAY, CHAT_CLOSING_SESSION, CHAT_PRICE_FALLBACK, chatIsOver, paceNote } from "./pace";
+import { checkoutFor, type Checkout, type Shop } from "./checkout";
 import { planCardText, type PlanCard } from "./plan-card";
 import type { ChatRequest } from "./validate";
 
@@ -46,7 +47,7 @@ export type TranscriptEntry = {
   text: string;
   at: string;
   plan?: PlanCard; // "Your plan", shown under this reply
-  offerBooking?: true; // the open plan review times were shown under this reply
+  offerBooking?: true; // their choices (pay, book, or the open times) were shown under this reply
 };
 
 // The chat, as this module needs it.
@@ -59,6 +60,7 @@ export type SessionRow = {
   transcript: TranscriptEntry[];
   has_budget: boolean;
   review_starts_at: string | null; // when their free plan review is, once booked
+  paid_session_at?: string | null; // when their paid Strategy Session is, once paid
   contact_left: boolean; // they left their name and email for the team
 };
 
@@ -87,6 +89,8 @@ export type ChatDeps = {
   store: IntakeStore;
   runAi: (input: RunAiJobInput) => Promise<RunAiJobResult>;
   scheduleBrief: (sessionId: string) => void; // rewrite the brief after the response
+  // What can be paid for online right now; null or left out: nothing (see checkout.ts).
+  shop?: () => Promise<Shop | null>;
   openTimes: () => Promise<string[] | null>; // plan review times to show (null: calendar not available)
   now?: () => Date;
 };
@@ -108,6 +112,8 @@ export type ChatResult =
       // cannot be reached: the page then shows the name and email form.
       offerBooking?: true;
       bookingTimes?: string[];
+      // With offerBooking, when they can pay online: the two ways to go on.
+      checkout?: Checkout;
     };
 
 // The transcript as model messages. Providers expect the first message to
@@ -121,13 +127,19 @@ export function toMessages(entries: TranscriptEntry[]): AiMessage[] {
 // What the visitor has on screen besides the words, so the AI does not show
 // the same plan twice, offer times after one is booked, or invite the visitor
 // to pick a time when the page has none to show.
-function shownNote(session: SessionRow, hasTimes: boolean): string | null {
+function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean): string | null {
   const portal = (text: string) => `(Note from the MioDio portal, not from the visitor: ${text})`;
+  if (session.paid_session_at) {
+    return portal("their Strategy Session is paid, booked and confirmed. Do not offer times or payment again. Answer what they ask, briefly.");
+  }
   if (session.review_starts_at) {
     return portal("their free plan review is booked and confirmed. Do not offer times again. Answer what they ask, briefly.");
   }
   const card = session.transcript.findLast((e) => e.plan)?.plan;
   const plan = card ? `They can already see their plan. It says: ${planCardText(card)}. Send "plan" again only if it changes.` : "";
+  if (canPay) {
+    return portal(`they can pay online. When you show the plan or set "offerBooking": true, their choices appear under your reply: start now (only for a service with a listed price that is on their plan), book and pay for a Strategy Session, and a small link for the free plan review. ${card ? `Those choices are on their screen already. ${plan}` : ""}`.trim());
+  }
   if (hasTimes) return card ? portal(`the open times are on their screen too. ${plan}`) : null;
   if (session.contact_left) {
     return portal(`they already left their name and email, and someone on the team will get in touch to find a time for their free plan review. Do not ask for their details again and do not offer times. ${plan}`.trim());
@@ -207,33 +219,45 @@ export async function chatTurn(
   if (session.chat_mode === "scripted") return scripted();
   // The open times are looked up BEFORE the AI answers, so its words always
   // match what the page shows under them. Nothing to look up once it is booked.
-  const [rules, open] = await Promise.all([
+  const booked = !!session.review_starts_at || !!session.paid_session_at;
+  const [rules, open, shop] = await Promise.all([
     store.loadPrompt(FIT_RULES_KEY),
-    session.review_starts_at ? [] : deps.openTimes(),
+    booked ? [] : deps.openTimes(),
+    booked || !deps.shop ? null : deps.shop(),
   ]);
   if (!rules) return scripted();
   const times = open ?? [];
-  // Is there still something to offer? Times, or else the name and email form (once).
-  const canOffer = !session.review_starts_at && (times.length > 0 || !session.contact_left);
+  // What they can pay for, for the plan they see (the newest one).
+  const checkout = (plan: PlanCard | null) => {
+    const card = plan ?? session.transcript.findLast((e) => e.plan)?.plan;
+    return shop && checkoutFor(shop, offers, card?.items.map((i) => i.offer) ?? []);
+  };
+  const canPay = checkout(null) !== null;
+  // Is there still something to offer? A payment or times, or else the name and email form (once).
+  const canOffer = !booked && (canPay || times.length > 0 || !session.contact_left);
+  const choices = (plan: PlanCard | null) => {
+    const pay = checkout(plan);
+    return { offerBooking: true as const, bookingTimes: times, ...(pay ? { checkout: pay } : {}) };
+  };
 
   // 3. A chat that has used up its AI replies: save the message and close,
   //    without an AI call (and without rewriting the brief, which costs one).
   const transcript = [...session.transcript, visitor];
   const visitorMessages = transcript.filter((e) => e.role === "user").length;
   if (chatIsOver(visitorMessages)) {
-    const reply = session.review_starts_at ? CHAT_CLOSING_BOOKED
-      : times.length ? CHAT_CLOSING : session.contact_left ? CHAT_CLOSING_DONE : CHAT_CLOSING_CONTACT;
+    const reply = session.paid_session_at ? CHAT_CLOSING_SESSION : session.review_starts_at ? CHAT_CLOSING_BOOKED
+      : canPay ? CHAT_CLOSING_PAY : times.length ? CHAT_CLOSING : session.contact_left ? CHAT_CLOSING_DONE : CHAT_CLOSING_CONTACT;
     await store.saveTurn(session.id, input.userId, {
       ...base, entries: [visitor, { role: "assistant", text: reply, at: now(), ...(canOffer ? { offerBooking: true as const } : {}) }],
     });
     return {
       mode: "ai", intakeSessionId: session.id, livePlanId: await store.planId(session.id), reply,
-      ...(canOffer ? { offerBooking: true as const, bookingTimes: times } : {}),
+      ...(canOffer ? choices(null) : {}),
     };
   }
 
   //    Otherwise ask the AI, with a reminder about length when it is time.
-  const note = [paceNote(visitorMessages), shownNote(session, times.length > 0)].filter(Boolean).join("\n") || null;
+  const note = [paceNote(visitorMessages), shownNote(session, times.length > 0, canPay)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
@@ -320,6 +344,6 @@ export async function chatTurn(
     ...(data.alternatives ? { alternatives: forSite(data.alternatives, offers) } : {}),
     ...(data.askBudget && !hasBudget ? { askBudget: true as const } : {}),
     ...(data.plan ? { plan: data.plan } : {}),
-    ...(offerBooking ? { offerBooking: true as const, bookingTimes: times } : {}),
+    ...(offerBooking ? choices(data.plan) : {}),
   };
 }

@@ -6,7 +6,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { open, seal, type SealedSecret } from "../crypto/seal";
 import { readVaultKeyPair, readVaultPublicKey } from "../vault/keys";
-import { readRules, type CalendarRules } from "./rules";
+import { readRules, type CalendarRules, type CallKind } from "./rules";
 
 export type Connection = {
   userId: string;
@@ -22,6 +22,9 @@ export type Call = {
   starts: string; ends: string; name: string; email: string; timeZone: string | null;
   meetUrl: string | null; syncedAt: string | null; createdAt: string;
   remindedDay: boolean; remindedHour: boolean;
+  kind: CallKind;
+  address: string | null; // where an onsite session happens
+  moved: boolean;         // the visitor already moved this paid session (allowed once)
 };
 // p_starts empty = cancel. See calendar_change_booking.
 export type Change = { from: string; starts: string | null; ends: string | null; by: string; author?: string | null; inGoogle?: boolean };
@@ -41,20 +44,25 @@ export type CalendarStore = {
   synced(call: Call, meetUrl: string | null): Promise<void>;
   timeZone(id: string, timeZone: string): Promise<void>; // the visitor's, for their emails and page
   reminded(id: string, which: "day" | "hour"): Promise<void>;
+  confirm(uid: string): Promise<boolean>; // a held session was paid for; false: it is not held any more
+  movedByVisitor(id: string): Promise<void>;
 };
 
 const COLUMNS = "id, cal_booking_uid, org_id, host_id, host_name, status, starts_at, ends_at, attendee_name, attendee_email, "
-  + "attendee_time_zone, meet_url, google_synced_at, created_at, reminded_day_at, reminded_hour_at";
+  + "attendee_time_zone, meet_url, google_synced_at, created_at, reminded_day_at, reminded_hour_at, "
+  + "booking_type, place_address, visitor_moved_at";
 type Row = {
   id: string; cal_booking_uid: string; org_id: string | null; host_id: string | null; host_name: string | null; status: Call["status"];
   starts_at: string; ends_at: string; attendee_name: string; attendee_email: string; attendee_time_zone: string | null;
   meet_url: string | null; google_synced_at: string | null; created_at: string; reminded_day_at: string | null; reminded_hour_at: string | null;
+  booking_type: CallKind; place_address: string | null; visitor_moved_at: string | null;
 };
 const toCall = (r: Row): Call => ({
   id: r.id, uid: r.cal_booking_uid, orgId: r.org_id, hostId: r.host_id, hostName: r.host_name, status: r.status,
   starts: new Date(r.starts_at).toISOString(), ends: new Date(r.ends_at).toISOString(),
   name: r.attendee_name, email: r.attendee_email, timeZone: r.attendee_time_zone, meetUrl: r.meet_url,
   syncedAt: r.google_synced_at, createdAt: r.created_at, remindedDay: !!r.reminded_day_at, remindedHour: !!r.reminded_hour_at,
+  kind: r.booking_type, address: r.place_address, moved: r.visitor_moved_at !== null,
 });
 
 // A database error carries only its code (its text could hold a visitor's details).
@@ -132,7 +140,8 @@ export function calendarStore(db: SupabaseClient): CalendarStore {
       return (check(await calls().in("status", ["held", "confirmed"]).gt("ends_at", new Date(from).toISOString()).order("starts_at")) as unknown as Row[]).map(toCall);
     },
     async unsynced() {
-      return (check(await calls().is("google_synced_at", null).gt("ends_at", new Date().toISOString()).order("created_at").limit(50)) as unknown as Row[]).map(toCall);
+      // A held session waits for its payment, so Google does not hear about it yet.
+      return (check(await calls().is("google_synced_at", null).neq("status", "held").gt("ends_at", new Date().toISOString()).order("created_at").limit(50)) as unknown as Row[]).map(toCall);
     },
     async call(uid) {
       if (!isCallUid(uid)) return null;
@@ -150,9 +159,16 @@ export function calendarStore(db: SupabaseClient): CalendarStore {
     },
     timeZone: (id, timeZone) => patch(id, { attendee_time_zone: timeZone.slice(0, 64) }),
     reminded: (id, which) => patch(id, { [which === "day" ? "reminded_day_at" : "reminded_hour_at"]: new Date().toISOString() }),
+    async confirm(uid) {
+      if (!isCallUid(uid)) return false;
+      const rows = check(await db.from("bookings").update({ status: "confirmed", google_synced_at: null })
+        .eq("cal_event_type_id", "portal").eq("cal_booking_uid", uid).eq("status", "held").select("id")) as unknown[];
+      return rows.length > 0;
+    },
+    movedByVisitor: (id) => patch(id, { visitor_moved_at: new Date().toISOString() }),
   };
 }
 
 // Is this call still on (booked, and not over yet)?
-export const isOn = (call: Call): boolean =>
-  (call.status === "held" || call.status === "confirmed") && Date.parse(call.ends) > Date.now();
+// A held session is not: nobody has paid for it yet.
+export const isOn = (call: Call): boolean => call.status === "confirmed" && Date.parse(call.ends) > Date.now();

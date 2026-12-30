@@ -45,7 +45,9 @@ export type GoogleEvent = {
   meetUrl: string | null;
 };
 // What the portal puts on the calendar for a call.
-export type CallEvent = { uid: string; title: string; description: string; starts: string; ends: string; email: string; name: string };
+export type CallEvent = { uid: string; title: string; description: string; starts: string; ends: string; email: string; name: string;
+  location?: string; // an onsite session: no video link then
+};
 
 export type HostCalendar = {
   list(from: number, to: number): Promise<GoogleEvent[]>; // deleted ones too, marked "gone"
@@ -220,8 +222,9 @@ export function googleCalendar(fetchFn: typeof fetch = fetch, settings = googleS
           const event = {
             id: c.uid, summary: c.title, description: c.description, ...when,
             attendees: [{ email: c.email, displayName: c.name }],
+            ...(c.location ? { location: c.location } : {}),
           };
-          const meet = { conferenceData: { createRequest: { requestId: c.uid, conferenceSolutionKey: { type: "hangoutsMeet" } } } };
+          const meet = c.location ? {} : { conferenceData: { createRequest: { requestId: c.uid, conferenceSolutionKey: { type: "hangoutsMeet" } } } };
           try {
             return one(await call("POST", "", query, { ...event, ...meet }).catch((error) => {
               // Refused (400): once more without the video link, so a calendar
