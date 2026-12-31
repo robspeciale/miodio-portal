@@ -93,7 +93,7 @@ Rules for the JSON block:
 - "soFar": a small card beside the chat, titled "Your plan", that fills in while they talk. Send it from your first reply on, whenever you learn something for it, with only the parts that changed. It is your notes in their words, not a recommendation, so fill it in even while it is too early to recommend, and do not mention the card in your reply. Stop sending it once you have recommended.
   - "business": what they do and how big they are, at most 10 words, such as "Plumbing company, 6 people". Only what they told you.
   - "leak": the one problem that costs them most so far, at most 10 words, such as "Missed calls while on a job".
-  - "fibers": automations we could build for a problem they told you about, the full current list each time, best first, at most 4. "name": what it does, at most 9 words, such as "Missed call, friendly text back right away". "why": the reason in their terms, at most 10 words, written to them as "you". Leave "fibers" out until they have named a problem, and send [] if none fit any more. No prices or amounts anywhere in "soFar".
+  - "fibers": automations we could build for a problem they told you about, the full current list each time, best first, at most 4. "name": what it does, at most 9 words, such as "Missed call, friendly text back right away". "why": the reason in their terms, at most 10 words, written to them as "you". The card calls these AI Fibers, so leave "fibers" out until they have told you whether they use AI, and which one and through what if they do; send [] once another service fits them better. No prices or amounts anywhere in "soFar".
 - The JSON block is never shown to the visitor as it is.`;
 
 // The full fixed instructions for the Intake Chat.

@@ -184,7 +184,9 @@ describe("one chat turn", () => {
       askBudget: true, offerBooking: true, bookingTimes: TIMES,
     });
     // The fixed instructions lead; the transcript follows.
-    expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: paceNote(1) }] });
+    expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: expect.stringContaining(paceNote(1)!) }] });
+    // Nothing can be paid for here, so the AI must not send them to a paid session.
+    expect(calls[0].messages.at(-1)?.content).toContain("nothing can be paid for or booked online here except the free plan review");
     expect(calls[0].instructions.startsWith("FIT RULES")).toBe(true);
     // The visitor is watching: a silent model must give way to the backup soon.
     expect(calls[0].someoneWaits).toBe(true);
@@ -306,7 +308,7 @@ describe("one chat turn", () => {
     const { store, saved } = makeStore({ transcript: past(RECOMMEND_FROM - 1) });
     await chatTurn(turn("and another thing"), { store, runAi: runAiWith(ok(answer("Sure.", {}))), scheduleBrief: vi.fn(), openTimes });
     expect(calls[0].messages.at(-2)).toEqual({ role: "user", content: "and another thing" });
-    expect(calls[0].messages.at(-1)?.content).toBe(paceNote(RECOMMEND_FROM));
+    expect(calls[0].messages.at(-1)?.content).toContain(paceNote(RECOMMEND_FROM));
     expect(saved[0].entries.map((e) => e.text)).toEqual(["and another thing", "Sure."]);
   });
 
