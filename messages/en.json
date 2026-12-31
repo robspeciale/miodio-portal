@@ -2335,7 +2335,8 @@
         "notConfigured": "The server isn't set up to seal keys yet (vault keys or the server key are missing).",
         "generic": "That didn't work. Please try again.",
         "exists": "That's already on the list.",
-        "stillUsed": "One of this provider's models is still in use. Pick another model for it on Assignments, Spending or Split tests first."
+        "stillUsed": "One of this provider's models is still in use. Pick another model for it on Assignments, Spending or Split tests first.",
+        "keyAsModel": "That looks like an API key, not a model. Enter the model's ID here (the grey example shows what one looks like). The key goes in the \"Paste the API key\" box on the provider's card. Nothing was saved."
       }
     },
     "providers": {
@@ -2362,7 +2363,7 @@
       "keyErrors": {
         "invalid": "That doesn't look like a full API key. Copy it again and paste it here.",
         "refused": "{name} didn't accept this key, so it wasn't saved. Check that you copied all of it.",
-        "not_found": "{name} answered, but not in a way the portal understands, so the key wasn't saved. Check the model's ID and the API address. If both are right, this company doesn't accept OpenAI's format.",
+        "not_found": "{name} answered, but not in a way the portal understands, so the key wasn't saved. Check the key, the model's ID and the API address. If all three are right, this company doesn't accept OpenAI's format.",
         "busy": "{name} said there were too many requests or there's no credit on the account, so the key wasn't saved. Check the account's billing, then try again.",
         "no_answer": "{name} didn't answer, so the key wasn't saved. Try again in a minute.",
         "no_usage": "{name} answered but doesn't report how much was used, so the portal couldn't track its cost. The key wasn't saved.",
@@ -2395,7 +2396,7 @@
       "removeProviderYes": "Remove {name}",
       "model": {
         "id": "Model ID",
-        "idHint": "Exactly as the company writes it.",
+        "idHint": "Exactly as the company writes it. This is not your API key.",
         "example": "Such as {example}",
         "name": "Name to show",
         "nameHint": "Leave empty to use the ID.",
