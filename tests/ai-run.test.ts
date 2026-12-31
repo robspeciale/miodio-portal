@@ -341,11 +341,13 @@ describe("when a visitor is waiting for the answer", () => {
     expect(t.calls.reduce((sum, c) => sum + c.timeoutMs!, 0)).toBeLessThan(70_000);
   });
 
-  it("asks for little thinking, which no other job does", async () => {
+  it("asks for little thinking; other jobs only when they ask for it, and they keep the long time limits", async () => {
     const t = setup();
     await runAiJob(live(), t.deps);
     await runAiJob(ask("intake_chat"), t.deps);
-    expect(t.calls.map((c) => !!c.thinkLittle)).toEqual([true, false]);
+    await runAiJob({ ...ask("session_brief"), thinkLittle: true }, t.deps);
+    expect(t.calls.map((c) => !!c.thinkLittle)).toEqual([true, false, true]);
+    expect(t.calls[2].firstWordsMs).toBeUndefined();
   });
 
   it("a quick failure is still retried once", async () => {
