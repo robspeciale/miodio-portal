@@ -7,8 +7,10 @@
 // The instructions already ask the model for both. This file is the safety
 // net, counted by how many messages the VISITOR sent:
 //   1 to 3      a reminder: keep learning, do not recommend yet
-//   4 to 8      nothing extra; most chats finish their recommendation here
-//   9 to 15     a short reminder: recommend now if you have not yet
+//   4 to 9      nothing extra; most chats finish their recommendation here
+//               (one message longer since the chat also asks about tech and
+//               AI before it recommends: Rob, 2026-12-31)
+//   10 to 15    a short reminder: recommend now if you have not yet
 //   16 to 25    a reminder to wrap up
 //   26 and on   no AI call at all: the fixed closing line below, which costs
 //               nothing. The visitor can still book, and can email the team.
@@ -17,7 +19,7 @@
 // Pure (no database, no network): tests/intake-chat.test.ts.
 
 export const EXPLORE_UNTIL = 3;
-export const RECOMMEND_FROM = 9;
+export const RECOMMEND_FROM = 10;
 export const WRAP_UP_FROM = 16;
 export const LAST_AI_MESSAGE = 25;
 

@@ -143,7 +143,11 @@ function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean): str
   if (canPay) {
     return portal(`they can pay online. When you show the plan or set "offerBooking": true, their choices appear under your reply: start now (only for a service with a listed price that is on their plan), book and pay for a Strategy Session, and a small link for the free plan review. ${card ? `Those choices are on their screen already. ${plan}` : ""}`.trim());
   }
-  if (hasTimes) return card ? portal(`the open times are on their screen too. ${plan}`) : null;
+  // Without this, the AI sent visitors to a paid session the page cannot sell
+  // them, or told them that online payment is off (test chats, 2026-12-31).
+  if (hasTimes) {
+    return portal(`nothing can be paid for or booked online here except the free plan review. When you set "offerBooking": true, its open times appear under your reply, so that call is the next step to invite them to, whatever the service. You may explain what a Strategy Session is, but do not tell them to book or pay for one below. Never mention that something is switched off. ${card ? `The open times are on their screen already. ${plan}` : ""}`.trim());
+  }
   if (session.contact_left) {
     return portal(`they already left their name and email, and someone on the team will get in touch to find a time for their free plan review. Do not ask for their details again and do not offer times. ${plan}`.trim());
   }
