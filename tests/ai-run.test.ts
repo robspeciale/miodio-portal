@@ -120,6 +120,30 @@ beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
 });
 
+describe("speed", () => {
+  it("looks up what it can at the same time: at most 3 rounds of lookups before the AI is called", async () => {
+    const t = setup();
+    let rounds = 0, open = false;
+    // Lookups started together share one round.
+    const timed = <A extends unknown[], T>(f: (...a: A) => Promise<T>) => async (...a: A) => {
+      if (!open) { open = true; rounds++; setTimeout(() => { open = false; }, 4); }
+      await new Promise((r) => setTimeout(r, 10));
+      return f(...a);
+    };
+    const s = t.deps.store;
+    const store: AiStore = { ...s, loadSettings: timed(s.loadSettings), loadMonth: timed(s.loadMonth), loadConversation: timed(s.loadConversation),
+      loadAssignment: timed(s.loadAssignment), loadExperiment: timed(async () => null), createConversation: timed(s.createConversation),
+      loadModel: timed(s.loadModel), providerKey: timed(s.providerKey) };
+    let before = 0;
+    const deps: AiDeps = { ...t.deps, store, callModel: (r) => { before = rounds; return t.callModel(r); } };
+    const first = await runAiJob(ask("intake_chat"), deps);
+    expect(before).toBeLessThanOrEqual(3);
+    rounds = 0;
+    expect(await runAiJob(ask("intake_chat", (first as { conversationId: string }).conversationId), deps)).toMatchObject({ ok: true });
+    expect(before).toBeLessThanOrEqual(3);
+  });
+});
+
 describe("picking the model", () => {
   it("uses the job's model, saves the choice on a new conversation, and writes the cost row", async () => {
     const t = setup();

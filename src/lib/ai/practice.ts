@@ -132,7 +132,7 @@ export async function runPractice(
     transcript.push({
       role: "model", text, modelName: result.modelName, costMicro: result.costMicroUsd,
       firstReplyMs: result.firstReplyMs, isBackup: result.isBackup,
-      priceFlag: !checkPrices(text, deps.setup.allowedCents, typed).ok,
+      priceFlag: !checkPrices(text, deps.setup.allowedCents, typed, { ownMath: input.job === "intake_chat" }).ok,
     });
   }
   return { conversationId, transcript, paused: null };

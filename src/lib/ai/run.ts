@@ -190,9 +190,8 @@ const QUICK_FAILURE_MS = 3_000;
 // limit, provider error). When someone waits, only a quick failure is
 // retried: a slow or silent model goes to the backup. Returns the answer, or
 // null.
-async function callWithRetry(deps: AiDeps, model: ModelRow, input: RunAiJobInput): Promise<ModelAnswer | null> {
+async function callWithRetry(deps: AiDeps, model: ModelRow, apiKey: string | null, input: RunAiJobInput): Promise<ModelAnswer | null> {
   if (!model.active) return null;
-  const apiKey = await deps.store.providerKey(model.provider);
   if (!apiKey) return null;   // no key for this company: go straight to the backup
   const limits = input.someoneWaits ? WAITING : { timeoutMs: input.timeoutMs };
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -245,8 +244,18 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
   const now = (deps.now ?? (() => new Date()))();
   const month = monthOf(now);
 
-  // 1. Settings and the month's running total: one row each.
-  const [settings, monthRow] = await Promise.all([store.loadSettings(), store.loadMonth(month)]);
+  const practice = !!input.practiceModelId;
+
+  // 1. Settings and the month's running total: one row each. The rows that
+  //    steps 3 and 4 need are fetched at the same time, because someone may
+  //    be waiting for the answer. (A split test only matters to a new chat.)
+  const [settings, monthRow, saved, assignment, running] = await Promise.all([
+    store.loadSettings(),
+    store.loadMonth(month),
+    input.conversationId ? store.loadConversation(input.conversationId) : null,
+    store.loadAssignment(input.job),
+    !input.conversationId && !practice && store.loadExperiment ? store.loadExperiment(input.job) : null,
+  ]);
   const spend = monthRow?.cost_micro_usd ?? 0;
   const fired = monthRow?.events ?? [];
 
@@ -261,14 +270,12 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
   }
 
   // 3. The conversation, and its own limit.
-  const saved = input.conversationId ? await store.loadConversation(input.conversationId) : null;
   if (input.conversationId && (!saved || saved.job !== input.job)) {
     // An unknown id, or one from another job: start nothing, answer nothing.
     return { paused: true, reason: "unavailable" };
   }
   // A practice conversation is continued only as practice, and a real one
   // never as practice, so results can never mix the two.
-  const practice = !!input.practiceModelId;
   if (saved && !!saved.is_practice !== practice) {
     return { paused: true, reason: "unavailable" };
   }
@@ -281,18 +288,22 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
   //    runs never join a split test.
   const saverOn = isSaverOn(spend, settings);
   const newId = saved ? undefined : (deps.newId ?? randomUUID)();
-  const experiment = !saved && !practice && !saverOn && store.loadExperiment
-    ? await store.loadExperiment(input.job) : null;
   const pick = pickModel({
-    assignment: await store.loadAssignment(input.job),
+    assignment,
     settings,
     saverOn,
     saved,
     conversationId: newId,
-    experiment,
+    experiment: saverOn ? null : running,
     practiceModelId: input.practiceModelId,
   });
-  const conversationId = saved?.id ?? await store.createConversation({
+  // A model and its company's key.
+  const modelAndKey = async (id: string) => {
+    const model = await store.loadModel(id);
+    return { model, apiKey: model?.active ? await store.providerKey(model.provider) : null };
+  };
+  // The new conversation is saved while the model is looked up.
+  const [conversationId, main] = await Promise.all([saved?.id ?? store.createConversation({
     id: newId!, job: input.job, model_id: pick.modelId, saver: pick.saver, is_practice: practice,
     experiment_id: pick.experimentId, arm: pick.arm,
     // A practice run belongs to no company, chat or thread: it creates no
@@ -300,16 +311,17 @@ async function runSteps(input: RunAiJobInput, deps: AiDeps): Promise<RunAiJobRes
     org_id: practice ? null : input.orgId ?? null,
     intake_session_id: practice ? null : input.intakeSessionId ?? null,
     thread_id: practice ? null : input.threadId ?? null,
-  });
+  }), modelAndKey(pick.modelId)]);
 
   // 5. The call: the main model (with one retry), then the backup.
-  let model = await store.loadModel(pick.modelId);
+  let { model } = main;
   let isBackup = false;
-  let answer = model ? await callWithRetry(deps, model, input) : null;
+  let answer = model ? await callWithRetry(deps, model, main.apiKey, input) : null;
   if (!answer && pick.backupModelId) {
-    model = await store.loadModel(pick.backupModelId);
+    const backup = await modelAndKey(pick.backupModelId);
+    model = backup.model;
     isBackup = true;
-    answer = model ? await callWithRetry(deps, model, input) : null;
+    answer = model ? await callWithRetry(deps, model, backup.apiKey, input) : null;
   }
   if (!answer || !model) return { paused: true, reason: "unavailable", conversationId };
 

@@ -76,4 +76,25 @@ describe("checkPrices", () => {
   it("an answer with no amounts passes", () => {
     expect(checkPrices("The team will quote that after a Strategy Session.", LISTED, "")).toEqual({ ok: true });
   });
+
+  it("adding up: 'up to' the person's own count times their own amount passes, when the caller allows it", () => {
+    const said = "We miss ten calls a week. A typical job is $450.";
+    const sum = "So that's up to $4,500 a week walking away.";
+    expect(checkPrices(sum, LISTED, said, { ownMath: true })).toEqual({ ok: true });
+    expect(checkPrices("That is up to about $4,500 a week.", LISTED, said, { ownMath: true })).toEqual({ ok: true });
+    expect(checkPrices(sum, LISTED, "we miss 8 to 10 calls, 450 each", { ownMath: true })).toEqual({ ok: true });
+    // Only for a caller that allows it (the Intake Chat).
+    expect(checkPrices(sum, LISTED, said).ok).toBe(false);
+  });
+
+  it("adding up: a wrong sum, one without 'up to', and one from a single number still fail", () => {
+    const said = "We miss 10 calls a week. A typical job is $450.";
+    const own = { ownMath: true };
+    expect(checkPrices("That's up to $5,000 a month... no, up to $18,000.", LISTED, said, own).ok).toBe(false);
+    expect(checkPrices("AI Fibers are $4,500.", LISTED, said, own).ok).toBe(false);
+    expect(checkPrices("You lose $4,500 a week.", LISTED, said, own).ok).toBe(false);
+    // The amount itself is not a count: 450 x $450.
+    expect(checkPrices("That's up to $202,500.", LISTED, "a job is 450", own).ok).toBe(false);
+    expect(checkPrices("That's up to $4,500.", LISTED, "a job is $450", own).ok).toBe(false);
+  });
 });

@@ -143,7 +143,6 @@ describe("runAiJob and split tests", () => {
     const r = await runAiJob(ask(), t.deps);
     expect(r).toMatchObject({ ok: true, modelId: "sonnet", isSaver: true });
     expect([...t.conversations.values()][0]).toMatchObject({ experiment_id: null, arm: null });
-    expect(t.loadExperiment).not.toHaveBeenCalled();
   });
 
   it("at the cap no call is made and no conversation starts", async () => {

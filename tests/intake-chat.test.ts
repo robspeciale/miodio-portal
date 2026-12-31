@@ -256,6 +256,42 @@ describe("one chat turn", () => {
     expect(calls).toHaveLength(1);
   });
 
+  it("may add up what the problem costs from the visitor's own two numbers, in one go", async () => {
+    const { store } = makeStore({ transcript: [{ role: "user", text: "About ten calls a week ring out", at: "t" }, { role: "assistant", text: "Ouch! What is a job worth?", at: "t" }] });
+    const runAi = runAiWith(ok(answer("So that's up to $4,500 a week.", {})));
+    expect(await chatTurn(turn("around $450"), { store, runAi, scheduleBrief: vi.fn(), openTimes }))
+      .toMatchObject({ reply: "So that's up to $4,500 a week." });
+    expect(calls).toHaveLength(1);
+  });
+
+  it("reminds it of the questions it already asked, so none is asked twice", async () => {
+    const { store } = makeStore({ transcript: [
+      { role: "user", text: "We miss calls", at: "t" },
+      { role: "assistant", text: "Oh no! How many ring out in a busy week?", at: "t" },
+      { role: "user", text: "ten", at: "t" },
+      { role: "assistant", text: "Ouch. Do scheduling or invoices eat your time too?", at: "t" },
+    ] });
+    await chatTurn(turn("not really"), { store, runAi: runAiWith(ok(answer("Good.", {}))), scheduleBrief: vi.fn(), openTimes });
+    const note = calls[0].messages.at(-1)?.content;
+    expect(note).toContain('"How many ring out in a busy week?"');
+    expect(note).toContain('"Do scheduling or invoices eat your time too?"');
+    expect(note).not.toContain("Ouch");
+  });
+
+  it("looks everything up at the same time, so the visitor waits for one lookup and not for all of them", async () => {
+    const { store } = makeStore();
+    let running = 0, most = 0;
+    const slow = <A extends unknown[], T>(f: (...a: A) => Promise<T>) => async (...a: A) => {
+      most = Math.max(most, ++running);
+      await new Promise((r) => setTimeout(r, 5));
+      running--;
+      return f(...a);
+    };
+    const busy = { ...store, loadSession: slow(store.loadSession), loadOffers: slow(store.loadOffers), loadPrompt: slow(store.loadPrompt) };
+    await chatTurn(turn("hi"), { store: busy, runAi: runAiWith(ok(answer("Hi.", {}))), scheduleBrief: vi.fn(), openTimes: slow(openTimes) });
+    expect(most).toBe(4);
+  });
+
   // A chat where the visitor already sent this many messages.
   const past = (visitorMessages: number) => Array.from({ length: visitorMessages }, (_, i) => [
     { role: "user" as const, text: `m${i}`, at: "t" }, { role: "assistant" as const, text: `r${i}`, at: "t" },
@@ -431,6 +467,23 @@ describe("POST /api/intake/chat", () => {
     fakes.rateOk.value = true;
     expect((await send({ ...body, message: "" })).status).toBe(400);
     expect(fakes.chatTurn).not.toHaveBeenCalled();
+  });
+
+  it("asks Cloudflare and the sign-in service at the same time, so the visitor waits once", async () => {
+    let cloudflareDone = false, askedMeanwhile = false;
+    fakes.verifyTurnstile.mockImplementationOnce(async () => { await new Promise((r) => setTimeout(r, 20)); cloudflareDone = true; return true; });
+    fakes.getUser.mockImplementationOnce(async () => { askedMeanwhile = !cloudflareDone; return { data: { user: { id: "user-1" } }, error: null }; });
+    expect((await send(body)).status).toBe(200);
+    expect(askedMeanwhile).toBe(true);
+  });
+
+  it("asks nobody outside once this visitor sent too many messages", async () => {
+    fakes.verifyTurnstile.mockClear();
+    fakes.getUser.mockClear();
+    fakes.rateOk.value = false;
+    expect((await send(body)).status).toBe(429);
+    expect(fakes.verifyTurnstile).not.toHaveBeenCalled();
+    expect(fakes.getUser).not.toHaveBeenCalled();
   });
 
   it("401 without a valid sign-in token; 404 for a chat that is not theirs", async () => {
