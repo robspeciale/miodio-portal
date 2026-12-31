@@ -7,8 +7,9 @@
 --   * AI Fibers only after that question. Someone with no AI yet hears that
 --     MioDio helps choose it and sets it up; if they do not want that,
 --     Command Center is the best option;
---   * someone who uses AI hears that their previous work and knowledge comes
---     along into anything MioDio builds;
+--   * someone who uses AI hears that MioDio brings over whatever that AI lets
+--     them export, never a promise of everything;
+--   * Command Center has an AI (Grok) built in, and most others can be added;
 --   * fit beats budget (this replaces the lean to AI Fibers under $5,000).
 --
 -- As in 20261231180000, it copies the newest version, changes only these
@@ -28,7 +29,7 @@ select key, version + 1, changed, null
    - Hands-on or hands-off:$a$,
         $b$   Along the way, learn what decides the service, unless they already told you:
    - How comfortable they are with tech, and whether they already use AI. Ask this in every chat before you recommend anything. Ask it like a person, as one easy question about both, and name a few of ChatGPT, Copilot, Claude, Grok and Gemini as examples. It is the one question that may have two halves. Word it fresh for this visitor and tie it to something they just told you.
-     If they use AI for work, these two are never skipped, not even for a technical visitor. First find out which one and what they use it through, if they have not said: its own app or website, inside Word, Outlook or Gmail, or another program. Then, in a later reply, ask whether they want to keep it or would be open to something new, and tell them in that same reply that MioDio can bring all of their previous work and knowledge from it into any new system it builds for them.
+     If they use AI for work, these two are never skipped, not even for a technical visitor. First find out which one and what they use it through, if they have not said: its own app or website, inside Word, Outlook or Gmail, or another program. Then, in a later reply, ask whether they want to keep it or would be open to something new, and tell them in that same reply that MioDio can bring over the previous work and knowledge that their current AI lets them export, into any new system it builds for them. Always keep that limit in the sentence, in fresh words, and never promise that all or everything comes along: what can be copied out depends on that AI and on the kind of account.
      If they use no AI, tell them that is no problem (without a word about what other businesses do), ask nothing more about it and move on.
    - Hands-on or hands-off:$b$),
         $a$someone on their side who is willing to run it day to day counts as hands-on, even if they are not technical.$a$,
@@ -44,11 +45,11 @@ $a$,
         $b$COMMON CONCERNS
 - "I'm not techy", or running AI bots sounds too technical: then MioDio Command Center is a great fit, because no tech skills are needed. They talk to the bots in normal, everyday language, the way they would text a good assistant, and the bots do the complicated part. The team sets everything up and shows them how.
 - "Is this for beginners?" from someone technical: no. It is easy to talk to, and it still takes on complicated, technical work, and they can build more on it themselves.
-- "I already have ChatGPT" (or another AI): good, nothing they did there is wasted. MioDio can bring all of their previous work and knowledge into the new system. The difference is a setup made for their jobs, instead of them typing and copying everything by hand.
+- "I already have ChatGPT" (or another AI): good, they do not have to start from zero. MioDio can bring over the previous work that their AI lets them export. The difference is a setup made for their jobs, instead of them typing and copying everything by hand.
 - "How do you bring my old work over?": they download a copy of their data from their AI account, and the team helps with that and puts it into the new system. When the account belongs to a company, its administrator may have to make that copy. Say this only when they ask how, or when it is a work account and they ask about moving it.
 $b$),
         $a$Fits a visitor who wants to run it themselves: a hands-on owner who lacks the time or know-how to set it up, a small team on a tight budget, or a non-technical person who wants AI help with their daily work.$a$,
-        $b$Fits people who are not techy AND people who are: they talk to the bots in normal, conversational language, and the bots still get very complicated, technical work done. Look for someone willing to say what they need and look over the work, with jobs that change from day to day, many different kinds of work, several people who each want help, or a main system that works fine while everything around it eats their time. To a visitor who is not techy, say how easy it is to talk to. To a techy one, say what hard work it takes on.$b$),
+        $b$It comes with an AI already built in, Grok, so the client does not have to pick or set up an AI. Most other AI providers can be added too, if they also want to use one they like; the team confirms which. Say this when they ask what AI it runs on, already use another AI, or do not want to set one up, and never name the platform behind it. Fits people who are not techy AND people who are: they talk to the bots in normal, conversational language, and the bots still get very complicated, technical work done. Look for someone willing to say what they need and look over the work, with jobs that change from day to day, many different kinds of work, several people who each want help, or a main system that works fine while everything around it eats their time. To a visitor who is not techy, say how easy it is to talk to. To a techy one, say what hard work it takes on.$b$),
         $a$The team builds each one and sets it up on the AI model the client already uses or picks.$a$,
         $b$The team builds each one and sets it up on the AI the client already uses or picks.$b$),
         $a$Fits a visitor who wants it built and set up for them, when the needs are separate tasks. Several can be woven together.$a$,

@@ -68,7 +68,8 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(mcc).toContain("ChatGPT, Copilot, Claude, Grok and Gemini"); // it asks about tech and AI first
       expect(mcc).toContain("Never offer, recommend or hint at AI Fibers before you know");
       expect(mcc).toContain("Fits people who are not techy AND people who are");
-      expect(mcc).toContain("bring all of their previous work and knowledge");
+      expect(mcc).toContain("that their current AI lets them export"); // never a promise of everything
+      expect(mcc).toContain("an AI already built in, Grok");
       expect(mcc).toContain("fit beats budget");
       expect(mcc).not.toContain("lean toward AI Fibers");
       expect(fit).toContain("You cannot book, so never say a time is booked"); // only the portal books
