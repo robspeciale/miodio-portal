@@ -1,7 +1,7 @@
 // Reading and changing the signed-in person's own notifications, for the bell
 // in the top bar and the Notifications page. Uses their own sign-in, so
 // row-level security returns and changes only their rows (migrations
-// 20261208000900 and 20261231213000). Notifications they chose to get by
+// 20261208000900 and 20261231223000). Notifications they chose to get by
 // email only (in_app = false) are left out.
 import "server-only";
 import { createClient } from "../supabase/server";
