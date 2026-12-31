@@ -14,7 +14,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useFormatter, useNow, useTranslations } from "next-intl";
 import { fetchAlerts, fetchUnread, onAlertsChanged, saveChange } from "@/lib/alerts/browser";
-import { BELL_SIZE, NO_FILTERS, addNew, applyChange, type AlertRow } from "@/lib/alerts/list";
+import { BELL_SIZE, NO_FILTERS, addNew, applyChange, putOnTop, type AlertRow, type OpenList } from "@/lib/alerts/list";
 import { KindIcon, useWhenSeen } from "./bits";
 
 // How often the number is checked, in milliseconds.
@@ -110,8 +110,7 @@ function Panel({ href, count, onCount, close }: PanelProps) {
   const page = useTranslations("alerts.page");
   const router = useRouter();
   const pathname = usePathname();
-  const [items, setItems] = useState<AlertRow[]>([]);
-  const [next, setNext] = useState<string | null>(null);
+  const [{ items, next }, setList] = useState<OpenList>({ items: [], next: null });
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   const [notSaved, setNotSaved] = useState(false);
   const scroller = useRef<HTMLDivElement>(null);
@@ -121,8 +120,12 @@ function Panel({ href, count, onCount, close }: PanelProps) {
     fetchAlerts(LIST, BELL_SIZE, after, signal).then(
       (part) => {
         if (signal?.aborted) return;
-        setItems((have) => (after ? addNew(have, part.items) : part.items));
-        setNext(part.next);
+        setList((have) => {
+          if (!after) return { items: part.items, next: part.next };
+          // The list started again meanwhile: this part no longer follows it.
+          if (have.next !== after) return have;
+          return { items: addNew(have.items, part.items), next: part.next };
+        });
         setState("ready");
         onCount(part.unread);
       },
@@ -143,13 +146,13 @@ function Panel({ href, count, onCount, close }: PanelProps) {
     if (!more || state !== "ready") return;
     const ctrl = new AbortController();
     fetchAlerts(LIST, BELL_SIZE, null, ctrl.signal)
-      .then((part) => setItems((have) => addNew(part.items.filter((a) => !have.some((h) => h.id === a.id)), have)))
+      .then((part) => setList((have) => putOnTop(have, { items: part.items, next: part.next })))
       .catch(() => {}); // the next check tries again
     return () => ctrl.abort();
   }, [count, state]);
 
   useEffect(() => onAlertsChanged((c) =>
-    setItems((have) => applyChange(have, c, "all", new Date().toISOString()))), []);
+    setList((have) => ({ ...have, items: applyChange(have.items, c, "all", new Date().toISOString()) }))), []);
 
   const more = () => { setState("loading"); void load(next); };
   const end = useWhenSeen(more, state === "ready" && next !== null, items.length, scroller);

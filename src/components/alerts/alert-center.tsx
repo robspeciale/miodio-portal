@@ -112,15 +112,19 @@ export function AlertCenter({ filters, first, unread, now }: Props) {
     if (c.unread !== null) setCount(c.unread);
   }), [filters.status]);
 
+  // Saves a change to these rows, as many at a time as the server takes.
+  // Returns how many were saved, counted from the first; stops at a failure.
+  const saveRows = async (action: Action, rows: AlertRow[]) => {
+    for (let i = 0; i < rows.length; i += MAX_IDS) {
+      if (!(await saveChange({ action, ids: rows.slice(i, i + MAX_IDS).map((a) => a.id) }))) return i;
+    }
+    return rows.length;
+  };
+
   // Saves a change to these notifications (null: mark every one read).
   const change = async (action: Action, rows: AlertRow[] | null) => {
     setDone(null);
-    let saved = true;
-    if (!rows) saved = await saveChange({ action, ids: null });
-    else {
-      const ids = rows.map((a) => a.id);
-      for (let i = 0; saved && i < ids.length; i += MAX_IDS) saved = await saveChange({ action, ids: ids.slice(i, i + MAX_IDS) });
-    }
+    const saved = rows ? (await saveRows(action, rows)) === rows.length : await saveChange({ action, ids: null });
     setFailed(!saved);
     if (!saved) return;
     setPicked(new Set());
@@ -130,9 +134,9 @@ export function AlertCenter({ filters, first, unread, now }: Props) {
     if (!done) return;
     const { action, rows } = done;
     setDone(null);
-    const saved = await saveChange({ action: action === "archive" ? "restore" : "archive", ids: rows.slice(0, MAX_IDS).map((a) => a.id) });
-    setFailed(!saved);
-    if (saved) setItems((have) => putBack(have, rows.slice(0, MAX_IDS), filters.sort));
+    const n = await saveRows(action === "archive" ? "restore" : "archive", rows);
+    setFailed(n < rows.length);
+    if (n) setItems((have) => putBack(have, rows.slice(0, n), filters.sort));
   };
 
   const toggle = (id: string) => setPicked((have) => {

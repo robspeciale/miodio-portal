@@ -2,8 +2,8 @@
 // the address, the "load more" bookmark, changes, and the day headings.
 import { describe, expect, it } from "vitest";
 import {
-  NO_FILTERS, addNew, afterCursor, applyChange, cursorAfter, groupAlerts, putBack, rangeStart, readCursor, readFilters,
-  writeFilters, type AlertRow,
+  NO_FILTERS, addNew, afterCursor, applyChange, cursorAfter, groupAlerts, putBack, putOnTop, rangeStart, readCursor,
+  readFilters, writeFilters, type AlertRow,
 } from "@/lib/alerts/list";
 
 const NY = "America/New_York";
@@ -85,5 +85,14 @@ describe("changes", () => {
     expect(ids(putBack([row(4), row(1)], [row(2), row(3)], "newest"))).toEqual([4, 3, 2, 1]);
     expect(ids(putBack([row(1), row(4)], [row(2)], "oldest"))).toEqual([1, 2, 4]);
     expect(ids(putBack([row(1)], [row(4, { readAt: NOW }), row(3)], "unread"))).toEqual([3, 1, 4]);
+  });
+
+  it("puts new ones on top of the open list, and starts it again when some may be missing", () => {
+    const open = { items: [row(3), row(2)], next: "older" };
+    const few = putOnTop(open, { items: [row(4), row(3)], next: "after-3" });
+    expect([ids(few.items), few.next]).toEqual([[4, 3, 2], "older"]);
+    // Nothing in common: there can be more between 6 and 3.
+    const many = putOnTop({ ...open, next: null }, { items: [row(7), row(6)], next: "after-6" });
+    expect([ids(many.items), many.next]).toEqual([[7, 6], "after-6"]);
   });
 });

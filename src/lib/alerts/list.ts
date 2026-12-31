@@ -180,6 +180,19 @@ export function groupAlerts(items: AlertRow[], sort: Sort, now: Date, timeZone: 
   return order.map((key) => ({ key, items: items.filter((a) => keyOf(a) === key) })).filter((g) => g.items.length > 0);
 }
 
+// The bell's open list and where its next part starts.
+export type OpenList = { items: AlertRow[]; next: string | null };
+
+// Puts a freshly read first part on top of the open list. When it shares
+// nothing with the list, more came in than one part holds, and there may be
+// others in between: then the list starts again from the fresh part, so that
+// scrolling loads those too.
+export function putOnTop(have: OpenList, fresh: OpenList): OpenList {
+  const known = new Set(have.items.map((a) => a.id));
+  if (!fresh.items.some((a) => known.has(a.id))) return fresh;
+  return { items: [...fresh.items.filter((a) => !known.has(a.id)), ...have.items], next: have.next };
+}
+
 // Puts notifications back where they were in the order (after "Undo").
 export function putBack(items: AlertRow[], back: AlertRow[], sort: Sort): AlertRow[] {
   const newestFirst = (a: AlertRow, b: AlertRow) =>
