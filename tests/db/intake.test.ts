@@ -65,7 +65,7 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(newest).toContain("once you have asked about a topic (such as scheduling or invoices), it is used up"); // no question twice
       // Who gets Command Center and when AI Fibers may be offered (Rob, 2026-12-31). Every changed sentence was found.
       const mcc = String(rows[13].body);
-      expect(mcc).toContain("ChatGPT, Copilot, Claude, Grok or Gemini"); // it asks about tech and AI first
+      expect(mcc).toContain("ChatGPT, Copilot, Claude, Grok and Gemini"); // it asks about tech and AI first
       expect(mcc).toContain("Never offer, recommend or hint at AI Fibers before you know");
       expect(mcc).toContain("Fits people who are not techy AND people who are");
       expect(mcc).toContain("bring all of their previous work and knowledge");
