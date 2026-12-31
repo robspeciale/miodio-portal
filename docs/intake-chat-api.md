@@ -146,11 +146,12 @@ GET https://app.miodiollc.com/api/intake/times
 {
   "ok": true,
   "times": { "review": ["2027-01-05T15:00:00.000Z"], "remote": ["2027-01-05T15:00:00.000Z"], "onsite": ["2027-01-11T14:00:00.000Z"] },
-  "minutes": { "review": 30, "remote": 90, "onsite": 180 }
+  "minutes": { "review": 30, "remote": 90, "onsite": 180 },
+  "session": { "remoteCents": 150000, "onsiteCents": 250000 }
 }
 ```
 
-`review` is for the free call, the other two are for a Strategy Session. An empty list means no open times. No token, no sign-in and no Turnstile: it only reads open times, like the public booking page (`/book`). The limit is 60 looks per 10 minutes from one IP address. A `500` means the calendar can't be read right now: fall back to the times from the chat. Booking always checks the calendar again.
+`session` holds the prices of a Strategy Session, or `null` while it can't be paid for online (Stripe is not set up): then offer only the free call. `review` is for the free call, the other two are for a Strategy Session. An empty list means no open times. No token, no sign-in and no Turnstile: it only reads open times, like the public booking page (`/book`). The limit is 60 looks per 10 minutes from one IP address. A `500` means the calendar can't be read right now: fall back to the times from the chat. Booking always checks the calendar again.
 
 ## Booking the plan review
 
@@ -173,7 +174,7 @@ Authorization: Bearer <the visitor's Supabase access token>
 }
 ```
 
-Every field is required. `start` is one of the `bookingTimes`, unchanged. `timeZone` is `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+Every field is required, except `intakeSessionId`: leave it out when the visitor has no chat (the "Book a call" button). A chat is then started for them, and may be given `referralCode` and `trafficSource` like a first message. Every answer below carries `intakeSessionId`: send it with the next try. `start` is one of the `bookingTimes`, unchanged. `timeZone` is `Intl.DateTimeFormat().resolvedOptions().timeZone`.
 
 ```json
 { "ok": true, "status": "booked", "startsAt": "2027-01-05T15:00:00.000Z", "reply": "You're all set, Ana! …" }
@@ -186,8 +187,9 @@ Every field is required. `start` is one of the `bookingTimes`, unchanged. `timeZ
 | `taken` | Someone else just took that time. Nothing is booked. Show the new `bookingTimes`. |
 | `unsure` | The calendar did not give a clear yes. Show `reply`, which says what to do, and the new `bookingTimes`. |
 | `unavailable` | The calendar can't be reached. Nothing is booked. |
+| `already` | Only without a chat: this email address already has a free call coming up. Nothing new is booked, and there is no `intakeSessionId`. |
 
-Always show `reply`. The errors are the same as below, except that the body may be at most 4 KB and the limit is 10 tries an hour from one IP address.
+Always show `reply`. The errors are the same as below, except that the body may be at most 8 KB and the limit is 10 tries an hour from one IP address.
 
 ## Booking a Strategy Session
 
@@ -202,7 +204,7 @@ POST https://app.miodiollc.com/api/intake/session
 }
 ```
 
-`place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
+`intakeSessionId` may be left out, exactly as for the plan review. `place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
 
 | `status` | Meaning |
 | --- | --- |
@@ -225,6 +227,6 @@ POST https://app.miodiollc.com/api/intake/buy
 
 `offer` is one of `checkout.buy`. The details go into the agreement, so they are plain text on one line. The answer is `{ "ok": true, "status": "sign", "reply": "…", "url": "https://pay.miodiollc.com/o/…" }`: send the visitor to `url`, where they get a code by email, sign, and pay the deposit or the full price. The link is emailed too. `"status": "unavailable"` means nothing was made or charged: show `reply`.
 
-For both: always show `reply`. The errors are the same as for the chat, except that the body may be at most 4 KB and the limit is 10 tries an hour from one IP address.
+For both: always show `reply`. The errors are the same as for the chat, except that the body may be at most 8 KB (4 KB for a service) and the limit is 10 tries an hour from one IP address.
 
 Allowed origins: `https://miodiollc.com` and `https://www.miodiollc.com` (plus `http://localhost:3000` and `:3001` outside production). The CORS preflight allows the `Content-Type` and `Authorization` headers.

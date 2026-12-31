@@ -163,13 +163,22 @@ describe("booking the plan review", () => {
   }
 
   it("books it, saves it and says so in the visitor's own time zone", async () => {
-    const { deps, lines } = setup({ session: row({ org_id: "org-1" }) });
+    const { deps, lines } = setup({ session: row({ org_id: "org-1", ai_conversation_id: "talk-1" }) });
     const out = await bookPlanReview({ ...input, timeZone: "America/Chicago" }, deps);
     expect(out).toMatchObject({ status: "booked", startsAt: T1 });
     expect(lines[0]).toMatchObject({ role: "user", text: "Tuesday, January 5 at 9:00 AM CST works for me." });
     expect(lines[1].text).toMatch(/^You're all set, Ana! Your free plan review is booked for Tuesday, January 5 at 9:00 AM CST\. The invitation is on its way to ana@example\.test\./);
     expect(deps.store.saveReview).toHaveBeenCalledOnce();
     expect(deps.scheduleBrief).toHaveBeenCalledWith(SESSION);
+  });
+
+  it("someone who never chatted hears about a call, not about a plan, and no brief is written", async () => {
+    const { deps, lines } = setup();
+    expect(await bookPlanReview(input, deps)).toMatchObject({ status: "booked", startsAt: T1 });
+    expect(lines[0].text).toMatch(/^I'd like a free call on /);
+    expect(lines[1].text).toContain("Your free call is booked for");
+    expect(lines[1].text).not.toMatch(/plan/);
+    expect(deps.scheduleBrief).not.toHaveBeenCalled();
   });
 
   it("someone else's chat is not found, and nothing is booked", async () => {
@@ -236,6 +245,15 @@ describe("what the site may send to book", () => {
   const good = { intakeSessionId: SESSION, start: T1, name: "  Ana   Diaz ", email: "ana@example.test", timeZone: "America/Chicago", turnstileToken: "token" };
   it("takes a complete request and tidies the name", () => {
     expect(parseBook(good)).toMatchObject({ name: "Ana Diaz", start: T1, timeZone: "America/Chicago" });
+  });
+  it("without a chat it may say where the visitor came from; with one it may not", () => {
+    const { intakeSessionId, ...noChat } = good;
+    const origin = { referralCode: "ana-7", trafficSource: { utm_source: "google" } };
+    expect(parseBook(noChat)).toMatchObject({ intakeSessionId: null, referralCode: null, trafficSource: null });
+    expect(parseBook({ ...noChat, ...origin })).toMatchObject(origin);
+    expect(parseBook({ ...noChat, ...origin, intakeSessionId })).toBeNull();
+    expect(parseBook({ ...noChat, intakeSessionId: "not-an-id" })).toBeNull();
+    expect(parseBook({ ...noChat, referralCode: "<b>" })).toBeNull();
   });
   it("refuses anything missing, extra or malformed", () => {
     for (const bad of [

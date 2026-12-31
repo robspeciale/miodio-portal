@@ -51,6 +51,17 @@ function readItems(v: unknown): PlanItem[] | undefined {
   return items;
 }
 
+// Where a new chat came from: the referral code and the traffic source. They
+// belong to the start of a chat only, so with a chat id they are refused.
+type Origin = Pick<ChatRequest, "referralCode" | "trafficSource">;
+function readOrigin(body: Record<string, unknown>, intakeSessionId: string | null): Origin | null {
+  const { referralCode = null, trafficSource = null } = body;
+  if (intakeSessionId && (referralCode !== null || trafficSource !== null)) return null;
+  if (referralCode !== null && (typeof referralCode !== "string" || !/^[A-Za-z0-9_-]{1,64}$/.test(referralCode))) return null;
+  const source = trafficSource === null ? null : readFlat(trafficSource, 10, (x) => typeof x === "string" && x.length <= 200);
+  return trafficSource !== null && !source ? null : { referralCode, trafficSource: source };
+}
+
 export function parseChat(body: unknown): ChatRequest | null {
   const allowed = ["intakeSessionId", "message", "answers", "budget", "recommendations", "referralCode", "trafficSource", "turnstileToken"];
   if (!isObject(body) || !onlyKeys(body, allowed)) return null;
@@ -62,35 +73,30 @@ export function parseChat(body: unknown): ChatRequest | null {
 
   const answers = body.answers === undefined ? null
     : readFlat(body.answers, 30, (x) => typeof x === "boolean" || (typeof x === "number" && Number.isFinite(x)) || (typeof x === "string" && x.length <= 500));
-  const trafficSource = body.trafficSource === undefined ? null
-    : readFlat(body.trafficSource, 10, (x) => typeof x === "string" && x.length <= 200);
+  const origin = readOrigin(body, intakeSessionId);
   const budget = body.budget === undefined ? null : readBudget(body.budget);
   const recommendations = body.recommendations === undefined ? null : readItems(body.recommendations);
-  const referralCode = body.referralCode === undefined ? null
-    : typeof body.referralCode === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(body.referralCode) ? body.referralCode : undefined;
-  if ((body.answers !== undefined && !answers) || (body.trafficSource !== undefined && !trafficSource)
-      || budget === undefined || recommendations === undefined || referralCode === undefined) {
-    return null;
-  }
-  // The referral and traffic source belong to the start of a chat only.
-  if (intakeSessionId && (referralCode || trafficSource)) return null;
-  return { intakeSessionId, message, answers, budget, recommendations, referralCode, trafficSource, turnstileToken };
+  if ((body.answers !== undefined && !answers) || budget === undefined || recommendations === undefined || !origin) return null;
+  return { intakeSessionId, message, answers, budget, recommendations, ...origin, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/book: the time the visitor picked
-// for the free plan review, and who they are.
-export type BookBody = { intakeSessionId: string; start: string; name: string; email: string; timeZone: string; turnstileToken: string };
+// for the free call, and who they are. Without a chat (the "Book a call"
+// button), intakeSessionId is left out and a chat is started for them.
+export type BookBody = Origin & { intakeSessionId: string | null; start: string; name: string; email: string; timeZone: string; turnstileToken: string };
 
 export function parseBook(body: unknown): BookBody | null {
-  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "start", "name", "email", "timeZone", "turnstileToken"])) return null;
-  const intakeSessionId = readUuid(body.intakeSessionId);
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "start", "name", "email", "timeZone", "referralCode", "trafficSource", "turnstileToken"])) return null;
+  const intakeSessionId = body.intakeSessionId === undefined ? null : readUuid(body.intakeSessionId);
+  const origin = readOrigin(body, intakeSessionId);
   const start = readStart(body.start);
   const name = readPersonName(body.name);
   const email = readEmail(body.email);
   const timeZone = readTimeZone(body.timeZone);
   const turnstileToken = readToken(body.turnstileToken);
-  if (!intakeSessionId || !start || !name || !email || !timeZone || !turnstileToken) return null;
-  return { intakeSessionId, start, name, email, timeZone, turnstileToken };
+  if ((body.intakeSessionId !== undefined && !intakeSessionId) || !origin) return null;
+  if (!start || !name || !email || !timeZone || !turnstileToken) return null;
+  return { intakeSessionId, ...origin, start, name, email, timeZone, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/session: a time for a paid Strategy
