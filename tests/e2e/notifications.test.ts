@@ -74,7 +74,7 @@ describe.skipIf(!SUPABASE_URL)("alert settings, end to end in a browser", () => 
   it("shows every kind of event, security locked on, and the defaults (screenshots)", async () => {
     for (const theme of ["dark", "light"] as const) {
       const page = await signedInPage(theme);
-      await page.getByRole("heading", { name: "Alerts" }).waitFor();
+      await page.getByRole("heading", { name: "Notifications" }).waitFor();
       for (const kind of ["Approvals waiting", "Messages", "Invoices and payments", "Project updates", "Results and reports"]) {
         expect(await page.getByLabel(`${kind}: In app`).isChecked()).toBe(true);
         expect(await page.getByLabel(`${kind}: Email`).isChecked()).toBe(true);
@@ -95,8 +95,8 @@ describe.skipIf(!SUPABASE_URL)("alert settings, end to end in a browser", () => 
     await page.getByLabel("Results and reports: Email").uncheck();
     await page.getByText("Daily digest").click();
     await page.getByLabel("Digest time").selectOption("7");
-    await page.getByRole("button", { name: "Save alert settings" }).click();
-    await page.getByText("Your alert settings are saved.").waitFor();
+    await page.getByRole("button", { name: "Save notification settings" }).click();
+    await page.getByText("Your notification settings are saved.").waitFor();
 
     const prefs = (await db.query(
       "select kind, in_app, email, sms, digest from public.notification_preferences where user_id = $1 order by kind", [userId])).rows;

@@ -665,7 +665,7 @@
   "notifications": {
     "settings": {
       "eyebrow": "Settings",
-      "title": "Alerts",
+      "title": "Notifications",
       "subtitle": "Choose how you hear about each kind of event.",
       "event": "Event",
       "channels": {
@@ -689,8 +689,8 @@
       "quietTo": "To",
       "timeZone": "Times are in your time zone: {zone}.",
       "comingSoon": "Texts start once our text service is approved. Your choices are saved for then.",
-      "save": "Save alert settings",
-      "saved": "Your alert settings are saved.",
+      "save": "Save notification settings",
+      "saved": "Your notification settings are saved.",
       "loadFailed": "We couldn't load your saved settings, so the defaults are shown.",
       "saveFailed": "We couldn't save your settings. Please try again.",
       "invalid": "Check the times and try again."
@@ -705,7 +705,7 @@
     },
     "email": {
       "open": "Open in the portal",
-      "footer": "You get this email because of your alert settings.",
+      "footer": "You get this email because of your notification settings.",
       "settingsLink": "Change them here.",
       "digestSubject": "Your MioDio daily summary: {count, plural, one {# update} other {# updates}}",
       "digestTitle": "Here is what happened since your last summary"
@@ -725,7 +725,7 @@
       "ai": "AI",
       "teamSettings": "Team settings",
       "profile": "Profile",
-      "alertSettings": "Alert settings",
+      "alertSettings": "Notification settings",
       "groups": {
         "overview": "Overview",
         "sales": "Sales",
@@ -1138,24 +1138,24 @@
     },
     "phone": {
       "title": "Phone app",
-      "intro": "Get alerts on this phone or computer, even when the portal is closed.",
+      "intro": "Get notifications on this phone or computer, even when the portal is closed.",
       "checking": "Checking this device...",
-      "on": "Phone alerts are on for this device.",
-      "off": "Phone alerts are off for this device.",
-      "turnOn": "Turn on phone alerts",
-      "turnOff": "Turn off phone alerts",
+      "on": "Phone notifications are on for this device.",
+      "off": "Phone notifications are off for this device.",
+      "turnOn": "Turn on phone notifications",
+      "turnOff": "Turn off phone notifications",
       "working": "Working...",
-      "choosePush": "Now choose which alerts reach your phone with the Push switches above, then save.",
-      "notConfigured": "Phone alerts are not set up yet. The team is working on it.",
-      "unsupported": "This browser can't show phone alerts. Chrome, Edge, Firefox and Safari can.",
-      "blocked": "Alerts are blocked for this site. Allow notifications in your browser settings, then reload this page.",
-      "notAllowed": "Alerts were not allowed, so nothing changed.",
-      "saveFailed": "We couldn't turn on phone alerts. Please try again.",
-      "removeFailed": "We couldn't turn off phone alerts. Please try again.",
+      "choosePush": "Now choose which notifications reach your phone with the Push switches above, then save.",
+      "notConfigured": "Phone notifications are not set up yet. The team is working on it.",
+      "unsupported": "This browser can't show phone notifications. Chrome, Edge, Firefox and Safari can.",
+      "blocked": "Notifications are blocked for this site. Allow them in your browser settings, then reload this page.",
+      "notAllowed": "Notifications were not allowed, so nothing changed.",
+      "saveFailed": "We couldn't turn on phone notifications. Please try again.",
+      "removeFailed": "We couldn't turn off phone notifications. Please try again.",
       "iosTitle": "Add to Home Screen first",
-      "iosStep1": "On iPhone and iPad, alerts work only in the app on your Home Screen. In Safari, tap the Share button.",
+      "iosStep1": "On iPhone and iPad, notifications work only in the app on your Home Screen. In Safari, tap the Share button.",
       "iosStep2": "Choose Add to Home Screen, then Add.",
-      "iosStep3": "Open MioDio from your Home Screen and turn on phone alerts here."
+      "iosStep3": "Open MioDio from your Home Screen and turn on phone notifications here."
     }
   },
   "audit": {
@@ -1403,23 +1403,75 @@
   },
   "alerts": {
     "bell": {
-      "label": "Alerts",
-      "labelUnread": "Alerts, {count, plural, one {# unread} other {# unread}}"
+      "label": "Notifications",
+      "labelUnread": "Notifications, {count, plural, one {# unread} other {# unread}}",
+      "viewAll": "View all"
     },
     "page": {
-      "eyebrow": "Alerts",
-      "title": "Your alerts",
-      "subtitle": "What happened lately, newest first. Choose how you hear about each kind in your alert settings.",
-      "empty": "No alerts yet. When something needs you, it shows up here.",
-      "loadFailed": "We couldn't load your alerts. Please try again in a moment.",
-      "viewingAs": "Alerts are personal, so they are not shown while viewing as a client.",
-      "new": "New",
-      "open": "Open",
+      "title": "Notifications",
+      "subtitle": "Everything that happened, in one place. Choose how you hear about each kind in your notification settings.",
+      "loadFailed": "We couldn't load your notifications. Please try again in a moment.",
+      "viewingAs": "Notifications are personal, so they are not shown while viewing as a client.",
       "markRead": "Mark as read",
       "markAllRead": "Mark all as read",
-      "markFailed": "We couldn't mark that as read. Please try again.",
-      "settings": "Alert settings",
-      "showing": "Showing your latest {count} alerts."
+      "settings": "Notification settings",
+      "markUnread": "Mark as unread",
+      "markReadOne": "Mark as read: {title}",
+      "unreadMark": "Unread:",
+      "archive": "Archive",
+      "restore": "Move back to list",
+      "show": "Show",
+      "status": {
+        "all": "All",
+        "unread": "Unread",
+        "read": "Read",
+        "archived": "Archived"
+      },
+      "search": "Search notifications",
+      "type": "Type",
+      "allTypes": "All types",
+      "date": "Date",
+      "ranges": {
+        "any": "Any time",
+        "today": "Today",
+        "7": "Last 7 days",
+        "30": "Last 30 days",
+        "90": "Last 90 days"
+      },
+      "sort": "Sort by",
+      "sorts": {
+        "newest": "Newest first",
+        "oldest": "Oldest first",
+        "unread": "Unread first"
+      },
+      "clearFilters": "Clear filters",
+      "groups": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "earlier": "Earlier",
+        "unread": "Unread",
+        "read": "Read"
+      },
+      "selectAll": "Select all shown",
+      "selectOne": "Select: {title}",
+      "withSelected": "With the selected notifications",
+      "selected": "{count, plural, one {# selected} other {# selected}}",
+      "cancel": "Cancel",
+      "undo": "Undo",
+      "archivedDone": "{count, plural, one {Notification archived.} other {# notifications archived.}}",
+      "restoredDone": "{count, plural, one {Notification moved back.} other {# notifications moved back.}}",
+      "saveFailed": "We couldn't save that change. Please try again.",
+      "noMatch": "No notifications match. Try other words or clear the filters.",
+      "emptyIn": {
+        "all": "No notifications yet. When something needs you, it shows up here.",
+        "unread": "You're all caught up. Nothing is unread.",
+        "read": "Nothing here yet. Notifications you have read show up here.",
+        "archived": "Nothing is archived. Archived notifications stay here, so you can always find them again."
+      },
+      "loading": "Loading...",
+      "moreFailed": "We couldn't load more.",
+      "tryAgain": "Try again",
+      "end": "That's everything."
     },
     "events": {
       "approvalSent": {
@@ -4278,7 +4330,7 @@
       "title": "Language",
       "subtitle": "Choose the language the portal is shown in.",
       "label": "Portal language",
-      "note": "Texts that are not translated yet show in English. Emails and alerts are in English for now.",
+      "note": "Texts that are not translated yet show in English. Emails and notifications are in English for now.",
       "save": "Save",
       "saved": "Saved. The portal now uses your language.",
       "errors": {

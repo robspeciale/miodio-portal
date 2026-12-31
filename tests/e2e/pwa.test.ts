@@ -6,7 +6,7 @@
 //     manifest, and the security policy lets the worker run;
 //   * the worker registers, saves only the offline page, and shows it when
 //     the connection drops;
-//   * "Turn on phone alerts" saves this device in push_subscriptions, it
+//   * "Turn on phone notifications" saves this device in push_subscriptions, it
 //     shows as on after a reload, another account turning alerts on in the
 //     same browser takes the device over, and "Turn off" removes the row;
 //   * on an iPhone that has not added the app to the Home Screen, the short
@@ -178,10 +178,10 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     // Person A turns alerts on.
     await signIn(page, emails[0]);
     await page.goto(`${APP}/account/notifications`);
-    await page.getByRole("button", { name: "Turn on phone alerts" }).click();
-    await page.getByText("Phone alerts are on for this device.").waitFor();
+    await page.getByRole("button", { name: "Turn on phone notifications" }).click();
+    await page.getByText("Phone notifications are on for this device.").waitFor();
     // No Push switch is on yet, so the page says to pick some.
-    await page.getByText("Now choose which alerts reach your phone").waitFor();
+    await page.getByText("Now choose which notifications reach your phone").waitFor();
     expect(await rows(sub.endpoint)).toEqual([
       { user_id: userIds[0], p256dh: sub.keys.p256dh, auth: sub.keys.auth, user_agent: expect.stringContaining("Mozilla") },
     ]);
@@ -189,21 +189,21 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
 
     // Still on after a reload (the browser has it and the server has it).
     await page.reload();
-    await page.getByText("Phone alerts are on for this device.").waitFor();
+    await page.getByText("Phone notifications are on for this device.").waitFor();
 
     // Person B signs in on the same browser: for them it is off until they
     // turn it on, and then A no longer gets alerts on this device.
     await context.clearCookies();
     await signIn(page, emails[1]);
     await page.goto(`${APP}/account/notifications`);
-    await page.getByText("Phone alerts are off for this device.").waitFor();
-    await page.getByRole("button", { name: "Turn on phone alerts" }).click();
-    await page.getByText("Phone alerts are on for this device.").waitFor();
+    await page.getByText("Phone notifications are off for this device.").waitFor();
+    await page.getByRole("button", { name: "Turn on phone notifications" }).click();
+    await page.getByText("Phone notifications are on for this device.").waitFor();
     expect((await rows(sub.endpoint)).map((r) => r.user_id)).toEqual([userIds[1]]);
 
     // Turning off removes the row.
-    await page.getByRole("button", { name: "Turn off phone alerts" }).click();
-    await page.getByText("Phone alerts are off for this device.").waitFor();
+    await page.getByRole("button", { name: "Turn off phone notifications" }).click();
+    await page.getByText("Phone notifications are off for this device.").waitFor();
     expect(await rows(sub.endpoint)).toEqual([]);
     await context.close();
   }, 90_000);
@@ -219,7 +219,7 @@ describe.skipIf(!SUPABASE_URL)("installable app and phone alerts, end to end in 
     await signIn(page, emails[0]);
     await page.goto(`${APP}/account/notifications`);
     await page.getByText("Add to Home Screen first").waitFor();
-    expect(await page.getByRole("button", { name: "Turn on phone alerts" }).count()).toBe(0);
+    expect(await page.getByRole("button", { name: "Turn on phone notifications" }).count()).toBe(0);
     await savePicture(page, { path: join(SHOTS, "pwa-ios-guide.png"), fullPage: true });
     await context.close();
   }, 60_000);
