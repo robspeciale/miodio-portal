@@ -5,10 +5,8 @@
 // (src/lib/ai/keys.ts). They are never printed, returned or logged. Only
 // someone with the one-time code can start it; the file holds its fingerprint.
 //   ?do=check   which companies have a key, and one tiny call per model
-//   ?do=start   runs the whole test in the background (about 3 minutes)
-//   ?do=numbers / ?do=answers   the results, while this server is awake
+//   ?do=round&point=...&run=1   one moment of the chat: six answers and their marks
 import { createHash, timingSafeEqual } from "node:crypto";
-import { after } from "next/server";
 import { generateText, streamText, type LanguageModel } from "ai";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
@@ -26,7 +24,6 @@ export const maxDuration = 300;
 const CODE = "11fdc22a5b60ce0463fdd18df989a0b042435ed96ae533f54ce9469286e602de";
 const chat = chatFile as { role: "user" | "assistant"; content: string }[];
 type Ctx = { instructions: string; offers: OfferInfo[]; modelFor: (name: keyof typeof MODELS) => LanguageModel; judges: Record<string, LanguageModel> };
-const state: { phase: string; answers: any[]; judged: any[]; notes: string[] } = { phase: "idle", answers: [], judged: [], notes: [] };
 
 // input/output: dollars per million tokens (the makers' list prices).
 const MODELS = {
@@ -36,7 +33,6 @@ const MODELS = {
 } as const;
 const LEVELS = ["default", "low"] as const;
 const POINTS = { opening: 1, digging: 5, recommend: 9, price: 10, hesitates: 11 }; // visitor message number
-const RUNS = 3;
 
 async function one(ctx: Ctx, name: keyof typeof MODELS, level: string, point: keyof typeof POINTS, run: number) {
   const m = MODELS[name];
@@ -93,42 +89,27 @@ async function context(): Promise<{ ctx: Ctx; keys: Record<string, boolean>; goo
 
 const shuffle = <T,>(a: T[]) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-async function runAll() {
+// One moment of the chat, once: all six answers at the same time, then the
+// marks. The result goes back in the answer itself, because the next request
+// may reach another server that remembers nothing of this one.
+async function round(p: keyof typeof POINTS, run: number) {
   const { ctx } = await context();
-  const points = Object.keys(POINTS) as (keyof typeof POINTS)[];
-  // One lane per model and level: calls in a lane run one after another.
-  await Promise.all((Object.keys(MODELS) as (keyof typeof MODELS)[]).flatMap((name) => LEVELS.map(async (level) => {
-    for (let run = 1; run <= RUNS; run++) for (const p of points) state.answers.push(await one(ctx, name, level, p, run));
-  })));
-  state.phase = "judging";
-  const work = points.flatMap((p) => [1, 2, 3].flatMap((run) => Object.keys(ctx.judges).map((judge) => ({ p, run, judge }))));
-  await Promise.all(Array.from({ length: 5 }, async () => {
-    for (let job = work.shift(); job; job = work.shift()) {
-      const { p, run, judge } = job;
+  const lanes = (Object.keys(MODELS) as (keyof typeof MODELS)[]).flatMap((name) => LEVELS.map((level) => one(ctx, name, level, p, run)));
+  const answers: any[] = await Promise.all(lanes);
+  const judged: any[] = [], notes: string[] = [];
+  await Promise.all(Object.entries(ctx.judges).map(async ([judge, model]) => {
       // The judge sees the answers in a random order, as A to F, with no names.
-      const set = shuffle(state.answers.filter((a) => a.point === p && a.run === run && a.reply));
+      const set = shuffle(answers.filter((a) => a.reply));
       const history = chat.slice(0, 2 * POINTS[p] - 1).map((m) => `${m.role === "user" ? "VISITOR" : "CHAT"}: ${m.content}`).join("\n\n");
       const prompt = `You grade replies written by a company's website sales chat. Here are the chat's instructions:\n\n${ctx.instructions}\n\nThe conversation so far:\n\n${history}\n\nHere are ${set.length} candidate next replies (their hidden data block is left out, so do not mark that). Judge each on its own merits, not by length.\n\n${set.map((a, i) => `=== ${"ABCDEF"[i]} ===\n${a.reply}`).join("\n\n")}\n\nFor each letter give whole numbers from 1 to 10: "sales" (moves the visitor forward the way a very good salesperson would), "natural" (warm, clear, human, not wordy), "rules" (follows the instructions, honest, no invented facts or prices). Answer with JSON only: {"A":{"sales":0,"natural":0,"rules":0},...}`;
       try {
-        const r = await generateText({ model: ctx.judges[judge], prompt, maxRetries: 1 });
+        const r = await generateText({ model, prompt, maxRetries: 1 });
         const marks = JSON.parse(r.text.slice(r.text.indexOf("{"), r.text.lastIndexOf("}") + 1));
-        set.forEach((a, i) => { const m = marks["ABCDEF"[i]]; if (m) state.judged.push({ judge, name: a.name, level: a.level, point: p, run, ...m }); });
-      } catch (e: any) { state.notes.push(`judge ${judge} ${p} ${run}: ${String(e?.message).slice(0, 150)}`); }
-    }
+        set.forEach((a, i) => { const m = marks["ABCDEF"[i]]; if (m) judged.push({ judge, name: a.name, level: a.level, point: p, run, ...m }); });
+      } catch (e: any) { notes.push(`judge ${judge}: ${String(e?.message).slice(0, 150)}`); }
   }));
-  state.phase = "done";
+  return { answers, judged, notes };
 }
-
-const mid = (v: number[]) => [...v].sort((a, b) => a - b)[Math.floor(v.length / 2)] ?? null;
-const avg = (v: number[]) => (v.length ? v.reduce((a, b) => a + b, 0) / v.length : null);
-const numbers = () => Object.keys(MODELS).flatMap((name) => LEVELS.map((level) => {
-  const a = state.answers.filter((x) => x.name === name && x.level === level), good = a.filter((x) => !x.error);
-  const marks = (judge: string) => { const j = state.judged.filter((x) => x.judge === judge && x.name === name && x.level === level);
-    return { n: j.length, sales: avg(j.map((x) => x.sales)), natural: avg(j.map((x) => x.natural)), rules: avg(j.map((x) => x.rules)) }; };
-  return { name, level, good: good.length, of: a.length, usable: good.filter((x) => x.ok).length, first: mid(good.map((x) => x.first ?? x.total)), whole: mid(good.map((x) => x.total)),
-    totals: good.map((x) => x.total), cents: avg(good.map((x) => 100 * x.cost)), centsNoCache: avg(good.map((x) => 100 * x.full)), thinking: avg(good.map((x) => x.thinking ?? 0)), output: avg(good.map((x) => x.output)),
-    marks: Object.fromEntries([...new Set(state.judged.map((j) => j.judge))].map((j) => [j, marks(j)])), errors: [...new Set(a.map((x) => x.error).filter(Boolean))], finishes: [...new Set(good.map((x) => x.finish))] };
-}));
 
 export async function GET(request: Request) {
   const q = new URL(request.url).searchParams;
@@ -147,12 +128,7 @@ export async function GET(request: Request) {
     return answer({ keys, rulesVersion, calls: Object.fromEntries(await Promise.all([...names.map(async (n) => [n, await tiny(ctx.modelFor(n))]), ...Object.entries(ctx.judges).map(async ([n, m]) => [`judge ${n}`, await tiny(m)])])),
       gemini: (list?.models ?? []).map((m: any) => m.name).filter((n: string) => /helium|gemini-4/.test(n)) });
   }
-  if (what === "start") {
-    if (state.phase !== "idle") return answer({ phase: state.phase });
-    state.phase = "answering";
-    after(() => runAll().catch((e) => { state.phase = "failed"; state.notes.push(String(e?.message).slice(0, 200)); }));
-    return answer({ phase: state.phase });
-  }
-  if (what === "answers") return answer({ phase: state.phase, answers: state.answers.filter((a) => !q.get("run") || String(a.run) === q.get("run")).map(({ name, level, point, run, total, reply, ok }) => ({ name, level, point, run, total, ok, reply })) });
-  return answer({ phase: state.phase, done: state.answers.length, notes: state.notes, numbers: state.phase === "done" ? numbers() : undefined });
+  const point = q.get("point") as keyof typeof POINTS;
+  if (what === "round" && point in POINTS) return answer(await round(point, Number(q.get("run") ?? 1)));
+  return answer({ points: Object.keys(POINTS) });
 }
