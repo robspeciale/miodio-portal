@@ -192,7 +192,11 @@ export async function writeBrief(
         budget: base.budget,
       }),
     }],
-    maxOutputTokens: 1200,
+    // Thinking counts toward this limit. At 1,200 tokens and full thinking the
+    // model used it all up, so the answer came back cut off, was asked for a
+    // second time, and the plain template was saved in the end.
+    maxOutputTokens: 4000,
+    thinkLittle: true,
   };
   // Every text the AI wrote, for the price guard.
   const aiText = (p: NonNullable<ReturnType<typeof readBriefAnswer>>) =>

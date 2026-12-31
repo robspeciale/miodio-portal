@@ -119,6 +119,9 @@ export type RunAiJobInput = {
   // the short limits in WAITING below instead of timeoutMs, and little
   // thinking.
   someoneWaits?: boolean;
+  // Ask for little thinking without the short limits: for a background job
+  // with a short answer (the session brief). See ModelRequest in providers.ts.
+  thinkLittle?: boolean;
   // A practice run (src/lib/ai/practice.ts, superadmins only): the model the
   // superadmin chose. The conversation is marked practice: it counts toward
   // the cap and never toward results. Never set from a visitor's input.
@@ -193,7 +196,7 @@ const QUICK_FAILURE_MS = 3_000;
 async function callWithRetry(deps: AiDeps, model: ModelRow, apiKey: string | null, input: RunAiJobInput): Promise<ModelAnswer | null> {
   if (!model.active) return null;
   if (!apiKey) return null;   // no key for this company: go straight to the backup
-  const limits = input.someoneWaits ? WAITING : { timeoutMs: input.timeoutMs };
+  const limits = input.someoneWaits ? WAITING : { timeoutMs: input.timeoutMs, thinkLittle: input.thinkLittle };
   for (let attempt = 1; attempt <= 2; attempt++) {
     const started = Date.now();
     try {

@@ -377,6 +377,10 @@ describe("the session host's brief", () => {
     expect(await writeBrief(SESSION, { store, runAi, alert })).toEqual({ version: 1, source: "ai" });
     expect(runAi.mock.calls[0][0]).toMatchObject({ job: "session_brief", orgId: "org-1" });
     expect(runAi.mock.calls[0][0].instructions.startsWith("BRIEF RULES")).toBe(true);
+    // One call is enough: little thinking, and room left for the answer.
+    expect(runAi).toHaveBeenCalledTimes(1);
+    expect(runAi.mock.calls[0][0].thinkLittle).toBe(true);
+    expect(runAi.mock.calls[0][0].maxOutputTokens).toBeGreaterThanOrEqual(4000);
     expect(briefs[0]).toMatchObject({ model: "Gemini 4 Neon", promptVersion: "intake_chat.brief v3" });
     expect(briefs[0].brief).toMatchObject({
       source: "ai", recommended: [{ offer: "ai_fibers", name: "AI Fibers", description: "Built for you", reason: "Built for you" }],
