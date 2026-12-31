@@ -301,6 +301,7 @@ describe("one chat turn", () => {
 
   it("reminds it not to recommend too soon, and later to recommend and wrap up; a reminder follows the transcript and is never saved", async () => {
     expect([1, EXPLORE_UNTIL].map((n) => /do not say which service fits yet/.test(paceNote(n) ?? ""))).toEqual([true, true]);
+    expect(paceNote(EXPLORE_UNTIL)).toContain("If they already said that was all of it, do not ask for more problems");
     expect([EXPLORE_UNTIL + 1, RECOMMEND_FROM - 1].map(paceNote)).toEqual([null, null]);
     expect(paceNote(RECOMMEND_FROM)).toMatch(/not recommended anything yet/);
     expect(paceNote(WRAP_UP_FROM)).toMatch(/bring it to a close/);

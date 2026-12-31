@@ -6,7 +6,8 @@
 //
 // The instructions already ask the model for both. This file is the safety
 // net, counted by how many messages the VISITOR sent:
-//   1 to 3      a reminder: keep learning, do not recommend yet
+//   1 to 3      a reminder: keep learning, do not recommend yet (and no more
+//               asking for problems once they said that was all of it)
 //   4 to 9      nothing extra; most chats finish their recommendation here
 //               (one message longer since the chat also asks about tech and
 //               AI before it recommends: Rob, 2026-12-31)
@@ -82,7 +83,7 @@ export function paceNote(visitorMessages: number): string | null {
     return `${NOTE_START}if you have not recommended anything yet, do it in this reply with what you know, and state any guess you make. If you have, continue from where the chat is. Keep the same answer format.)`;
   }
   if (visitorMessages <= EXPLORE_UNTIL) {
-    return `${NOTE_START}it is early, so do not say which service fits yet and leave "recommendations" out. Answer what they asked, then ask the question that teaches you most about what else they need. The only exceptions: they asked you outright for a recommendation, they are in a hurry, they are ready to book or buy, or MioDio plainly does not do what they want. Keep the same answer format.)`;
+    return `${NOTE_START}it is early, so do not say which service fits yet and leave "recommendations" out. Answer what they asked, then ask the question that teaches you most about what you still need to know. If they already said that was all of it, do not ask for more problems. The only exceptions: they asked you outright for a recommendation, they are in a hurry, they are ready to book or buy, or MioDio plainly does not do what they want. Keep the same answer format.)`;
   }
   return null;
 }
