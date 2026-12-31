@@ -25,7 +25,7 @@ import { callModel } from "./providers";
 import { modelsInUse } from "./picking";
 import { listAssignments } from "./queries";
 import { testProviderKey, type KeyTestFailure } from "./run";
-import { COMPANY_PRESETS, checkBaseUrl, checkKeysUrl, customSlug, isApiModelId } from "./companies";
+import { COMPANY_PRESETS, checkBaseUrl, checkKeysUrl, customSlug, isApiModelId, looksLikeApiKey } from "./companies";
 import { listActiveModels, supabaseAiStore } from "./store";
 import { AI_ERROR_KEYS, AI_OK_KEYS, type AiErrorKey, type AiOkKey } from "./notices";
 
@@ -118,6 +118,11 @@ function readModel(form: FormData) {
   return { apiModelId, name, input, output, cached };
 }
 
+// True when an API key was pasted as the model's id or name. Nothing of the
+// form is saved or logged then.
+const keyInModelFields = (form: FormData) =>
+  looksLikeApiKey(text(form, "modelId")) || looksLikeApiKey(text(form, "modelName"));
+
 // Adds an AI company with its first model. For a well-known one (preset) the
 // addresses come from our own list, never from the form.
 // Form: preset ("custom" or an id from companies.ts), name, baseUrl,
@@ -129,6 +134,7 @@ export async function addCompanyAction(form: FormData): Promise<{ error: AiError
   const slug = preset?.slug ?? customSlug(name);
   const baseUrl = preset?.baseUrl ?? checkBaseUrl(text(form, "baseUrl"));
   const keysUrl = preset?.keysUrl ?? checkKeysUrl(text(form, "keysUrl"));
+  if (keyInModelFields(form)) return { error: "keyAsModel" };
   const model = readModel(form);
   if (!slug || name.length > 60 || !baseUrl || !keysUrl || !model) return { error: "invalid" };
   const { supabase } = await getAuth();
@@ -153,6 +159,7 @@ export async function removeCompanyAction(form: FormData): Promise<void> {
 // Adds one more model to an AI company. Form: provider and the model fields.
 export async function addModelAction(form: FormData): Promise<{ error: AiErrorKey }> {
   const provider = text(form, "provider");
+  if (keyInModelFields(form)) return { error: "keyAsModel" };
   const model = readModel(form);
   if (!isAiProvider(provider) || !model) return { error: "invalid" };
   const { supabase } = await getAuth();
