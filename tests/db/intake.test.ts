@@ -78,8 +78,8 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(fixed).toContain("Skip this check once they have told you that is everything");
       expect(fixed).toContain("ask only whether it sounds right to them");
       expect(fixed).toContain("wait for the answer before you recommend anything"); // keep their AI, or something new?
-      expect(fixed).toContain("The reason is never about their accounts");
-      expect(fixed).toContain("never say or hint that one needs no connection"); // no claim about their accounts
+      expect(fixed).toContain("Never offer it as a way to keep AI out of their accounts");
+      expect(fixed).toContain("it has to be connected to the client's own accounts, such as email and texting"); // for full automation (Rob)
       expect(fit).toContain("You cannot book, so never say a time is booked"); // only the portal books
       expect(fit.startsWith("You are the chat on miodiollc.com")).toBe(true); // no stray blank lines
     });
