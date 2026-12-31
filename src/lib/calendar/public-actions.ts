@@ -11,6 +11,7 @@ import { clientIpFrom } from "../supabase/client-ip";
 import { underLimit } from "../capture/rate-limit";
 import { verifyTurnstile } from "../capture/turnstile";
 import { readEmail } from "../capture/validate";
+import { hasComingCall } from "../intake/no-chat";
 import { readPersonName, readStart, readTimeZone } from "../intake/validate";
 import { realCalendar } from "./real";
 import { mine, type MyCall } from "./my-call";
@@ -35,9 +36,7 @@ export async function bookCall(input: { start: string; name: string; email: stri
     const ip = clientIpFrom(await headers());
     if (!(await underLimit(db, "intake_book", ip))) return { status: "busy" };
     if (!(await verifyTurnstile(token, ip))) return { status: "robot" };
-    const coming = check(await db.from("bookings").select("id").eq("booking_type", "plan_review").in("status", ["held", "confirmed"])
-      .ilike("attendee_email", email.replace(/[\\%_]/g, "\\$&")).gt("starts_at", new Date().toISOString()).limit(1)) as unknown[];
-    if (coming.length) return { status: "already" };
+    if (await hasComingCall(db, email)) return { status: "already" };
 
     const calendar = realCalendar(db);
     const done = await calendar.book(start, { name, email, timeZone }, async (b) => check(await db.rpc("calendar_record_call", {

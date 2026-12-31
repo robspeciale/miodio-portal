@@ -11,6 +11,7 @@
 // The outside world comes in through `deps`: tests/pay-or-book.test.ts.
 import "server-only";
 import type { SessionRow, TranscriptEntry, TurnChanges } from "./chat";
+import { hasTalked } from "./book";
 import { KIND, pickTimes, type BookedReview, type Place, type SessionCalendar, type SessionTimes } from "./calendar";
 import { timeWords } from "../calendar/words";
 
@@ -122,7 +123,7 @@ export async function holdSession(input: SessionRequest & { userId: string }, de
   }
   const reply = holding(words(result.booking.starts), input.email);
   await say(reply);
-  deps.scheduleBrief(session.id); // holding a time made the chat a lead (nothing happens if not)
+  if (hasTalked(session)) deps.scheduleBrief(session.id); // holding a time made the chat a lead (nothing happens if not)
   return { status: "pay", startsAt: result.booking.starts, payUrl: url, reply };
 }
 

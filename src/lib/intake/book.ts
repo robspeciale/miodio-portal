@@ -10,6 +10,8 @@
 //   4. Both lines go in the chat.
 // Whoever books is a lead from then on. The invitation is the only email: the
 // team invites them to the portal when it wants to (Rob, 2026-12-27).
+// Someone who never chatted (the website's "Book a call" button) gets a chat
+// too, started by the route: the booking then works, and is kept, the same way.
 // Every outcome is a line in the chat, so the visitor always gets an answer.
 // The outside world comes in through `deps`: tests/plan-review.test.ts.
 import "server-only";
@@ -47,6 +49,9 @@ export type BookOutcome =
 
 const alreadyBooked = (start: string, timeZone: string) => `You're already booked for ${timeWords(start, timeZone)}. See you then!`;
 
+// True once the AI or the scripted chat has answered in this chat.
+export const hasTalked = (s: SessionRow) => s.ai_conversation_id !== null || s.chat_mode === "scripted";
+
 export async function bookPlanReview(input: BookRequest & { userId: string }, deps: BookDeps): Promise<BookOutcome | { notFound: true }> {
   const { store, calendar } = deps;
   const now = () => (deps.now ?? (() => new Date()))().toISOString();
@@ -58,10 +63,14 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
     return { status: "booked", startsAt: session.review_starts_at, reply: alreadyBooked(session.review_starts_at, input.timeZone) };
   }
 
+  // Did they talk with the AI? If not there is no plan to go over yet, and
+  // nothing to write a brief about.
+  const talked = hasTalked(session);
+
   // Both lines of the exchange, saved like any other turn.
   const say = async (text: string) => {
     const entries: TranscriptEntry[] = [
-      { role: "user", text: `${timeWords(input.start, input.timeZone)} works for me.`, at: now() },
+      { role: "user", text: talked ? `${timeWords(input.start, input.timeZone)} works for me.` : `I'd like a free call on ${timeWords(input.start, input.timeZone)}.`, at: now() },
       { role: "assistant", text, at: now() },
     ];
     await store.saveTurn(session.id, input.userId, { entries });
@@ -108,13 +117,15 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
   }
 
   // 4. It is booked. From here on the answer is "booked", whatever else fails.
-  const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free plan review is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
-    `The invitation is on its way to ${input.email}. Someone on our team will go over your plan with you and verify everything before anything gets set up.`;
+  const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free ${talked ? "plan review" : "call"} is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
+    `The invitation is on its way to ${input.email}. ` + (talked
+      ? "Someone on our team will go over your plan with you and verify everything before anything gets set up."
+      : "Someone on our team will talk through your business with you and answer your questions.");
   try {
     await say(reply);
   } catch (error) {
     console.error("plan review chat lines failed", (error as { code?: string })?.code ?? "unknown");
   }
-  deps.scheduleBrief(session.id); // the booking made the chat a lead (nothing happens if not)
+  if (talked) deps.scheduleBrief(session.id); // the booking made the chat a lead (nothing happens if not)
   return { status: "booked", startsAt: result.booking.starts, reply };
 }
