@@ -101,6 +101,24 @@ export function chatInstructions(fitRules: string, offers: OfferInfo[]): string 
   return `${fitRules.trim()}\n\n${catalogText(offers)}\n\n${CHAT_FORMAT}`;
 }
 
+// Now and then the model writes a note to itself before the real reply, such
+// as "Let's keep the recommendation clean, crisp, and under 75 words" (seen
+// once in nine test chats, 2026-12-31). These patterns only fit such notes.
+const SELF_NOTE = [
+  /\blet['’]s keep (?:the|this|my) (?:reply|recommendation|answer|message)\b/i,
+  /\b(?:recommendation|reply|answer)\b.*\b(?:under|within|at most|up to) \d+ words\b/i,
+  /\b(?:JSON block|catalog key|answer format)\b/i,
+];
+
+// The reply without such notes. The finished reply comes after them, so
+// everything up to and including the last note goes. Nothing left means the
+// answer had no real reply, and the chat asks the model again (chat.ts).
+export function withoutSelfNotes(reply: string): string {
+  const parts = reply.split(/\n\s*\n/);
+  const last = parts.findLastIndex((part) => SELF_NOTE.some((note) => note.test(part)));
+  return last === -1 ? reply : parts.slice(last + 1).join("\n\n").trim();
+}
+
 // Splits an answer into the visible reply and the parsed JSON block (the
 // LAST fenced block in the answer). json is null when there is no block or
 // it is not valid JSON; the reply is then the whole text.
@@ -111,9 +129,9 @@ export function splitAnswer(text: string): { reply: string; json: unknown } {
     // A data block that was opened but never closed (the reply was cut off):
     // drop it so the visitor never sees raw JSON. No plan comes from it.
     const open = text.search(/```(?:json)?/i);
-    return { reply: (open === -1 ? text : text.slice(0, open)).trim(), json: null };
+    return { reply: withoutSelfNotes((open === -1 ? text : text.slice(0, open)).trim()), json: null };
   }
-  const reply = (text.slice(0, last.index) + text.slice(last.index + last[0].length)).trim();
+  const reply = withoutSelfNotes((text.slice(0, last.index) + text.slice(last.index + last[0].length)).trim());
   try {
     return { reply, json: JSON.parse(last[1]) };
   } catch {

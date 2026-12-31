@@ -87,6 +87,11 @@ describe("answer format", () => {
     expect(splitAnswer(answer("Hi there.", { askBudget: true }))).toEqual({ reply: "Hi there.", json: { askBudget: true } });
     expect(splitAnswer("Just text")).toEqual({ reply: "Just text", json: null });
     expect(splitAnswer("Text\n```json\n{oops\n```").json).toBeNull();
+    // The model's notes to itself (real wording, 2026-12-31) never reach the visitor.
+    const notes = "Since they're open to something new, MioDio Command Center Full fits them best.\n\nLet's keep the recommendation clean, crisp, and under 75 words, then close by asking if it sounds right.";
+    expect(splitAnswer(answer(`${notes}\n\nI'd go with MioDio Command Center Full.\n\nDoes that sound right?`, {})).reply).toBe("I'd go with MioDio Command Center Full.\n\nDoes that sound right?");
+    expect(splitAnswer(answer(notes, {})).reply).toBe(""); // only notes: the chat asks again
+    expect(splitAnswer("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.").reply).toBe("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.");
     // A reply cut off inside its data block: the raw JSON is never shown.
     expect(splitAnswer('Sounds good. ```json {"recommendations": [{"offer": "mcc_full", "reason": "Fits if')).toEqual({ reply: "Sounds good.", json: null });
   });
