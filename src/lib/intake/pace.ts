@@ -56,7 +56,7 @@ export const CHAT_CLOSING_SESSION =
 // is still deciding, so it points to the free call, not to the paid session.
 export const CHAT_PRICE_FALLBACK =
   "I can't put a number on that one: the price depends on what gets built, and the team fixes it before any work starts. " +
-  "The easiest way to find out is the free plan review, a 20-minute call with our team. What else would you like that call to answer?";
+  "The easiest way to find out is the free plan review, a 30-minute call with our team. What else would you like that call to answer?";
 
 const NOTE_START = "(Note from the MioDio portal, not from the visitor: ";
 
