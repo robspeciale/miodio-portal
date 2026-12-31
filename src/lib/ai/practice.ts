@@ -118,6 +118,9 @@ export async function runPractice(
         ...(note ? [{ role: "user" as const, content: note }] : []),
       ],
       maxOutputTokens: 2000, // as the real Intake Chat: 800 cut replies off
+      // The Intake Chat's visitor waits, so it has short limits and little
+      // thinking. The practice must show the same.
+      someoneWaits: input.job === "intake_chat",
     });
     if ("paused" in result) {
       return { conversationId: result.conversationId ?? conversationId, transcript, paused: result.reason };

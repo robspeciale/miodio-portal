@@ -317,6 +317,13 @@ describe("when a visitor is waiting for the answer", () => {
     expect(t.calls.reduce((sum, c) => sum + c.timeoutMs!, 0)).toBeLessThan(70_000);
   });
 
+  it("asks for little thinking, which no other job does", async () => {
+    const t = setup();
+    await runAiJob(live(), t.deps);
+    await runAiJob(ask("intake_chat"), t.deps);
+    expect(t.calls.map((c) => !!c.thinkLittle)).toEqual([true, false]);
+  });
+
   it("a quick failure is still retried once", async () => {
     const t = setup(undefined, { "gemini-4-neon": [new ModelCallError("provider", 503), "ok"] });
     expect(await runAiJob(live(), t.deps)).toMatchObject({ ok: true, modelId: "neon", isBackup: false });

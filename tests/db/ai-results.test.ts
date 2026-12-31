@@ -111,14 +111,15 @@ describe.skipIf(!ADMIN_URL)("AI results, split tests and practice runs", () => {
       expect(out.e).toEqual({ status: "ended", ended_by: U.super1, won: true });
       expect(out.a).toEqual({ opus: true });
       expect(out.again).toMatch(/No running split test/);
-      expect(out.audit).toEqual(["ai_experiments.insert", "ai_experiments.update", "llm_assignments.update"]);
+      // (The first line is from the migration that gave the chat Gemini Helium.)
+      expect(out.audit).toEqual(["llm_assignments.update", "ai_experiments.insert", "ai_experiments.update", "llm_assignments.update"]);
 
       const kept = await as("super1", "aal2", async (q) => {
         const [{ id: test }] = await q(startTest());
         await q(`select public.ai_experiment_end('${test}', null)`);
-        return q(`select model_id = ${model("gemini-4-neon")} as neon from public.llm_assignments where job = 'intake_chat'`);
+        return q(`select model_id = ${model("gemini-helium")} as helium from public.llm_assignments where job = 'intake_chat'`);
       });
-      expect(kept).toEqual([{ neon: true }]);
+      expect(kept).toEqual([{ helium: true }]);
     });
 
     it("a winner must be one of the two models; an admin or a viewing-as session cannot end a test", async () => {

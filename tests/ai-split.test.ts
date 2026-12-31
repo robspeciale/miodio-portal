@@ -196,7 +196,7 @@ describe("runPractice", () => {
       { setup: { instructions: "RULES", allowedCents: [150000] }, runAi },
     );
     expect(runAi).toHaveBeenCalledTimes(2);
-    expect(runAi.mock.calls[0][0]).toMatchObject({ job: "intake_chat", practiceModelId: "haiku", instructions: "RULES" });
+    expect(runAi.mock.calls[0][0]).toMatchObject({ job: "intake_chat", practiceModelId: "haiku", instructions: "RULES", someoneWaits: true });
     expect(runAi.mock.calls[1][0]).toMatchObject({ conversationId: "c-1", messages: [
       { role: "user", content: "Hi" }, { role: "assistant", content: "Hello there!" }, { role: "user", content: "What does it cost?" },
       { role: "user", content: paceNote(2) }, // the real chat's reminder, after the conversation
