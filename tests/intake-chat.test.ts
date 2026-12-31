@@ -91,6 +91,8 @@ describe("answer format", () => {
     const notes = "Since they're open to something new, MioDio Command Center Full fits them best.\n\nLet's keep the recommendation clean, crisp, and under 75 words, then close by asking if it sounds right.";
     expect(splitAnswer(answer(`${notes}\n\nI'd go with MioDio Command Center Full.\n\nDoes that sound right?`, {})).reply).toBe("I'd go with MioDio Command Center Full.\n\nDoes that sound right?");
     expect(splitAnswer(answer(notes, {})).reply).toBe(""); // only notes: the chat asks again
+    const real = "AI Fibers can draft each customer reply in your tone, under 50 words.\n\nDoes that sound like the help you need?";
+    expect(splitAnswer(real).reply).toBe(real); // about the visitor's own replies, so it stays
     expect(splitAnswer("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.").reply).toBe("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.");
     // A reply cut off inside its data block: the raw JSON is never shown.
     expect(splitAnswer('Sounds good. ```json {"recommendations": [{"offer": "mcc_full", "reason": "Fits if')).toEqual({ reply: "Sounds good.", json: null });

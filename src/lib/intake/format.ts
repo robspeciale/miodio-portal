@@ -103,11 +103,13 @@ export function chatInstructions(fitRules: string, offers: OfferInfo[]): string 
 
 // Now and then the model writes a note to itself before the real reply, such
 // as "Let's keep the recommendation clean, crisp, and under 75 words" (seen
-// once in nine test chats, 2026-12-31). These patterns only fit such notes.
+// once in nine test chats, 2026-12-31). These patterns only fit planning: a
+// sentence about what AI Fibers write ("each customer reply, under 50 words")
+// belongs to the real reply and stays.
 const SELF_NOTE = [
-  /\blet['’]s keep (?:the|this|my) (?:reply|recommendation|answer|message)\b/i,
-  /\b(?:recommendation|reply|answer)\b.*\b(?:under|within|at most|up to) \d+ words\b/i,
-  /\b(?:JSON block|catalog key|answer format)\b/i,
+  /\blet['’]s keep (?:the|this|my) (?:reply|recommendation|answer)\b/i,
+  /^(?:let['’]s|I should|I need to|I must|we need to)\b.*\b(?:recommendation|reply|answer)\b.*\b(?:under|within|at most|up to) \d+ words\b/i,
+  /\b(?:JSON block|catalog key)\b/i,
 ];
 
 // The reply without such notes. The finished reply comes after them, so
