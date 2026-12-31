@@ -181,7 +181,7 @@ export function listedCents(offers: OfferInfo[]): number[] {
 
 // The price guard over one answer (src/lib/ai/price-guard.ts).
 export function priceCheck(reply: string, data: ChatData, offers: OfferInfo[], personText: string): PriceCheck {
-  return checkPrices(visibleText(reply, data), listedCents(offers), personText);
+  return checkPrices(visibleText(reply, data), listedCents(offers), personText, { ownMath: true });
 }
 
 // The last safety step on the plan, run on every answer that is kept:

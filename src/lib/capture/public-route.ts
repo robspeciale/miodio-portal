@@ -20,6 +20,7 @@ import { clientIpFrom } from "@/lib/supabase/client-ip";
 import { checkOrigin, corsHeaders } from "./cors";
 import { underLimit, type Bucket } from "./rate-limit";
 import { verifyTurnstile } from "./turnstile";
+import { visitorFrom } from "../intake/visitor";
 
 export type ErrorCode =
   | "forbidden_origin"
@@ -36,6 +37,7 @@ export type CaptureContext = {
   db: SupabaseClient; // the admin (secret key) client
   ip: string | null; // the visitor's IP as Vercel saw it
   portalOrigin: string; // this portal's own address, for links in emails
+  userId: string | null; // whose sign-in token came along (only looked up with signedIn: true)
 };
 
 // A JSON answer with the CORS headers the calling site needs to read it.
@@ -74,10 +76,12 @@ export async function readCapped(request: Request, maxBytes: number): Promise<st
 
 // Runs the gates above, then the route's own work.
 // parse: the route's strict input check (returns null to refuse).
+// signedIn: also ask whose sign-in token came along, at the same time as the
+//           Turnstile check, so the visitor waits for one answer, not two.
 // work: does the writing; returns nothing for a plain { ok: true }, or its own Response.
 export async function handlePublicPost<T extends { turnstileToken: string }>(
   request: Request,
-  options: { route: string; bucket: Bucket; maxBytes: number; parse: (body: unknown) => T | null },
+  options: { route: string; bucket: Bucket; maxBytes: number; parse: (body: unknown) => T | null; signedIn?: true },
   work: (input: T, ctx: CaptureContext) => Promise<Response | void>,
 ): Promise<Response> {
   if (checkOrigin(request.headers.get("origin")) === "forbidden") return fail(request, 403, "forbidden_origin");
@@ -101,10 +105,14 @@ export async function handlePublicPost<T extends { turnstileToken: string }>(
     const input = options.parse(body);
     if (!input) return fail(request, 400, "invalid_request");
 
-    if (!(await verifyTurnstile(input.turnstileToken, ip))) return fail(request, 403, "verification_failed");
+    const [person, userId] = await Promise.all([
+      verifyTurnstile(input.turnstileToken, ip),
+      options.signedIn ? visitorFrom(db, request.headers.get("authorization")) : null,
+    ]);
+    if (!person) return fail(request, 403, "verification_failed");
 
     const portalOrigin = new URL(request.url).origin;
-    return (await work(input, { db, ip, portalOrigin })) ?? reply(request, 200, { ok: true });
+    return (await work(input, { db, ip, portalOrigin, userId })) ?? reply(request, 200, { ok: true });
   } catch (error) {
     // Log which route failed and the error's code only: never the visitor's
     // data, which a database error message can contain.

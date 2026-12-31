@@ -60,6 +60,14 @@ export const CHAT_PRICE_FALLBACK =
 
 const NOTE_START = "(Note from the MioDio portal, not from the visitor: ";
 
+// The questions the chat already asked, so it asks about something new. (On
+// little thinking it asked about scheduling and invoices twice: 2026-12-31.)
+export function askedNote(replies: string[]): string | null {
+  const asked = replies.flatMap((text) => text.match(/[^.!?\n]+\?/g) ?? []).map((q) => `"${q.trim()}"`);
+  if (!asked.length) return null;
+  return `${NOTE_START}you already asked: ${asked.join(" ")} Do not ask about any of those topics again, not even in new words or after a short answer. Checking whether they like your recommendation is fine.)`;
+}
+
 // True when this visitor message is past the last one the AI answers.
 export const chatIsOver = (visitorMessages: number): boolean => visitorMessages > LAST_AI_MESSAGE;
 

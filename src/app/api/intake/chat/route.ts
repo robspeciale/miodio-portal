@@ -21,7 +21,6 @@
 // chat must be theirs. The AI work is in src/lib/intake/chat.ts.
 import { fail, handlePublicPost, preflight, reply } from "@/lib/capture/public-route";
 import { parseChat } from "@/lib/intake/validate";
-import { visitorFrom } from "@/lib/intake/visitor";
 import { chatTurn } from "@/lib/intake/chat";
 import { realShop } from "@/lib/intake/pay-store";
 import { realChatDeps } from "@/lib/intake/store";
@@ -31,9 +30,8 @@ export const OPTIONS = preflight;
 export function POST(request: Request) {
   return handlePublicPost(
     request,
-    { route: "intake_chat", bucket: "intake_chat", maxBytes: 16 * 1024, parse: parseChat },
-    async (input, { db }) => {
-      const userId = await visitorFrom(db, request.headers.get("authorization"));
+    { route: "intake_chat", bucket: "intake_chat", maxBytes: 16 * 1024, parse: parseChat, signedIn: true },
+    async (input, { db, userId }) => {
       if (!userId) return fail(request, 401, "unauthorized");
       const result = await chatTurn({ ...input, userId }, { ...realChatDeps(db), shop: () => realShop(db) });
       if ("notFound" in result) return fail(request, 404, "not_found");

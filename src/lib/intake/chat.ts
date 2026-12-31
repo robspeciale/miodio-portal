@@ -31,7 +31,7 @@ import {
   chatInstructions, cleanReasons, priceCheck, readChatData, splitAnswer,
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
-import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_CLOSING_PAY, CHAT_CLOSING_SESSION, CHAT_PRICE_FALLBACK, chatIsOver, paceNote } from "./pace";
+import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_CLOSING_PAY, CHAT_CLOSING_SESSION, CHAT_PRICE_FALLBACK, chatIsOver, askedNote, paceNote } from "./pace";
 import { checkoutFor, type Checkout, type Shop } from "./checkout";
 import { planCardText, type PlanCard } from "./plan-card";
 import { soFarNote, updateSoFar, type SoFar } from "./so-far";
@@ -180,6 +180,15 @@ export async function chatTurn(
   deps: ChatDeps,
 ): Promise<ChatResult | { notFound: true }> {
   const { store } = deps;
+  // Everything that does not depend on the chat is looked up while the chat
+  // itself is loaded: the visitor is waiting. A failed lookup is reported
+  // where its answer is used (the empty catch only stops Node from
+  // complaining when an early return below never uses it).
+  const early = <T>(lookup: Promise<T>): Promise<T> => { lookup.catch(() => {}); return lookup; };
+  const offersSoon = early(store.loadOffers());
+  const rulesSoon = early(store.loadPrompt(FIT_RULES_KEY));
+  const openSoon = early(deps.openTimes());
+  const shopSoon = deps.shop ? early(deps.shop()) : null;
   const now = () => (deps.now ?? (() => new Date()))().toISOString();
 
   // 1. The visitor's own chat. Someone else's id answers exactly like an
@@ -198,7 +207,7 @@ export async function chatTurn(
     ...(input.answers ? { answers: input.answers } : {}),
     ...(input.budget ? { budget: { low_cents: input.budget.lowCents, high_cents: input.budget.highCents } } : {}),
   };
-  const offers = await store.loadOffers();
+  const offers = await offersSoon;
   const afterSave = () => { if (session.org_id) deps.scheduleBrief(session.id); };
 
   // The scripted chat: save the answer (and the script's own cards) and
@@ -223,11 +232,7 @@ export async function chatTurn(
   // The open times are looked up BEFORE the AI answers, so its words always
   // match what the page shows under them. Nothing to look up once it is booked.
   const booked = !!session.review_starts_at || !!session.paid_session_at;
-  const [rules, open, shop] = await Promise.all([
-    store.loadPrompt(FIT_RULES_KEY),
-    booked ? [] : deps.openTimes(),
-    booked || !deps.shop ? null : deps.shop(),
-  ]);
+  const [rules, open, shop] = await Promise.all([rulesSoon, booked ? [] : openSoon, booked ? null : shopSoon]);
   if (!rules) return scripted();
   const times = open ?? [];
   // What they can pay for, for the plan they see (the newest one).
@@ -261,7 +266,8 @@ export async function chatTurn(
 
   //    Otherwise ask the AI, with a reminder about length when it is time.
   const card = session.transcript.findLast((e) => e.soFar)?.soFar ?? null;
-  const note = [paceNote(visitorMessages), shownNote(session, times.length > 0, canPay), card && soFarNote(card)].filter(Boolean).join("\n") || null;
+  const asked = askedNote(session.transcript.filter((e) => e.role === "assistant").map((e) => e.text));
+  const note = [paceNote(visitorMessages), asked, shownNote(session, times.length > 0, canPay), card && soFarNote(card)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
@@ -326,7 +332,9 @@ export async function chatTurn(
 
   const soFar = updateSoFar(card, data.soFar);
 
-  // 5. Save the turn and the plan.
+  // 5. Save the turn and the plan. Without a new plan, its id is looked up meanwhile.
+  const newPlan = data.recommendations || data.alternatives;
+  const oldPlanId = newPlan ? null : early(store.planId(session.id));
   await store.saveTurn(session.id, input.userId, {
     ...base,
     entries: [visitor, {
@@ -338,9 +346,9 @@ export async function chatTurn(
     ...(data.budget && !input.budget ? { budget: { low_cents: data.budget.lowCents, high_cents: data.budget.highCents } } : {}),
     conversation: attempt.conversationId,
   });
-  const planId = data.recommendations || data.alternatives
+  const planId = newPlan
     ? await store.savePlan(session.id, data.recommendations ?? [], data.alternatives ?? [])
-    : await store.planId(session.id);
+    : await oldPlanId;
   afterSave();
 
   // 6. The answer for the site. The budget question is not asked twice.
