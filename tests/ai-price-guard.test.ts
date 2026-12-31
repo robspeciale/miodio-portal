@@ -97,4 +97,19 @@ describe("checkPrices", () => {
     expect(checkPrices("That's up to $202,500.", LISTED, "a job is 450", own).ok).toBe(false);
     expect(checkPrices("That's up to $4,500.", LISTED, "a job is $450", own).ok).toBe(false);
   });
+
+  it("adding up: 'twenty-five' is one count, not a twenty and a five", () => {
+    const own = { ownMath: true };
+    const said = "We miss twenty-five calls a week, $450 a job.";
+    expect(checkPrices("That's up to $11,250 a week.", LISTED, said, own)).toEqual({ ok: true });
+    expect(checkPrices("That's up to $9,000 a week.", LISTED, said, own).ok).toBe(false);
+    expect(checkPrices("That's up to $90,000.", LISTED, "two hundred calls at $450", own)).toEqual({ ok: true });
+    expect(checkPrices("That's up to $900.", LISTED, "two hundred calls at $450", own).ok).toBe(false);
+  });
+
+  it("adding up: the count and the amount may be the same number when both were said", () => {
+    const own = { ownMath: true };
+    expect(checkPrices("That's up to $1,600 a week.", LISTED, "40 jobs a week, $40 a job", own)).toEqual({ ok: true });
+    expect(checkPrices("That's up to $1,600.", LISTED, "each job is $40", own).ok).toBe(false);
+  });
 });

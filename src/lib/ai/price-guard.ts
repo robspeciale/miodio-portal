@@ -105,14 +105,23 @@ export function typedCents(text: string): number[] {
 // How many of something the person said ("ten calls", "8 to 10 jobs"): plain
 // whole numbers from 2 to 999 that are not money, and the common number words.
 const COUNT = /(?<![\d.,$])\b(\d{1,3})\b(?![.,]\d|\s?(?:k|%|grand|thousand|dollars?|bucks|usd)\b)/gi;
-const WORDS: Record<string, number> = {
-  two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
-  dozen: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, fifty: 50,
+const UNITS: Record<string, number> = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
+const TENS: Record<string, number> = { twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90 };
+const OTHERS: Record<string, number> = {
+  ten: 10, eleven: 11, twelve: 12, dozen: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
 };
-function typedCounts(text: string): number[] {
-  const digits = [...text.matchAll(COUNT)].map((m) => Number(m[1]));
-  const words = (text.toLowerCase().match(/[a-z]+/g) ?? []).map((w) => (Object.hasOwn(WORDS, w) ? WORDS[w] : 0));
-  return [...digits, ...words].filter((n) => n >= 2);
+const oneOf = (words: Record<string, number>) => `(${Object.keys(words).join("|")})`;
+// "two hundred", "twenty-five" and "ten" are each one number.
+const WORD_COUNT = new RegExp(
+  String.raw`\b(?:(?:${oneOf(UNITS)}\s+)?(hundred)|${oneOf(TENS)}(?:[\s-]${oneOf(UNITS)})?|${oneOf({ ...OTHERS, ...UNITS })})\b`, "gi");
+type Count = { at: number; n: number };
+function typedCounts(text: string): Count[] {
+  const digits = [...text.matchAll(COUNT)].map((m) => ({ at: m.index, n: Number(m[1]) }));
+  const words = [...text.toLowerCase().matchAll(WORD_COUNT)].map((m) => ({
+    at: m.index,
+    n: m[2] ? 100 * (UNITS[m[1]] ?? 1) : m[3] ? TENS[m[3]] + (UNITS[m[4]] ?? 0) : { ...OTHERS, ...UNITS }[m[5]],
+  }));
+  return [...digits, ...words].filter((c) => c.n >= 2);
 }
 
 // "Up to $4,500" is honest adding up when the person said both numbers: ten
@@ -122,9 +131,14 @@ const UP_TO = /\bup to\s+(?:about\s+|around\s+|roughly\s+)?$/i;
 function ownTotals(personText: string): Set<number> {
   const totals = new Set<number>();
   const counts = typedCounts(personText);
+  const money = locateAmounts(personText);
   for (const cents of typedCents(personText)) {
-    // A number cannot be the count and the amount at once ("a job is 450").
-    for (const n of counts) if (n * 100 !== cents) totals.add(n * cents);
+    for (const { at, n } of counts) {
+      // One number cannot be the count and the amount at once ("a job is
+      // 450"). Said twice, it can: "40 jobs a week, $40 a job".
+      const saidApart = money.some((m) => m.amount.cents === cents && (at < m.at || at >= m.at + m.amount.text.length));
+      if (n * 100 !== cents || saidApart) totals.add(n * cents);
+    }
   }
   return totals;
 }
