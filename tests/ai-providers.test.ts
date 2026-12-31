@@ -69,6 +69,21 @@ describe("callModel", () => {
     seen.keys = [];
   });
 
+  it("asks a Google model to think only a little when the answer is wanted quickly", async () => {
+    const model = replyModel();
+    seen.model = model;
+    await callModel({ ...request("google"), thinkLittle: true });
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ google: { thinkingConfig: { thinkingLevel: "low" } } });
+  });
+
+  it("leaves the thinking alone otherwise, and for the other companies", async () => {
+    const model = replyModel();
+    seen.model = model;
+    await callModel(request("google"));
+    await callModel({ ...request("anthropic"), thinkLittle: true });
+    expect(model.doStreamCalls.map((c) => c.providerOptions?.google)).toEqual([undefined, undefined]);
+  });
+
   it("returns the text, tokens with cached ones apart, and the time to first reply", async () => {
     const model = replyModel();
     seen.model = model;

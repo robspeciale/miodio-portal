@@ -44,7 +44,7 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
   afterAll(() => h.teardown());
 
   describe("starting rows", () => {
-    it("seeds the eight models with their prices and check date, and no provider keys", async () => {
+    it("seeds the nine models with their prices and check date, and no provider keys", async () => {
       const rows = await h.as("server", "aal1", (q) => q(
         "select provider, api_model_id, input_micro_usd::int i, output_micro_usd::int o, cached_micro_usd::int c, prices_checked_on::text d from public.llm_models order by api_model_id collate \"C\""));
       expect(rows).toEqual([
@@ -54,6 +54,8 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
         { provider: "anthropic", api_model_id: "claude-sonnet-5-5", i: 2000000, o: 10000000, c: 100000, d: "2026-12-08" },
         { provider: "google", api_model_id: "gemini-4-hydrogen", i: 1500000, o: 7500000, c: 75000, d: "2026-12-08" },
         { provider: "google", api_model_id: "gemini-4-neon", i: 3000000, o: 15000000, c: 150000, d: "2026-12-08" },
+        // Added by 20261231160000_website_chat_helium.sql.
+        { provider: "google", api_model_id: "gemini-helium", i: 1500000, o: 7500000, c: 75000, d: "2026-12-31" },
         { provider: "openai", api_model_id: "gpt-6-luna", i: 100000, o: 500000, c: 10000, d: "2026-12-08" },
         { provider: "openai", api_model_id: "gpt-6.2-sol", i: 2000000, o: 10000000, c: 100000, d: "2026-12-08" },
       ]);
@@ -68,7 +70,7 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
       expect(rows).toEqual([
         { job: "assistant", model: "gpt-6.2-sol", backup: "gemini-4-hydrogen", keep: false },
         { job: "background", model: "claude-haiku-5-5", backup: "gpt-6-luna", keep: true },
-        { job: "intake_chat", model: "gemini-4-neon", backup: "claude-opus-5-5", keep: false },
+        { job: "intake_chat", model: "gemini-helium", backup: "claude-opus-5-5", keep: false },
         { job: "new_work_interview", model: "gpt-6.2-sol", backup: "gemini-4-hydrogen", keep: false },
         { job: "quote_draft", model: null, backup: null, keep: false },
         { job: "session_brief", model: "gemini-4-neon", backup: "claude-opus-5-5", keep: false },
@@ -90,7 +92,7 @@ describe.skipIf(!ADMIN_URL)("AI foundation", () => {
 
   describe("models, assignments, settings and prompts", () => {
     it("the team reads them after two-factor; clients and visitors do not", async () => {
-      expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_models")))).toBe(8);
+      expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_models")))).toBe(9);
       expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.llm_assignments")))).toBe(7);
       expect(await h.as("manager2", "aal2", (q) => count(q("select 1 from public.ai_settings")))).toBe(1);
       expect(await h.as("manager2", "aal1", (q) => count(q("select 1 from public.llm_models")))).toBe(0);

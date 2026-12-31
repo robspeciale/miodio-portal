@@ -116,7 +116,8 @@ export type RunAiJobInput = {
   maxOutputTokens?: number;
   timeoutMs?: number;
   // Someone is watching the screen for this answer (the website chat): use
-  // the short time limits in WAITING below instead of timeoutMs.
+  // the short limits in WAITING below instead of timeoutMs, and little
+  // thinking.
   someoneWaits?: boolean;
   // A practice run (src/lib/ai/practice.ts, superadmins only): the model the
   // superadmin chose. The conversation is marked practice: it counts toward
@@ -174,12 +175,13 @@ async function recordEvents(deps: AiDeps, month: string, events: string[], spend
   return fired;
 }
 
-// The time limits for one call when someone is waiting for the answer. The
+// The limits for one call when someone is waiting for the answer. The
 // website stops waiting after 75 seconds (miodio-llc, lib/ai-chat.ts), so the
 // model and its backup together (2 x 30 seconds) must take less than that.
 const WAITING = {
   firstWordsMs: 15_000,   // no sign of an answer by then: ask the backup
   timeoutMs: 30_000,      // the whole answer, from start to end
+  thinkLittle: true,      // a shorter wait, and room left for the answer
 };
 // A failure this quick leaves time to ask the same model once more.
 const QUICK_FAILURE_MS = 3_000;

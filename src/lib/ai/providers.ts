@@ -51,6 +51,11 @@ export type ModelRequest = {
   // The longest to wait for the first sign of an answer. A company that stays
   // silent this long is given up at once, instead of after timeoutMs.
   firstWordsMs?: number;
+  // Ask the model to think only a little before it answers. Google's models
+  // think a lot otherwise, and that counts toward maxOutputTokens: in the test
+  // of December 31, 2026 they often used it all up and sent no answer.
+  // Google only: Claude, the backup, already answers fast enough.
+  thinkLittle?: boolean;
 };
 
 export type ModelAnswer = { text: string; tokens: TokenCounts; firstReplyMs: number | null };
@@ -135,6 +140,9 @@ export const callModel: CallModel = async (request) => {
       instructions: instructionsMessage(request.provider, request.instructions),
       messages: request.messages as ModelMessage[],
       maxOutputTokens: request.maxOutputTokens,
+      // Extra settings that only one company understands.
+      providerOptions: request.thinkLittle && request.provider === "google"
+        ? { google: { thinkingConfig: { thinkingLevel: "low" } } } : undefined,
       maxRetries: 0,
       // Errors arrive in the stream below. Without this line the SDK also
       // prints the company's whole answer to the server log.
