@@ -5,7 +5,7 @@
 // anything else.
 export const AI_OK_KEYS = ["keyRemoved", "pricesSaved", "assignmentSaved", "settingsSaved",
   "providerAdded", "providerRemoved", "modelAdded"] as const;
-export const AI_ERROR_KEYS = ["notAllowed", "invalid", "notConfigured", "generic", "exists", "stillUsed"] as const;
+export const AI_ERROR_KEYS = ["notAllowed", "invalid", "notConfigured", "generic", "exists", "stillUsed", "keyAsModel"] as const;
 
 export type AiOkKey = (typeof AI_OK_KEYS)[number];
 export type AiErrorKey = (typeof AI_ERROR_KEYS)[number];

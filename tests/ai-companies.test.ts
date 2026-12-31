@@ -23,7 +23,7 @@ vi.mock("guarded-fetch", async (original) => {
   };
 });
 
-import { checkBaseUrl, checkKeysUrl, COMPANY_PRESETS, customSlug, isApiModelId } from "../src/lib/ai/companies";
+import { checkBaseUrl, checkKeysUrl, COMPANY_PRESETS, customSlug, isApiModelId, looksLikeApiKey } from "../src/lib/ai/companies";
 import { callModel } from "../src/lib/ai/providers";
 
 describe("what may be typed in the form", () => {
@@ -51,6 +51,15 @@ describe("what may be typed in the form", () => {
   it("knows model ids in every company's style", () => {
     for (const id of ["grok-4.7", "openai/gpt-oss-120b", "@cf/meta/llama", "Qwen/Qwen3:free"]) expect(isApiModelId(id), id).toBe(true);
     for (const id of ["", "a", "two words", "<b>"]) expect(isApiModelId(id), id).toBe(false);
+  });
+
+  it("tells an API key from a model id", () => {
+    // Made-up keys in the shapes the companies use.
+    for (const key of [`xai-${"aB3".repeat(26)}`, `sk-proj-${"aB3_x-".repeat(8)}`, `sk-${"a1".repeat(16)}`, `gsk_${"aB3".repeat(17)}`,
+      "aB3d".repeat(8), `sk-or-v1-${"a1".repeat(32)}`]) expect(looksLikeApiKey(key), key).toBe(true);
+    for (const id of [...COMPANY_PRESETS.map((c) => c.modelExample), "claude-haiku-5-5-20261001", "grok-4.20-0309-non-reasoning",
+      "accounts/fireworks/models/llama-v4-maverick-instruct-basic", "ft:gpt-4.1-mini-2025-04-14:my-org:custom:BXyZ12ab",
+      "meta-llama/Llama-4-Maverick-17B-128E-Instruct-FP8"]) expect(looksLikeApiKey(id), id).toBe(false);
   });
 
   it("every listed company passes the same checks as a typed one", () => {

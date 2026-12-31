@@ -83,3 +83,11 @@ export function checkKeysUrl(text: string): string | null {
 
 // A model's id as the company writes it: "grok-4.7", "openai/gpt-oss-120b".
 export const isApiModelId = (text: string) => /^[A-Za-z0-9@~][A-Za-z0-9@~._:/-]{1,119}$/.test(text);
+
+// True when a text looks like an API key instead of a model's id. A key
+// pasted in the wrong box would be stored and logged in plain text, because
+// a model's id is no secret. Keys start with a known beginning and go on for
+// long ("sk-...", "xai-..."), or hold one long run of letters and digits;
+// the ids of models are short words with dashes, dots or slashes.
+export const looksLikeApiKey = (text: string) =>
+  /^(sk|xai|gsk|key|pplx|hf|r8)[-_][A-Za-z0-9_-]{30,}$/.test(text) || /[A-Za-z0-9]{32,}/.test(text);
