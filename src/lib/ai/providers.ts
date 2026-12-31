@@ -128,6 +128,13 @@ export function classifyError(error: unknown): ModelCallError {
   return new ModelCallError("provider");
 }
 
+// The least thinking a Google model accepts. Gemini Helium also takes
+// "minimal": in the test of December 31, 2026 (15 answers each) it then
+// skipped thinking, its slowest answer took 4 seconds instead of 12, and
+// every answer was complete. Other Google models can refuse "minimal", so
+// they get "low".
+const leastThinking = (apiModelId: string) => (apiModelId === "gemini-helium" ? "minimal" as const : "low" as const);
+
 // The real call. Streams the reply only to time the first words; the
 // caller gets the whole text at the end.
 export const callModel: CallModel = async (request) => {
@@ -142,7 +149,7 @@ export const callModel: CallModel = async (request) => {
       maxOutputTokens: request.maxOutputTokens,
       // Extra settings that only one company understands.
       providerOptions: request.thinkLittle && request.provider === "google"
-        ? { google: { thinkingConfig: { thinkingLevel: "low" } } } : undefined,
+        ? { google: { thinkingConfig: { thinkingLevel: leastThinking(request.apiModelId) } } } : undefined,
       maxRetries: 0,
       // Errors arrive in the stream below. Without this line the SDK also
       // prints the company's whole answer to the server log.

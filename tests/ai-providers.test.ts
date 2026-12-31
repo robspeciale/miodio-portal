@@ -76,6 +76,13 @@ describe("callModel", () => {
     expect(model.doStreamCalls[0].providerOptions).toEqual({ google: { thinkingConfig: { thinkingLevel: "low" } } });
   });
 
+  it("asks Gemini Helium not to think at all, which other Google models can refuse", async () => {
+    const model = replyModel();
+    seen.model = model;
+    await callModel({ ...request("google"), apiModelId: "gemini-helium", thinkLittle: true });
+    expect(model.doStreamCalls[0].providerOptions).toEqual({ google: { thinkingConfig: { thinkingLevel: "minimal" } } });
+  });
+
   it("leaves the thinking alone otherwise, and for the other companies", async () => {
     const model = replyModel();
     seen.model = model;
