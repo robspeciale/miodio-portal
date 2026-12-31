@@ -124,4 +124,31 @@ describe("callModel", () => {
     });
     await expect(callModel(request("anthropic"))).rejects.toMatchObject({ kind: "provider" });
   });
+
+  // A company that accepts the request and then says nothing. Like the real
+  // connection, it stops when the call is given up.
+  const silentModel = (first: string[] = []) => new MockLanguageModelV4({
+    doStream: async ({ abortSignal }) => ({
+      stream: new ReadableStream({
+        start(controller) {
+          controller.enqueue({ type: "stream-start", warnings: [] });
+          controller.enqueue({ type: "text-start", id: "t" });
+          for (const delta of first) controller.enqueue({ type: "text-delta", id: "t", delta });
+          abortSignal?.addEventListener("abort", () => controller.error(abortSignal.reason));
+        },
+      }),
+    }),
+  });
+
+  it("gives up on a silent company after firstWordsMs, as a timeout", async () => {
+    seen.model = silentModel();
+    const started = Date.now();
+    await expect(callModel({ ...request("google"), firstWordsMs: 50, timeoutMs: 5_000 })).rejects.toMatchObject({ kind: "timeout" });
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("calls an answer that never finishes a timeout, not a provider problem", async () => {
+    seen.model = silentModel(["Hello"]);
+    await expect(callModel({ ...request("google"), firstWordsMs: 50, timeoutMs: 200 })).rejects.toMatchObject({ kind: "timeout" });
+  });
 });

@@ -47,7 +47,10 @@ export type ModelRequest = {
   instructions: string;      // the fixed instructions: they lead every request
   messages: AiMessage[];
   maxOutputTokens?: number;
-  timeoutMs?: number;
+  timeoutMs?: number;        // the longest the whole answer may take (60 seconds when left out)
+  // The longest to wait for the first sign of an answer. A company that stays
+  // silent this long is given up at once, instead of after timeoutMs.
+  firstWordsMs?: number;
 };
 
 export type ModelAnswer = { text: string; tokens: TokenCounts; firstReplyMs: number | null };
@@ -136,7 +139,7 @@ export const callModel: CallModel = async (request) => {
       // Errors arrive in the stream below. Without this line the SDK also
       // prints the company's whole answer to the server log.
       onError: () => {},
-      timeout: { totalMs: request.timeoutMs ?? 60_000 },
+      timeout: { totalMs: request.timeoutMs ?? 60_000, firstChunkMs: request.firstWordsMs },
     });
     let usage: Awaited<typeof result.usage> | null = null;
     for await (const part of result.stream) {
@@ -145,6 +148,10 @@ export const callModel: CallModel = async (request) => {
         text += part.text;
       } else if (part.type === "error") {
         throw part.error;
+      } else if (part.type === "abort") {
+        // One of the time limits above ran out. The SDK reports that as a
+        // stopped stream, not as an error.
+        throw new ModelCallError("timeout");
       } else if (part.type === "finish") {
         usage = part.totalUsage;
       }

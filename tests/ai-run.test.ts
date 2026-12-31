@@ -13,7 +13,7 @@ vi.mock("../src/lib/ai/store", () => ({ realAiDeps: () => { throw new Error("no 
 import { checkProjection, runAiJob, testProviderKey, type AiDeps, type AiStore, type ModelRow, type SettingsRow, type UsageRow } from "../src/lib/ai/run";
 import { ModelCallError, type ModelRequest } from "../src/lib/ai/providers";
 import type { AiJob } from "../src/lib/ai/jobs";
-import type { Assignment } from "../src/lib/ai/picking";
+import { modelsInUse, type Assignment } from "../src/lib/ai/picking";
 
 const usd = (d: number) => Math.round(d * 1_000_000);
 const NOW = new Date("2026-12-12T12:00:00Z");
@@ -300,6 +300,44 @@ describe("retry, then the backup", () => {
   });
 });
 
+describe("when a visitor is waiting for the answer", () => {
+  const live = () => ({ ...ask("intake_chat"), someoneWaits: true });
+
+  it("a silent model is not asked again: the backup answers straight away", async () => {
+    const t = setup(undefined, { "gemini-4-neon": [new ModelCallError("timeout"), "ok"] });
+    expect(await runAiJob(live(), t.deps)).toMatchObject({ ok: true, modelId: "opus", isBackup: true });
+    expect(t.calls.map((c) => c.apiModelId)).toEqual(["gemini-4-neon", "claude-opus-5-5"]);
+  });
+
+  it("the model and its backup together give up before the website does (75 seconds)", async () => {
+    const t = setup(undefined, { "gemini-4-neon": [new ModelCallError("timeout")], "claude-opus-5-5": [new ModelCallError("timeout")] });
+    expect(await runAiJob(live(), t.deps)).toMatchObject({ paused: true, reason: "unavailable" });
+    expect(t.calls).toHaveLength(2);
+    expect(t.calls.every((c) => c.firstWordsMs! <= 15_000)).toBe(true);
+    expect(t.calls.reduce((sum, c) => sum + c.timeoutMs!, 0)).toBeLessThan(70_000);
+  });
+
+  it("a quick failure is still retried once", async () => {
+    const t = setup(undefined, { "gemini-4-neon": [new ModelCallError("provider", 503), "ok"] });
+    expect(await runAiJob(live(), t.deps)).toMatchObject({ ok: true, modelId: "neon", isBackup: false });
+  });
+
+  it("a slow failure is not retried", async () => {
+    const t = setup();
+    let clock = 0;
+    vi.spyOn(Date, "now").mockImplementation(() => clock);
+    t.deps.callModel = async (req) => {
+      t.calls.push(req);
+      if (req.apiModelId !== "gemini-4-neon") return t.callModel(req);
+      clock += 10_000;
+      throw new ModelCallError("provider", 503);
+    };
+    expect(await runAiJob(live(), t.deps)).toMatchObject({ ok: true, modelId: "opus", isBackup: true });
+    expect(t.calls.filter((c) => c.apiModelId === "gemini-4-neon")).toHaveLength(1);
+    vi.mocked(Date.now).mockRestore();
+  });
+});
+
 describe("the daily projection", () => {
   it("alerts once when the pace points past the cap", async () => {
     // $60 by Dec 12 noon (11.5 of 31 days) -> about $162 for the month.
@@ -320,19 +358,59 @@ describe("the daily projection", () => {
   });
 });
 
+describe("modelsInUse", () => {
+  it("lists the website chat's model first, then the other jobs' models, then the backups", () => {
+    expect(modelsInUse([
+      { job: "background", model_id: "haiku", backup_model_id: "luna" },
+      { job: "assistant", model_id: null, backup_model_id: "hydrogen" },
+      { job: "intake_chat", model_id: "neon", backup_model_id: "opus" },
+    ])).toEqual(["neon", "haiku", "opus", "hydrogen", "luna"]);
+  });
+});
+
 describe("the key test", () => {
-  it("makes one tiny call on the provider's cheapest model and logs it as key_test", async () => {
+  it("when no job uses the company, makes one tiny call on its cheapest model and logs it as key_test", async () => {
     const t = setup();
-    const ok = await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "anthropic", "sk-new");
+    const ok = await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS, inUse: [] }, "anthropic", "sk-new");
     expect(ok).toEqual({ ok: true, baseUrl: null });
     expect(t.calls).toHaveLength(1);
     expect(t.calls[0]).toMatchObject({ provider: "anthropic", apiModelId: "claude-haiku-5-5", apiKey: "sk-new", maxOutputTokens: 16 });
     expect(t.usage[0]).toMatchObject({ job: "key_test", conversation_id: null, model_id: "haiku" });
   });
 
+  it("tests the model the company's most important job uses, not the cheapest one", async () => {
+    const t = setup();
+    // The jobs' models in order of importance: the website chat's comes first.
+    const inUse = ["neon", "opus", "sol", "hydrogen", "haiku"];
+    expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS, inUse }, "google", "g-new"))
+      .toEqual({ ok: true, baseUrl: null });
+    expect(t.calls.map((c) => c.apiModelId)).toEqual(["gemini-4-neon"]);
+  });
+
+  it("tries once more after no answer or a problem at the company", async () => {
+    for (const kind of ["timeout", "provider"] as const) {
+      const t = setup(undefined, { "gpt-6-luna": [new ModelCallError(kind), "ok"] });
+      expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS, inUse: [] }, "openai", "k"))
+        .toMatchObject({ ok: true });
+      expect(t.calls).toHaveLength(2);
+      expect(t.usage).toHaveLength(1);
+    }
+  });
+
+  it("gives up after two tries, and never repeats a refused key", async () => {
+    const silent = setup(undefined, { "gpt-6-luna": [new ModelCallError("timeout"), new ModelCallError("timeout"), "ok"] });
+    expect(await testProviderKey({ callModel: silent.callModel, store: silent.store, models: MODELS, inUse: [] }, "openai", "k"))
+      .toEqual({ ok: false, reason: "no_answer" });
+    expect(silent.calls).toHaveLength(2);
+    const refused = setup(undefined, { "gpt-6-luna": [new ModelCallError("rejected", 401), "ok"] });
+    expect(await testProviderKey({ callModel: refused.callModel, store: refused.store, models: MODELS, inUse: [] }, "openai", "k"))
+      .toEqual({ ok: false, reason: "refused" });
+    expect(refused.calls).toHaveLength(1);
+  });
+
   it("says why when the call fails, and logs no cost", async () => {
     const t = setup(undefined, { "gpt-6-luna": [new ModelCallError("rejected", 401)] });
-    expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS }, "openai", "bad"))
+    expect(await testProviderKey({ callModel: t.callModel, store: t.store, models: MODELS, inUse: [] }, "openai", "bad"))
       .toEqual({ ok: false, reason: "refused" });
     expect(t.usage).toEqual([]);
   });
@@ -341,7 +419,7 @@ describe("the key test", () => {
     const t = setup();
     for (const [text, reason] of [["", "not_found"], ["OK", "no_usage"]] as const) {
       const callModel = async () => ({ text, firstReplyMs: null, tokens: { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 } });
-      expect(await testProviderKey({ callModel, store: t.store, models: MODELS }, "openai", "key")).toEqual({ ok: false, reason });
+      expect(await testProviderKey({ callModel, store: t.store, models: MODELS, inUse: [] }, "openai", "key")).toEqual({ ok: false, reason });
     }
     expect(t.usage).toEqual([]);
   });

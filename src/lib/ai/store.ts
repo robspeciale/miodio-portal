@@ -82,7 +82,7 @@ export function supabaseAiStore(db: SupabaseClient): AiStore {
   };
 }
 
-// Every active model, for the key test (it picks the provider's cheapest).
+// Every active model, for the key test (src/lib/ai/run.ts picks one).
 export async function listActiveModels(db: SupabaseClient): Promise<ModelRow[]> {
   return (check(await db.from("llm_models").select(MODEL_COLUMNS).eq("active", true)) as unknown as RawModel[]).map(modelRow);
 }

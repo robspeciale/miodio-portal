@@ -18,7 +18,9 @@
 //      the fallback (src/lib/ai/picking.ts). The choice, with the split test
 //      and side, is saved on the conversation, so it sticks.
 //   5. Calls the model. A timeout, rate limit or provider error is retried
-//      once; then the backup model answers, marked as the backup.
+//      once; then the backup model answers, marked as the backup. When
+//      someone is waiting (someoneWaits), a silent model is given up after 15
+//      seconds and the backup is asked straight away.
 //   6. Writes an ai_usage row with the tokens, time to first reply and the
 //      cost at the model's prices now (src/lib/ai/cost.ts). A trigger adds it
 //      to the month and the conversation.
@@ -113,6 +115,9 @@ export type RunAiJobInput = {
   messages: AiMessage[];
   maxOutputTokens?: number;
   timeoutMs?: number;
+  // Someone is watching the screen for this answer (the website chat): use
+  // the short time limits in WAITING below instead of timeoutMs.
+  someoneWaits?: boolean;
   // A practice run (src/lib/ai/practice.ts, superadmins only): the model the
   // superadmin chose. The conversation is marked practice: it counts toward
   // the cap and never toward results. Never set from a visitor's input.
@@ -169,24 +174,39 @@ async function recordEvents(deps: AiDeps, month: string, events: string[], spend
   return fired;
 }
 
+// The time limits for one call when someone is waiting for the answer. The
+// website stops waiting after 75 seconds (miodio-llc, lib/ai-chat.ts), so the
+// model and its backup together (2 x 30 seconds) must take less than that.
+const WAITING = {
+  firstWordsMs: 15_000,   // no sign of an answer by then: ask the backup
+  timeoutMs: 30_000,      // the whole answer, from start to end
+};
+// A failure this quick leaves time to ask the same model once more.
+const QUICK_FAILURE_MS = 3_000;
+
 // Calls one model, retrying once when the failure may pass (timeout, rate
-// limit, provider error). Returns the answer, or null.
+// limit, provider error). When someone waits, only a quick failure is
+// retried: a slow or silent model goes to the backup. Returns the answer, or
+// null.
 async function callWithRetry(deps: AiDeps, model: ModelRow, input: RunAiJobInput): Promise<ModelAnswer | null> {
   if (!model.active) return null;
   const apiKey = await deps.store.providerKey(model.provider);
   if (!apiKey) return null;   // no key for this company: go straight to the backup
+  const limits = input.someoneWaits ? WAITING : { timeoutMs: input.timeoutMs };
   for (let attempt = 1; attempt <= 2; attempt++) {
+    const started = Date.now();
     try {
       return await deps.callModel({
         provider: model.provider, baseUrl: model.base_url, apiModelId: model.api_model_id, apiKey,
         instructions: input.instructions, messages: input.messages,
-        maxOutputTokens: input.maxOutputTokens, timeoutMs: input.timeoutMs,
+        maxOutputTokens: input.maxOutputTokens, ...limits,
       });
     } catch (error) {
       const kind = error instanceof ModelCallError ? error.kind : "provider";
       // Only the problem kind is logged: never the prompt, the reply or the key.
       console.error("ai call failed", model.api_model_id, kind, `attempt ${attempt}`);
       if (kind === "rejected") return null;   // the same request would be refused again
+      if (input.someoneWaits && (kind === "timeout" || Date.now() - started > QUICK_FAILURE_MS)) return null;
     }
   }
   return null;
@@ -338,8 +358,10 @@ export async function checkProjection(deps: AiDeps = realAiDeps()): Promise<{ pr
 // The key test: one tiny real call before a new key is saved
 // ---------------------------------------------------------------------
 
-// Uses the provider's cheapest active model (by output price). The call is
-// logged in the cost log as "key_test", with no conversation. It is not
+// Uses the model the company's most important job runs on, so the test shows
+// that the model people really get is working. When no job uses the company,
+// it uses its cheapest active model (by output price). No answer, or a
+// problem at the company, is tried once more. The call is logged in the cost log as "key_test", with no conversation. It is not
 // held back by the cap: a key must be testable to set the AI up at all.
 //
 // When it fails, the reason tells the superadmin where to look:
@@ -361,20 +383,34 @@ function failureOf(error: unknown): KeyTestFailure {
 }
 
 export async function testProviderKey(
-  deps: Pick<AiDeps, "callModel"> & { store: Pick<AiStore, "insertUsage">; models: ModelRow[] },
+  deps: Pick<AiDeps, "callModel"> & { store: Pick<AiStore, "insertUsage">; models: ModelRow[];
+    // The ids of the models the jobs use, the most important first.
+    inUse: string[] },
   provider: AiProvider,
   apiKey: string,
 ): Promise<KeyTest> {
-  const model = deps.models
+  const candidates = deps.models
     .filter((m) => m.provider === provider && m.active)
-    .sort((a, b) => a.output_micro_usd - b.output_micro_usd)[0];
+    .sort((a, b) => a.output_micro_usd - b.output_micro_usd);
+  const usedId = deps.inUse.find((id) => candidates.some((m) => m.id === id));
+  const model = candidates.find((m) => m.id === usedId) ?? candidates[0];
   if (!model) return { ok: false, reason: "not_found" };
+  const first = await tryKey(deps, model, apiKey);
+  return !first.ok && first.reason === "no_answer" ? tryKey(deps, model, apiKey) : first;
+}
+
+// One test call with the key.
+async function tryKey(
+  deps: Pick<AiDeps, "callModel"> & { store: Pick<AiStore, "insertUsage"> },
+  model: ModelRow,
+  apiKey: string,
+): Promise<KeyTest> {
   try {
     const answer = await deps.callModel({
-      provider, baseUrl: model.base_url, apiModelId: model.api_model_id, apiKey,
+      provider: model.provider, baseUrl: model.base_url, apiModelId: model.api_model_id, apiKey,
       instructions: "This is a connection test. Reply with the single word OK.",
       messages: [{ role: "user", content: "Test" }],
-      maxOutputTokens: 16, timeoutMs: 20_000,
+      maxOutputTokens: 16, timeoutMs: 30_000,
     });
     const { inputTokens, cachedInputTokens, outputTokens } = answer.tokens;
     if (inputTokens + cachedInputTokens + outputTokens === 0) {
@@ -389,7 +425,7 @@ export async function testProviderKey(
     }
     return { ok: true, baseUrl: model.base_url ?? null };
   } catch (error) {
-    console.error("ai key test failed", provider, error instanceof ModelCallError ? error.kind : "error");
+    console.error("ai key test failed", model.api_model_id, error instanceof ModelCallError ? error.kind : "error");
     return { ok: false, reason: failureOf(error) };
   }
 }

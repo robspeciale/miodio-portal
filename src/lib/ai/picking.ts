@@ -18,12 +18,21 @@
 //   6. The backup is the job's backup, or the settings' fallback backup when
 //      the job has none. A backup equal to the main model is no backup.
 import { createHash } from "node:crypto";
+import { AI_JOBS, type AiJob } from "./jobs";
 
 export type Assignment = {
   model_id: string | null;
   backup_model_id: string | null;
   keep_own_on_saver: boolean;
 };
+
+// The ids of the models the jobs use, the most important first: every job's
+// own model in the order of AI_JOBS (the website chat leads), then the backups.
+// The key test uses it to choose which model to try (src/lib/ai/run.ts).
+export function modelsInUse(rows: { job: AiJob; model_id: string | null; backup_model_id: string | null }[]): string[] {
+  const inOrder = [...rows].sort((a, b) => AI_JOBS.indexOf(a.job) - AI_JOBS.indexOf(b.job));
+  return [...inOrder.map((r) => r.model_id), ...inOrder.map((r) => r.backup_model_id)].filter((id) => id !== null);
+}
 
 export type PickSettings = {
   default_model_id: string;
