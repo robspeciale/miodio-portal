@@ -22,6 +22,8 @@ import { parseDollarsToCents, parsePricePerMillion } from "./cost";
 import { isAiJob, isAiProvider } from "./jobs";
 import { removeProviderKey, saveProviderKey } from "./keys";
 import { callModel } from "./providers";
+import { modelsInUse } from "./picking";
+import { listAssignments } from "./queries";
 import { testProviderKey, type KeyTestFailure } from "./run";
 import { COMPANY_PRESETS, checkBaseUrl, checkKeysUrl, customSlug, isApiModelId } from "./companies";
 import { listActiveModels, supabaseAiStore } from "./store";
@@ -75,7 +77,10 @@ export async function saveProviderKeyAction(form: FormData): Promise<SaveKeyAnsw
     const { supabase } = await getAuth();
     const result = await saveProviderKey(supabase, admin, { provider, key: String(form.get("key") ?? "") },
       async (p, key) => testProviderKey(
-        { callModel, store: supabaseAiStore(admin), models: await listActiveModels(admin) }, p, key));
+        {
+          callModel, store: supabaseAiStore(admin), models: await listActiveModels(admin),
+          inUse: modelsInUse(await listAssignments()),
+        }, p, key));
     if (!result.ok) {
       if (result.code === "key_failed") return { ok: false, error: result.reason };
       const map = { invalid: "invalid", not_allowed: "notAllowed", not_configured: "notConfigured", failed: "generic" } as const;

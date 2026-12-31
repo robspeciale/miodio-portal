@@ -186,6 +186,8 @@ describe("one chat turn", () => {
     // The fixed instructions lead; the transcript follows.
     expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: paceNote(1) }] });
     expect(calls[0].instructions.startsWith("FIT RULES")).toBe(true);
+    // The visitor is watching: a silent model must give way to the backup soon.
+    expect(calls[0].someoneWaits).toBe(true);
     expect(saved[0].entries.map((e) => e.role)).toEqual(["user", "assistant"]);
     expect(saved[0].conversation).toBe("conv-1");
     expect(plans).toEqual([{ recs: [{ offer: "ai_fibers", reason: "You want it built for you" }],

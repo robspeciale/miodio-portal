@@ -273,6 +273,9 @@ export async function chatTurn(
     // Room for the reply AND its data block. Thinking models spend part of
     // this on thinking, and 800 cut replies off mid-JSON on the test site.
     maxOutputTokens: 2000,
+    // The visitor is watching the typing dots, so a silent model gives way to
+    // the backup after 15 seconds.
+    someoneWaits: true,
   };
   const ask = async (extra: AiMessage[] = [], conversationId?: string): Promise<Attempt> => {
     const r = await deps.runAi({ ...request, conversationId: conversationId ?? request.conversationId, messages: [...request.messages, ...extra] });
