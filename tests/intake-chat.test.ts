@@ -87,6 +87,13 @@ describe("answer format", () => {
     expect(splitAnswer(answer("Hi there.", { askBudget: true }))).toEqual({ reply: "Hi there.", json: { askBudget: true } });
     expect(splitAnswer("Just text")).toEqual({ reply: "Just text", json: null });
     expect(splitAnswer("Text\n```json\n{oops\n```").json).toBeNull();
+    // The model's notes to itself (real wording, 2026-12-31) never reach the visitor.
+    const notes = "Since they're open to something new, MioDio Command Center Full fits them best.\n\nLet's keep the recommendation clean, crisp, and under 75 words, then close by asking if it sounds right.";
+    expect(splitAnswer(answer(`${notes}\n\nI'd go with MioDio Command Center Full.\n\nDoes that sound right?`, {})).reply).toBe("I'd go with MioDio Command Center Full.\n\nDoes that sound right?");
+    expect(splitAnswer(answer(notes, {})).reply).toBe(""); // only notes: the chat asks again
+    const real = "AI Fibers can draft each customer reply in your tone, under 50 words.\n\nDoes that sound like the help you need?";
+    expect(splitAnswer(real).reply).toBe(real); // about the visitor's own replies, so it stays
+    expect(splitAnswer("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.").reply).toBe("Let's keep Copilot, then.\n\nThe bots can write posts under 50 words.");
     // A reply cut off inside its data block: the raw JSON is never shown.
     expect(splitAnswer('Sounds good. ```json {"recommendations": [{"offer": "mcc_full", "reason": "Fits if')).toEqual({ reply: "Sounds good.", json: null });
   });
@@ -301,6 +308,7 @@ describe("one chat turn", () => {
 
   it("reminds it not to recommend too soon, and later to recommend and wrap up; a reminder follows the transcript and is never saved", async () => {
     expect([1, EXPLORE_UNTIL].map((n) => /do not say which service fits yet/.test(paceNote(n) ?? ""))).toEqual([true, true]);
+    expect(paceNote(EXPLORE_UNTIL)).toContain("If they already said that was all of it, do not ask for more problems");
     expect([EXPLORE_UNTIL + 1, RECOMMEND_FROM - 1].map(paceNote)).toEqual([null, null]);
     expect(paceNote(RECOMMEND_FROM)).toMatch(/not recommended anything yet/);
     expect(paceNote(WRAP_UP_FROM)).toMatch(/bring it to a close/);
