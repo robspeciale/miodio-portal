@@ -45,7 +45,7 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
     // and its version 4 gets the full picture before recommending (20261222120000).
     it("start at version 1; the newest use the Strategy Session name", async () => {
       const rows = await as("super1", "aal2", (q) => q("select key, version, body from public.ai_prompts where key like 'intake_chat.%' order by key, version"));
-      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5", "intake_chat.fit_rules v6", "intake_chat.fit_rules v7", "intake_chat.fit_rules v8", "intake_chat.fit_rules v9", "intake_chat.fit_rules v10", "intake_chat.fit_rules v11", "intake_chat.fit_rules v12"]);
+      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5", "intake_chat.fit_rules v6", "intake_chat.fit_rules v7", "intake_chat.fit_rules v8", "intake_chat.fit_rules v9", "intake_chat.fit_rules v10", "intake_chat.fit_rules v11", "intake_chat.fit_rules v12", "intake_chat.fit_rules v13"]);
       const fit = String(rows[9].body);
       expect(fit).toContain("MioDio Command Center");
       expect(fit).toContain("Strategy Session");
@@ -72,6 +72,14 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(mcc).toContain("an AI already built in, Grok");
       expect(mcc).toContain("fit beats budget");
       expect(mcc).not.toContain("lean toward AI Fibers");
+      // Weak spots from the live test of 2026-12-31. Every changed sentence was found.
+      const fixed = String(rows[14].body);
+      expect(fixed).toContain("from then on never ask for, or suggest, another problem"); // "that's all of it" is believed
+      expect(fixed).toContain("Skip this check once they have told you that is everything");
+      expect(fixed).toContain("ask only whether it sounds right to them");
+      expect(fixed).toContain("wait for the answer before you recommend anything"); // keep their AI, or something new?
+      expect(fixed).toContain("Never offer it as a way to keep AI out of their accounts");
+      expect(fixed).toContain("it has to be connected to the client's own accounts, such as email and texting"); // for full automation (Rob)
       expect(fit).toContain("You cannot book, so never say a time is booked"); // only the portal books
       expect(fit.startsWith("You are the chat on miodiollc.com")).toBe(true); // no stray blank lines
     });
@@ -79,12 +87,12 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
     it("a superadmin saves a new version, which is audited; nobody else can", async () => {
       const result = await as("super1", "aal2", async (q) => {
         const [{ v }] = await q(`select public.intake_prompt_save('intake_chat.fit_rules', '  New rules  ') as v`);
-        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 13`);
+        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 14`);
         await q("reset role");
         const audit = await q(`select action from public.audit_log where target_table = 'ai_prompts' and at = now()`);
         return { v, body: row.body, audit: audit.map((a) => a.action) };
       });
-      expect(result).toEqual({ v: 13, body: "New rules", audit: ["ai_prompts.insert"] });
+      expect(result).toEqual({ v: 14, body: "New rules", audit: ["ai_prompts.insert"] });
 
       const save = "select public.intake_prompt_save('intake_chat.brief', 'x')";
       expect(await as("super1", "aal1", (q) => fails(q(save)))).toMatch(/Not allowed/); // no two-factor yet
