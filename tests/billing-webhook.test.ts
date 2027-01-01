@@ -84,6 +84,8 @@ describe("Strategy Session Checkout", () => {
     const body = w.stripe.requests.find((r) => r.path === "/v1/checkout/sessions" && r.method === "POST")!.body;
     expect(body["allowed_payment_method_types[0]"]).toBe("card");
     expect(body["allowed_payment_method_types[1]"]).toBeUndefined();
+    // Stripe refuses a card-only page while its Managed Payments is on, so it is off here.
+    expect(body["managed_payments[enabled]"]).toBe("false");
     expect(body["metadata[booking_id]"]).toBe(BOOKING_ID);
     // Rob (2026-12-14): no Stripe invoice fees, so no post-payment invoice.
     expect(body["invoice_creation[enabled]"]).toBeUndefined();
