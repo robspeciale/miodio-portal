@@ -269,6 +269,17 @@ describe.skipIf(!ADMIN_URL)("invitations and notifications", () => {
       expect(await as("anon", "aal1", (q) => fails(q("select * from public.notifications")))).toMatch(/permission denied/);
     });
 
+    it("a person archives and brings back their own notification; \"unread\" follows read_at by itself", async () => {
+      const mine = `where id = '${N.ownerA}' returning unread, archived_at is not null as archived`;
+      await as("ownerA", "aal1", async (q) => {
+        expect(await q(`update public.notifications set archived_at = now() ${mine}`)).toEqual([{ unread: true, archived: true }]);
+        expect(await q(`update public.notifications set read_at = now(), archived_at = null ${mine}`)).toEqual([{ unread: false, archived: false }]);
+        expect(await q(`update public.notifications set read_at = null ${mine}`)).toEqual([{ unread: true, archived: false }]);
+      });
+      expect(await as("memberA", "aal1", (q) => count(q(`update public.notifications set archived_at = now() ${mine}`)))).toBe(0);
+      expect(await as("ownerA", "aal1", (q) => fails(q("update public.notifications set unread = false")))).toMatch(/can only be updated to DEFAULT/);
+    });
+
     it("a person marks their own alert read, and changes nothing else", async () => {
       expect(await as("ownerA", "aal1", (q) => count(q(`update public.notifications set read_at = now() where id = '${N.ownerA}' returning 1`)))).toBe(1);
       expect(await as("memberA", "aal1", (q) => count(q(`update public.notifications set read_at = now() where id = '${N.ownerA}' returning 1`)))).toBe(0);

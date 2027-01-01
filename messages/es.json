@@ -421,7 +421,7 @@
   "notifications": {
     "settings": {
       "eyebrow": "Configuración",
-      "title": "Alertas",
+      "title": "Notificaciones",
       "subtitle": "Elige cómo te enteras de cada tipo de evento.",
       "event": "Evento",
       "channels": {
@@ -445,8 +445,8 @@
       "quietTo": "Hasta",
       "timeZone": "Las horas están en tu zona horaria: {zone}.",
       "comingSoon": "Los SMS empezarán cuando se apruebe nuestro servicio de mensajes de texto. Tus elecciones quedan guardadas para entonces.",
-      "save": "Guardar la configuración de alertas",
-      "saved": "Tu configuración de alertas está guardada.",
+      "save": "Guardar la configuración de notificaciones",
+      "saved": "Tu configuración de notificaciones está guardada.",
       "loadFailed": "No pudimos cargar tu configuración guardada, así que se muestran los valores predeterminados.",
       "saveFailed": "No pudimos guardar tu configuración. Inténtalo de nuevo.",
       "invalid": "Revisa las horas e inténtalo de nuevo."
@@ -513,45 +513,97 @@
     },
     "phone": {
       "title": "App para el teléfono",
-      "intro": "Recibe alertas en este teléfono o computadora, incluso con el portal cerrado.",
+      "intro": "Recibe notificaciones en este teléfono o computadora, incluso con el portal cerrado.",
       "checking": "Revisando este dispositivo...",
-      "on": "Las alertas en el teléfono están activadas en este dispositivo.",
-      "off": "Las alertas en el teléfono están desactivadas en este dispositivo.",
-      "turnOn": "Activar alertas en el teléfono",
-      "turnOff": "Desactivar alertas en el teléfono",
+      "on": "Las notificaciones en el teléfono están activadas en este dispositivo.",
+      "off": "Las notificaciones en el teléfono están desactivadas en este dispositivo.",
+      "turnOn": "Activar notificaciones en el teléfono",
+      "turnOff": "Desactivar notificaciones en el teléfono",
       "working": "Procesando...",
-      "choosePush": "Ahora elige qué alertas llegan a tu teléfono con los interruptores Push de arriba y guarda.",
-      "notConfigured": "Las alertas en el teléfono aún no están configuradas. El equipo está trabajando en ello.",
-      "unsupported": "Este navegador no puede mostrar alertas en el teléfono. Chrome, Edge, Firefox y Safari sí pueden.",
-      "blocked": "Las alertas están bloqueadas para este sitio. Permite las notificaciones en la configuración de tu navegador y vuelve a cargar esta página.",
-      "notAllowed": "No se permitieron las alertas, así que no cambió nada.",
-      "saveFailed": "No pudimos activar las alertas en el teléfono. Inténtalo de nuevo.",
-      "removeFailed": "No pudimos desactivar las alertas en el teléfono. Inténtalo de nuevo.",
+      "choosePush": "Ahora elige qué notificaciones llegan a tu teléfono con los interruptores Push de arriba y guarda.",
+      "notConfigured": "Las notificaciones en el teléfono aún no están configuradas. El equipo está trabajando en ello.",
+      "unsupported": "Este navegador no puede mostrar notificaciones en el teléfono. Chrome, Edge, Firefox y Safari sí pueden.",
+      "blocked": "Las notificaciones están bloqueadas para este sitio. Permítelas en la configuración de tu navegador y vuelve a cargar esta página.",
+      "notAllowed": "No se permitieron las notificaciones, así que no cambió nada.",
+      "saveFailed": "No pudimos activar las notificaciones en el teléfono. Inténtalo de nuevo.",
+      "removeFailed": "No pudimos desactivar las notificaciones en el teléfono. Inténtalo de nuevo.",
       "iosTitle": "Primero agrégala a la pantalla de inicio",
-      "iosStep1": "En iPhone y iPad, las alertas solo funcionan en la app de tu pantalla de inicio. En Safari, toca el botón Compartir.",
+      "iosStep1": "En iPhone y iPad, las notificaciones solo funcionan en la app de tu pantalla de inicio. En Safari, toca el botón Compartir.",
       "iosStep2": "Elige Agregar a pantalla de inicio y luego Agregar.",
-      "iosStep3": "Abre MioDio desde tu pantalla de inicio y activa aquí las alertas en el teléfono."
+      "iosStep3": "Abre MioDio desde tu pantalla de inicio y activa aquí las notificaciones en el teléfono."
     }
   },
   "alerts": {
     "bell": {
-      "label": "Alertas",
-      "labelUnread": "Alertas, {count, plural, one {# sin leer} other {# sin leer}}"
+      "label": "Notificaciones",
+      "labelUnread": "Notificaciones, {count, plural, one {# sin leer} other {# sin leer}}",
+      "viewAll": "Ver todas"
     },
     "page": {
-      "eyebrow": "Alertas",
-      "title": "Tus alertas",
-      "subtitle": "Lo que pasó últimamente, lo más reciente primero. Elige cómo te enteras de cada tipo en tu configuración de alertas.",
-      "empty": "Aún no hay alertas. Cuando algo te necesite, aparecerá aquí.",
-      "loadFailed": "No pudimos cargar tus alertas. Inténtalo de nuevo en un momento.",
-      "viewingAs": "Las alertas son personales, así que no se muestran mientras ves el portal como un cliente.",
-      "new": "Nueva",
-      "open": "Abrir",
+      "title": "Notificaciones",
+      "subtitle": "Todo lo que pasó, en un solo lugar. Elige cómo te enteras de cada tipo en tu configuración de notificaciones.",
+      "loadFailed": "No pudimos cargar tus notificaciones. Inténtalo de nuevo en un momento.",
+      "viewingAs": "Las notificaciones son personales, así que no se muestran mientras ves el portal como un cliente.",
       "markRead": "Marcar como leída",
       "markAllRead": "Marcar todas como leídas",
-      "markFailed": "No pudimos marcarla como leída. Inténtalo de nuevo.",
-      "settings": "Configuración de alertas",
-      "showing": "Se muestran tus últimas {count} alertas."
+      "settings": "Configuración de notificaciones",
+      "markUnread": "Marcar como no leída",
+      "markReadOne": "Marcar como leída: {title}",
+      "unreadMark": "Sin leer:",
+      "archive": "Archivar",
+      "restore": "Devolver a la lista",
+      "show": "Mostrar",
+      "status": {
+        "all": "Todas",
+        "unread": "Sin leer",
+        "read": "Leídas",
+        "archived": "Archivadas"
+      },
+      "search": "Buscar notificaciones",
+      "type": "Tipo",
+      "allTypes": "Todos los tipos",
+      "date": "Fecha",
+      "ranges": {
+        "any": "Cualquier fecha",
+        "today": "Hoy",
+        "7": "Últimos 7 días",
+        "30": "Últimos 30 días",
+        "90": "Últimos 90 días"
+      },
+      "sort": "Ordenar por",
+      "sorts": {
+        "newest": "Más recientes primero",
+        "oldest": "Más antiguas primero",
+        "unread": "Sin leer primero"
+      },
+      "clearFilters": "Quitar filtros",
+      "groups": {
+        "today": "Hoy",
+        "yesterday": "Ayer",
+        "earlier": "Antes",
+        "unread": "Sin leer",
+        "read": "Leídas"
+      },
+      "selectAll": "Seleccionar todas las que se ven",
+      "selectOne": "Seleccionar: {title}",
+      "withSelected": "Con las notificaciones seleccionadas",
+      "selected": "{count, plural, one {# seleccionada} other {# seleccionadas}}",
+      "cancel": "Cancelar",
+      "undo": "Deshacer",
+      "archivedDone": "{count, plural, one {Notificación archivada.} other {# notificaciones archivadas.}}",
+      "restoredDone": "{count, plural, one {Notificación devuelta a la lista.} other {# notificaciones devueltas a la lista.}}",
+      "saveFailed": "No pudimos guardar ese cambio. Inténtalo de nuevo.",
+      "noMatch": "Ninguna notificación coincide. Prueba con otras palabras o quita los filtros.",
+      "emptyIn": {
+        "all": "Aún no hay notificaciones. Cuando algo te necesite, aparecerá aquí.",
+        "unread": "Estás al día. No hay nada sin leer.",
+        "read": "Aún no hay nada. Aquí aparecen las notificaciones que ya leíste.",
+        "archived": "No hay nada archivado. Las notificaciones archivadas se quedan aquí, así que siempre puedes encontrarlas."
+      },
+      "loading": "Cargando...",
+      "moreFailed": "No pudimos cargar más.",
+      "tryAgain": "Intentar de nuevo",
+      "end": "Eso es todo."
     },
     "events": {
       "approvalSent": {
@@ -1090,7 +1142,7 @@
       "title": "Idioma",
       "subtitle": "Elige el idioma en que se muestra el portal.",
       "label": "Idioma del portal",
-      "note": "Los textos que aún no están traducidos se muestran en inglés. Por ahora, los correos y las alertas están en inglés.",
+      "note": "Los textos que aún no están traducidos se muestran en inglés. Por ahora, los correos y las notificaciones están en inglés.",
       "save": "Guardar",
       "saved": "Guardado. El portal ahora usa tu idioma.",
       "errors": {

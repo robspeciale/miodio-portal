@@ -191,7 +191,7 @@ describe.skipIf(!SUPABASE_URL)("team menus, end to end in a browser", () => {
     await you(page).click();
     const menu = page.locator("#user-menu");
     await menu.waitFor();
-    for (const name of ["Profile", "Settings", "Team settings", "Alert settings", "Language", "View as client"]) {
+    for (const name of ["Profile", "Settings", "Team settings", "Notification settings", "Language", "View as client"]) {
       expect(await menu.getByRole("link", { name, exact: name !== "Language" }).count(), name).toBe(1);
     }
     await shot(page, "avatar-dark");
@@ -231,6 +231,28 @@ describe.skipIf(!SUPABASE_URL)("team menus, end to end in a browser", () => {
     await shot(page, "language");
     await page.context().close();
   }, 90_000);
+
+  it("the bell opens the team's notifications, on computers and phones", async () => {
+    await db.query(`insert into public.notifications (user_id, kind, title, body, link) values
+      ($1, 'messages', 'New message from Cedar Dental', 'Open the workspace to read it.', '/team/clients'),
+      ($1, 'approvals', 'Cedar Dental approved an item', 'Open the workspace to see it.', '/team/clients')`, [userId]);
+    for (const width of [1440, 390]) {
+      const page = await newPage({ width, height: 844 });
+      await page.goto(`${APP}/team`);
+      await page.getByTestId("alert-bell").click();
+      await page.getByTestId("alert-panel-item").first().waitFor();
+      const box = await page.getByTestId("alert-panel").boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(width);
+      await shot(page, `bell-${width}`);
+      await page.getByRole("link", { name: "View all" }).click();
+      await page.waitForURL("**/team/alerts");
+      await page.getByTestId("alert-item").first().waitFor();
+      expect(await fits(page)).toBe(true);
+      await shot(page, `notifications-${width}`);
+      await page.context().close();
+    }
+  }, 60_000);
 
   it("a new name and photo show at the top of the page", async () => {
     const page = await newPage();

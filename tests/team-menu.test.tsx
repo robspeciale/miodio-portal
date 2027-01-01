@@ -60,7 +60,7 @@ describe("pages moved out of the side menu", () => {
 
   it("stay findable, with a name each", () => {
     const html = render(<Names show={ALL} />);
-    for (const name of ["Profile", "Settings", "Team settings", "Alert settings", "Language", "View as client", "Audit log", "Data retention"]) {
+    for (const name of ["Profile", "Settings", "Team settings", "Notification settings", "Language", "View as client", "Audit log", "Data retention"]) {
       expect(html).toContain(name);
     }
   });
