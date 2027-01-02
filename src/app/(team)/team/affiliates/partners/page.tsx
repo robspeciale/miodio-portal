@@ -74,7 +74,7 @@ export default async function PartnersPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{p.brand_name ?? "?"}</span>
                     <span className="block text-xs text-ink-3">
-                      {date(p.created_at)} · {tr(`people.forms.${p.reward_form as "credit"}`)}{p.user_id ? "" : ` · ${t("waitingAccount")}`}
+                      {date(p.created_at)}{p.user_id ? "" : ` · ${t("waitingAccount")}`}
                     </span>
                   </span>
                   <span className="rounded-full border border-hair px-2.5 py-0.5 text-xs">{tr(`people.statuses.${p.status as "paused"}`)}</span>

@@ -1,9 +1,10 @@
-// The three tabs at the top of the team's Affiliates screens:
+// The four tabs at the top of the team's Affiliates screens:
 //   Referrals and rewards  /team/affiliates           (stage 2 page)
 //   Partners               /team/affiliates/partners  (applications, partners)
 //   Payouts                /team/affiliates/payouts   (runs, approvals, reports)
+//   Program                /team/affiliates/program   (terms, closings, ending)
 // The team side menu keeps one "Affiliates" item: it highlights for every
-// page under /team/affiliates, so the tabs are the way between the three.
+// page under /team/affiliates, so the tabs are the way between the four.
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -11,6 +12,7 @@ const TABS = [
   { key: "overview", href: "/team/affiliates" },
   { key: "partners", href: "/team/affiliates/partners" },
   { key: "payouts", href: "/team/affiliates/payouts" },
+  { key: "program", href: "/team/affiliates/program" },
 ] as const;
 
 export async function AffiliateTabs({ current }: { current: (typeof TABS)[number]["key"] }) {

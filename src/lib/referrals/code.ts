@@ -9,10 +9,9 @@ export function parseCode(value: unknown): string | null {
   return typeof value === "string" && CODE_PATTERN.test(value.trim()) ? value.trim() : null;
 }
 
-// The cookie the portal sets when someone arrives through /r/<code> (the
-// marketing site keeps its own cookie on its own domain and passes the code
-// along; docs/referrals-api.md). Read once by /auth/callback when the lead
-// account is created. 90 days, like the site's (setting cookie_days).
+// The OLDER portal cookie: one code, no time. Still read, so links used
+// before the change keep counting; the one written now is in ./links.ts.
+// Links are remembered 90 days unless the team changes cookie_days.
 export const REF_COOKIE = "miodio_ref";
 export const REF_COOKIE_DAYS = 90;
 

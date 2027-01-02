@@ -47,11 +47,11 @@ All errors are `{ "ok": false, "error": "<code>" }`, with no details. Recording 
 | 429 | `rate_limited` | More than 20 visits in 10 minutes from this IP address. |
 | 500 | `server_error` | Something broke on the portal. |
 
-## 2. Keep the cookie (the site's job)
+## 2. Keep the cookie (shared with the portal)
 
-- Name it as you like (for example `miodio_ref`), on the site's own domain, for **90 days**.
-- A new `?ref=` replaces the old code and starts a new 90 days ("last link wins").
-- The portal cannot read this cookie. That is why step 3 exists.
+- Name `miodio_refs`, domain `.miodiollc.com`, path `/`, `SameSite=Lax`, `Secure`, for **90 days**. The portal reads and writes the same cookie (`src/lib/referrals/links.ts`; the site's copy is `lib/referral-cookie.ts`).
+- Value: `code.time.kind`, newest first, joined by `~`, at most ten. `time` is seconds since 1970 in base 36. `kind` is `l` for a link and `t` for a code the visitor typed.
+- Keep the older codes: the last link wins, but when the newest code is not valid the newest earlier valid one does.
 
 ## 3. Pass the code on
 

@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { ConsentShown, SubscribeSource } from "./validate";
 import { scheduleBriefForOrg } from "../intake/brief";
+import type { UsedLink } from "@/lib/referrals/links";
 import { attributeReferral } from "../referrals/attribute";
 
 // Turns a Supabase error into a thrown error that carries only its code
@@ -72,8 +73,8 @@ export async function sendAccountLink(
 // alone. Never blocks the sign-in: if
 // the server is not set up or the call fails, the person still gets in and
 // the next emailed-link sign-in tries again.
-// refCode: the portal's referral cookie (src/lib/referrals/code.ts), if any.
-export async function finishLeadSignup(userId: string, refCode: string | null = null): Promise<void> {
+// links: the referral links and codes they used (src/lib/referrals/links.ts).
+export async function finishLeadSignup(userId: string, links: UsedLink[] = []): Promise<void> {
   if (!process.env.SUPABASE_SECRET_KEY) return;
   try {
     const db = createAdminClient();
@@ -82,7 +83,7 @@ export async function finishLeadSignup(userId: string, refCode: string | null = 
     // the response (nothing happens when the company has no chat).
     if (orgId) scheduleBriefForOrg(orgId);
     // A NEW lead account: link it to whoever referred it (flow 8, step 2).
-    if (orgId) await attributeReferral(db, orgId, userId, refCode);
+    if (orgId) await attributeReferral(db, orgId, userId, links);
   } catch (error) {
     console.error("lead account setup failed", (error as { code?: string })?.code ?? "unknown");
   }
@@ -92,14 +93,14 @@ export async function finishLeadSignup(userId: string, refCode: string | null = 
 // person of a lead (it was made by their booking, so nobody was in it yet),
 // whoever referred them gets the credit now, as for any other new lead.
 // Never throws: attributeReferral only logs its problems.
-export async function creditInvitedLead(invitationId: string, userId: string, refCode: string | null): Promise<void> {
+export async function creditInvitedLead(invitationId: string, userId: string, links: UsedLink[]): Promise<void> {
   if (!process.env.SUPABASE_SECRET_KEY) return;
   const db = createAdminClient();
   const { data } = await db.from("invitations").select("org_id, organizations(status)").eq("id", invitationId).maybeSingle();
   const invite = data as { org_id: string | null; organizations: { status: string } | null } | null;
   if (!invite?.org_id || invite.organizations?.status !== "lead") return;
   const { count } = await db.from("org_members").select("user_id", { count: "exact", head: true }).eq("org_id", invite.org_id);
-  if (count === 1) await attributeReferral(db, invite.org_id, userId, refCode);
+  if (count === 1) await attributeReferral(db, invite.org_id, userId, links);
 }
 
 // Saves one Cal.com booking event. See capture_record_booking.

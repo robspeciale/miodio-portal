@@ -24,9 +24,16 @@ function rows<T>(r: { data: unknown; error: { code?: string } | null }, what: st
 // ---------------------------------------------------------------------
 // Client
 // ---------------------------------------------------------------------
-export type Program = { referrer_id: string; code: string | null; reward_form: "credit" | "cash"; status: string; clicks: number };
+// referrer_id and code stay empty until the Owner accepts the terms.
+export type Program = {
+  referrer_id: string | null; code: string | null; status: string; clicks: number;
+  accepted: boolean;     // accepted the current terms
+  is_customer: boolean;  // only current customers can join
+  can_accept: boolean;   // this person is the company's Owner
+  running: boolean;      // the program has not ended
+};
 
-// Makes the company a referrer the first time (needs referrals.share).
+// The company's place in the program (needs referrals.share).
 export const getProgram = cache(async (orgId: string): Promise<Program | null> => {
   const { data, error } = await (await db()).rpc("referral_my_program", { p_org: orgId });
   if (error) return null;
@@ -81,16 +88,23 @@ export async function listLiveRules(): Promise<RuleView[]> {
 
 // The referral credit left for the company: referral credits minus what
 // invoices used (the same sum as billing's openCredits). Needs billing.view.
-export async function referralCreditLeft(orgId: string): Promise<number> {
+// endsAt: the first day some of it ends, after a 60-day notice.
+export async function referralCreditLeft(orgId: string): Promise<{ cents: number; endsAt: string | null }> {
   const supabase = await db();
   const credits = rows<{ id: string; amount_cents: number; status: string; ends_at: string | null }>(
     await supabase.from("credits").select("id, amount_cents, status, ends_at").eq("org_id", orgId).eq("kind", "referral"), "credits");
-  if (!credits.length) return 0;
+  if (!credits.length) return { cents: 0, endsAt: null };
   const used = rows<{ credit_id: string; credit_applied_cents: number }>(
     await supabase.from("invoices").select("credit_id, credit_applied_cents").in("credit_id", credits.map((c) => c.id)).neq("status", "void"), "credit use");
   const now = new Date();
-  return credits.reduce((sum, c) =>
-    sum + creditRemaining(c, used.filter((u) => u.credit_id === c.id).reduce((s, u) => s + u.credit_applied_cents, 0), now), 0);
+  const left = credits.map((c) => ({
+    endsAt: c.ends_at,
+    cents: creditRemaining(c, used.filter((u) => u.credit_id === c.id).reduce((s, u) => s + u.credit_applied_cents, 0), now),
+  })).filter((c) => c.cents > 0);
+  return {
+    cents: left.reduce((sum, c) => sum + c.cents, 0),
+    endsAt: left.map((c) => c.endsAt).filter((d) => d !== null).sort()[0] ?? null,
+  };
 }
 
 // ---------------------------------------------------------------------

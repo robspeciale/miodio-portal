@@ -45,9 +45,9 @@ describe("decidePayout", () => {
     expect(decidePayout(candidate({ recipientReady: false }), S)).toMatchObject({ action: "skip", reason: "no_bank" });
   });
 
-  it("a paused or removed referrer is not paid", () => {
+  it("a paused referrer waits; one who left is still paid what they earned", () => {
     expect(decidePayout(candidate({ status: "paused" }), S)).toMatchObject({ action: "skip", reason: "not_active" });
-    expect(decidePayout(candidate({ status: "removed" }), S)).toMatchObject({ action: "skip", reason: "not_active" });
+    expect(decidePayout(candidate({ status: "removed" }), S)).toMatchObject({ action: "pay" });
   });
 
   it("instant transfer: the $2.50 fee is paid by the referrer (taken off the payout)", () => {

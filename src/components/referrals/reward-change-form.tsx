@@ -4,8 +4,8 @@
 // One form covers the three cases the plan names: a default (clients or
 // partners), one person, or many people at once (tick people or select all).
 // The superadmin enters the rates once, presses Preview to see how many
-// people change, how many of them have custom rates (kept or replaced) and
-// how many existing referrals move, then presses Confirm. Both buttons call
+// people change and how many of them have custom rates (kept or replaced),
+// then presses Confirm. Only new referrals get the new rates. Both buttons call
 // the same server action (rewardChangeAction), which calls the same database
 // function, so the preview's numbers are the numbers applied.
 import { useActionState, useState } from "react";
@@ -107,7 +107,7 @@ export function RewardChangeForm({ action, offers, people, prefill }: Props) {
         <RateFields id="other" label={t("rateOther")} value={prefill.other} allowNone={false} />
       </div>
 
-      <label className="flex items-start gap-2 text-sm"><input type="checkbox" name="move" className="mt-1" />{t("move")}</label>
+      <p className="text-sm text-ink-2">{t("newOnly")}</p>
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" name="intent" value="preview" disabled={pending}

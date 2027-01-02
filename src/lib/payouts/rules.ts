@@ -68,7 +68,8 @@ export type Decision =
 const sum = (xs: { amountCents: number }[]) => xs.reduce((s, x) => s + x.amountCents, 0);
 
 // The one decision per referrer, in the order the rules apply:
-//   1. A paused or removed referrer is not paid (the cash waits).
+//   1. A paused referrer is not paid (the cash waits). Someone who left the
+//      program still gets what they earned.
 //   2. No W-9, no cash (step 11): the cash stays payable until one is signed.
 //   3. No bank account ready at Stripe: it waits too.
 //   4. The balance (rewards minus clawbacks) under the minimum rolls over.
@@ -78,7 +79,7 @@ const sum = (xs: { amountCents: number }[]) => xs.reduce((s, x) => s + x.amountC
 //      held by the fraud checks (step 9). Otherwise it goes out by itself.
 export function decidePayout(c: Candidate, s: PayoutSettings): Decision {
   const balanceCents = sum(c.earnings) - sum(c.clawbacks);
-  if (c.status !== "active") return { action: "skip", reason: "not_active", balanceCents };
+  if (c.status === "paused") return { action: "skip", reason: "not_active", balanceCents };
   if (!c.hasW9) return { action: "skip", reason: "no_w9", balanceCents };
   if (!c.recipientReady) return { action: "skip", reason: "no_bank", balanceCents };
   if (c.earnings.length === 0 || balanceCents < s.minPayoutCents) return { action: "skip", reason: "under_minimum", balanceCents };

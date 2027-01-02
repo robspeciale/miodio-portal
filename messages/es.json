@@ -60,6 +60,14 @@
       "twoBody": "Mensajes y aprobaciones sin largas cadenas de correos.",
       "threeTitle": "Empieza gratis",
       "threeBody": "Reserva una Strategy Session cuando estés listo."
+    },
+    "referral": {
+      "title": "¿Tienes un código de recomendación?",
+      "label": "Código de recomendación",
+      "help": "Agrégalo antes de crear tu cuenta.",
+      "submit": "Usar este código",
+      "saved": "Tu código de recomendación está guardado. Ahora crea tu cuenta.",
+      "invalid": "Ese código no parece correcto. Usa de 3 a 32 letras, dígitos, - o _."
     }
   },
   "auth": {
@@ -1024,15 +1032,16 @@
         "flat": "{amount}",
         "percent": "{percent}% de lo que paguen",
         "other": "Todo lo demás",
-        "hold": "Cada recompensa se retiene 30 días para cubrir reembolsos y luego se suma a tu crédito.",
-        "expenses": "Los viáticos y otros gastos nunca generan recompensa."
+        "hold": "Cada recompensa se retiene 30 días después de que se acredita el pago y luego se suma a tu crédito.",
+        "expenses": "Los viáticos y otros gastos nunca generan recompensa.",
+        "creditPart": "La parte de una factura que se paga con crédito no genera recompensa.",
+        "holdPartner": "Cada recompensa se retiene 30 días después de que se acredita el pago y luego la recibes en efectivo o como crédito."
       },
       "credit": {
         "title": "Tu crédito de recompensas",
         "balance": "Crédito disponible",
-        "form": "Las recompensas se pagan como crédito en tu cuenta. Se descuenta de tu próxima factura de MioDio.",
-        "cashLater": "Los pagos en efectivo llegarán más adelante. Cuando estén disponibles, el propietario de tu empresa podrá elegir efectivo en lugar de crédito.",
-        "cashLaterMember": "Los pagos en efectivo llegarán más adelante; el propietario de tu empresa podrá elegirlos."
+        "form": "Las recompensas son solo crédito en tu cuenta, sin valor en efectivo. El crédito se descuenta de tu próxima factura de MioDio.",
+        "endsOn": "Usa este crédito antes del {date}. Después de esa fecha, termina."
       },
       "register": {
         "title": "Registrar un prospecto",
@@ -1063,14 +1072,13 @@
       "rewards": {
         "title": "Recompensas",
         "empty": "Aún no hay recompensas.",
-        "line": "{name} · {offer}",
-        "anyOffer": "una compra",
+        "line": "{name}",
         "payableOn": "Crédito el {date}",
         "status": {
           "pending": "Retenida",
           "payable": "Por pagar",
           "paid": "Sumada como crédito",
-          "reversed": "Revertida (reembolso)"
+          "reversed": "Cancelada"
         }
       },
       "claims": {
@@ -1081,6 +1089,18 @@
           "declined": "Rechazado"
         },
         "reason": "Motivo: {reason}"
+      },
+      "closeLink": "Cerrar tu cuenta",
+      "join": {
+        "title": "Únete al programa de recomendaciones",
+        "help": "Lee los términos y marca la casilla. Después recibes tu enlace y tu código.",
+        "again": "Acepta los términos actuales",
+        "againHelp": "Los términos de recomendaciones son nuevos. Tu enlace vuelve a contar para nuevas recomendaciones cuando los aceptes. Las recompensas que ya ganaste siguen siendo tuyas.",
+        "submit": "Aceptar y unirme",
+        "ownerOnly": "Pídele al propietario de tu empresa que abra esta página y acepte los términos. Tu enlace aparecerá aquí después.",
+        "customersOnly": "El programa de recomendaciones es para clientes actuales de MioDio. ¿Aún no eres cliente?",
+        "partnerLink": "Ver el programa de socios",
+        "ended": "El programa de recomendaciones terminó. Las nuevas recomendaciones ya no generan recompensas."
       }
     },
     "errors": {
@@ -1091,9 +1111,41 @@
       "tooMany": "Se registraron demasiados prospectos hoy. Inténtalo de nuevo mañana.",
       "notFound": "Ese elemento ya no está esperando esto.",
       "reason": "Indica un motivo que verá quien recomendó.",
-      "generic": "Algo salió mal. Inténtalo de nuevo."
+      "generic": "Algo salió mal. Inténtalo de nuevo.",
+      "terms": "Marca la casilla para aceptar los términos.",
+      "termsChanged": "Los términos acaban de cambiar. Recarga la página y léelos de nuevo.",
+      "customersOnly": "Solo los clientes actuales de MioDio pueden unirse.",
+      "balanceChanged": "Tu crédito acaba de cambiar. Recarga la página y revisa el nuevo monto.",
+      "already": "Esta cuenta ya se está cerrando."
     },
-    "done": "Listo."
+    "done": "Listo.",
+    "terms": {
+      "partner": "Términos del programa de socios de MioDio",
+      "client": "Términos de recomendaciones de clientes de MioDio",
+      "read": "Leer los términos del programa"
+    },
+    "disclosures": {
+      "partnerTitle": "Di que ganas una comisión",
+      "clientTitle": "Di que ganas crédito",
+      "partnerHelp": "Dilo cada vez que compartas tu enlace o recomiendes MioDio, donde las personas no puedan pasarlo por alto. Puedes usar estas palabras:",
+      "clientHelp": "Dilo cada vez que compartas tu enlace, donde las personas no puedan pasarlo por alto. Puedes usar estas palabras:"
+    },
+    "close": {
+      "eyebrow": "Cuenta",
+      "title": "Cierra tu cuenta",
+      "subtitle": "Revisa primero qué pasa con tu crédito. Nada se cierra hasta que confirmes abajo.",
+      "ownerOnly": "Solo el propietario de tu empresa puede cerrar la cuenta.",
+      "company": "Cuenta de la empresa: {name}",
+      "partner": "Cuenta de socio",
+      "companyHelp": "Cuando confirmes, tu crédito sin usar termina y tu enlace deja de generar recompensas. Después, nuestro equipo te contacta sobre los trabajos y facturas pendientes y cierra la cuenta.",
+      "partnerHelp": "Cuando confirmes, tu crédito de socio sin usar termina y tu enlace deja de generar recompensas. El efectivo que ya ganaste se te paga igual.",
+      "balance": "Crédito sin usar",
+      "confirm": "Entiendo que mi crédito sin usar de {amount} termina y aun así quiero cerrar esta cuenta.",
+      "confirmNone": "No tengo crédito sin usar y quiero cerrar esta cuenta.",
+      "submitCompany": "Cerrar la cuenta de la empresa",
+      "submitPartner": "Cerrar la cuenta de socio",
+      "waiting": "Confirmaste el cierre de esta cuenta el {date}. Nuestro equipo lo está terminando."
+    }
   },
   "results": {
     "nav": "Resultados",
@@ -1249,6 +1301,7 @@
       "zoom": "Zoom",
       "use": "Usar esta foto",
       "cancel": "Cancelar"
-    }
+    },
+    "close": "Cerrar tu cuenta"
   }
 }

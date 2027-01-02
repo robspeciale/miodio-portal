@@ -26,7 +26,7 @@ import { editPath, readEdit } from "@/lib/auth/fresh";
 import { recordChange } from "@/lib/auth/security-log";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
 import { creditInvitedLead, finishLeadSignup } from "@/lib/capture/writes";
-import { REF_COOKIE } from "@/lib/referrals/code";
+import { linksFromCookies } from "@/lib/referrals/links";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
 const LINK_TYPES: readonly EmailOtpType[] = ["invite", "recovery", "magiclink", "email"];
@@ -73,21 +73,21 @@ export async function GET(request: NextRequest) {
 
   if (!session) return go("/sign-in?error=link");
 
-  const refCode = request.cookies.get(REF_COOKIE)?.value ?? null;
+  const links = linksFromCookies((name) => request.cookies.get(name)?.value);
   if (inviteToken) {
     const { data: invitationId, error } = await supabase.rpc("accept_invitation", { p_token_hash: hashInviteToken(inviteToken) });
     // A fresh token, so a new team role shows up in its claims straight away.
     if (!error) await supabase.auth.refreshSession();
-    if (typeof invitationId === "string") await creditInvitedLead(invitationId, session.user.id, refCode);
+    if (typeof invitationId === "string") await creditInvitedLead(invitationId, session.user.id, links);
     // If it could not be accepted (withdrawn or expired in the meantime), the
     // person still sets a password; the invitation page explains the rest.
   }
   // The person just proved they own this email address. If a plan or a
   // booking from the marketing site is waiting for it, this creates their
   // free lead account (plan, flow 1). Does nothing for everyone else.
-  // The referral cookie from a /r/<code> link, if any, links a new lead to
+  // The referral links and codes they used, if any, link a new lead to
   // whoever referred them (flow 8, step 2).
-  await finishLeadSignup(session.user.id, refCode);
+  await finishLeadSignup(session.user.id, links);
   if (setPassword) return go(SET_PASSWORD);
   // "Confirm it's you" by emailed link, on the way to a change in Account >
   // Security. "to" is one of a few fixed words (src/lib/auth/fresh.ts).

@@ -5,15 +5,18 @@
 //     held for review wait.
 //   * Registered-lead reservations that ran out without a purchase end, so
 //     the lead is open again.
-// All of it is one database function, public.referral_release_rewards
+//   * The 60-day notices about unused credit go out (after a program ended,
+//     or after MioDio closed an account): src/lib/referrals/notices.ts.
+// The first two are one database function, public.referral_release_rewards
 // (migration 20261212109000), so a run is all or nothing.
 //
 // Called by Vercel Cron (vercel.json) with "Authorization: Bearer
 // <CRON_SECRET>" (src/lib/jobs/cron-auth.ts). Anyone else gets 401.
 // Safe to run twice: a reward is released once.
-// Answers: 200 { ok: true, credited, payable, ended } | 401 | 503 | 500.
+// Answers: 200 { ok: true, credited, payable, ended, notices } | 401 | 503 | 500.
 import { isCronRequest, jobAnswer } from "@/lib/jobs/cron-auth";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { sendCreditNotices } from "@/lib/referrals/notices";
 
 export async function GET(request: Request) {
   if (!isCronRequest(request)) return jobAnswer(401, { ok: false, error: "unauthorized" });
@@ -28,5 +31,11 @@ export async function GET(request: Request) {
     console.error("referral job failed", error.code ?? "unknown");
     return jobAnswer(500, { ok: false, error: "server_error" });
   }
-  return jobAnswer(200, { ok: true, ...(data as Record<string, number>) });
+  try {
+    const notices = await sendCreditNotices(db);
+    return jobAnswer(200, { ok: true, ...(data as Record<string, number>), notices: notices.sent });
+  } catch (e) {
+    console.error("credit notices failed", (e as { code?: string })?.code ?? "unknown");
+    return jobAnswer(500, { ok: false, error: "server_error" });
+  }
 }

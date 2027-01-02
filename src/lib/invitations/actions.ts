@@ -18,7 +18,7 @@ import { sendInvitation, sendSupabaseInvite, type SentVia } from "./send";
 import { hashInviteToken, newInviteToken } from "./token";
 import { alertAfter } from "../alerts/dispatch";
 import { creditInvitedLead } from "../capture/writes";
-import { REF_COOKIE } from "../referrals/code";
+import { linksFromCookies } from "../referrals/links";
 
 export type InviteErrorKey =
   | "notAllowed" | "alreadyIn" | "invalid" | "notValid" | "wrongEmail" | "tooSoon" | "hasAccount" | "generic";
@@ -131,7 +131,8 @@ export async function acceptInvitation(_prev: InviteState, form: FormData): Prom
   // Tell whoever sent the invitation, after the answer has gone back.
   if (typeof invitationId === "string") {
     alertAfter({ type: "inviteAccepted", invitationId, actorId: (me?.sub as string | undefined) ?? null });
-    if (me?.sub) await creditInvitedLead(invitationId, me.sub as string, (await cookies()).get(REF_COOKIE)?.value ?? null);
+    const jar = await cookies();
+    if (me?.sub) await creditInvitedLead(invitationId, me.sub as string, linksFromCookies((name) => jar.get(name)?.value));
   }
 
   const { data } = await supabase.auth.refreshSession();

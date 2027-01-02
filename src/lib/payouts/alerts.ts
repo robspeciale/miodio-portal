@@ -14,6 +14,8 @@
 //                          (payouts.approve)
 //   payoutFailed           Stripe reported a failed or returned payout:
 //                          payouts.approve and affiliates.manage
+//   accountClosing         someone confirmed closing their account:
+//                          affiliates.manage
 import { createTranslator } from "next-intl";
 import messages from "../../../messages/en.json";
 import type { AlertContent } from "../alerts/content";
@@ -27,7 +29,8 @@ export type PartnerAlertEvent =
   | { type: "payoutSent"; referrerId: string }
   | { type: "partnerApplied" }
   | { type: "payoutsWaiting" }
-  | { type: "payoutFailed" };
+  | { type: "payoutFailed" }
+  | { type: "accountClosing" };
 
 async function rpc<T>(db: RecipientDb, fn: string, args: Record<string, unknown>): Promise<T[]> {
   const { data, error } = await db.rpc(fn, args);
@@ -43,7 +46,7 @@ async function team(db: RecipientDb, perms: string[]): Promise<string[]> {
 }
 
 export async function partnerAlertPlan(event: PartnerAlertEvent, db: RecipientDb): Promise<{ userId: string; alert: AlertContent }[]> {
-  const toTeam = async (perms: string[], key: "applied" | "waiting" | "failed", link: string) => {
+  const toTeam = async (perms: string[], key: "applied" | "waiting" | "failed" | "closing", link: string) => {
     const alert: AlertContent = { kind: "projects", title: t(`${key}.title`), body: t(`${key}.body`), link };
     return (await team(db, perms)).map((userId) => ({ userId, alert }));
   };
@@ -54,6 +57,8 @@ export async function partnerAlertPlan(event: PartnerAlertEvent, db: RecipientDb
       return toTeam(["payouts.approve"], "waiting", "/team/affiliates/payouts");
     case "payoutFailed":
       return toTeam(["payouts.approve", "affiliates.manage"], "failed", "/team/affiliates/payouts");
+    case "accountClosing":
+      return toTeam(["affiliates.manage"], "closing", "/team/affiliates/program");
     default: {
       const key = event.type === "partnerReferralJoined" ? "joined" : event.type === "partnerRewardEarned" ? "earned" : "sent";
       const people = await rpc<{ user_id: string; org_id: string | null; link: string }>(db, "referrer_alert_people", { p_referrer: event.referrerId });
