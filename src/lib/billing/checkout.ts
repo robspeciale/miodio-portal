@@ -88,6 +88,9 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     // its Managed Payments is on, which is the default for our account, so
     // it is switched off for this page (same as proposal-pay.ts).
     managed_payments: { enabled: false },
+    // Stripe's Link wallet comes along with cards and adds Bank and Klarna to
+    // the page. This page is cards only, so Link is hidden (as in proposal-pay.ts).
+    wallet_options: { link: { display: "never" } },
     line_items: lineItems,
     expires_at: Math.floor(expires.getTime() / 1000),
     metadata: meta,
