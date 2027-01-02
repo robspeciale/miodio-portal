@@ -17,6 +17,7 @@ import {
   answerInThread, parseHandoff, toModelMessages,
   type AssistantDeps, type AssistantStore, type HistoryMessage, type ThreadRow,
 } from "../src/lib/assistant/answer";
+import { SAY_YOU_ARE_AI } from "../src/lib/ai/honesty";
 import { HELP_CHARS, contextText, helpSnippet, sourcesOf, type AssistantContext, type ContextHelp } from "../src/lib/assistant/context";
 import { assistantAfter, shouldAnswer } from "../src/lib/assistant/schedule";
 import { supabaseAssistantStore } from "../src/lib/assistant/store";
@@ -128,6 +129,7 @@ describe("the assistant's context", () => {
     expect(ai.calls[0].conversationId).toBe("conv-1");   // one AI conversation per thread
     // The fixed instructions lead; the context follows.
     expect(ai.calls[0].instructions.startsWith("FIXED INSTRUCTIONS")).toBe(true);
+    expect(ai.calls[0].instructions).toContain(SAY_YOU_ARE_AI);
     expect(ai.calls[0].instructions).toContain("Website rebuild");
   });
 
@@ -260,14 +262,16 @@ describe("a team reply pauses the assistant", () => {
 describe("who starts the assistant", () => {
   it("an Owner and a Member both do; the team never does; nobody when it is off", () => {
     // Owner and Member are both on the client side (fromTeam false).
-    expect(shouldAnswer({ fromTeam: false, assistantOn: true })).toBe(true);
-    expect(shouldAnswer({ fromTeam: true, assistantOn: true })).toBe(false);
-    expect(shouldAnswer({ fromTeam: false, assistantOn: false })).toBe(false);
+    expect(shouldAnswer({ fromTeam: false, assistantOn: true, agreed: true })).toBe(true);
+    // Without agreement to the AI notice, the message stays with the team.
+    expect(shouldAnswer({ fromTeam: false, assistantOn: true, agreed: false })).toBe(false);
+    expect(shouldAnswer({ fromTeam: true, assistantOn: true, agreed: true })).toBe(false);
+    expect(shouldAnswer({ fromTeam: false, assistantOn: false, agreed: true })).toBe(false);
   });
 
   it("schedules the work after the response for a client's message only", () => {
     afterCalls.length = 0;
-    const base = { threadId: THREAD, messageId: MSG, orgId: ORG_A, assistantOn: true };
+    const base = { threadId: THREAD, messageId: MSG, orgId: ORG_A, assistantOn: true, agreed: true };
     expect(assistantAfter({ ...base, fromTeam: false })).toBe(true);   // the Owner writes
     expect(assistantAfter({ ...base, fromTeam: false })).toBe(true);   // a Member writes
     expect(assistantAfter({ ...base, fromTeam: true })).toBe(false);   // the team writes
@@ -331,6 +335,28 @@ describe("the real store", () => {
     expect(queries[0].table).toBe("messages");
     expect(queries[0].calls).toContainEqual(["eq", ["is_internal_note", false]]);
     expect(queries[0].calls).toContainEqual(["eq", ["thread_id", THREAD]]);
+  });
+
+  it("gives the AI only what clients wrote after they agreed to the AI notice", async () => {
+    const line = (body: string, kind: string, author_id: string | null, created_at: string) => ({ kind, body, author_id, created_at, is_internal_note: false });
+    const tables: Record<string, unknown[]> = {
+      // Newest first, as the database gives them.
+      messages: [
+        line("After agreeing", "client", "ana", "2027-01-03T10:00:00Z"),
+        line("Never agreed", "client", "ben", "2027-01-03T09:00:00Z"),
+        line("Before agreeing", "client", "ana", "2027-01-02T09:00:00Z"),
+        line("Account gone", "client", null, "2027-01-02T08:00:00Z"),
+        line("From the team", "team", "sam", "2027-01-01T09:00:00Z"),
+      ],
+      ai_notice_agreements: [{ user_id: "ana", agreed_at: "2027-01-03T09:59:00Z" }],
+    };
+    // Every filter returns the same query, which resolves to the table's rows.
+    const db = { from: (table: string) => {
+      const query: Record<string, unknown> = { then: (done: (v: unknown) => void) => done({ data: tables[table], error: null }) };
+      for (const step of ["select", "eq", "order", "limit", "in"]) query[step] = () => query;
+      return query;
+    } };
+    expect((await supabaseAssistantStore(db as never).loadHistory(THREAD)).map((m) => m.body)).toEqual(["From the team", "After agreeing"]);
   });
 });
 

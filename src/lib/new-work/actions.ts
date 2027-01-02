@@ -6,6 +6,8 @@
 //   startNewWorkAction   describe the need; starts a request and the first
 //                        AI interview turn
 //   replyNewWorkAction   one answer in the interview
+//                        (both: without the person's agreement to the AI
+//                        notice, nothing goes to the AI; they get the form)
 //   submitNewWorkAction  send the request (and, on the form, its answers)
 //                        to the team, who are alerted
 // Team side (/team/new-work), each needs quotes.draft for the company:
@@ -30,6 +32,7 @@ import { can } from "@/lib/auth/permissions";
 import { getCurrentOrg } from "@/lib/client/queries";
 import { isUuid } from "@/lib/team/queries";
 import { alertAfter } from "@/lib/alerts/dispatch";
+import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
 import { interviewTurn } from "./interview";
 import { draftQuote, draftQuoteByHand } from "./quote-draft";
 import { realInterviewDeps, realQuoteDraftDeps, scopeOf, startRequest, submitRequest } from "./store";
@@ -68,7 +71,7 @@ export async function startNewWorkAction(form: FormData): Promise<void> {
   }
   try {
     // The first turn: the AI's first question, or the form if it is paused.
-    await interviewTurn({ requestId: id, userId: who.userId, message }, realInterviewDeps());
+    await interviewTurn({ requestId: id, userId: who.userId, message, withoutAi: !(await agreedToAiNotice()) }, realInterviewDeps());
   } catch {
     // The request exists; the page shows it and the client can answer again.
     console.error("new work failed", "first turn");
@@ -87,7 +90,7 @@ export async function replyNewWorkAction(form: FormData): Promise<void> {
   if (!who) go(path, "notAllowed");
   let found = true;
   try {
-    found = !("notFound" in (await interviewTurn({ requestId: id, userId: who.userId, message }, realInterviewDeps())));
+    found = !("notFound" in (await interviewTurn({ requestId: id, userId: who.userId, message, withoutAi: !(await agreedToAiNotice()) }, realInterviewDeps())));
   } catch {
     console.error("new work failed", "turn");
     go(path, "generic");

@@ -51,6 +51,7 @@ export type RequestRow = {
   scope: Scope;
   ai_conversation_id: string | null;
   quote_id: string | null;
+  created_at: string;
 };
 
 // What one turn saves (public.new_work_save_turn).
@@ -95,7 +96,9 @@ const RETRY_NOTE = {
 } as const;
 
 export async function interviewTurn(
-  input: { requestId: string; userId: string; message: string },
+  // withoutAi: they have not agreed to the AI notice, so nothing they type
+  // goes to the AI. They get the plain form instead.
+  input: { requestId: string; userId: string; message: string; withoutAi?: boolean },
   deps: InterviewDeps,
 ): Promise<TurnResult> {
   const { store } = deps;
@@ -116,8 +119,8 @@ export async function interviewTurn(
     return { mode: "form" };
   };
 
-  // 2. Already on the form, or no instructions to work from.
-  if (request.mode === "form") return toForm();
+  // 2. Already on the form, no agreement to the AI, or no instructions to work from.
+  if (request.mode === "form" || input.withoutAi) return toForm();
   const rules = await store.loadPrompt(INTERVIEW_PROMPT_KEY);
   if (!rules) return toForm();
 

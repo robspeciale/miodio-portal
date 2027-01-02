@@ -27,7 +27,7 @@ const row = (extra: Partial<SessionRow> = {}): SessionRow => ({
 function makeStore(session: Partial<SessionRow> = {}) {
   const saved: TurnChanges[] = [];
   const store: IntakeStore = {
-    loadSession: async () => row(session), startSession: async () => SESSION,
+    loadSession: async () => row(session), startSession: async () => SESSION, saveConsent: async () => {},
     saveTurn: async (_s, _u, changes) => { saved.push(changes); },
     savePlan: async () => "plan-1", planId: async () => null, loadOffers: async () => [],
     loadPrompt: async () => ({ version: 1, body: "RULES" }), audit: async () => {},

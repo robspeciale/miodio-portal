@@ -19,6 +19,7 @@
 // everything. The price guard then checks every amount in what is shown or
 // saved (src/lib/ai/price-guard.ts).
 import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
+import { SAY_YOU_ARE_AI } from "../ai/honesty";
 import { splitAnswer } from "../intake/format";
 
 export { splitAnswer };
@@ -75,7 +76,7 @@ Rules for the JSON block:
 - The JSON block is never shown to the client.`;
 
 export function interviewInstructions(rules: string, offers: OfferInfo[]): string {
-  return `${rules.trim()}\n\n${catalogText(offers)}\n\n${INTERVIEW_FORMAT}`;
+  return `${rules.trim()}\n\n${SAY_YOU_ARE_AI}\n\n${catalogText(offers)}\n\n${INTERVIEW_FORMAT}`;
 }
 
 // Reads a scope object strictly: known keys only, short text, an offer that
