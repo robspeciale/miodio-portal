@@ -242,7 +242,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
       expect(rows).toHaveLength(1);
       expect(rows[0]).toMatchObject({ first_name: "Robin", city: "Austin", status: "client", bought: ["Strategy Session (remote)"] });
       expect(Object.keys(rows[0]).sort()).toEqual(
-        ["bought", "city", "earned_cents", "first_name", "id", "joined_at", "pending_cents", "reserved_until", "status"]);
+        ["bought", "city", "first_name", "id", "joined_at", "on_hold_cents", "paid_cents", "payable_cents", "reserved_until", "status"]);
       expect(JSON.stringify(rows)).not.toMatch(/Robin Corp|Secret|in_partner1/);
     });
 

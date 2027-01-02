@@ -70,4 +70,4 @@ The portal records the visit, keeps its own 90-day cookie on its domain, and for
 - Only a **new** company earns a reward for the referrer. A company already talking to MioDio (an account, a chat, or a booked session with the same email) cannot be claimed.
 - One referrer per client. When a client registered a lead by name first, that reservation (90 days) wins over a link.
 - Referring yourself earns nothing. A referred company with the same email domain as the referrer (not Gmail and the like) is held for the team to check.
-- Codes are case-insensitive. A referrer can rename their code; old codes keep working.
+- Codes are case-insensitive. A referrer can choose their own code, at most 3 times in 30 days, after accepting a notice (the accepted words are saved). A dropped code keeps working for them until someone else takes it, which is possible 90 days after they drop it or leave the program. From then on new referrals made with that code count for the new owner; earlier ones do not move. Names such as "miodio", "admin" and "support", and rude words, are refused.

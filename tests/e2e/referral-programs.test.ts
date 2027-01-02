@@ -8,6 +8,9 @@
 //     saved with its version, words and address; there is no cash anywhere
 //   * partners: the application needs the terms; an approved partner picks
 //     cash or credit for each reward, and cash opens only after the W-9
+//   * a partner picks their own code: a taken one is refused while typing,
+//     with free ones to pick, and "Your referrals" can be searched, sorted
+//     and filtered
 //   * closing an account: the unused balance and the warning first, then a
 //     separate confirmation; only then does the credit end
 //   * the team sees the closing and can finish it
@@ -213,12 +216,105 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
     await page.context().close();
   }, 90_000);
 
+  it("a partner chooses a code, and searches, sorts and filters their referrals", async () => {
+    // Six more people, in different places and states. "Robin" is the oldest.
+    await db.query("update public.referrals set created_at = now() - interval '60 days' where referrer_id = $1", [partnerId]);
+    await db.query("update public.organizations set billing_address = '{\"city\":\"Tampa\"}' where id = $1", [orgs.friend]);
+    for (const [i, [name, city, org, status]] of ([
+      ["Ana", "Orlando", "lead", "active"], ["Ben", "Sanford", "lead", "active"], ["Carla", "Miami", "client", "active"],
+      ["Dev", "Orlando", "lead", "held"], ["Elena", "Ocala", "lead", "ended"], ["Farah", "Naples", "client", "active"],
+    ] as const).entries()) {
+      const id = (await one("insert into public.organizations (name, status, billing_address) values ($1, $2, $3) returning id",
+        [`${name} Co ${tag}`, org, JSON.stringify({ city })])).id;
+      await db.query(`insert into public.referrals (referrer_id, org_id, attribution, status, held_reason, rule_id, first_name, created_at)
+        select $1, $2, 'link', $3, case when $3 = 'held' then 'same_domain' end, id, $4, now() - $5 * interval '5 days' from public.reward_rules where scope = 'partner_default' and retired_at is null`,
+        [partnerId, id, status, name, i + 1]);
+    }
+
+    const page = await signIn("partner");
+    await page.goto(`${APP}/partner`);
+    // The dashboard lists the latest five only, with a link to all of them.
+    const all = page.getByRole("link", { name: "See all 7 referrals" });
+    await all.waitFor();
+    expect(await page.getByText("Ana ·").count()).toBe(1);
+    expect(await page.getByText("Farah ·").count()).toBe(0);
+    await shoot(page, "partner-dashboard-latest");
+
+    // Choosing a code: the customer's own code is taken, in any case.
+    const clientCode = (await one("select c.code from public.referral_codes c join public.referrers r on r.id = c.referrer_id where r.org_id = $1 and c.is_primary", [orgs.client])).code;
+    await page.getByRole("button", { name: "Change my code" }).click();
+    const box = page.getByLabel("Your new code");
+    const save = page.getByRole("button", { name: "Save my new code" });
+    await page.getByText("This is your code now.").waitFor();
+    await page.getByText("You can change your code 3 more times").waitFor();
+    expect(await save.isDisabled()).toBe(true);
+    await box.fill("miodio-deals");
+    await page.getByText("This code is not allowed.").waitFor();
+    await box.fill(clientCode.toUpperCase());
+    await page.getByText("Already taken", { exact: true }).waitFor();
+    expect(await save.isDisabled()).toBe(true);
+    await shoot(page, "code-taken");
+    // A suggestion fills the box; the links show it before it is saved.
+    await page.getByText("These are free:").locator("..").getByRole("button").first().click();
+    await page.getByText("Available", { exact: true }).waitFor();
+    const mine = `pat-${tag}`;
+    await box.fill(mine);
+    await page.getByText("Available", { exact: true }).waitFor();
+    await page.getByText(`https://miodiollc.com/?ref=${mine}`).waitFor();
+    // The notice about dropped codes, and its tick box, before saving.
+    await page.getByText(/^If you stop using this code or leave the program/).waitFor();
+    const accept = page.getByRole("checkbox", { name: "I have read this and I accept it." });
+    expect(await accept.isChecked()).toBe(false);
+    await shoot(page, "code-available");
+    await accept.check();
+    await save.click();
+    await page.getByText(`Your new code is ${mine}.`).waitFor();
+    const codes = (await db.query("select code, is_primary from public.referral_codes where referrer_id = $1 order by is_primary", [partnerId])).rows;
+    expect(codes).toHaveLength(2);                                   // the old one still works
+    expect(codes[1]).toEqual({ code: mine, is_primary: true });
+    const proof = await one("select notice_text, user_agent from private.referral_code_changes where referrer_id = $1", [partnerId]);
+    expect(proof.notice_text).toMatch(/^If you stop using this code/);
+    expect(proof.user_agent).toMatch(/Chrome/);
+
+    // The full list.
+    await all.click();
+    await page.getByRole("heading", { name: "Your referrals", level: 1 }).waitFor();
+    await page.getByRole("button", { name: "Change my code" }).waitFor();
+    const table = page.getByTestId("partner-referrals");
+    const names = async () => (await table.locator("tbody tr td:first-child .font-medium").allTextContents()) as string[];
+    expect(await names()).toEqual(["Ana", "Ben", "Carla", "Dev", "Elena", "Farah", "Robin"]);   // newest first
+    await table.getByText("$500.00 on hold").waitFor();
+    await table.getByText("$250.00 payable").waitFor();
+    await shoot(page, "referrals-table");
+    await table.getByRole("button", { name: "Your reward" }).click();
+    await table.getByRole("button", { name: "Your reward" }).click();
+    expect((await names())[0]).toBe("Robin");                        // the biggest reward first
+    await table.getByRole("searchbox").fill("orlando");
+    expect((await names()).sort()).toEqual(["Ana", "Dev"]);
+    await table.getByRole("combobox", { name: /^Status/ }).selectOption("Under review");
+    expect(await names()).toEqual(["Dev"]);
+    await table.getByText("1 of 7").waitFor();
+    await table.getByRole("searchbox").fill("");
+    await table.getByRole("combobox", { name: /^Status/ }).selectOption("All");
+    await table.getByRole("combobox", { name: /^Reward/ }).selectOption("On hold");
+    expect(await names()).toEqual(["Robin"]);
+    await shoot(page, "referrals-filtered");
+    await page.context().close();
+
+    // Someone who is not a partner has no list.
+    const other = await signIn("member");
+    await other.goto(`${APP}/partner/referrals`);
+    await other.waitForURL(`${APP}/partner`);
+    await other.context().close();
+  }, 90_000);
+
   it("closing an account shows the credit and the warning, and needs its own confirmation", async () => {
     const credit = (await one("insert into public.credits (org_id, kind, amount_cents) values ($1, 'referral', 12500) returning id", [orgs.client])).id;
     const page = await signIn("owner");
     await page.goto(`${APP}/account/close`);
     const section = page.getByTestId("close-client");
     await section.getByText("$125.00").first().waitFor();
+    await section.getByText(/^If you stop using this code or leave the program/).waitFor();
     expect(await section.getByRole("checkbox").isChecked()).toBe(false);
     await shoot(page, "close");
     // Looking at the page closes nothing, and the button needs the tick.

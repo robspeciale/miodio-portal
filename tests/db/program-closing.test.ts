@@ -74,7 +74,7 @@ describe.skipIf(!ADMIN_URL)("ending programs and closing accounts", () => {
       return { p, list, saved, status };
     });
     expect(r.p).toMatchObject({ balance_cents: 7000, closed_at: null });
-    expect(r.saved).toEqual([{ name: "Client A", side: "holder", balance_cents: 7000, warning_text: r.p.warning,
+    expect(r.saved).toEqual([{ name: "Client A", side: "holder", balance_cents: 7000, warning_text: [r.p.warning, r.p.code_notice].filter(Boolean).join("\n"),
       credit_result: "ended", user_id: U.ownerA, user_agent: "Firefox" }]);
     // Only the referral credit ends; a Strategy Session credit has its own rules.
     expect(r.list.map((c) => [c.kind, c.status])).toEqual([["clarity_session", "open"], ["referral", "void"]]);

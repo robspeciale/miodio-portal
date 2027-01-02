@@ -3,7 +3,6 @@
 //
 //   Partner (clients are paid in account credit, with nothing to choose):
 //     applyAction           a signed-in person applies to be a partner
-//     partnerRenameAction   the partner renames their code
 //     partnerRegisterAction the partner registers a lead by hand
 //     partnerAcceptTermsAction  accepts the current partner terms
 //     chooseRewardAction    cash or credit, for one reward
@@ -24,7 +23,7 @@ import { refresh } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { isUuid } from "@/lib/billing/queries";
-import { parseCode, parseEmail } from "@/lib/referrals/code";
+import { parseEmail } from "@/lib/referrals/code";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { signedCaller } from "@/lib/supabase/signed-call";
 import { sendEmail } from "@/lib/email/resend";
@@ -94,18 +93,6 @@ export async function applyAction(_prev: PartnerResult | null, form: FormData): 
   if (error?.code === "22023" && form.get("version") !== PARTNER_TERMS_VERSION) return fail("termsChanged");
   if (error) return fromDb(error.code, "partner apply");
   alertAfter({ type: "partnerApplied" });
-  refresh();
-  return { ok: true };
-}
-
-export async function partnerRenameAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
-  const auth = await person();
-  if (!auth) return fail("notAllowed");
-  const code = parseCode(form.get("code"));
-  if (!code) return fail("badInput");
-  const { data, error } = await auth.supabase.rpc("partner_rename_code", { p_code: code });
-  if (error) return fromDb(error.code, "partner rename");
-  if (data === "taken") return fail("taken");
   refresh();
   return { ok: true };
 }

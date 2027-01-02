@@ -6,8 +6,9 @@
 //     checkbox, or where their application stands
 //   * a partner who has not accepted the CURRENT terms: the terms to accept
 //     first; no link, and no new rewards, until then
-//   * a partner: their link and code (renamable), "Register a lead", the
-//     people they referred by FIRST NAME and CITY with what each bought,
+//   * a partner: their link and code (they can choose the code), "Register a
+//     lead", the latest five people they referred (the rest are on
+//     /partner/referrals) by FIRST NAME and CITY with what each bought,
 //     their rewards with a cash-or-credit choice for each one, the rates
 //     they earn, the leads they registered, and "How you are paid"
 //   * a paused or removed partner: a note, and still the rewards and
@@ -24,13 +25,17 @@ import { listLiveRules, listMyClaims } from "@/lib/referrals/queries";
 import {
   getPartnerProgram, getPayoutSettings, getReferrerMoney, listPartnerReferrals, listPartnerRewards, myLatestApplication,
 } from "@/lib/payouts/queries";
-import { applyAction, chooseRewardAction, partnerAcceptTermsAction, partnerRegisterAction, partnerRenameAction } from "@/lib/payouts/actions";
+import { applyAction, chooseRewardAction, partnerAcceptTermsAction, partnerRegisterAction } from "@/lib/payouts/actions";
 import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { PartnerForm } from "@/components/partners/action-form";
 import { ProgramTermsField, ProgramTermsLink } from "@/components/referrals/program-terms";
+import { CodePicker } from "@/components/referrals/code-picker";
 import { PayoutPanel } from "@/components/partners/payout-panel";
 import { SampleDisclosures } from "@/components/referrals/disclosures";
 import { RatesPanel } from "@/components/referrals/rates-panel";
+
+// How many referrals the dashboard lists; /partner/referrals has them all.
+const LATEST = 5;
 
 export default async function PartnerPage() {
   await guardPage("/partner");
@@ -82,12 +87,7 @@ export default async function PartnerPage() {
               <summary className="min-h-11 cursor-pointer py-2 text-ice">{t("dashboard.samples")}</summary>
               <div className="pb-2"><SampleDisclosures program="partner" /></div>
             </details>
-            <PartnerForm action={partnerRenameAction} submitLabel={t("dashboard.rename")} successText={t("dashboard.renamed")} className="mt-5 border-t border-hair pt-5">
-              <label className="flex flex-col gap-1 text-sm">{t("dashboard.code")}
-                <input name="code" defaultValue={code} required minLength={3} maxLength={32} pattern="[A-Za-z0-9_\-]{3,32}"
-                  autoComplete="off" className={`${inputClass} font-mono`} /></label>
-              <p className="text-xs text-ink-3">{t("dashboard.codeHelp")}</p>
-            </PartnerForm>
+            <CodePicker code={code} org={null} links={[`${SITE_URL}/?ref=`, portalUrl("/r/")]} />
           </Panel>}
 
           {open && <Panel title={t("dashboard.registerTitle")}>
@@ -110,7 +110,7 @@ export default async function PartnerPage() {
             <p className="mb-3 text-xs text-ink-3">{t("dashboard.referralsPrivacy")}</p>
             {referrals.length === 0 ? <p className="text-ink-2">{t("dashboard.referralsEmpty")}</p> : (
               <ul className="divide-y divide-hair">
-                {referrals.map((r) => (
+                {referrals.slice(0, LATEST).map((r) => (
                   <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                     <span className="min-w-0 flex-1">
                       <span className="block font-medium">
@@ -119,18 +119,21 @@ export default async function PartnerPage() {
                       <span className="block text-xs text-ink-3">
                         {date(r.joined_at)} · {r.bought.length ? t("dashboard.bought", { list: r.bought.join(", ") })
                           // Custom work has no name in the catalog, so the list is empty. A reward still proves a purchase.
-                          : t(r.earned_cents + r.pending_cents > 0 ? "dashboard.boughtOther" : "dashboard.boughtNothing")}
+                          : t(r.on_hold_cents + r.payable_cents + r.paid_cents > 0 ? "dashboard.boughtOther" : "dashboard.boughtNothing")}
                       </span>
                     </span>
                     <span className="text-sm text-ink-2">
-                      {r.earned_cents > 0 && t("dashboard.earned", { amount: usd(r.earned_cents) })}
-                      {r.earned_cents > 0 && r.pending_cents > 0 && " · "}
-                      {r.pending_cents > 0 && t("dashboard.pending", { amount: usd(r.pending_cents) })}
+                      {([["onHold", r.on_hold_cents], ["payable", r.payable_cents], ["paid", r.paid_cents]] as const)
+                        .filter(([, cents]) => cents > 0).map(([key, cents]) => t(`dashboard.${key}`, { amount: usd(cents) })).join(" · ")}
                     </span>
                     <span className="rounded-full border border-hair px-2.5 py-0.5 text-xs">{t(`status.${r.status}`)}</span>
                   </li>
                 ))}
               </ul>
+            )}
+            {referrals.length > 0 && (
+              <p className="mt-3"><Link href="/partner/referrals" className="inline-flex min-h-11 items-center text-sm text-ice hover:underline">
+                {referrals.length > LATEST ? t("dashboard.seeAll", { count: referrals.length }) : t("dashboard.seeTable")}</Link></p>
             )}
           </Panel>
 

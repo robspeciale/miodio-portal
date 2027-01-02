@@ -11,7 +11,7 @@ import { getAuth } from "@/lib/auth/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { isUuid } from "@/lib/billing/queries";
 import { signedCaller } from "@/lib/supabase/signed-call";
-import { parseCode, parseEmail } from "./code";
+import { parseEmail } from "./code";
 
 export type ReferralErrorKey = "notAllowed" | "badInput" | "taken" | "self" | "tooMany" | "generic" | "notFound" | "reason"
   | "terms" | "termsChanged" | "customersOnly" | "balanceChanged" | "already" | "inPayout";
@@ -49,20 +49,6 @@ export async function acceptReferralTermsAction(_prev: ReferralResult | null, fo
   if (error?.code === "22023") return { ok: false, error: "termsChanged" };
   if (error?.code === "23514") return { ok: false, error: "customersOnly" };
   if (error) return fromDb(error.code);
-  refresh();
-  return { ok: true };
-}
-
-// Renames the company's referral code (the old one keeps working).
-export async function renameCodeAction(_prev: ReferralResult | null, form: FormData): Promise<ReferralResult> {
-  const supabase = await client();
-  if (!supabase) return { ok: false, error: "notAllowed" };
-  const org = form.get("org");
-  const code = parseCode(form.get("code"));
-  if (!isUuid(org) || !code) return { ok: false, error: "badInput" };
-  const { data, error } = await supabase.rpc("referral_rename_code", { p_org: org, p_code: code });
-  if (error) return fromDb(error.code);
-  if (data === "taken") return { ok: false, error: "taken" };
   refresh();
   return { ok: true };
 }

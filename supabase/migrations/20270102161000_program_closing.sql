@@ -51,6 +51,23 @@ create function private.account_close_warning() returns text
 language sql immutable set search_path = ''
 as $$ select 'If you close your account, this unused credit ends. You cannot use it, get it back or exchange it for cash afterwards.'::text $$;
 
+-- What happens to a referral code nobody uses any more. People accept this
+-- exact text when they choose a code, and see it again when they leave. This
+-- is the ONLY place the words live: change them here (in a new migration
+-- once this one is live) and every screen and saved proof follows.
+create function private.referral_code_notice() returns text
+language sql immutable set search_path = ''
+as $$ select 'If you stop using this code or leave the program, someone else may take it. From then on, all future referral rewards from this code, including your old links, go to them. Referrals made before then are not affected.'::text $$;
+
+-- The notice, for a referrer who has a code; null for everyone else.
+create function private.account_close_code_notice(p_kind text, p_id uuid) returns text
+language sql stable security definer set search_path = ''
+as $$
+  select private.referral_code_notice()
+   where exists (select 1 from public.referral_codes c join public.referrers r on r.id = c.referrer_id
+                  where case when p_kind = 'client' then r.org_id = p_id and r.type = 'client' else r.id = p_id end)
+$$;
+
 -- Who is closing: the company (its Owner only) or the partner themselves.
 -- Answers the id program_credits needs, or refuses.
 create function private.account_close_target(p_kind text, p_org uuid) returns uuid
@@ -73,13 +90,14 @@ end;
 $$;
 
 revoke all on function private.program_credits(text, uuid), private.account_close_warning(),
+  private.referral_code_notice(), private.account_close_code_notice(text, uuid),
   private.account_close_target(text, uuid) from public, anon, authenticated, service_role;
 
 -- ---------------------------------------------------------------------
 -- 2. The holder closes their account
 -- ---------------------------------------------------------------------
 
--- What the closing screen shows: {balance_cents, warning, closed_at}.
+-- What the closing screen shows: {balance_cents, warning, code_notice, closed_at}.
 create function public.account_close_preview(p_kind text, p_org uuid default null) returns jsonb
 language plpgsql stable security definer set search_path = ''
 as $$
@@ -89,6 +107,7 @@ begin
   return jsonb_build_object(
     'balance_cents', (select coalesce(sum(remaining_cents), 0) from private.program_credits(p_kind, v_id)),
     'warning', private.account_close_warning(),
+    'code_notice', private.account_close_code_notice(p_kind, v_id),
     'closed_at', (select max(a.confirmed_at) from private.account_closings a
                    where a.kind = p_kind and a.done_at is null and case when p_kind = 'client' then a.org_id else a.referrer_id end = v_id));
 end;
@@ -126,7 +145,7 @@ begin
   values (p_kind, case when p_kind = 'client' then v_id end, v_ref,
           coalesce((select o.name from public.organizations o where p_kind = 'client' and o.id = v_id),
                    (select f.brand_name from public.referrers f where f.id = v_ref), 'Partner'),
-          'holder', v_balance, private.account_close_warning(), 'ended',
+          'holder', v_balance, concat_ws(E'\n', private.account_close_warning(), private.account_close_code_notice(p_kind, v_id)), 'ended',
           (select auth.uid()), (select u.email from auth.users u where u.id = (select auth.uid())), v_addr.ip, v_addr.source, left(p_user_agent, 400))
   returning id into v_closing;
   update public.credits set status = 'void' where id in (select credit_id from private.program_credits(p_kind, v_id));

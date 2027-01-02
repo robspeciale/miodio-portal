@@ -23,10 +23,11 @@ import { portalUrl } from "@/lib/email/templates/layout";
 import {
   getProgram, listLiveRules, listMyClaims, listMyReferrals, listMyRewards, referralCreditLeft,
 } from "@/lib/referrals/queries";
-import { acceptReferralTermsAction, registerLeadAction, renameCodeAction } from "@/lib/referrals/actions";
+import { acceptReferralTermsAction, registerLeadAction } from "@/lib/referrals/actions";
 import { SITE_URL } from "@/lib/referrals/code";
 import { Money, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ReferralForm } from "@/components/referrals/action-form";
+import { CodePicker } from "@/components/referrals/code-picker";
 import { RatesPanel } from "@/components/referrals/rates-panel";
 import { ProgramTermsField, ProgramTermsLink } from "@/components/referrals/program-terms";
 
@@ -97,15 +98,7 @@ export default async function ReferPage() {
               </div>
             </dl>
             <p className="mt-3 text-xs text-ink-3">{t("link.clicks", { count: program.clicks })}</p>
-            <ReferralForm action={renameCodeAction} submitLabel={t("link.rename")} successText={t("link.renamed")} className="mt-5 border-t border-hair pt-5">
-              <input type="hidden" name="org" value={org.id} />
-              <label className="flex flex-col gap-1 text-sm">
-                {t("link.code")}
-                <input name="code" defaultValue={code} required minLength={3} maxLength={32} pattern="[A-Za-z0-9_\-]{3,32}"
-                  autoComplete="off" className={`${inputClass} font-mono`} />
-              </label>
-              <p className="text-xs text-ink-3">{t("link.codeHelp")}</p>
-            </ReferralForm>
+            <CodePicker code={code} org={org.id} links={[`${SITE_URL}/?ref=`, portalUrl("/r/")]} />
           </Panel>}
 
           {open && <Panel title={t("register.title")}>

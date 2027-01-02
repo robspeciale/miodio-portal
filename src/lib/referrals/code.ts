@@ -9,6 +9,15 @@ export function parseCode(value: unknown): string | null {
   return typeof value === "string" && CODE_PATTERN.test(value.trim()) ? value.trim() : null;
 }
 
+// The database's answer about a code someone is typing (referral_check_code).
+export type CodeCheck = {
+  state: "current" | "yours" | "available" | "taken" | "blocked" | "invalid";
+  suggestions: string[];      // free codes close to a taken one
+  left: number;               // changes left in these 30 days
+  next_at: string | null;     // when the next change opens, if none is left
+  notice: string;             // the words to accept before saving (legal text, English)
+};
+
 // The OLDER portal cookie: one code, no time. Still read, so links used
 // before the change keep counting; the one written now is in ./links.ts.
 // Links are remembered 90 days unless the team changes cookie_days.

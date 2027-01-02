@@ -1024,10 +1024,6 @@
         "title": "Tu enlace y tu código",
         "site": "Enlace al sitio de MioDio",
         "portal": "Enlace directo al registro",
-        "code": "Tu código",
-        "codeHelp": "Las personas también pueden decir este código cuando hablen con nosotros. De 3 a 32 letras, dígitos, - o _. Tu código anterior sigue funcionando después de cambiarle el nombre.",
-        "rename": "Cambiar el código",
-        "renamed": "Código cambiado.",
         "clicks": "{count, plural, =0 {Aún no hay visitas a través de tu enlace} one {# visita a través de tu enlace} other {# visitas a través de tu enlace}}"
       },
       "rates": {
@@ -1152,6 +1148,32 @@
       "submitCompany": "Cerrar la cuenta de la empresa",
       "submitPartner": "Cerrar la cuenta de socio",
       "waiting": "Confirmaste el cierre de esta cuenta el {date}. Nuestro equipo lo está terminando."
+    },
+    "code": {
+      "change": "Cambiar mi código",
+      "label": "Tu código nuevo",
+      "help": "De 3 a 32 letras, dígitos, - o _. Tu código actual, {code}, te sigue funcionando hasta que otra persona lo tome. Nadie puede tomarlo durante 90 días.",
+      "checking": "Comprobando...",
+      "checkFailed": "No pudimos comprobar este código. Inténtalo de nuevo en un momento.",
+      "state": {
+        "current": "Este es tu código actual.",
+        "yours": "Disponible. Ya usaste este código antes.",
+        "available": "Disponible",
+        "taken": "Ya está en uso",
+        "blocked": "Este código no está permitido. Prueba con otro.",
+        "invalid": "Usa de 3 a 32 letras, dígitos, - o _.",
+        "limit": "Ya usaste tus 3 cambios por ahora.",
+        "generic": "Algo salió mal. Inténtalo de nuevo.",
+        "notice": "Primero marca la casilla.",
+        "noticeChanged": "Este aviso acaba de cambiar. Recarga la página y léelo de nuevo."
+      },
+      "try": "Estos están libres:",
+      "preview": "Tu enlace nuevo será:",
+      "left": "{count, plural, one {Puedes cambiar tu código # vez más} other {Puedes cambiar tu código # veces más}} en los próximos 30 días.",
+      "next": "Puedes volver a cambiar tu código el {date}.",
+      "save": "Guardar mi código nuevo",
+      "saved": "Tu código nuevo es {code}.",
+      "accept": "He leído esto y lo acepto."
     }
   },
   "results": {

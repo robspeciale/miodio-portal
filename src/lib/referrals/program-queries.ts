@@ -8,7 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 // ---------------------------------------------------------------------
 // warning: the exact words the program terms promise to show. The database
 // keeps them with the confirmation, so they come from there.
-export type ClosePreview = { balance_cents: number; warning: string; closed_at: string | null };
+export type ClosePreview = { balance_cents: number; warning: string; closed_at: string | null;
+  code_notice: string | null;   // what happens to their referral code; null without one
+};
 
 // Null when this person may not close it (not the Owner, not a partner).
 export async function closePreview(kind: "client" | "partner", orgId: string | null): Promise<ClosePreview | null> {

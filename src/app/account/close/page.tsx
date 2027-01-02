@@ -1,7 +1,8 @@
 // Close account (/account/close): for a company's Owner and for a partner.
 //
 // The program terms promise this page shows, before anything closes: the
-// current credit balance, a warning that unused credit ends, and a SEPARATE
+// current credit balance, a warning that unused credit ends, what happens
+// to their referral code (when they have one), and a SEPARATE
 // confirmation. The confirmation is saved (who, when, the balance and the
 // exact warning). The team then finishes closing the account: open projects,
 // care plans and files are handled by people, not by this button.
@@ -62,6 +63,7 @@ async function CloseSection({ kind, name, orgId, preview }: { kind: "client" | "
           </div>
           {/* The saved wording, always in English. */}
           <p role="note" lang="en" className="rounded-xl border border-amber/40 p-3 text-sm text-amber">{preview.warning}</p>
+          {preview.code_notice && <p role="note" lang="en" className="rounded-xl border border-amber/40 p-3 text-sm text-amber">{preview.code_notice}</p>}
           <ReferralForm action={closeAccountAction} submitLabel={kind === "client" ? t("submitCompany") : t("submitPartner")} variant="danger">
             <input type="hidden" name="kind" value={kind} />
             {orgId && <input type="hidden" name="org" value={orgId} />}

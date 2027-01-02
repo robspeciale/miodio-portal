@@ -50,11 +50,13 @@ export async function myLatestApplication(): Promise<Application | null> {
 
 export type PartnerReferral = {
   id: string; first_name: string | null; city: string | null; status: "registered" | "review" | "joined" | "client" | "ended";
-  joined_at: string; reserved_until: string | null; bought: string[]; earned_cents: number; pending_cents: number;
+  joined_at: string; reserved_until: string | null; bought: string[];
+  on_hold_cents: number; payable_cents: number; paid_cents: number;   // their rewards, by state
 };
 export async function listPartnerReferrals(): Promise<PartnerReferral[]> {
-  return rows<PartnerReferral>(await (await db()).rpc("partner_my_referrals"), "referrals")
-    .map((r) => ({ ...r, bought: r.bought ?? [], earned_cents: Number(r.earned_cents), pending_cents: Number(r.pending_cents) }));
+  return rows<PartnerReferral>(await (await db()).rpc("partner_my_referrals"), "referrals").map((r) => ({
+    ...r, bought: r.bought ?? [], on_hold_cents: Number(r.on_hold_cents), payable_cents: Number(r.payable_cents), paid_cents: Number(r.paid_cents),
+  }));
 }
 
 export type PartnerReward = {

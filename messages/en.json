@@ -3249,10 +3249,6 @@
         "title": "Your link and code",
         "site": "Link to the MioDio site",
         "portal": "Link straight to sign-up",
-        "code": "Your code",
-        "codeHelp": "People can also type this code when they talk to us. 3 to 32 letters, digits, - or _. Your old code keeps working after a rename.",
-        "rename": "Rename code",
-        "renamed": "Code renamed.",
         "clicks": "{count, plural, =0 {No visits through your link yet} one {# visit through your link} other {# visits through your link}}"
       },
       "rates": {
@@ -3573,6 +3569,32 @@
       "balance": "You have {amount} of unused credit. You can use it until {date}. It comes off your next MioDio invoice.",
       "after": "Any credit you have not used by {date} ends.",
       "open": "Open billing"
+    },
+    "code": {
+      "change": "Change my code",
+      "label": "Your new code",
+      "help": "3 to 32 letters, digits, - or _. Your code now, {code}, keeps working for you until someone else takes it. Nobody can take it for 90 days.",
+      "checking": "Checking...",
+      "checkFailed": "We could not check this code. Please try again in a moment.",
+      "state": {
+        "current": "This is your code now.",
+        "yours": "Available. You used this code before.",
+        "available": "Available",
+        "taken": "Already taken",
+        "blocked": "This code is not allowed. Try another.",
+        "invalid": "Use 3 to 32 letters, digits, - or _.",
+        "limit": "You have used your 3 changes for now.",
+        "generic": "Something went wrong. Please try again.",
+        "notice": "Please check the box first.",
+        "noticeChanged": "This notice just changed. Reload the page and read it again."
+      },
+      "try": "These are free:",
+      "preview": "Your new link will be:",
+      "left": "{count, plural, one {You can change your code # more time} other {You can change your code # more times}} in the next 30 days.",
+      "next": "You can change your code again on {date}.",
+      "save": "Save my new code",
+      "saved": "Your new code is {code}.",
+      "accept": "I have read this and I accept it."
     }
   },
   "results": {
@@ -4222,10 +4244,6 @@
       "site": "Website link",
       "portal": "Portal sign-up link",
       "clicks": "{count, plural, =0 {No visits yet} one {# visit} other {# visits}} through your links",
-      "code": "Your code",
-      "codeHelp": "3 to 32 letters, digits, - or _. Your old code keeps working.",
-      "rename": "Save code",
-      "renamed": "Code saved.",
       "disclosure": "Remember to say that you earn a commission whenever you share this link.",
       "registerTitle": "Register a lead",
       "registerHelp": "Know someone who needs MioDio? Register them and the team will reserve them for you for 90 days once approved.",
@@ -4243,8 +4261,6 @@
       "bought": "Bought: {list}",
       "boughtNothing": "Nothing bought yet",
       "boughtOther": "Made a purchase",
-      "earned": "{amount} earned",
-      "pending": "{amount} not paid yet",
       "rewardsTitle": "Your rewards",
       "rewardsEmpty": "No rewards yet.",
       "rewardLine": "{name}: {offer}",
@@ -4269,7 +4285,12 @@
         "cashNotUs": "Cash is only for U.S. persons with a W-9.",
         "final": "You can change this until the reward is paid or added as credit. A reward taken as credit cannot be switched back to cash.",
         "save": "Save choice"
-      }
+      },
+      "onHold": "{amount} on hold",
+      "payable": "{amount} payable",
+      "paid": "{amount} paid",
+      "seeAll": "See all {count} referrals",
+      "seeTable": "Open the full list"
     },
     "status": {
       "registered": "Reserved",
@@ -4488,6 +4509,25 @@
       "approvedHeading": "You are a MioDio partner",
       "approvedBody": "Your application was approved. Your referral code is {code}. Sign in to the portal with this email address to get your link, see your referrals and set up payouts.",
       "approvedOpen": "Open your partner dashboard"
+    },
+    "referrals": {
+      "title": "Your referrals",
+      "back": "Back to your dashboard",
+      "person": "Person",
+      "date": "Date referred",
+      "status": "Status",
+      "bought": "What they bought",
+      "reward": "Your reward",
+      "noReward": "No reward yet",
+      "filterStatus": "Status",
+      "filterReward": "Reward",
+      "all": "All",
+      "rewardState": {
+        "onHold": "On hold",
+        "payable": "Payable",
+        "paid": "Paid",
+        "none": "No reward yet"
+      }
     }
   },
   "translation": {
