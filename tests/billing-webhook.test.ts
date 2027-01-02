@@ -86,6 +86,8 @@ describe("Strategy Session Checkout", () => {
     expect(body["allowed_payment_method_types[1]"]).toBeUndefined();
     // Stripe refuses a card-only page while its Managed Payments is on, so it is off here.
     expect(body["managed_payments[enabled]"]).toBe("false");
+    // Link would add Bank and Klarna to a page that is cards only.
+    expect(body["wallet_options[link][display]"]).toBe("never");
     expect(body["metadata[booking_id]"]).toBe(BOOKING_ID);
     // Rob (2026-12-14): no Stripe invoice fees, so no post-payment invoice.
     expect(body["invoice_creation[enabled]"]).toBeUndefined();
