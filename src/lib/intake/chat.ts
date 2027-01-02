@@ -64,6 +64,7 @@ export type SessionRow = {
   review_starts_at: string | null; // when their free plan review is, once booked
   paid_session_at?: string | null; // when their paid Strategy Session is, once paid
   contact_left: boolean; // they left their name and email for the team
+  consented?: boolean; // their consent to the AI notice is saved on this chat
 };
 
 // What chatTurn saves in one step (public.intake_chat_save).
@@ -77,7 +78,9 @@ export type TurnChanges = {
 
 export interface IntakeStore {
   loadSession(id: string): Promise<SessionRow | null>;
-  startSession(userId: string, referralCode: string | null, trafficSource: Record<string, string> | null): Promise<string>;
+  startSession(userId: string, referralCode: string | null, trafficSource: Record<string, string> | null, consent?: string | null): Promise<string>;
+  // Saves the consent on a chat that has none yet.
+  saveConsent(sessionId: string, userId: string, version: string): Promise<void>;
   saveTurn(sessionId: string, userId: string, changes: TurnChanges): Promise<void>;
   // Saves the Live plan and returns its id.
   savePlan(sessionId: string, recommendations: PlanItem[], alternatives: PlanItem[]): Promise<string>;
@@ -201,8 +204,11 @@ export async function chatTurn(
   if (input.intakeSessionId) {
     session = await store.loadSession(input.intakeSessionId);
     if (!session || session.user_id !== input.userId) return { notFound: true };
+    // Chats from before the notice existed: save the consent before anything
+    // goes to the AI.
+    if (input.consent && !session.consented) await store.saveConsent(session.id, input.userId, input.consent);
   } else {
-    const id = await store.startSession(input.userId, input.referralCode, input.trafficSource);
+    const id = await store.startSession(input.userId, input.referralCode, input.trafficSource, input.consent ?? null);
     session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false };
   }
   const visitor: TranscriptEntry = { role: "user", text: input.message, at: now() };

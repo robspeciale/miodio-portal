@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { SAY_YOU_ARE_AI } from "../src/lib/ai/honesty";
 import { QUOTED_PRICE_FALLBACK } from "../src/lib/ai/price-guard";
 import type { RunAiJobInput, RunAiJobResult } from "../src/lib/ai/run";
 import {
@@ -40,7 +41,7 @@ const request = (over: Partial<RequestRow> = {}): RequestRow => ({
 });
 
 // A pretend store that records what was saved.
-function store(row: RequestRow | null, prompt: string | null = "RULES") {
+function store(row: RequestRow | null, prompt: string | null = "RULES", agreed = true) {
   const saved: TurnChanges[] = [];
   const audits: string[] = [];
   const quotes: { draft: QuoteDraftInput; conversationId: string | null }[] = [];
@@ -53,6 +54,7 @@ function store(row: RequestRow | null, prompt: string | null = "RULES") {
     audit: async (action) => { audits.push(action); },
     createQuote: async (_id, _staff, draft, conversationId) => { quotes.push({ draft, conversationId }); return "quote-1"; },
     markPaused: async (id) => { paused.push(id); },
+    agreedToAi: async () => agreed,
   };
   return { s, saved, audits, quotes, paused };
 }
@@ -119,12 +121,21 @@ describe("interview turn", () => {
     const call = ai.mock.calls[0][0];
     expect(call).toMatchObject({ job: "new_work_interview", orgId: "org-a" });
     expect(call.instructions.startsWith("RULES")).toBe(true);
+    expect(call.instructions).toContain(SAY_YOU_ARE_AI);
     expect(call.messages).toEqual([{ role: "user", content: input.message }]);
     expect(st.saved).toEqual([{
       entries: [{ role: "user", text: input.message, at: "2026-12-12T10:00:00.000Z" },
         { role: "assistant", text: "Which shop system do you use?", at: "2026-12-12T10:00:00.000Z" }],
       scope: { title: "Orders", task: "Copy orders", offer: "ai_fibers", offer_reason: "A separate task" }, conversation: "conv-1",
     }]);
+  });
+
+  it("no agreement to the AI notice: the plain form, and nothing goes to the AI", async () => {
+    const st = store(request());
+    const ai = runAi();
+    expect(await interviewTurn({ ...input, withoutAi: true }, { store: st.s, runAi: ai })).toEqual({ mode: "form" });
+    expect(st.saved[0]).toMatchObject({ mode: "form", scope: { task: input.message } });
+    expect(ai).not.toHaveBeenCalled();
   });
 
   it("paused AI: switches to the form, keeps the answer as the task; nobody sees an error", async () => {
@@ -187,6 +198,14 @@ describe("quote draft", () => {
         items: [{ offer: "ai_fibers", description: "Order copier", quantity: 1 }] },
     }]);
     expect(JSON.stringify(st.quotes)).not.toMatch(/price/i);
+  });
+
+  it("a client who used the form without agreeing to the AI: drafted from their own words, no AI", async () => {
+    const ai = runAi();
+    const st = store({ ...sent, mode: "form" }, "RULES", false);
+    expect(await draftQuote(input, { store: st.s, runAi: ai })).toEqual({ quoteId: "quote-1" });
+    expect(st.quotes[0].draft).toMatchObject({ source: "staff", scope: "Task: Copy orders" });
+    expect(ai).not.toHaveBeenCalled();
   });
 
   it("paused AI: nothing is drafted; the request is marked so staff see 'AI is paused'", async () => {

@@ -97,23 +97,31 @@ export function supabaseIntakeStore(db: SupabaseClient): IntakeStore {
   return {
     async loadSession(id) {
       const row = check(await db.from("intake_sessions")
-        .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range, contact_requested_at")
-        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript" | "review_starts_at" | "contact_left">
-          & { transcript: unknown; budget_range: string | null; contact_requested_at: string | null }) | null;
+        .select("id, user_id, org_id, chat_mode, ai_conversation_id, transcript, budget_range, contact_requested_at, ai_notice_at")
+        .eq("id", id).maybeSingle()) as (Omit<SessionRow, "has_budget" | "transcript" | "review_starts_at" | "contact_left" | "consented">
+          & { transcript: unknown; budget_range: string | null; contact_requested_at: string | null; ai_notice_at: string | null }) | null;
       if (!row) return null;
-      const { budget_range, contact_requested_at, ...rest } = row;
+      const { budget_range, contact_requested_at, ai_notice_at, ...rest } = row;
       const [review, session] = await Promise.all([bookedReview(id, db), paidSession(id, db)]);
       return {
         ...rest, transcript: transcript(row.transcript), has_budget: budget_range !== null,
-        contact_left: contact_requested_at !== null,
+        contact_left: contact_requested_at !== null, consented: ai_notice_at !== null,
         review_starts_at: review, paid_session_at: session,
       };
     },
-    async startSession(userId, referralCode, trafficSource) {
+    async startSession(userId, referralCode, trafficSource, consent) {
       const row = check(await db.from("intake_sessions")
-        .insert({ user_id: userId, referral_code: referralCode, traffic_source: trafficSource ?? {} })
+        .insert({
+          user_id: userId, referral_code: referralCode, traffic_source: trafficSource ?? {},
+          ...(consent ? { ai_notice_version: consent, ai_notice_at: new Date().toISOString() } : {}),
+        })
         .select("id").single()) as { id: string };
       return row.id;
+    },
+    async saveConsent(sessionId, userId, version) {
+      // Only where none is saved yet, so the first time they agreed stays.
+      check(await db.from("intake_sessions").update({ ai_notice_version: version, ai_notice_at: new Date().toISOString() })
+        .eq("id", sessionId).eq("user_id", userId).is("ai_notice_at", null));
     },
     async saveTurn(sessionId, userId, changes) {
       check(await db.rpc("intake_chat_save", { p_session: sessionId, p_user: userId, p_changes: changes }));

@@ -13,8 +13,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { readRetentionNotices } from "@/lib/retention/notices";
-import { isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listReferrers, listRuns } from "@/lib/retention/queries";
-import { liftHoldAction, requestEarlyAction, runNowAction, setHoldAction, setPausedAction, setPeriodAction,
+import { chatCleanup, isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listReferrers, listRuns } from "@/lib/retention/queries";
+import { liftHoldAction, requestEarlyAction, runNowAction, setChatCleanupAction, setHoldAction, setPausedAction, setPeriodAction,
   setReferrerHoldAction } from "@/lib/retention/actions";
 import { ExportPanel } from "@/components/retention/export-panel";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
@@ -50,8 +50,8 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
   const format = await getFormatter();
   const day = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", year: "numeric" });
   const dateTime = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const [periods, { pending, recent }, holds, runs, paused, companies, exports, referrers] = await Promise.all([
-    listPeriods(), listNotices(), listHolds(), listRuns(), isPaused(), listCompanies(), listExports(), listReferrers(),
+  const [periods, { pending, recent }, holds, runs, paused, companies, exports, referrers, chats] = await Promise.all([
+    listPeriods(), listNotices(), listHolds(), listRuns(), isPaused(), listCompanies(), listExports(), listReferrers(), chatCleanup(),
   ]);
   const held = new Set(holds.flatMap((h) => [h.org_id, h.referrer_id]));
   const referrersNotHeld = referrers.filter((r) => !held.has(r.id));
@@ -166,6 +166,24 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">
+          {/* Website chats with no account: the count first, then the switch. */}
+          {chats && (
+            <Panel title={t("chats.title")} pill={<Pill tone={chats.on ? "mint" : "amber"}>{t(chats.on ? "chats.on" : "chats.off")}</Pill>}>
+              <p className="text-sm text-ink-2">{t("chats.rule")}</p>
+              <p className="mt-3 text-sm font-medium" data-testid="chats-to-delete">
+                {t("chats.toDelete", { count: chats.to_delete })}{" "}
+                {chats.to_delete > 0 && t("chats.withContact", { count: chats.with_contact })}{" "}
+                {chats.oldest && t("chats.oldest", { date: day(chats.oldest) })}
+              </p>
+              <p className="mt-1 text-sm text-ink-2">{t("chats.kept", { count: chats.kept_old })}</p>
+              <form action={setChatCleanupAction} className="mt-4 flex flex-col gap-2">
+                <input type="hidden" name="on" value={chats.on ? "false" : "true"} />
+                <div><button type="submit" className={chats.on ? buttonSecondary : buttonDanger}>{t(chats.on ? "chats.turnOff" : "chats.turnOn")}</button></div>
+                {!chats.on && <p className="text-xs text-ink-3">{t("chats.warning")}</p>}
+              </form>
+            </Panel>
+          )}
+
           {/* Clients on hold. */}
           <Panel title={t("holds.title")} pill={holds.length ? <Pill tone="amber">{holds.length}</Pill> : undefined}>
             {holds.length === 0 ? <Empty>{t("holds.none")}</Empty> : (

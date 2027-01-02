@@ -82,6 +82,16 @@ export async function isPaused(): Promise<boolean> {
   return (data as { value?: { paused?: boolean } } | null)?.value?.paused === true;
 }
 
+// The clean-up of website chats with no account: is it on, and what
+// would the next run delete? Counts only (see migration 20270102102000).
+// Null when the count could not be read.
+export type ChatCleanup = { on: boolean; to_delete: number; with_contact: number; oldest: string | null; kept_old: number };
+export async function chatCleanup(): Promise<ChatCleanup | null> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("retention_chat_cleanup_preview");
+  return (data as ChatCleanup | null) ?? null;
+}
+
 // Every company the person can see, for the hold, early-deletion and export pickers.
 export async function listCompanies(): Promise<{ id: string; name: string; status: string }[]> {
   const supabase = await createClient();

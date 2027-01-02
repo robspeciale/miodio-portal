@@ -24,6 +24,7 @@ Authorization: Bearer <the visitor's Supabase access token>
   "recommendations": [{ "offer": "ai_fibers", "reason": "You want it built for you" }],
   "referralCode": "ana-7",
   "trafficSource": { "utm_source": "google", "referrer": "/pricing" },
+  "consent": "2027-01-02-en",
   "turnstileToken": "<from the widget>"
 }
 ```
@@ -37,6 +38,7 @@ Authorization: Bearer <the visitor's Supabase access token>
 | `recommendations` | No | The scripted chat's own cards: at most 6, each `{offer, reason?}`. Only used in scripted mode. Unknown offer keys are dropped. Never send a price. |
 | `referralCode` | No | `?ref=` from the link: letters, digits, `-` and `_`, at most 64. **First message only.** |
 | `trafficSource` | No | UTM values and the referring page: a flat object of at most 10 text values (at most 200 characters each). **First message only.** |
+| `consent` | Send it always | The version of the AI notice the visitor agreed to with "Start chat": its date and language, like `2027-01-02-en` or `2027-01-02-es`. Send **nothing** to the portal before they agree. The portal saves it on the chat with the time, once, and deletes it with the chat. |
 | `turnstileToken` | Yes | A fresh Turnstile token. |
 
 Any other field, or a field in the wrong shape, gets `400 invalid_request`. The body may be at most 16 KB.

@@ -64,6 +64,10 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
     async markPaused(requestId, staffId) {
       check(await db.rpc("new_work_mark_paused", { p_request: requestId, p_staff: staffId }));
     },
+    async agreedToAi(userId) {
+      if (!userId) return false;
+      return check(await db.from("ai_notice_agreements").select("user_id").eq("user_id", userId).maybeSingle()) !== null;
+    },
     async audit(action, orgId, targetId, summary, details) {
       check(await db.rpc("log_audit_event", {
         p_action: action, p_org: orgId, p_target_table: "new_work_requests", p_target_id: targetId,

@@ -8,6 +8,7 @@ import { can } from "@/lib/auth/permissions";
 import { isUuid } from "@/lib/approvals/queries";
 import { refusalKey } from "@/lib/view-as/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
+import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
 import { assistantAfter } from "@/lib/assistant/schedule";
 
 // body comes back with an error, so the typed text is not lost.
@@ -72,11 +73,12 @@ export async function postMessage(_prev: ReplyState, form: FormData): Promise<Re
   if (error) return { error: error.code === "42501" ? await refusalKey() : "generic", body };
 
   // The AI Assistant answers a client's message when it is on in this
-  // thread. It runs after the response, so this message shows at once
+  // thread and the writer agreed to the AI notice. It runs after the response, so this message shows at once
   // (src/lib/assistant/schedule.ts).
   assistantAfter({
     threadId, messageId: (saved?.id as string | undefined) ?? null, orgId: thread.org_id as string,
     fromTeam: state.staffRole !== null, assistantOn: thread.assistant_on === true,
+    agreed: thread.assistant_on === true && (await agreedToAiNotice()),
   });
 
   // Alert the other side, after the answer has gone back: the company's
