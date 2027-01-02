@@ -27,8 +27,9 @@ export const TERMS_PATH = "/terms";
 // Who signs for MioDio, on every proposal.
 export const COUNTERSIGNER = { company: "MioDio LLC", name: "Robert Speciale", title: "Managing Member" } as const;
 // The words Rob checks before his signature image is used (from miodio-sign).
+// They name the portal's own address: that is the site that applies the picture.
 export const adoptionStatement = (date: string) =>
-  `I, Robert Speciale, Managing Member of MioDio LLC, adopt this image as my signature and authorize pay.miodiollc.com to apply it on MioDio LLC's behalf to each agreement I issue through the site. Date: ${date}.`;
+  `I, Robert Speciale, Managing Member of MioDio LLC, adopt this image as my signature and authorize the MioDio portal at app.miodiollc.com to apply it on MioDio LLC's behalf to each agreement I issue through the portal. Date: ${date}.`;
 
 export const sha256Hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 

@@ -3,7 +3,7 @@
 // acceptance words, and the one signed text with its fingerprint.
 import { describe, expect, it } from "vitest";
 import {
-  TERMS_VERSION, acceptanceText, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
+  TERMS_VERSION, acceptanceText, adoptionStatement, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
   type ProposalFacts,
 } from "@/lib/agreements/proposal-docs";
 
@@ -90,5 +90,14 @@ describe("the signed text", () => {
     // Summer time is an hour closer to UTC.
     expect(dayInNewYork("2027-07-02T03:59:00Z")).toBe("2027-07-01");
     expect(dayInNewYork("2027-07-02T04:00:00Z")).toBe("2027-07-02");
+  });
+});
+
+describe("MioDio's own signature", () => {
+  it("authorizes the portal's address, not the old payment site", () => {
+    const words = adoptionStatement("January 1, 2027");
+    expect(words).toContain("app.miodiollc.com");
+    expect(words).not.toContain("pay.miodiollc.com");
+    expect(words).toContain("Date: January 1, 2027.");
   });
 });
