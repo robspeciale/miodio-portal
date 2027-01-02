@@ -45,7 +45,7 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
     // and its version 4 gets the full picture before recommending (20261222120000).
     it("start at version 1; the newest use the Strategy Session name", async () => {
       const rows = await as("super1", "aal2", (q) => q("select key, version, body from public.ai_prompts where key like 'intake_chat.%' order by key, version"));
-      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5", "intake_chat.fit_rules v6", "intake_chat.fit_rules v7", "intake_chat.fit_rules v8", "intake_chat.fit_rules v9", "intake_chat.fit_rules v10", "intake_chat.fit_rules v11", "intake_chat.fit_rules v12", "intake_chat.fit_rules v13", "intake_chat.fit_rules v14"]);
+      expect(rows.map((r) => `${r.key} v${r.version}`)).toEqual(["intake_chat.brief v1", "intake_chat.brief v2", "intake_chat.fit_rules v1", "intake_chat.fit_rules v2", "intake_chat.fit_rules v3", "intake_chat.fit_rules v4", "intake_chat.fit_rules v5", "intake_chat.fit_rules v6", "intake_chat.fit_rules v7", "intake_chat.fit_rules v8", "intake_chat.fit_rules v9", "intake_chat.fit_rules v10", "intake_chat.fit_rules v11", "intake_chat.fit_rules v12", "intake_chat.fit_rules v13", "intake_chat.fit_rules v14", "intake_chat.fit_rules v15"]);
       const fit = String(rows[9].body);
       expect(fit).toContain("MioDio Command Center");
       expect(fit).toContain("Strategy Session");
@@ -81,9 +81,9 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(fixed).toContain("Never offer it as a way to keep AI out of their accounts");
       expect(fixed).toContain("it has to be connected to the client's own accounts, such as email and texting"); // for full automation (Rob)
       // The free Clarity Call first for everything, which they may skip to buy (Rob, 2027-01-02).
-      const orders = String(rows[15].body);
+      const orders = String(rows[16].body);
       for (const part of ["Always suggest the free Clarity Call first", "They never have to take it.", "When these instructions hold a PRICE LIST",
-        "a free Clarity Call with the team, or buying it right here", "50% now and 50% on delivery", "within 10 business days and Full within 15",
+        "a free Clarity Call with the team, or buying it right here", "50% now and 50% on delivery", "typically ready in about 10 business days", "a DELIVERY line, its days count instead", "by bank or by card at the same price",
         "It is a choice, never a must", "Nobody needs it to order something on the PRICE LIST", "Never say that the build costs less unless its price",
         "give the AI Fiber prices from the PRICE LIST", "Without a price in these instructions"]) expect(orders).toContain(part);
       expect(orders).not.toMatch(/plan review/i);
@@ -94,12 +94,12 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
     it("a superadmin saves a new version, which is audited; nobody else can", async () => {
       const result = await as("super1", "aal2", async (q) => {
         const [{ v }] = await q(`select public.intake_prompt_save('intake_chat.fit_rules', '  New rules  ') as v`);
-        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 15`);
+        const [row] = await q(`select body from public.ai_prompts where key = 'intake_chat.fit_rules' and version = 16`);
         await q("reset role");
         const audit = await q(`select action from public.audit_log where target_table = 'ai_prompts' and at = now()`);
         return { v, body: row.body, audit: audit.map((a) => a.action) };
       });
-      expect(result).toEqual({ v: 15, body: "New rules", audit: ["ai_prompts.insert"] });
+      expect(result).toEqual({ v: 16, body: "New rules", audit: ["ai_prompts.insert"] });
 
       const save = "select public.intake_prompt_save('intake_chat.brief', 'x')";
       expect(await as("super1", "aal1", (q) => fails(q(save)))).toMatch(/Not allowed/); // no two-factor yet
