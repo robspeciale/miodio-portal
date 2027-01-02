@@ -38,6 +38,7 @@
 // entry. Nothing here throws: any failure is logged as a short code.
 import { createTranslator } from "next-intl";
 import messages from "../../../messages/en.json";
+import { SAY_YOU_ARE_AI } from "../ai/honesty";
 import { checkPrices, QUOTED_PRICE_FALLBACK } from "../ai/price-guard";
 import type { RunAiJobInput, RunAiJobResult } from "../ai/run";
 import type { AiMessage } from "../ai/providers";
@@ -64,7 +65,8 @@ export type HistoryMessage = { kind: "client" | "staff" | "assistant" | "system"
 // ./store.ts; the tests pass pretend ones.
 export interface AssistantStore {
   loadThread(threadId: string): Promise<ThreadRow | null>;
-  // The newest messages of the thread, oldest first, WITHOUT internal notes.
+  // The newest messages of the thread, oldest first, WITHOUT internal notes
+  // and without what clients wrote before they agreed to the AI notice.
   loadHistory(threadId: string): Promise<HistoryMessage[]>;
   loadContext(orgId: string, access: Access): Promise<AssistantContext>;
   // The published help pages (audience client or public, in this language)
@@ -220,7 +222,7 @@ export async function answerInThread(input: AnswerInput, deps: AssistantDeps): P
     const ask = async (extra: AiMessage[] = []) => {
       const result = await deps.runAiJob({
         job: "assistant", conversationId: conversationId ?? undefined, orgId: thread!.org_id, threadId: thread!.id,
-        instructions: `${instructions}\n\n${contextText(context)}`, messages: [...chat, ...extra],
+        instructions: `${instructions}\n\n${SAY_YOU_ARE_AI}\n\n${contextText(context)}`, messages: [...chat, ...extra],
       });
       if (result.conversationId) conversationId = result.conversationId;
       return result;

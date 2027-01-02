@@ -12,6 +12,7 @@
 //     turned into whole cents, and nothing else gets through;
 //   * runs the price guard over everything the visitor will see.
 // Pure (no database, no network), so it is easy to test: tests/intake-chat.test.ts.
+import { SAY_YOU_ARE_AI } from "../ai/honesty";
 import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
 import { readPlanCard, type PlanCard } from "./plan-card";
 
@@ -98,7 +99,7 @@ Rules for the JSON block:
 
 // The full fixed instructions for the Intake Chat.
 export function chatInstructions(fitRules: string, offers: OfferInfo[]): string {
-  return `${fitRules.trim()}\n\n${catalogText(offers)}\n\n${CHAT_FORMAT}`;
+  return `${fitRules.trim()}\n\n${SAY_YOU_ARE_AI}\n\n${catalogText(offers)}\n\n${CHAT_FORMAT}`;
 }
 
 // Now and then the model writes a note to itself before the real reply, such

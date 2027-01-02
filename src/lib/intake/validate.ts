@@ -3,6 +3,7 @@
 // fields are refused, every text has a shape and a maximum length, and a
 // refusal is one generic 400. The exact contract: docs/intake-chat-api.md.
 import { isObject, onlyKeys, readEmail, readToken, readUuid } from "../capture/validate";
+import { isNoticeVersion } from "../ai-notice/text";
 import type { PlanItem } from "./format";
 
 export type ChatRequest = {
@@ -13,6 +14,7 @@ export type ChatRequest = {
   recommendations: PlanItem[] | null; // the scripted chat's cards (used in scripted mode only)
   referralCode: string | null; // ?ref= from the link (only when starting)
   trafficSource: Record<string, string> | null; // utm_* and the referring page (only when starting)
+  consent?: string | null; // the version of the AI notice they agreed to, such as "2027-01-02-en"
   turnstileToken: string;
 };
 
@@ -63,7 +65,7 @@ function readOrigin(body: Record<string, unknown>, intakeSessionId: string | nul
 }
 
 export function parseChat(body: unknown): ChatRequest | null {
-  const allowed = ["intakeSessionId", "message", "answers", "budget", "recommendations", "referralCode", "trafficSource", "turnstileToken"];
+  const allowed = ["intakeSessionId", "message", "answers", "budget", "recommendations", "referralCode", "trafficSource", "consent", "turnstileToken"];
   if (!isObject(body) || !onlyKeys(body, allowed)) return null;
   const turnstileToken = readToken(body.turnstileToken);
   const intakeSessionId = body.intakeSessionId === undefined ? null : readUuid(body.intakeSessionId);
@@ -71,13 +73,16 @@ export function parseChat(body: unknown): ChatRequest | null {
   if (!turnstileToken || (body.intakeSessionId !== undefined && !intakeSessionId)) return null;
   if (message.length < 1 || message.length > MAX_MESSAGE) return null;
 
+  const consent = body.consent ?? null;
+  if (consent !== null && !isNoticeVersion(consent)) return null;
+
   const answers = body.answers === undefined ? null
     : readFlat(body.answers, 30, (x) => typeof x === "boolean" || (typeof x === "number" && Number.isFinite(x)) || (typeof x === "string" && x.length <= 500));
   const origin = readOrigin(body, intakeSessionId);
   const budget = body.budget === undefined ? null : readBudget(body.budget);
   const recommendations = body.recommendations === undefined ? null : readItems(body.recommendations);
   if ((body.answers !== undefined && !answers) || budget === undefined || recommendations === undefined || !origin) return null;
-  return { intakeSessionId, message, answers, budget, recommendations, ...origin, turnstileToken };
+  return { intakeSessionId, message, answers, budget, recommendations, ...origin, consent, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/book: the time the visitor picked

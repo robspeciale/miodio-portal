@@ -2625,6 +2625,13 @@
     }
   },
   "assistant": {
+    "notice": {
+      "language": "Language of this notice",
+      "declinedMessages": "No problem. What you write here goes to MioDio's team, and a person will answer. The AI assistant won't.",
+      "declinedNewWork": "No problem. You answer a few plain questions on a form instead, and nothing you type here goes to the AI.",
+      "reopen": "Use the AI assistant",
+      "failed": "That didn't save. Please try again."
+    },
     "server": {
       "handoffNotice": "The assistant has passed your message to the team. A person will reply here soon.",
       "someClient": "A client",
@@ -2945,6 +2952,7 @@
       "teammate": "A teammate started this request and is still answering.",
       "formTitle": "A few questions",
       "formIntro": "Our AI assistant is resting right now, so here are its questions as a short form. The team reads your answers the same way.",
+      "formIntroNoAi": "Here are our questions as a short form. MioDio's team reads your answers, and the AI assistant doesn't.",
       "fields": {
         "title": "A short name for the work (optional)",
         "task": "What should happen? Describe the task step by step.",
@@ -2981,7 +2989,7 @@
       "noInterview": "The client used the form; there is no interview.",
       "client": "Client",
       "ai": "AI assistant",
-      "interviewPaused": "AI is paused: the client answered the questions as a form, so there is no AI draft scope. These are the client's own words.",
+      "interviewPaused": "The client answered the questions as a form, because they chose not to use the AI assistant or it was paused. These are their own words.",
       "quoteTitle": "Quote",
       "openQuote": "Open the quote",
       "notSent": "The client has not sent this request yet.",
@@ -3877,6 +3885,19 @@
     "pausedPill": "Deletion paused",
     "pause": "Pause deletion",
     "resume": "Resume deletion",
+    "chats": {
+      "title": "Website chats with no account",
+      "on": "On",
+      "off": "Off",
+      "rule": "Chats with no contact details and chats with an email address, phone number or contact form each have their own period, in the list on this page. When it has passed, the chat and the internal notes about it are deleted. Chats that belong to an account, a company or a booking are not touched.",
+      "toDelete": "{count, plural, =0 {No chat would be deleted now.} one {1 chat would be deleted in the next run.} other {# chats would be deleted in the next run.}}",
+      "withContact": "{count, plural, =0 {None of them has contact details.} other {# of them have contact details.}}",
+      "oldest": "The oldest ended on {date}.",
+      "kept": "{count, plural, =0 {No other chat with contact details is waiting for its longer period.} one {1 older chat stays for now, because it has contact details.} other {# older chats stay for now, because they have contact details.}}",
+      "turnOn": "Turn on the clean-up",
+      "turnOff": "Turn off the clean-up",
+      "warning": "From then on the daily run deletes these chats. That can't be undone."
+    },
     "runNow": "Run now",
     "someCompany": "A company",
     "notices": {
@@ -3889,7 +3910,9 @@
         "earlySet": "Early deletion set. The Owner gets the warning with the export link.",
         "runDone": "The run finished.",
         "runFailed": "The run finished with errors. See the last runs below.",
-        "exportReady": "Your export is ready to download."
+        "exportReady": "Your export is ready to download.",
+        "chatCleanupOn": "The chat clean-up is on. The next run deletes the chats shown.",
+        "chatCleanupOff": "The chat clean-up is off. No website chat is deleted."
       },
       "error": {
         "notAllowed": "You are not allowed to do that.",
@@ -3937,8 +3960,12 @@
         "what": "Proof of permission to text, counted from the opt-out."
       },
       "anonymous_chats": {
-        "name": "Anonymous site chats",
-        "what": "Site chats and plans from visitors who left no confirmed email. The cost numbers stay."
+        "name": "Site chats with no contact details",
+        "what": "The chat, its plan and the internal notes about it, counted from the last message. The cost numbers stay."
+      },
+      "contact_chats": {
+        "name": "Site chats with contact details, no account",
+        "what": "An email address, phone number or contact form, confirmed or not. Counted from the last message or form."
       },
       "stripe_events": {
         "name": "Stripe events",

@@ -954,6 +954,13 @@
     }
   },
   "assistant": {
+    "notice": {
+      "language": "Idioma de este aviso",
+      "declinedMessages": "No hay problema. Lo que escribas aquí llega al equipo de MioDio y te responderá una persona. El asistente de IA no.",
+      "declinedNewWork": "No hay problema. Respondes unas preguntas sencillas en un formulario y nada de lo que escribas aquí llega a la IA.",
+      "reopen": "Usar el asistente de IA",
+      "failed": "No se guardó. Inténtalo de nuevo."
+    },
     "message": {
       "badge": "IA",
       "badgeTitle": "Escrito por el Asistente de IA a partir de los datos de tu propio proyecto. No puede cambiar nada.",
