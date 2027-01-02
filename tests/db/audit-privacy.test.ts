@@ -289,6 +289,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "offers.order_spec", "quote_items.price_items", "quotes.confirmations", "quotes.sign_note",
         // 20270102140000 session orders: fixed lists, catalog names with prices, our own words next
         // to the checkbox and a Stripe id. (The buyer and their answers are redacted.)
+        // 20270102154000 care plan agreements: fixed lists, the words MioDio showed, Stripe's ids
+        "care_plan_agreements.status", "care_plan_agreements.method", "care_plan_agreements.disclosure", "care_plan_agreements.stripe_subscription_id",
+        "bank_authorizations.subject", "bank_authorizations.words", "bank_authorizations.stripe_payment_intent_id", "bank_authorizations.stripe_mandate_id",
         "session_orders.channel", "session_orders.status", "session_orders.method", "session_orders.place",
         "session_orders.time_zone", "session_orders.lines", "session_orders.terms", "session_orders.stripe_checkout_session_id",
       ]);

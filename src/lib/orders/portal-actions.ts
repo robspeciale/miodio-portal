@@ -1,6 +1,6 @@
 "use server";
-// What the "Order something new" page does (/new-work): chat, order, talk to
-// a person, start a care plan. Every action checks who is asking first
+// What the "Order something new" page does (/new-work): chat, order and
+// talk to a person. Every action checks who is asking first
 // (requester(): an Owner or Member, for their own company, never while viewing
 // as), and everything from the browser is checked again. Prices, the limit and
 // the rules come from the database, never from the page.
@@ -8,10 +8,6 @@ import { refresh } from "next/cache";
 import { headers } from "next/headers";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { getAuth } from "@/lib/auth/session";
-import { can } from "@/lib/auth/permissions";
-import { isBillingConfigured } from "@/lib/billing/config";
-import { billingDeps } from "@/lib/billing/deps";
-import { startCarePlan } from "@/lib/billing/subscriptions";
 import { underLimit, type Bucket } from "@/lib/capture/rate-limit";
 import { bookPlanReview } from "@/lib/intake/book";
 import { chatTurn } from "@/lib/intake/chat";
@@ -26,9 +22,9 @@ import { sessionLines, startOrder } from "@/lib/session-orders/store";
 import { isUuid } from "@/lib/team/queries";
 import { readOrder, type OrderDraft } from "./order";
 import { placeOrder } from "./place";
-import { customerChatDeps, freeDays, runningPlan, startCustomerChat } from "./portal";
+import { customerChatDeps, startCustomerChat } from "./portal";
 import { chatSummary, lastOrder } from "./portal-words";
-import { loadOwned, loadPriceList, realPlaceDeps } from "./store";
+import { loadPriceList, realPlaceDeps } from "./store";
 
 export type Refusal = { status: "notAllowed" | "tooMany" | "invalid" | "failed" };
 const failed = (what: string, error: unknown): Refusal => {
@@ -175,23 +171,5 @@ export async function startPortalSession(sessionId: string | null): Promise<{ st
     return { status: "ok", path: `/strategy-session/${order.code}` };
   } catch (error) {
     return failed("strategy session", error);
-  }
-}
-
-// Starts a care plan. They add a way to pay in Billing, which starts it.
-export type PlanAnswer = { status: "started" | "hasPlan" } | Refusal;
-export async function startPortalPlan(offerKey: string, payMethod: "ach" | "card"): Promise<PlanAnswer> {
-  try {
-    const on = await enter("portal_order", null);
-    if (on.refused) return on.refused;
-    if (!isBillingConfigured() || !(await can("billing.manage_plan", on.who.orgId))) return { status: "notAllowed" };
-    if (await runningPlan(on.who.orgId)) return { status: "hasPlan" };
-    const { data: offer } = await on.db.from("offers").select("id, key").eq("key", String(offerKey)).eq("offer_type", "care_plan").eq("active", true).maybeSingle();
-    if (!offer) return { status: "invalid" };
-    const trialDays = await freeDays(on.db, on.who.orgId, offer.key, await loadOwned(on.db, on.who.orgId));
-    await startCarePlan(billingDeps(), { orgId: on.who.orgId, offerId: offer.id, trialDays, payMethod: payMethod === "card" ? "card" : "ach" });
-    return { status: "started" };
-  } catch (error) {
-    return failed("care plan", error);
   }
 }

@@ -45,7 +45,7 @@ async function methodType(deps: BillingDeps, pm: string | { id: string } | null 
 }
 
 // The company's default way to pay (the Stripe customer's default method).
-async function customerMethod(deps: BillingDeps, customer: string): Promise<PlanPayMethod | null> {
+export async function customerMethod(deps: BillingDeps, customer: string): Promise<PlanPayMethod | null> {
   const c = await deps.stripe.customers.retrieve(customer);
   if ("deleted" in c && c.deleted) return null;
   return methodType(deps, (c as Stripe.Customer).invoice_settings?.default_payment_method);
@@ -246,8 +246,10 @@ async function fixDraft(deps: BillingDeps, inv: Stripe.Invoice, method: PlanPayM
 
 // Cancels at the next renewal (true), or takes the cancellation back (false).
 export async function setCancelAtPeriodEnd(deps: BillingDeps, orgId: string, stripeSubscriptionId: string, cancel: boolean): Promise<void> {
-  await ownSubscription(deps, orgId, stripeSubscriptionId);
-  const sub = await deps.stripe.subscriptions.update(stripeSubscriptionId, { cancel_at_period_end: cancel });
+  const row = await ownSubscription(deps, orgId, stripeSubscriptionId);
+  // Never paid, so there is no month to finish: it ends at once.
+  const sub = cancel && row.status === "incomplete" ? await deps.stripe.subscriptions.cancel(stripeSubscriptionId)
+    : await deps.stripe.subscriptions.update(stripeSubscriptionId, { cancel_at_period_end: cancel });
   await mirrorSubscription(deps, sub);
 }
 

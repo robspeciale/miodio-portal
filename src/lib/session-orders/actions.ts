@@ -15,7 +15,9 @@ import { readLine, readStart, readTimeZone } from "../intake/validate";
 import { createAdminClient } from "../supabase/admin";
 import { clientIpFrom } from "../supabase/client-ip";
 import { portalUrl } from "../email/templates/layout";
-import { LEGAL_WORDS_VERSION } from "../legal/words";
+import { usd } from "@/lib/agreements/proposal-docs";
+import { saveBankConsent } from "@/lib/billing/bank-consent";
+import { bankOnceBox, LEGAL_WORDS_VERSION } from "../legal/words";
 import { sessionAgreement } from "./agreement";
 import { boxesFor, readDetails, type DetailsInput } from "./details";
 import { baseCents, orderNumber, type SessionOrder, type SessionSigned } from "./order";
@@ -118,6 +120,11 @@ export async function paySession(code: string, input: PayInput): Promise<{ statu
     if (!(await updateOrder(db, order.id, ["open"], details))) return moved();
     const ready: SessionOrder = { ...order, ...details };
     const origin = portalUrl();
+    if (method === "bank") {
+      // Also kept with every other bank permission, where Stripe's own ids go.
+      const box = terms.boxes.find((b) => b.text === bankOnceBox(usd(baseCents(lines)), orderNumber(order)));
+      if (box) await saveBankConsent(db, { subject: "session_order", subjectId: order.id, orgId: ready.org_id, email: who.email, words: box.text, tickedAt: box.at, ip: terms.ip, userAgent: terms.device });
+    }
     if (method === "bank") return { status: "pay", url: await startBankCheckout(deps, ready, origin) };
 
     const bookingId = await bookTime(db, ready, start!);

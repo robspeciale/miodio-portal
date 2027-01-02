@@ -22,6 +22,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
       calls.push({ fn, args });
       return { data: answers[fn]?.data ?? null, error: answers[fn]?.error ?? null };
     },
+    from: (table: string) => ({ insert: async (row: Record<string, unknown>) => { calls.push({ fn: `insert ${table}`, args: row }); return { error: null }; } }),
   } as unknown as SupabaseClient;
   return { db, calls };
 }
@@ -89,10 +90,16 @@ describe("starting a payment", () => {
     expect(calls[1]).toMatchObject({ fn: "proposal_pay_session", args: { p_payment: start.payment_id, p_checkout_session: "cs_1" } });
   });
 
-  it("a bank payment offers ACH only", async () => {
+  it("a bank payment offers ACH only, and needs the box for exactly this amount, saved first", async () => {
     const s = fakeStripe();
-    const { db } = fakeDb({ proposal_pay_start: { data: [{ ...start, amount_cents: 500_000, expired_sessions: [] }] } });
-    await startProposalCheckout(s.stripe, db, { ...args, method: "ach" });
+    const { db, calls } = fakeDb({ proposal_pay_start: { data: [{ ...start, amount_cents: 500_000, expired_sessions: [] }] } });
+    const box = (amount: string) => ({ text: `I am authorized to use this bank account, and I authorize a one time debit of ${amount} for order MD-1001 by MioDio LLC through Stripe.`, at: "2027-01-02T12:00:00.000Z" });
+    for (const bankBox of [undefined, null, box("$50.00")]) {
+      await expect(startProposalCheckout(s.stripe, db, { ...args, method: "ach", bankBox })).rejects.toMatchObject({ key: "consent" });
+    }
+    expect(s.requests).toEqual([]);
+    await startProposalCheckout(s.stripe, db, { ...args, method: "ach", bankBox: box("$5,000.00") });
+    expect(calls.find((c) => c.fn === "insert bank_authorizations")!.args).toMatchObject({ subject: "proposal_payment", subject_id: start.payment_id, words: box("$5,000.00").text, ip: "192.0.2.1" });
     const create = s.requests.find((r) => r.path === "/v1/checkout/sessions")!;
     expect(create.body["allowed_payment_method_types[0]"]).toBe("us_bank_account");
     expect(create.body["line_items[0][price_data][unit_amount]"]).toBe("500000");

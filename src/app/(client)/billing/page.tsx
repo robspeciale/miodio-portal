@@ -15,12 +15,15 @@ import { guardPage } from "@/lib/auth/session";
 import { getCurrentOrg } from "@/lib/client/queries";
 import { isBillingConfigured, publishableKey } from "@/lib/billing/config";
 import {
-  clientRights, getBillingAddress, listCredits, listInvoices, listMethods, listOffers, listSubscriptions,
+  clientRights, getBillingAddress, listCredits, listInvoices, listMethods, listOffers, listSubscriptions, isRunning, offeredPlan, planBankBox, planEndsOn,
 } from "@/lib/billing/queries";
-import { cancelPlanAction, changePlanAction, removeMethodAction, saveAddressAction, startAddMethod, choosePlanMethodAction } from "@/lib/billing/actions";
+import { cancelPlanAction, removeMethodAction, saveAddressAction, savePlanConsent, startAddMethod, choosePlanMethodAction } from "@/lib/billing/actions";
 import { currentPriceCents } from "@/lib/billing/offers";
 import { InvoiceStatus, Money, NotSetUp, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ActionForm } from "@/components/billing/action-form";
+import { CancelPlan } from "@/components/billing/cancel-plan";
+import { dayInNewYork, longDate } from "@/lib/agreements/proposal-docs";
+import { planEndsWords } from "@/lib/legal/words";
 import { StripeForm } from "@/components/billing/stripe-form";
 
 export default async function BillingPage() {
@@ -40,12 +43,16 @@ export default async function BillingPage() {
     listInvoices(org.id), listSubscriptions(org.id), listCredits(org.id), getBillingAddress(org.id), listOffers(),
     rights.canManageMethods ? listMethods(org.id) : Promise.resolve([]),
   ]);
+  // A plan the team set up, waiting for their OK.
+  const offered = await offeredPlan(org.id);
   const date = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", year: "numeric" });
   const failing = plans.find((p) => p.payment_failed_at && p.status !== "canceled");
   const carePlans = offers.filter((o) => o.offer_type === "care_plan" && o.active);
   const key = publishableKey();
   const usd = (cents: number) => format.number(cents / 100, { style: "currency", currency: "USD" });
-  const runningPlans = plans.filter((p) => p.status !== "canceled" && p.status !== "incomplete_expired");
+  const runningPlans = plans.filter(isRunning);
+  // Paying the plan from a bank account needs their OK for the monthly debit.
+  const planBox = runningPlans[0] ? planBankBox(runningPlans[0]) : null;
 
   return (
     <>
@@ -81,7 +88,10 @@ export default async function BillingPage() {
             )}
           </Panel>
 
-          <Panel title={tb("plan.title")}>
+          <div id="care-plan" className="scroll-mt-20"><Panel title={tb("plan.title")}>
+            {offered && rights.canManagePlan && (
+              <p className="mb-4">{tb("plan.offered")} <Link href={`/billing/plans/${offered}`} className="font-medium text-blue hover:underline">{tb("plan.offeredLink")}</Link></p>
+            )}
             {plans.length === 0 ? <p className="text-ink-2">{tb("plan.none")}</p> : plans.map((p) => (
               <div key={p.id} className="flex flex-col gap-3">
                 <p className="font-medium">
@@ -95,31 +105,30 @@ export default async function BillingPage() {
                 <PlanPrice plan={p} offer={offers.find((o) => o.id === p.offer_id)} usd={usd} tb={tb} />
                 {rights.canManagePlan && p.status !== "canceled" && (
                   <div className="flex flex-col gap-4 border-t border-hair pt-4">
-                    {carePlans.length > 1 && (
-                      <ActionForm action={changePlanAction} submitLabel={tb("plan.change")} successText={tb("plan.changeNote")}>
+                    {/* Another plan has its own page: what it costs, from when, and what they agree to. */}
+                    {!p.cancel_at_period_end && ["active", "trialing"].includes(p.status) && carePlans.some((o) => o.id !== p.offer_id) && (
+                      <div className="text-sm">
+                        <p className="mb-2">{tb("plan.change")}</p>
+                        <ul className="flex flex-col gap-2">
+                          {carePlans.filter((o) => o.id !== p.offer_id && o.key).map((o) => (
+                            <li key={o.id}><Link href={`/billing/plans/${o.key}`} className="font-medium text-blue hover:underline">{o.name}</Link></li>
+                          ))}
+                        </ul>
+                        <p className="mt-2 text-xs text-ink-3">{tb("plan.changeNote")}</p>
+                      </div>
+                    )}
+                    {p.cancel_at_period_end ? (
+                      <ActionForm action={cancelPlanAction} variant="outline" submitLabel={tb("plan.resume")}>
                         <input type="hidden" name="org" value={org.id} />
                         <input type="hidden" name="subscription" value={p.stripe_subscription_id} />
-                        <label className="flex flex-col gap-1 text-sm">
-                          {tb("plan.choose")}
-                          <select name="offer" defaultValue={p.offer_id ?? ""} className={inputClass}>
-                            {carePlans.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
-                          </select>
-                        </label>
-                        <p className="text-xs text-ink-3">{tb("plan.changeNote")}</p>
+                        <input type="hidden" name="cancel" value="false" />
                       </ActionForm>
-                    )}
-                    <ActionForm action={cancelPlanAction} variant={p.cancel_at_period_end ? "outline" : "danger"}
-                      submitLabel={p.cancel_at_period_end ? tb("plan.resume") : tb("plan.cancel")}
-                      confirmText={p.cancel_at_period_end ? undefined : tb("plan.cancelConfirm")}>
-                      <input type="hidden" name="org" value={org.id} />
-                      <input type="hidden" name="subscription" value={p.stripe_subscription_id} />
-                      <input type="hidden" name="cancel" value={p.cancel_at_period_end ? "false" : "true"} />
-                    </ActionForm>
+                    ) : <CancelPlan org={org.id} subscription={p.stripe_subscription_id} words={planEndsWords(longDate(dayInNewYork(planEndsOn(p))))} />}
                   </div>
                 )}
               </div>
             ))}
-          </Panel>
+          </Panel></div>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -160,6 +169,13 @@ export default async function BillingPage() {
                               confirmText={m.type === "card" ? tb("methods.usePlanCardConfirm") : undefined}>
                               <input type="hidden" name="org" value={org.id} />
                               <input type="hidden" name="method" value={m.stripe_payment_method_id} />
+                              {m.type !== "card" && planBox && (
+                                <label className="flex max-w-md gap-3">
+                                  <input type="checkbox" name="bank_ok" required className="mt-0.5 size-5 shrink-0 accent-blue" />
+                                  <input type="hidden" name="bank_words" value={planBox} />
+                                  <span>{planBox}</span>
+                                </label>
+                              )}
                             </ActionForm>
                           )}
                           <ActionForm action={removeMethodAction} submitLabel={tb("methods.remove")} variant="danger" confirmText={tb("methods.removeConfirm")}>
@@ -172,7 +188,8 @@ export default async function BillingPage() {
                   )}
                   {key && (address ? (
                     <StripeForm mode="setup" publishableKey={key} start={startAddMethod.bind(null, org.id)}
-                      openLabel={tb("methods.add")} returnPath="/billing" />
+                      openLabel={tb("methods.add")} returnPath="/billing"
+                      bank={planBox ? { box: planBox, save: savePlanConsent.bind(null, org.id) } : null} />
                   ) : <p className="text-sm text-ink-2">{tb("address.missing")}</p>)}
                 </div>
               )}

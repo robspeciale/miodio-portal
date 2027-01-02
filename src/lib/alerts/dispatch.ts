@@ -82,6 +82,8 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
       return out;
     }
     case "billingPaymentFailed":
+    case "billingPlanOffered":
+    case "billingPaymentReturned":
     case "billingPlanPastDue":
     case "billingConfirmFailed":
       return billingAlertPlan(event, deps.db);

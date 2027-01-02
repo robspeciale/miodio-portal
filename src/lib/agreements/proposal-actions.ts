@@ -199,7 +199,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
 // Step 5: paying
 // ---------------------------------------------------------------------------
 
-export type PayError = "unavailable" | "choose" | "notSetUp" | "notOpen" | "tooMany" | "failed";
+export type PayError = "unavailable" | "choose" | "consent" | "notSetUp" | "notOpen" | "tooMany" | "failed";
 export type PayState = { error?: PayError };
 
 // "Pay now": the form sends link and choice ("deposit:ach", "full:card",
@@ -225,12 +225,15 @@ export async function payProposal(_prev: PayState, form: FormData): Promise<PayS
   const origin = h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   let url: string;
   try {
+    let bankBox: unknown = null;
+    try { bankBox = JSON.parse(String(form.get("bank_box") || "null")); } catch { /* not ticked */ }
     url = await startProposalCheckout(getStripe(), db, {
+      bankBox,
       linkHash: keys.linkHash, tokenHash: keys.tokenHash, part: part as PayPart, method: method as PayMethod,
       pageUrl: `${origin}/o/${link}`, origin, ip, userAgent: ua,
     });
   } catch (e) {
-    return { error: e instanceof ProposalPayError && e.key === "notOpen" ? "notOpen" : "failed" };
+    return { error: e instanceof ProposalPayError && e.key !== "stripe" ? e.key : "failed" };
   }
   redirect(url);
 }

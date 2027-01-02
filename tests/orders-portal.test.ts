@@ -6,8 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   requester: vi.fn(), underLimit: vi.fn(), loadSession: vi.fn(), placeOrder: vi.fn(), rpc: vi.fn(), alertAfter: vi.fn(),
-  bookPlanReview: vi.fn(), hasComingCall: vi.fn(), startCustomerChat: vi.fn(), startCarePlan: vi.fn(), runningPlan: vi.fn(),
-  can: vi.fn(), refresh: vi.fn(), chatTurn: vi.fn(), list: { value: null as unknown },
+  bookPlanReview: vi.fn(), hasComingCall: vi.fn(), startCustomerChat: vi.fn(),
+  refresh: vi.fn(), chatTurn: vi.fn(), list: { value: null as unknown },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ refresh: m.refresh }));
@@ -18,23 +18,20 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({
 }) }));
 vi.mock("@/lib/capture/rate-limit", () => ({ underLimit: m.underLimit }));
 vi.mock("@/lib/auth/session", () => ({ getAuth: async () => ({ supabase: { rpc: m.rpc } }) }));
-vi.mock("@/lib/auth/permissions", () => ({ can: m.can }));
 vi.mock("@/lib/alerts/dispatch", () => ({ alertAfter: m.alertAfter }));
 vi.mock("@/lib/billing/config", () => ({ isBillingConfigured: () => true }));
-vi.mock("@/lib/billing/deps", () => ({ billingDeps: () => ({}) }));
-vi.mock("@/lib/billing/subscriptions", () => ({ startCarePlan: m.startCarePlan }));
 vi.mock("@/lib/intake/book", () => ({ bookPlanReview: m.bookPlanReview }));
 vi.mock("@/lib/intake/no-chat", () => ({ ALREADY: "Already booked.", hasComingCall: m.hasComingCall }));
 vi.mock("@/lib/intake/store", () => ({ realBookDeps: () => ({}), reviewTimes: async () => ["2027-01-05T15:00:00.000Z"], supabaseIntakeStore: () => ({ loadSession: m.loadSession }) }));
 vi.mock("@/lib/profile/queries", () => ({ getMyName: async () => "Ana Diaz" }));
 vi.mock("@/lib/orders/store", () => ({ loadOwned: async () => ["mcc_starter"], loadPriceList: async () => m.list.value, realPlaceDeps: () => ({}) }));
 vi.mock("@/lib/orders/place", () => ({ placeOrder: m.placeOrder }));
-vi.mock("@/lib/orders/portal", () => ({ customerChatDeps: async () => ({}), freeDays: async () => 30, runningPlan: m.runningPlan, startCustomerChat: m.startCustomerChat }));
+vi.mock("@/lib/orders/portal", () => ({ customerChatDeps: async () => ({}), startCustomerChat: m.startCustomerChat }));
 vi.mock("@/lib/intake/chat", async (real) => ({ ...(await real<object>()), chatTurn: m.chatTurn }));
 
 import type { TranscriptEntry } from "@/lib/intake/chat";
 import type { OrderDraft } from "@/lib/orders/order";
-import { bookPerson, messagePerson, placePortalOrder, sendOrderChat, startPortalPlan, type OrderInput } from "@/lib/orders/portal-actions";
+import { bookPerson, messagePerson, placePortalOrder, sendOrderChat, type OrderInput } from "@/lib/orders/portal-actions";
 import { aboutCustomer, chatSummary } from "@/lib/orders/portal-words";
 import { ORDER_DEFAULTS } from "@/lib/orders/settings";
 
@@ -57,8 +54,6 @@ beforeEach(() => {
   m.placeOrder.mockResolvedValue({ status: "sign", url: "/o/code" });
   m.rpc.mockResolvedValue({ data: "thread-1", error: null });
   m.hasComingCall.mockResolvedValue(false);
-  m.runningPlan.mockResolvedValue(null);
-  m.can.mockResolvedValue(true);
   m.list.value = { offers: OFFERS, bots: [], settings: ORDER_DEFAULTS };
 });
 
@@ -83,14 +78,14 @@ describe("the words around the chat", () => {
 
 describe("who may do it", () => {
   const all = { chat: () => sendOrderChat(null, "Hi"), order: () => placePortalOrder(INPUT), call: () => bookPerson(null, "2027-01-05T15:00:00.000Z", "America/New_York"),
-    message: () => messagePerson(null, "Order", "Hi"), plan: () => startPortalPlan("care_checkup", "ach") };
+    message: () => messagePerson(null, "Order", "Hi") };
   it.each(Object.entries(all))("%s: not without a customer account, and not too often", async (_name, run) => {
     m.requester.mockResolvedValue(null);
     expect(await run()).toEqual({ status: "notAllowed" });
     m.requester.mockResolvedValue(WHO);
     m.underLimit.mockResolvedValue(false);
     expect(await run()).toEqual({ status: "tooMany" });
-    for (const fn of [m.chatTurn, m.placeOrder, m.bookPlanReview, m.rpc, m.startCarePlan]) expect(fn).not.toHaveBeenCalled();
+    for (const fn of [m.chatTurn, m.placeOrder, m.bookPlanReview, m.rpc]) expect(fn).not.toHaveBeenCalled();
   });
 
   it("another person's chat, or one of another company, is refused", async () => {
@@ -156,16 +151,5 @@ describe("talking to a person", () => {
     m.hasComingCall.mockResolvedValue(true);
     expect(await bookPerson(null, "2027-01-05T15:00:00.000Z", "America/New_York")).toMatchObject({ reply: "Already booked." });
     expect(m.bookPlanReview).toHaveBeenCalledOnce();
-  });
-});
-
-describe("a care plan", () => {
-  it("starts with the free month they have coming, once, by someone who may", async () => {
-    expect(await startPortalPlan("care_checkup", "card")).toEqual({ status: "started" });
-    expect(m.startCarePlan.mock.calls[0][1]).toEqual({ orgId: "org-1", offerId: "offer-1", trialDays: 30, payMethod: "card" });
-    m.runningPlan.mockResolvedValue({ status: "active" });
-    expect(await startPortalPlan("care_checkup", "card")).toEqual({ status: "hasPlan" });
-    m.can.mockResolvedValue(false);
-    expect(await startPortalPlan("care_checkup", "card")).toEqual({ status: "notAllowed" });
   });
 });

@@ -82,6 +82,10 @@ export const planPaidWords = (plan: string, price: string, method: string) =>
   `${plan}: ${price} per month, charged today and then automatically every month to your ${method} until you cancel. Cancel anytime in the portal or by email to ${LEGAL_EMAIL}. Your plan stays active until the end of the month you paid for.`;
 export const planFreeWords = (plan: string, price: string, method: string, date: string) =>
   `${plan}: free until ${date}. On ${date}, and automatically every month after that, we will charge ${price} to your ${method} until you cancel. Cancel before ${date} and you will not be charged. Cancel anytime in the portal or by email to ${LEGAL_EMAIL}.`;
+// Changing to another plan: the same words as a paid plan, with the day of the
+// next renewal in place of "today" (a change is never charged at once).
+export const planChangeWords = (plan: string, price: string, method: string, date: string) =>
+  planPaidWords(plan, price, method).replace("charged today", `charged on ${date}`);
 export const PLAN_BOX =
   "I agree that my care plan renews automatically each month and that MioDio will charge my payment method as described above until I cancel. I agree to the Care Plan Proposal, the Nondisclosure Agreement and the Terms of Service.";
 export const PLAN_FREE_BUTTON = "Start free month";

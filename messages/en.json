@@ -1715,14 +1715,14 @@
       "renews": "Renews {date}",
       "trialEnds": "Free month ends {date}",
       "endsAt": "Ends {date}",
-      "choose": "Choose a plan",
-      "change": "Change plan",
+      "change": "Change to another plan",
       "changeNote": "Changes take effect at the next renewal.",
-      "cancel": "Cancel at next renewal",
-      "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
+      "cancel": "Cancel plan",
       "resume": "Keep my plan",
       "paidByCard": "Paid by card ({amount} a month).",
-      "paidByBank": "Paid by bank transfer ({amount} a month)."
+      "paidByBank": "Paid by bank transfer ({amount} a month).",
+      "offered": "MioDio set up a care plan for you. It starts once you agree to it.",
+      "offeredLink": "See the plan"
     },
     "planStatus": {
       "incomplete": "Waiting for first payment",
@@ -1783,7 +1783,9 @@
       "taxNotConfirmed": "Tick the box to confirm the state registrations are added in Stripe.",
       "badInput": "Check the fields and try again.",
       "stripe": "Stripe did not answer as expected. Try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "hasPlan": "This company already has a care plan.",
+      "consent": "Please tick the box for the bank payment first."
     },
     "team": {
       "eyebrow": "Money",
@@ -1829,15 +1831,12 @@
         "sent": "Approved. The visitor has 24 hours to pay:"
       },
       "carePlan": {
-        "title": "Start a care plan",
+        "title": "Set up a care plan",
         "offer": "Plan",
         "trialDays": "Free days first (0 for none)",
-        "payMethod": "How they will pay (if nothing is saved yet)",
-        "payBank": "Bank transfer (ACH)",
-        "payCard": "Card",
-        "payNote": "Bank and card cost the same. Once the client saves a way to pay, the plan follows it.",
-        "start": "Start plan",
-        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
+        "start": "Send to the client",
+        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first.",
+        "note": "It starts only after the client's Owner agrees to the price and the monthly renewal in the portal. They choose how to pay there."
       }
     },
     "settings": {
@@ -1882,6 +1881,20 @@
       "confirmFailed": {
         "title": "A paid Strategy Session needs confirming",
         "body": "The visitor paid, but Cal.com did not confirm the booking. Please confirm it by hand."
+      },
+      "planOffered": {
+        "title": "Your care plan is ready to start",
+        "body": "MioDio set up a care plan for you. Take a look and start it when you're ready."
+      },
+      "paymentReturned": {
+        "client": {
+          "title": "Your bank took back a payment",
+          "body": "A payment to MioDio was returned or disputed, so that amount is due again. We may pause your services until it is paid."
+        },
+        "team": {
+          "title": "A client's payment was taken back",
+          "body": "Their bank returned or disputed a payment that had cleared. Decide whether to pause their work."
+        }
       }
     },
     "email": {
@@ -4583,7 +4596,8 @@
         "notSetUp": "Online payment isn't open yet.",
         "notOpen": "That payment isn't open any more. Please reload the page.",
         "tooMany": "Too many tries. Please wait a while and try again.",
-        "failed": "We couldn't open the payment page just now. Please try again."
+        "failed": "We couldn't open the payment page just now. Please try again.",
+        "consent": "Please tick the box for the bank payment first."
       },
       "orderPart": {
         "deposit": "Pay {percent}% now and {rest}% on delivery",
@@ -5062,14 +5076,6 @@
       "month": "{price} a month",
       "free": "Your first month is free.",
       "choose": "Choose this plan",
-      "how": "How would you like to pay?",
-      "bank": "Bank account: {price} a month",
-      "card": "Card: {price} a month",
-      "saved": "If you already have a saved way to pay, we use that one.",
-      "start": "Start this plan",
-      "starting": "Starting…",
-      "cancel": "Not now",
-      "started": "Your plan is set up. Add or check your way to pay in Billing.",
       "billing": "Open Billing",
       "has": "You have a care plan. Change or cancel it in Billing.",
       "ownerOnly": "Your company's Owner can start a care plan."
@@ -5326,5 +5332,47 @@
       "unsigned": "Please tick every box and type your full name exactly as you wrote it above."
     },
     "signedCopy": "See the agreement you signed (PDF)"
+  },
+  "carePlan": {
+    "eyebrow": "Care plan",
+    "title": "Care plan",
+    "back": "Back to Billing",
+    "change": "Change plan",
+    "refused": {
+      "notAllowed": "Only your company's Owner can start or change a care plan.",
+      "notFound": "This care plan is not on sale right now.",
+      "hasPlan": "You already have this care plan.",
+      "notNow": "You can't change your plan right now. First pay what is open, or choose \"Keep my plan\" in Billing."
+    },
+    "form": {
+      "who": "Who is it for?",
+      "whoHint": "The documents below need these details.",
+      "name": "Your name",
+      "title": "Your job title",
+      "company": "Legal name of your business",
+      "entity": "Type of business and state",
+      "entityPlaceholder": "Florida LLC",
+      "address": "Business address",
+      "how": "How would you like to pay?",
+      "bank": "Bank account",
+      "card": "Card",
+      "saved": "This is the way you already pay. To pay another way, change it in Billing first.",
+      "agree": "Please read and agree",
+      "documents": "Open my documents",
+      "terms": "Terms of Service",
+      "termsPdf": "Terms (PDF)",
+      "working": "One moment…"
+    },
+    "errors": {
+      "notAllowed": "Only your company's Owner can start or change a care plan.",
+      "notFound": "This care plan is not on sale right now.",
+      "hasPlan": "You already have this care plan.",
+      "notNow": "You can't change your plan right now. Please check Billing.",
+      "tooMany": "That's a lot at once. Please wait a few minutes and try again.",
+      "invalid": "Please fill in every field and choose how to pay.",
+      "unticked": "Please tick every box first.",
+      "changed": "The price or date changed since you opened this page. Please read it again and agree once more.",
+      "failed": "We couldn't start your plan just now. Please try again in a minute."
+    }
   }
 }

@@ -753,11 +753,9 @@
       "renews": "Se renueva el {date}",
       "trialEnds": "El mes gratis termina el {date}",
       "endsAt": "Termina el {date}",
-      "choose": "Elegir un plan",
       "change": "Cambiar de plan",
       "changeNote": "Los cambios se aplican en la próxima renovación.",
       "cancel": "Cancelar en la próxima renovación",
-      "cancelConfirm": "¿Cancelar el plan de mantenimiento en la próxima renovación? Seguirá activo hasta entonces.",
       "resume": "Conservar mi plan"
     },
     "planStatus": {

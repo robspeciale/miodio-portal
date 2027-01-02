@@ -113,7 +113,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       )}
       {pay && !q.cancelled_at && (
         <Card title={t("pay.title")}>
-          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={BANK_NOTICE} />
+          <PaySection link={code} number={proposalLabel(q.proposal_number)} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={BANK_NOTICE} />
         </Card>
       )}
       {life && <OrderLifeCard link={code} life={life} />}

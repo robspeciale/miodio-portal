@@ -19,6 +19,9 @@
 import "server-only";
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { saveBankConsent, tickedAt } from "../billing/bank-consent";
+import { formatCents } from "../billing/money";
+import { bankOnceBox } from "../legal/words";
 
 export type PayPart = "full" | "deposit" | "balance";
 export type PayMethod = "ach" | "card";
@@ -62,10 +65,12 @@ export type StartCheckout = {
   origin: string;
   ip: string | null;
   userAgent: string;
+  // By bank: the box they ticked ({text, at}), checked here word for word.
+  bankBox?: unknown;
 };
 
 export class ProposalPayError extends Error {
-  constructor(public readonly key: "notOpen" | "stripe") {
+  constructor(public readonly key: "notOpen" | "consent" | "stripe") {
     super(`proposal pay: ${key}`);
   }
 }
@@ -90,6 +95,14 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
 
   const label = `MD-${row.proposal_number}`;
   const part = PART_NAMES[args.part];
+  // Their permission to take this amount from the bank account (the legal
+  // answer A14), saved before Stripe's page opens.
+  if (args.method === "ach") {
+    const words = bankOnceBox(formatCents(Number(row.amount_cents)), label);
+    const at = tickedAt(args.bankBox, words);
+    if (!at) throw new ProposalPayError("consent");
+    await saveBankConsent(db, { subject: "proposal_payment", subjectId: row.payment_id, orgId: null, email: row.signer_email, words, tickedAt: at, ip: args.ip, userAgent: args.userAgent });
+  }
   // The same facts on the Checkout and on the payment itself, for Stripe's
   // dashboard, receipts and the webhook.
   const metadata = {
