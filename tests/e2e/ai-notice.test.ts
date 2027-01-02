@@ -192,6 +192,17 @@ describe.skipIf(!SUPABASE_URL)("the AI notice and the chat clean-up, end to end 
     await page.getByText("The chat clean-up is on.").waitFor();
     await page.getByRole("button", { name: "Turn off the clean-up" }).click();
     await page.getByText("The chat clean-up is off.").waitFor();
+    // MioDio's tax filing date for a year: saved, shown, then taken out again.
+    const filings = page.locator("#filings");
+    await filings.getByLabel("Tax year").fill("2019");
+    // The date box is a button that opens a small calendar on today; Enter picks it.
+    await filings.getByLabel("Filed on").click();
+    await page.keyboard.press("Enter");
+    await filings.getByRole("button", { name: "Save filing date" }).click();
+    await page.getByTestId("tax-filing").getByText(/^2019 return filed [A-Z][a-z]{2} \d+, \d{4}$/).waitFor();
+    await shot(page, "data-retention-filings");
+    await page.getByRole("button", { name: "Remove the filing date for 2019" }).click();
+    await expect.poll(() => page.getByTestId("tax-filing").count(), { timeout: 10_000 }).toBe(0);
     // Looking and switching deleted nothing.
     const { rows } = await db.query("select count(*)::int as n from public.intake_sessions where referral_code = $1", [`e2e-notice-${run}`]);
     expect(rows[0].n).toBe(2);
