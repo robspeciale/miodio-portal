@@ -3,7 +3,7 @@
 // acceptance words, and the one signed text with its fingerprint.
 import { describe, expect, it } from "vitest";
 import {
-  TERMS_VERSION, acceptanceText, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
+  TERMS_VERSION, acceptanceText, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
   type ProposalFacts,
 } from "@/lib/agreements/proposal-docs";
 
@@ -81,5 +81,14 @@ describe("the signed text", () => {
   it("dates by New York time", () => {
     // 03:00 UTC on Dec 14 is still Dec 13 in New York.
     expect(todayInNewYork(new Date("2026-12-14T03:00:00Z"))).toBe("2026-12-13");
+  });
+
+  it("gives a saved moment its New York day, in winter and in summer", () => {
+    // 7:40 PM on Jan 1 in Florida is saved as Jan 2, 00:40 UTC.
+    expect(dayInNewYork("2027-01-02T00:40:46.123+00:00")).toBe("2027-01-01");
+    expect(dayInNewYork("2027-01-01T20:00:00Z")).toBe("2027-01-01");
+    // Summer time is an hour closer to UTC.
+    expect(dayInNewYork("2027-07-02T03:59:00Z")).toBe("2027-07-01");
+    expect(dayInNewYork("2027-07-02T04:00:00Z")).toBe("2027-07-02");
   });
 });

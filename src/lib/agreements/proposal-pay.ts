@@ -128,6 +128,9 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
       // We pick the payment methods ourselves (above), so Stripe's Managed
       // Payments stays off for this page.
       managed_payments: { enabled: false },
+      // Stripe's Link wallet comes along with cards and adds Bank and Klarna
+      // to the page. The card price includes the card fee, so Link is hidden.
+      ...(args.method === "card" ? { wallet_options: { link: { display: "never" as const } } } : {}),
       // MioDio's look on Stripe's page (Stripe has no Geist; Inter is closest).
       branding_settings: {
         display_name: "MioDio LLC", button_color: "#0A84FF", background_color: "#FFFFFF", border_style: "rounded",
