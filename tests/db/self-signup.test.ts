@@ -65,6 +65,31 @@ describe.skipIf(!ADMIN_URL)("open sign-up", () => {
     }, `${person({ company: "Typed Co" })}
         insert into public.intake_sessions (email, status) values ('new.person@example.test', 'finished');`));
 
+  // What the portal greets them with ("Welcome, Pat").
+  const savedName = (q: Query) => q("select display_name from public.profiles where user_id = $1", [NEW_USER]);
+  const book = (name: string) => `
+    insert into public.bookings (cal_booking_uid, booking_type, starts_at, ends_at, attendee_name, attendee_email)
+    values ('signup-name', 'clarity_remote', now() + interval '2 days', now() + interval '2 days 1 hour', '${name}', 'new.person@example.test');`;
+
+  it("with a call already booked, still saves the name Google gave", () =>
+    server(async (q) => {
+      await create(q);
+      expect(await savedName(q)).toEqual([{ display_name: "Pat Rivera" }]);
+    }, person({ full_name: " Pat Rivera " }) + book("P. Rivera")));
+
+  it("with a call already booked and no name on the account, saves the name they booked with", () =>
+    server(async (q) => {
+      await create(q);
+      expect(await savedName(q)).toEqual([{ display_name: "Lena Lead" }]);
+    }, person({}) + book("Lena Lead")));
+
+  it("never replaces a name the person already chose", () =>
+    server(async (q) => {
+      await create(q);
+      expect(await savedName(q)).toEqual([{ display_name: "Patty" }]);
+    }, `${person({ full_name: "Pat Rivera" })} ${book("P. Rivera")}
+        insert into public.profiles (user_id, display_name) values ('${NEW_USER}', 'Patty');`));
+
   it("does nothing for unconfirmed addresses, team members, or people already in a company", () =>
     server(async (q) => {
       expect(await create(q)).toBeNull();
