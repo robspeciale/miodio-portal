@@ -337,12 +337,16 @@ as $$
    where e.delete_after is not null or (w.ended is not null and not private.has_active_plan(o.id))
 $$;
 
--- People who belong to a client on hold (their own rows are held too).
+-- People who belong to a client on hold, and partners on hold themselves
+-- (their own rows are held too).
 create function private.retention_held_users() returns setof uuid
 language sql stable security definer set search_path = ''
 as $$
   select m.user_id from public.org_members m join public.retention_holds h on h.org_id = m.org_id
    where m.user_id is not null
+  union
+  select r.user_id from public.referrers r join public.retention_holds h on h.referrer_id = r.id
+   where r.user_id is not null
 $$;
 revoke all on function private.has_active_plan(uuid), private.retention_work_end(uuid), private.retention_last_payment(uuid),
   private.retention_tax_year(uuid), private.retention_login_due(), private.retention_held_users()
@@ -408,6 +412,14 @@ begin
    where d.due_at <= v_now + interval '30 days' and not d.early
      and not private.retention_is_held(d.org_id, 'saved_logins')
   on conflict do nothing;
+
+  -- A warning that has not gone out yet (an email that failed, say) starts
+  -- its 30 days again today, so a late warning never shortens them. An early
+  -- deletion keeps the day the client asked for.
+  update public.retention_notices n
+     set delete_after = v_now + interval '30 days'
+   where n.status = 'pending' and n.sent_at is null and not n.early
+     and n.delete_after < v_now + interval '30 days';
 
   return query
     select n.id, n.org_id, n.org_name, n.class, n.due_at, n.delete_after,

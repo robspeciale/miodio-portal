@@ -110,6 +110,10 @@ describe.skipIf(!ADMIN_URL)("keeping rules", () => {
       expect(await left("")).toEqual({ audit: 0, vault: 0, views: 0, proof: 0 });
       expect(await left(`insert into public.retention_holds (org_id, reason) values ('${ORG.A}', 'Dispute open');`))
         .toEqual({ audit: 1, vault: 1, views: 1, proof: 1 });
+      // A partner on hold by themselves: no company, so only their own proof is held.
+      expect(await left(`insert into public.referrers (id, type, user_id, brand_name) values ('${id(61)}', 'partner', '${U.ownerA}', 'P');
+        insert into public.retention_holds (referrer_id, reason) values ('${id(61)}', 'Dispute open');`))
+        .toEqual({ audit: 0, vault: 0, views: 0, proof: 1 });
     });
   });
 
@@ -174,6 +178,18 @@ describe.skipIf(!ADMIN_URL)("keeping rules", () => {
       expect(r.gone).toEqual(["all", "bots"]);
       expect(r.afterwards).toEqual(["site done"]);
       expect(r.again).toEqual(["site done"]);
+    });
+
+    it("a warning that could not go out for a while still gives the full 30 days", async () => {
+      // The email failed for 29 days. The next run must name a new day, not tomorrow.
+      const daysLeft = (early: boolean) => as("server", "aal1", async (q) => {
+        await q("select * from public.retention_due()");
+        await q(`update public.retention_notices set noticed_at = now() - interval '29 days', delete_after = now() + interval '1 day', early = ${early}`);
+        const r = await q("select round(extract(epoch from delete_after - now()) / 86400)::int as n from public.retention_due() where action = 'notice'");
+        return r.map((x) => x.n);
+      }, SETUP);
+      expect(await daysLeft(false)).toEqual([30]);
+      expect(await daysLeft(true)).toEqual([1]);   // an early deletion keeps the day that was asked for
     });
 
     it("the warning is cancelled when work starts again or a hold is set; paused deletes nothing", async () => {
