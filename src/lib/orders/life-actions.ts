@@ -22,10 +22,14 @@ const seen = (form: FormData) => ({
   p_seen: form.get("seen") === "after" ? "after" : "before", p_refund: Number(form.get("refund")) || 0,
 });
 
+// Only a cancellation before work starts can mean a refund, so only that one
+// needs Stripe. The database answers "changed" if the form names the wrong one.
+const needsStripe = (form: FormData) => seen(form).p_seen === "before" && !isBillingConfigured();
+
 export async function cancelMyOrder(_prev: CancelState, form: FormData): Promise<CancelState> {
   const link = String(form.get("link") ?? "");
   const keys = await sessionKeys(link);
-  if (!keys || !isBillingConfigured()) return { error: "failed" };
+  if (!keys || needsStripe(form)) return { error: "failed" };
   const db = createAdminClient();
   const who = await visitor();
   const { data, error } = await db.rpc("order_page_cancel", {
@@ -81,7 +85,7 @@ export async function cancelInWriting(form: FormData) {
   const quote = form.get("quote");
   if (!isUuid(quote)) return;
   if (form.get("sure") !== "yes") back(quote, "error=invalid");
-  if (!isBillingConfigured()) back(quote, "error=notConfigured");
+  if (needsStripe(form)) back(quote, "error=notConfigured");
   const { supabase } = await getAuth();
   const { data, error } = await supabase.rpc("order_cancel_in_writing", { p_quote: quote, ...seen(form) });
   if (error) return back(quote, `error=${error.code === "55000" ? "orderClearing" : errorFor(error)}`);
