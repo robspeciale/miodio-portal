@@ -161,6 +161,17 @@ describe("holding a Strategy Session", () => {
     expect(paid.deps.store.hold).not.toHaveBeenCalled();
   });
 
+  it("a bank payment on its way is not called booked, and is not asked for again", async () => {
+    const { deps } = setup({ current: held });
+    deps.payUrl.mockRejectedValue(new Error("notPayable"));
+    deps.letGo.mockResolvedValue(false);
+    const out = await holdSession(input, deps);
+    expect(out).toMatchObject({ status: "booked", startsAt: T1 });
+    expect((out as { reply: string }).reply).toContain("up to 4 business days");
+    expect((out as { reply: string }).reply).not.toMatch(/paid and booked/);
+    expect(deps.store.hold).not.toHaveBeenCalled();
+  });
+
   it("a paid session is never sold twice", async () => {
     const { deps } = setup({ current: { ...held, paid: true } });
     expect(await holdSession(input, deps)).toMatchObject({ status: "booked", startsAt: T1 });

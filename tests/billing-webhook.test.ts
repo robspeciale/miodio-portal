@@ -77,8 +77,9 @@ describe("signature and replay", () => {
 });
 
 describe("Strategy Session Checkout", () => {
-  it("the session is cards only, ends in about 30 minutes, carries the booking id and makes no Stripe invoice", async () => {
+  it("a session less than a week away is cards only, ends in about 30 minutes, carries the booking id and makes no Stripe invoice", async () => {
     const w = fakeDeps();
+    w.db.bookings[0].starts_at = "2027-01-06T15:00:00.000Z"; // 5 days away
     const url = await startClarityCheckout(w.deps, BOOKING_ID, "https://app.example.test");
     expect(url).toMatch(/^https:\/\//);
     const body = w.stripe.requests.find((r) => r.path === "/v1/checkout/sessions" && r.method === "POST")!.body;
@@ -165,6 +166,92 @@ describe("Strategy Session Checkout", () => {
     w.db.bookings[0].stripe_checkout_session_id = "cs_new";
     await send(w, delivery("checkout.session.expired", { id: "cs_old", object: "checkout.session", metadata: { booking_id: BOOKING_ID } }));
     expect(w.db.bookings[0].status).toBe("held");
+  });
+});
+
+// A bank (ACH) payment completes the Checkout at once, but the money takes up
+// to 4 business days and can still fail (Rob, 2027-01-01: hold the time meanwhile).
+describe("paying a Strategy Session by bank", () => {
+  // A bank payment Stripe has accepted, still on its way.
+  const onItsWay = (w: ReturnType<typeof fakeDeps>) => {
+    w.stripe.state.paymentIntents.set("pi_bank", { status: "processing", type: "us_bank_account" });
+    w.stripe.state.lineItems = [{ id: "li_1", object: "item", description: "Strategy Session", amount_total: 49_700, price: null, quantity: 1 }];
+    const session = {
+      id: "cs_bank", object: "checkout.session", status: "complete", payment_status: "unpaid", amount_total: 49_700,
+      metadata: { booking_id: BOOKING_ID, kind: "clarity_session" }, invoice: null, payment_intent: "pi_bank" as unknown, customer: null,
+    };
+    w.stripe.sessions.set("cs_bank", session);
+    Object.assign(w.db.bookings[0], { stripe_checkout_session_id: "cs_bank", hold_expires_at: "2027-01-01T12:31:00.000Z" });
+    w.now.value = new Date("2027-01-04T12:00:00.000Z"); // days later
+    return session;
+  };
+  const bodyOf = (w: ReturnType<typeof fakeDeps>) => w.stripe.requests.find((r) => r.path === "/v1/checkout/sessions" && r.method === "POST")!.body;
+
+  it("is offered next to cards when the session is still a week away after the payment page closes", async () => {
+    const w = fakeDeps(); // now: January 1, 12:00; the page closes at 12:31
+    w.db.bookings[0].starts_at = "2027-01-08T12:31:00.000Z";
+    await startClarityCheckout(w.deps, BOOKING_ID, "https://x.test");
+    expect(bodyOf(w)["allowed_payment_method_types[0]"]).toBe("card");
+    expect(bodyOf(w)["allowed_payment_method_types[1]"]).toBe("us_bank_account");
+    // Typing in account numbers would add days of checking: bank sign-in only.
+    expect(bodyOf(w)["payment_method_options[us_bank_account][verification_method]"]).toBe("instant");
+    // Link would still add Klarna.
+    expect(bodyOf(w)["wallet_options[link][display]"]).toBe("never");
+    // The page after paying must not promise a confirmed session.
+    expect(bodyOf(w).success_url).toBe("https://x.test/pay/submitted");
+  });
+
+  it("is not offered a minute short of that", async () => {
+    const w = fakeDeps();
+    w.db.bookings[0].starts_at = "2027-01-08T12:30:00.000Z";
+    await startClarityCheckout(w.deps, BOOKING_ID, "https://x.test");
+    expect(bodyOf(w)["allowed_payment_method_types[1]"]).toBeUndefined();
+    expect(bodyOf(w).success_url).toBe("https://x.test/pay/done");
+  });
+
+  it("keeps the time held, unconfirmed, while the money is on its way", async () => {
+    const w = fakeDeps();
+    await send(w, delivery("checkout.session.completed", onItsWay(w)));
+    expect(await releaseExpiredHolds(w.deps)).toEqual({ released: 0, confirmed: 0 });
+    expect(w.db.bookings[0]).toMatchObject({ status: "held", paid_at: null });
+    expect(w.calls).toEqual({ confirm: [], decline: [] });
+    expect(w.db.payments).toHaveLength(0);
+  });
+
+  it("books the session when the money arrives, recorded as a bank payment", async () => {
+    const w = fakeDeps();
+    const session = onItsWay(w);
+    w.stripe.state.paymentIntents.set("pi_bank", { status: "succeeded", type: "us_bank_account" });
+    await send(w, delivery("checkout.session.async_payment_succeeded", { ...session, payment_status: "paid" }));
+    expect(w.db.bookings[0].status).toBe("confirmed");
+    expect(w.calls.confirm).toEqual(["calUid1"]);
+    expect(w.db.payments).toHaveLength(1);
+    expect(w.db.payments[0]).toMatchObject({ method: "us_bank_account", status: "succeeded", amount_cents: 49_700 });
+    expect(w.db.credits).toHaveLength(1);
+  });
+
+  it("frees the time and tells the visitor when the bank payment fails", async () => {
+    const w = fakeDeps();
+    await send(w, delivery("checkout.session.async_payment_failed", onItsWay(w)));
+    expect(w.db.bookings[0].status).toBe("released");
+    expect(w.calls.decline).toEqual(["calUid1"]);
+    expect(w.emails).toEqual([expect.objectContaining({ to: "pat@example.test", subject: "Your bank payment did not go through" })]);
+  });
+
+  it("an older page's failed payment does not free a time with a newer page", async () => {
+    const w = fakeDeps();
+    const session = onItsWay(w);
+    w.db.bookings[0].stripe_checkout_session_id = "cs_new";
+    await send(w, delivery("checkout.session.async_payment_failed", session));
+    expect(w.db.bookings[0].status).toBe("held");
+  });
+
+  it("the hold job frees the time when Stripe's message about the failure never came", async () => {
+    const w = fakeDeps();
+    const session = onItsWay(w);
+    session.payment_intent = { id: "pi_bank", object: "payment_intent", status: "requires_payment_method" };
+    expect(await releaseExpiredHolds(w.deps)).toEqual({ released: 1, confirmed: 0 });
+    expect(w.db.bookings[0].status).toBe("released");
   });
 });
 

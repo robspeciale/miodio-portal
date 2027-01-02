@@ -86,7 +86,10 @@ export async function holdSession(input: SessionRequest & { userId: string }, de
       console.error("session payment page failed", code(error)); // the hold ran out: hold it again below
     }
     try {
-      if (!(await deps.letGo(before.bookingId))) return booked(before.starts);
+      // Paid just now, or by bank and still on its way: the time stays theirs.
+      if (!(await deps.letGo(before.bookingId))) {
+        return { status: "booked", startsAt: before.starts, reply: `You've already sent your payment for ${words(before.starts)}, and that time is saved for you. The invitation goes to ${before.email} once the payment is confirmed: right away for a card, up to 4 business days for a bank payment.` };
+      }
     } catch (error) {
       console.error("letting go of a session failed", code(error));
       return answer("unsure", NO_PAGE, await calendar.sessionTimes());

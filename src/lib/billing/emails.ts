@@ -3,6 +3,8 @@
 //
 //   releasedEmail   an unpaid Strategy Session hold ended: a link to pick a
 //                   time again (flow 2, step 7)
+//   bankFailedEmail the bank payment for a Strategy Session did not go
+//                   through: the same link
 //   onsiteLinkEmail an on-site Strategy Session was approved: the link to pay
 //                   (flow 2, step 8; the link is good for 24 hours)
 // Like every email, they never carry private content: no amounts of other
@@ -33,6 +35,9 @@ function build(to: string, subject: string, line: string, button: string, url: s
 
 export const releasedEmail = (to: string, bookingId: string) =>
   build(to, t("released.subject"), t("released.body"), t("released.button"), bookingPageUrl(), `released-${bookingId}`);
+
+export const bankFailedEmail = (to: string, bookingId: string) =>
+  build(to, t("bankFailed.subject"), t("bankFailed.body"), t("bankFailed.button"), bookingPageUrl(), `bank-failed-${bookingId}`);
 
 export const onsiteLinkEmail = (to: string, bookingId: string, payUrl: string) =>
   build(to, t("onsite.subject"), t("onsite.body"), t("onsite.button"), payUrl, `onsite-${bookingId}`);
