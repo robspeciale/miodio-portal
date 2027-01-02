@@ -2883,7 +2883,7 @@
     }
   },
   "newWork": {
-    "nav": "New work",
+    "nav": "Order something new",
     "status": {
       "interviewing": "In progress",
       "submitted": "Sent to the team",
@@ -4933,6 +4933,118 @@
       "zoom": "Zoom",
       "use": "Use this photo",
       "cancel": "Cancel"
+    }
+  },
+  "orderNew": {
+    "title": "Order something new",
+    "summary": "Pick from the price list, or tell our AI assistant what you need and it puts the order together for you.",
+    "homeTitle": "Need something new?",
+    "homeText": "Tell us what you'd like to hand over or fix next. You always see the price before you decide.",
+    "chat": {
+      "title": "Ask the AI assistant",
+      "intro": "It knows your company and what we've built for you. Tell it what you'd like to hand over or fix.",
+      "placeholder": "For example: I want every new lead to get a text back right away",
+      "label": "Your message",
+      "send": "Send",
+      "thinking": "Thinking…",
+      "you": "You",
+      "ai": "AI assistant",
+      "new": "Start a new chat",
+      "updated": "Your order is updated.",
+      "see": "See your order",
+      "paused": "The AI assistant is resting right now. Pick from the price list, or talk to a person: your message is saved."
+    },
+    "list": {
+      "title": "Price list",
+      "intro": "These are the prices you pay. Anything else, we price for you first.",
+      "each": "each",
+      "less": "One less: {name}",
+      "more": "One more: {name}",
+      "other": "Something that isn't on the list",
+      "otherPlaceholder": "Describe it in a few words",
+      "add": "Add to my order",
+      "groups": {
+        "command_center": "MioDio Command Center",
+        "ai_fibers": "AI Fibers",
+        "custom_software": "Custom Software",
+        "support": "Small changes",
+        "care_plan": "Care plans"
+      }
+    },
+    "order": {
+      "title": "Your order",
+      "empty": "Nothing in your order yet. Pick from the price list, or ask the AI assistant.",
+      "total": "Total",
+      "half": "Pay it all now, or {half} now and the rest before we hand it over.",
+      "toPrice": "To be priced",
+      "remove": "Remove {name}",
+      "needsPrice": "The team prices this one first",
+      "clear": "Clear my order",
+      "review": "Review and sign",
+      "details": "For your agreement",
+      "detailsHint": "Next, you read your proposal, sign it, and choose how to pay. Nothing is charged before that.",
+      "sendIntro": "You don't pay anything until you've seen the price and said yes.",
+      "send": "Send to the team for a price",
+      "sending": "Sending…",
+      "name": "Your full name",
+      "jobTitle": "Your title",
+      "company": "Company's legal name",
+      "entity": "Type of company",
+      "entityPlaceholder": "For example: a Florida limited liability company",
+      "address": "Company address",
+      "sent": "Sent. The team has your order and will email you a price.",
+      "changed": "A price changed while you were looking at it. Please check your order once more."
+    },
+    "person": {
+      "title": "Talk to a person",
+      "intro": "The team gets a summary of your chat, so you don't have to explain it again.",
+      "call": "Book a free call",
+      "message": "Send a message",
+      "loading": "Looking for open times…",
+      "noTimes": "There are no open times to show right now. Send a message and the team will find you one.",
+      "pick": "Pick a time",
+      "book": "Book this time",
+      "booking": "Booking…",
+      "label": "What would you like to ask?",
+      "summaryNote": "A short summary of your chat is added to your message.",
+      "send": "Send to the team",
+      "sent": "Sent. The team answers under Messages.",
+      "open": "Open the conversation",
+      "subject": "A question about a new order"
+    },
+    "plans": {
+      "intro": "Ongoing help, billed every month. You can change or cancel it in Billing. If you cancel, it stops at the end of the month you've paid for.",
+      "month": "{price} a month",
+      "free": "Your first month is free.",
+      "choose": "Choose this plan",
+      "how": "How would you like to pay?",
+      "bank": "Bank account: {price} a month (lowest price)",
+      "card": "Card: {price} a month",
+      "saved": "If you already have a saved way to pay, we use that one.",
+      "start": "Start this plan",
+      "starting": "Starting…",
+      "cancel": "Not now",
+      "started": "Your plan is set up. Add or check your way to pay in Billing.",
+      "billing": "Open Billing",
+      "has": "You have a care plan. Change or cancel it in Billing.",
+      "ownerOnly": "Your company's Owner can start a care plan."
+    },
+    "chats": {
+      "title": "Your chats",
+      "intro": "Every chat you've had with us, also from before you had a login.",
+      "continue": "Continue this chat",
+      "back": "Order something new",
+      "notFound": "This chat was not found."
+    },
+    "requests": "Your earlier requests",
+    "errors": {
+      "notAllowed": "Only your company's Owners and Members can do this.",
+      "tooMany": "That's a lot at once. Please wait a few minutes and try again.",
+      "invalid": "Please check what you filled in and try again.",
+      "details": "Please fill in every field: your agreement needs them.",
+      "unavailable": "We couldn't open your agreement just now, and nothing was charged. Please try again in a minute.",
+      "failed": "That didn't work, and nothing was charged. Please try again in a moment.",
+      "hasPlan": "You already have a care plan. Change it in Billing."
     }
   },
   "orders": {

@@ -27,7 +27,6 @@
 import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
-import { getCurrentOrg } from "@/lib/client/queries";
 import { isUuid } from "@/lib/team/queries";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { interviewTurn } from "./interview";
@@ -35,6 +34,7 @@ import { draftQuote, draftQuoteByHand } from "./quote-draft";
 import { realInterviewDeps, realQuoteDraftDeps, scopeOf, startRequest, submitRequest } from "./store";
 import type { Scope } from "./format";
 import { NOTICES, type Notice } from "./notices";
+import { requester } from "./requester";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const MAX_MESSAGE = 2000;
@@ -42,16 +42,6 @@ const MAX_MESSAGE = 2000;
 // Back to a page with a message. redirect() ends the action here.
 function go(path: string, notice?: Notice): never {
   redirect(notice && NOTICES.includes(notice) ? `${path}?notice=${notice}` : path);
-}
-
-// The signed-in client who may request new work for their company, or null.
-async function requester(): Promise<{ userId: string; orgId: string } | null> {
-  const { claims, state } = await getAuth();
-  const userId = typeof claims?.sub === "string" ? claims.sub : null;
-  if (!userId || state.staffRole || state.viewingAs) return null;
-  const org = await getCurrentOrg();
-  if (!org || !(await can("newwork.request", org.id))) return null;
-  return { userId, orgId: org.id };
 }
 
 // Form: message (the client's description of the need).

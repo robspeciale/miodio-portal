@@ -9,6 +9,7 @@ import {
   getCounts, getCurrentOrg, getDisplayName, getLatestUpdates, getRecentFiles, listProjects, type Project,
 } from "@/lib/client/queries";
 import { getMyCall, getMyPlan } from "@/lib/client/plan";
+import { can } from "@/lib/auth/permissions";
 import { shortDate } from "@/lib/client/format";
 import {
   Card, CountPill, FileList, MilestoneTimeline, MoreLink, StatusPill, StepProgress, UpdatesFeed,
@@ -30,6 +31,7 @@ function leadProject(projects: Project[]) {
 export default async function HomePage() {
   const { email } = await guardPage("/home");
   const t = await getTranslations("client.home");
+  const o = await getTranslations("orderNew");
   const format = await getFormatter();
 
   const [org, displayName] = await Promise.all([getCurrentOrg(), getDisplayName()]);
@@ -58,9 +60,9 @@ export default async function HomePage() {
     );
   }
 
-  const [counts, projects, updates, files, plan, call] = await Promise.all([
+  const [counts, projects, updates, files, plan, call, mayOrder] = await Promise.all([
     getCounts(org.id), listProjects(org.id), getLatestUpdates(org.id, 10), getRecentFiles(org.id, 5),
-    getMyPlan(org.id), getMyCall(org.id),
+    getMyPlan(org.id), getMyCall(org.id), can("newwork.request", org.id),
   ]);
   const lead = leadProject(projects);
   const others = projects.filter((p) => p !== lead && p.status !== "done");
@@ -184,6 +186,13 @@ export default async function HomePage() {
         </div>
 
         <div className="flex min-w-0 flex-col gap-5 lg:gap-6">
+          {/* "Order something new", always in sight on the dashboard. */}
+          {mayOrder && (
+            <Card title={o("homeTitle")}>
+              <p className="text-ink-2">{o("homeText")}</p>
+              <Link href="/new-work" className="mt-4 inline-flex min-h-11 items-center rounded-xl bg-blue px-4 text-sm font-medium text-white hover:opacity-90">{o("title")}</Link>
+            </Card>
+          )}
           {/* Their coming call, with the video link and a way to change it. */}
           {call && (
             <Card title={t("call")}>

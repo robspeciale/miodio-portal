@@ -98,6 +98,9 @@ export type ChatDeps = {
   shop?: () => Promise<Shop | null>;
   owned?: (orgId: string) => Promise<string[]>; // what this customer already bought from us (catalog keys)
   openTimes: () => Promise<string[] | null>; // Clarity Call times to show (null: calendar not available)
+  // The chat on the portal's order page (src/lib/orders/portal.ts): a signed-in
+  // customer's company, and what we already know about them.
+  customer?: { orgId: string; about: string };
   now?: () => Date;
 };
 
@@ -134,8 +137,12 @@ export function toMessages(entries: TranscriptEntry[]): AiMessage[] {
 // What the visitor has on screen besides the words, so the AI does not show
 // the same plan twice, offer times after one is booked, or invite the visitor
 // to pick a time when the page has none to show.
-function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean, canOrder: boolean): string | null {
+function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean, canOrder: boolean, customer?: ChatDeps["customer"]): string | null {
   const portal = (text: string) => `(Note from the MioDio portal, not from the visitor: ${text})`;
+  if (customer) {
+    const seen = session.transcript.some((e) => e.order) ? "Their order is on their screen already. Send \"order\" again only if it changes." : "";
+    return portal(`this is not a website visitor but an existing customer, signed in to their own MioDio portal on the page "Order something new". Talk to them as someone you know, and never ask for what is written here. ${customer.about} They don't need a free Clarity Call to order, so don't steer them to one. When you send "order", it appears beside the chat with its prices, and they can review and buy it there right away. Also on the page: the price list, the care plans (they start those there, never in "order"), and a "Talk to a person" button for a free call or a message to the team. Point them to that button when they want a person or you can't help. ${seen}`.trim());
+  }
   if (session.paid_session_at) {
     return portal("their Strategy Session is paid, booked and confirmed. Do not offer times or payment again. Answer what they ask, briefly.");
   }
@@ -209,9 +216,11 @@ export async function chatTurn(
   if (input.intakeSessionId) {
     session = await store.loadSession(input.intakeSessionId);
     if (!session || session.user_id !== input.userId) return { notFound: true };
+    // On the order page, only the chats of the company they are ordering for.
+    if (deps.customer && session.org_id !== deps.customer.orgId) return { notFound: true };
   } else {
     const id = await store.startSession(input.userId, input.referralCode, input.trafficSource);
-    session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false };
+    session = { id, user_id: input.userId, org_id: deps.customer?.orgId ?? null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false };
   }
   const visitor: TranscriptEntry = { role: "user", text: input.message, at: now() };
   const base: TurnChanges = {
@@ -243,7 +252,8 @@ export async function chatTurn(
   if (session.chat_mode === "scripted") return scripted();
   // The open times are looked up BEFORE the AI answers, so its words always
   // match what the page shows under them. Nothing to look up once it is booked.
-  const booked = !!session.review_starts_at || !!session.paid_session_at;
+  // (A customer can order all the same, also with a call coming up.)
+  const booked = !deps.customer && (!!session.review_starts_at || !!session.paid_session_at);
   const [rules, open, shop] = await Promise.all([rulesSoon, booked ? [] : openSoon, booked ? null : shopSoon]);
   if (!rules) return scripted();
   const times = open ?? [];
@@ -280,7 +290,7 @@ export async function chatTurn(
   //    Otherwise ask the AI, with a reminder about length when it is time.
   const card = session.transcript.findLast((e) => e.soFar)?.soFar ?? null;
   const asked = askedNote(session.transcript.filter((e) => e.role === "assistant").map((e) => e.text));
-  const note = [paceNote(visitorMessages), asked, shownNote(session, times.length > 0, canPay, list.length > 0), card && soFarNote(card)].filter(Boolean).join("\n") || null;
+  const note = [paceNote(visitorMessages), asked, shownNote(session, times.length > 0, canPay, list.length > 0, deps.customer), card && soFarNote(card)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",

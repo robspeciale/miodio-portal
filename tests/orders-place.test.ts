@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { chatTurn, type SessionRow, type TranscriptEntry } from "@/lib/intake/chat";
+import { chatTurn, type ChatDeps, type SessionRow, type TranscriptEntry } from "@/lib/intake/chat";
 import type { Shop } from "@/lib/intake/checkout";
 import { orderFromChat, type ChatOrderDeps } from "@/lib/intake/order";
 import type { OfferInfo } from "@/lib/intake/format";
@@ -91,7 +91,7 @@ describe("the order in a chat reply", () => {
     { key: "ai_fibers", name: "AI Fibers", description: null, pricing: "quoted", priceCents: null, allowedCents: [] },
   ];
   const SHOP: Shop = { canBuy: true, buyable: [{ key: "mcc_starter", depositPercent: 50 }], minutes: { remote: 90, onsite: 180 }, times: { remote: [], onsite: [] }, list: LIST };
-  const turn = async (answers: { text: string; data: object }[], { shop = SHOP as Shop | null, session = row(null) } = {}) => {
+  const turn = async (answers: { text: string; data: object }[], { shop = SHOP as Shop | null, session = row(null), customer = undefined as ChatDeps["customer"] } = {}) => {
     const asked: { instructions: string; messages: string }[] = [];
     let saved: TranscriptEntry[] = [];
     const result = await chatTurn({ intakeSessionId: SESSION, message: "Yes please", answers: null, budget: null, recommendations: null, referralCode: null, trafficSource: null, turnstileToken: "t", userId: "user-1" }, {
@@ -102,7 +102,7 @@ describe("the order in a chat reply", () => {
         const a = answers[Math.min(asked.length, answers.length) - 1];
         return { text: `${a.text}\n\`\`\`json\n${JSON.stringify(a.data)}\n\`\`\`` } as never;
       },
-      scheduleBrief: vi.fn(), openTimes: async () => [NOW], shop: async () => shop,
+      scheduleBrief: vi.fn(), openTimes: async () => [NOW], shop: async () => shop, customer,
     });
     return { result, asked, saved };
   };
@@ -132,5 +132,18 @@ describe("the order in a chat reply", () => {
     const { asked, result } = await turn([{ text: "Here is your plan.", data: { plan: PLAN, order: DRAFT } }], { shop: null });
     expect(asked[0].instructions).not.toContain("PRICE LIST");
     expect(result).not.toHaveProperty("checkout");
+  });
+
+  it("in the portal, the AI knows the customer, doesn't push the free call, and sticks to their company", async () => {
+    const customer = { orgId: "org-1", about: "They are Ana at Diaz Plumbing." };
+    // With a call booked they can still order.
+    const mine = row(null, { org_id: "org-1", review_starts_at: NOW });
+    const { asked, saved } = await turn([{ text: "Here it is.", data: { order: DRAFT } }], { customer, session: mine });
+    expect(asked[0].messages).toContain("They are Ana at Diaz Plumbing.");
+    expect(asked[0].messages).not.toContain("free Clarity Call first");
+    expect(saved[1].order).toEqual(DRAFT);
+    const other = await turn([{ text: "x", data: {} }], { customer, session: row(null, { org_id: "org-2" }) });
+    expect(other.result).toEqual({ notFound: true });
+    expect(other.asked).toHaveLength(0);
   });
 });

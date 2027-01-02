@@ -24,6 +24,8 @@ export const LIMITS = {
   intake_session: { limit: 10, windowSeconds: 3600 }, // 10 Strategy Session times held per hour per IP (/api/intake/session)
   intake_buy: { limit: 10, windowSeconds: 3600 }, // 10 "sign and pay" links per hour per IP (/api/intake/buy)
   intake_order: { limit: 20, windowSeconds: 3600 }, // 20 orders sent per hour per IP (/api/intake/order)
+  portal_chat: { limit: 40, windowSeconds: 600 }, // 40 messages per 10 minutes per person (the portal's order chat)
+  portal_order: { limit: 20, windowSeconds: 3600 }, // 20 orders, calls and messages per hour per person (the portal's order page)
   intake_contact: { limit: 10, windowSeconds: 3600 }, // 10 "get in touch with me" per hour per IP (/api/intake/contact)
   toolkit_click: { limit: 30, windowSeconds: 600 }, // 30 counted toolkit clicks per 10 minutes per IP (/api/toolkit/open)
   referral_click: { limit: 20, windowSeconds: 600 }, // 20 referral visits per 10 minutes per IP (/api/referrals/click, /r/<code>)
