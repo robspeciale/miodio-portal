@@ -37,11 +37,11 @@ const PAUSED: RunAiJobResult = { paused: true, reason: "cap" };
 
 const request = (over: Partial<RequestRow> = {}): RequestRow => ({
   id: "req-1", org_id: "org-a", requested_by: "user-1", status: "interviewing", mode: "ai",
-  transcript: [], scope: {}, ai_conversation_id: null, quote_id: null, ...over,
+  transcript: [], scope: {}, ai_conversation_id: null, quote_id: null, created_at: "2027-01-02T12:00:00Z", ...over,
 });
 
 // A pretend store that records what was saved.
-function store(row: RequestRow | null, prompt: string | null = "RULES", agreed = true) {
+function store(row: RequestRow | null, prompt: string | null = "RULES", agreedAt: string | null = "2027-01-01T12:00:00Z") {
   const saved: TurnChanges[] = [];
   const audits: string[] = [];
   const quotes: { draft: QuoteDraftInput; conversationId: string | null }[] = [];
@@ -54,7 +54,8 @@ function store(row: RequestRow | null, prompt: string | null = "RULES", agreed =
     audit: async (action) => { audits.push(action); },
     createQuote: async (_id, _staff, draft, conversationId) => { quotes.push({ draft, conversationId }); return "quote-1"; },
     markPaused: async (id) => { paused.push(id); },
-    agreedToAi: async () => agreed,
+    // As in the database: only an agreement from before the request counts.
+    agreedToAi: async (_user, by) => agreedAt !== null && agreedAt <= by,
   };
   return { s, saved, audits, quotes, paused };
 }
@@ -200,9 +201,12 @@ describe("quote draft", () => {
     expect(JSON.stringify(st.quotes)).not.toMatch(/price/i);
   });
 
-  it("a client who used the form without agreeing to the AI: drafted from their own words, no AI", async () => {
+  it.each([
+    ["never agreed to the AI", null],
+    ["agreed only after this request", "2027-01-03T12:00:00Z"],
+  ])("a client who used the form and %s: drafted from their own words, no AI", async (_when, agreedAt) => {
     const ai = runAi();
-    const st = store({ ...sent, mode: "form" }, "RULES", false);
+    const st = store({ ...sent, mode: "form" }, "RULES", agreedAt);
     expect(await draftQuote(input, { store: st.s, runAi: ai })).toEqual({ quoteId: "quote-1" });
     expect(st.quotes[0].draft).toMatchObject({ source: "staff", scope: "Task: Copy orders" });
     expect(ai).not.toHaveBeenCalled();

@@ -32,7 +32,7 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
   return {
     async loadRequest(id) {
       const row = check(await db.from("new_work_requests")
-        .select("id, org_id, requested_by, status, mode, transcript, scope, ai_conversation_id, quote_id")
+        .select("id, org_id, requested_by, status, mode, transcript, scope, ai_conversation_id, quote_id, created_at")
         .eq("id", id).maybeSingle()) as (Omit<RequestRow, "transcript" | "scope"> & { transcript: unknown; scope: unknown }) | null;
       return row ? { ...row, transcript: transcript(row.transcript), scope: scopeOf(row.scope) } : null;
     },
@@ -64,9 +64,10 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
     async markPaused(requestId, staffId) {
       check(await db.rpc("new_work_mark_paused", { p_request: requestId, p_staff: staffId }));
     },
-    async agreedToAi(userId) {
+    async agreedToAi(userId, by) {
       if (!userId) return false;
-      return check(await db.from("ai_notice_agreements").select("user_id").eq("user_id", userId).maybeSingle()) !== null;
+      return check(await db.from("ai_notice_agreements").select("user_id")
+        .eq("user_id", userId).lte("agreed_at", by).maybeSingle()) !== null;
     },
     async audit(action, orgId, targetId, summary, details) {
       check(await db.rpc("log_audit_event", {
