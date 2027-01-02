@@ -23,6 +23,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -148,6 +149,7 @@ describe.skipIf(!SUPABASE_URL)("profile photos, end to end in a browser", () => 
     for (const p of Object.values(people)) {
       const { data, error } = await admin.auth.admin.createUser({ email: p.email, password: PASSWORD, email_confirm: true });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       p.id = data.user.id;
     }
     const add = async (sql: string, values: unknown[]) => (await db.query(sql, values)).rows[0]?.id as string;

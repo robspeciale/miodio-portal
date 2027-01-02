@@ -26,6 +26,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -91,6 +92,7 @@ describe.skipIf(!SUPABASE_URL)("account security, end to end", () => {
       email: address(who), password: PASSWORD, email_confirm: true, user_metadata: { password_set: true },
     });
     if (error) throw error;
+    await acceptTerms(admin, data.user.id);
     ids[who] = data.user.id;
     if (staff) {
       await db.query("insert into public.staff_members (user_id, role, email, full_name) values ($1, 'manager', $2, 'E2E Security')", [data.user.id, address(who)]);

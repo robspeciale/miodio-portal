@@ -14,6 +14,7 @@ import { Avatar } from "@/components/people/avatar";
 import { Logo } from "@/components/logo";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SignOutButton } from "@/components/auth/sign-out-button";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { AlertBell } from "@/components/alerts/bell";
 import { ClientNav } from "./nav";
 
@@ -72,10 +73,11 @@ export async function ClientShell({ orgName, email, name, photo, theme, badges, 
           </div>
         </header>
 
-        {/* Room at the bottom on phones, so the tab bar never covers content. */}
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-10 lg:pt-8 lg:pb-12">
+        {/* The footer leaves room at the bottom on phones, so the tab bar never covers it. */}
+        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 pt-6 pb-8 sm:px-6 lg:px-10 lg:pt-8">
           {children}
         </main>
+        <footer className="pb-28 lg:pb-8"><LegalLinks /></footer>
       </div>
 
       <ClientNav variant="tabs" badges={badges} />

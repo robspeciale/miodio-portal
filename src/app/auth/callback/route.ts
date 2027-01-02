@@ -7,6 +7,8 @@
 //     /auth/set-password?from=prompt, which offers (once) to add one and
 //     can be skipped with "Not now"
 //   * "confirm it's you" links and "Connect Google" -> Account > Security
+//   * a client who has not accepted the Terms yet (every new Google account)
+//     -> /account/accept-terms (see homeFor)
 //   * everything else -> the person's start page (team or client)
 // A link that has expired or was already used goes back to sign-in with a message.
 //
@@ -26,6 +28,7 @@ import { editPath, readEdit } from "@/lib/auth/fresh";
 import { recordChange } from "@/lib/auth/security-log";
 import { hashInviteToken, inviteTokenFromUrl } from "@/lib/invitations/token";
 import { creditInvitedLead, finishLeadSignup } from "@/lib/capture/writes";
+import { linkSignupAcceptance } from "@/lib/terms/record";
 import { REF_COOKIE } from "@/lib/referrals/code";
 
 // The kinds of emailed links that carry a token_hash (see supabase/templates/).
@@ -88,6 +91,12 @@ export async function GET(request: NextRequest) {
   // The referral cookie from a /r/<code> link, if any, links a new lead to
   // whoever referred them (flow 8, step 2).
   await finishLeadSignup(session.user.id, refCode);
+  // They ticked the Terms box on the sign-up form: now that the email is proved
+  // to be theirs, the saved tick belongs to this account. The fresh token says
+  // so, or the portal would ask them to tick it again.
+  if (await linkSignupAcceptance(session.user.id, session.user.user_metadata?.terms_record)) {
+    session = (await supabase.auth.refreshSession()).data.session ?? session;
+  }
   if (setPassword) return go(SET_PASSWORD);
   // "Confirm it's you" by emailed link, on the way to a change in Account >
   // Security. "to" is one of a few fixed words (src/lib/auth/fresh.ts).

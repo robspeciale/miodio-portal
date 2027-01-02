@@ -11,10 +11,8 @@
 // 5) Language: on a device with no "locale" cookie yet, a signed-in person's
 //    saved language (user_settings.language, chosen at /account/language)
 //    is copied into the cookie, once. src/i18n/request.ts reads the cookie.
-// 0) Before all of that: pay.miodiollc.com serves only the proposal and
-//    payment pages; anything else asked for there goes to the portal, and a
-//    proposal link opened on the portal moves to pay.miodiollc.com.
-//    The rules live in src/lib/pay-host.ts.
+// 0) Before all of that: anything asked for on the old address
+//    pay.miodiollc.com goes to the same page here (src/lib/pay-host.ts).
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { buildCsp } from "@/lib/csp";
@@ -26,11 +24,10 @@ import { isLocale, LOCALE_COOKIE } from "@/i18n/locales";
 import { payHostRedirect } from "@/lib/pay-host";
 
 export async function proxy(request: NextRequest) {
-  // 0) Which address is this, and does the page belong on it? (No sign-in
-  // check is needed for this, so it runs first.)
+  // 0) The old pay address? (No sign-in check is needed for this, so it runs first.)
   const elsewhere = payHostRedirect(
     request.headers.get("host") ?? "", request.nextUrl.pathname, request.nextUrl.search,
-    { PAY_URL: process.env.PAY_URL, PORTAL_URL: process.env.PORTAL_URL },
+    process.env.PORTAL_URL,
   );
   // 308 keeps the method, so a form posted to the wrong address still arrives.
   if (elsewhere) return NextResponse.redirect(elsewhere, 308);
@@ -154,7 +151,7 @@ export const config = {
     },
     {
       // The API, only when asked for on pay.miodiollc.com, so it can be sent
-      // to the portal (the API does not answer on the pay address). On the
+      // to the portal. On the
       // portal's own address the API never runs this file, as before.
       source: "/api/:path*",
       has: [{ type: "host", value: "pay\\.miodiollc\\.com" }],

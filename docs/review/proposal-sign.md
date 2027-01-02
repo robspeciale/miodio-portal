@@ -43,29 +43,19 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   invoice. Stripe's receipt email needs Settings > Customer emails >
   "Successful payments" on (live mode).
 
-## pay.miodiollc.com (step 7)
+## pay.miodiollc.com (the old address)
 
-Proposal links open on pay.miodiollc.com. It is the portal app itself, added
-as a second address on the portal's Vercel project. src/lib/pay-host.ts
-decides what each address serves:
+Proposal links open on the portal itself, `PORTAL_URL/o/<code>`
+(app.miodiollc.com on live). pay.miodiollc.com belonged to the old signing
+site. Once it points at the portal, src/lib/pay-host.ts redirects everything
+asked for there (308) to the same path on app.miodiollc.com.
 
-- pay.miodiollc.com serves only `/o/<code>` (the link page and its sealed
-  PDF), `/verify` and `/terms`, plus files such as icons. Any other page or
-  API call there is redirected (308) to the same path on the portal.
-- On the portal's own address, a `/o/<code>` link is redirected to the pay
-  address, but only when `PAY_URL` is set (so preview copies keep working).
-- When `PAY_URL` and `PORTAL_URL` are the same address (the test site), nothing
-  is split.
+Setup on live. Do this only with the owner's OK: from that moment the old
+signing site, its sign-up page and its own links stop answering.
 
-Setup at launch, on the live portal's Vercel project:
-
-1. Settings > Domains: add `pay.miodiollc.com` next to `app.miodiollc.com`.
-2. At the DNS host for miodiollc.com: one CNAME record, name `pay`, value
-   as Vercel shows it (usually `cname.vercel-dns.com`).
-3. Environment variables: `PAY_URL=https://pay.miodiollc.com` and
-   `PORTAL_URL=https://app.miodiollc.com`, then redeploy.
-4. Supabase Auth: nothing to add. The client never signs in on the pay
-   address; the one-time code is the portal's own, not a Supabase sign-in.
-
-The test site sets `PAY_URL` to its own address (scripts/setup-staging.ts),
-so links made there open there.
+1. Check the old site first: open proposals, payments on the way, and any
+   Stripe webhook that still points at pay.miodiollc.com.
+2. The live portal's Vercel project, Settings > Domains: add `pay.miodiollc.com`.
+3. At the DNS host for miodiollc.com: replace the `pay` record with the CNAME
+   that Vercel shows.
+4. The `PAY_URL` setting is not used any more and can be deleted.

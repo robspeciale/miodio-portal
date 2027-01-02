@@ -14,6 +14,7 @@ import { proposalLabel } from "@/lib/agreements/proposal-link";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Card } from "@/components/client/parts";
 import { LinesTable } from "@/components/agreements/parts";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { Logo } from "@/components/logo";
 import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
@@ -118,6 +119,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
         />
       )}
       {!page.signed && !ndaText && <Card><p className="text-ink-2">{t("unavailable")}</p></Card>}
+      <footer><LegalLinks /></footer>
     </main>
   );
 }

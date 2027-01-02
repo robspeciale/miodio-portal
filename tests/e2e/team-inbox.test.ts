@@ -37,6 +37,7 @@ import { createServerClient } from "@supabase/ssr";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -180,6 +181,7 @@ describe.skipIf(!SUPABASE_URL)("team inbox and team vault, end to end in a brows
     for (const key of ["manager", "owner"] as const) {
       const { data, error } = await admin.auth.admin.createUser({ email: emails[key], password: PASSWORD, email_confirm: true });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       ids[key] = data.user.id;
     }
     const one = async (sql: string, params: unknown[]) => (await db.query(sql, params)).rows[0].id as string;

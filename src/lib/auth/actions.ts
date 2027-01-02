@@ -19,6 +19,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIpFrom } from "@/lib/supabase/client-ip";
 import { underLimit } from "@/lib/capture/rate-limit";
 import { verifyTurnstile } from "@/lib/capture/turnstile";
+import { recordAcceptance } from "@/lib/terms/record";
 
 export type ErrorKey =
   | "emailRequired" | "passwordRequired" | "invalidCredentials" | "tooManyRequests"
@@ -26,6 +27,7 @@ export type ErrorKey =
   | "samePassword" | "lastMethodRequired" | "needsCode" | "nameRequired"
   | "nameEmpty" | "nameTaken" | "tooManyMethods" | "emailUnavailable" | "sameEmail"
   | "passwordOnly" | "passwordWrong" | "googleOnly" | "keyFailed"
+  | "termsRequired" | "termsChanged"
   | "botCheck" | "botCheckUnavailable" | "generic";
 
 export type FormState = {
@@ -35,6 +37,7 @@ export type FormState = {
   // The sign-up form's other fields, given back so an error does not empty them.
   fullName?: string;
   company?: string;
+  terms?: boolean; // the Terms box was ticked
 };
 
 // ---------------------------------------------------------------------------
@@ -107,49 +110,70 @@ export async function signInWithEmail(_prev: FormState, form: FormData): Promise
 // already has an account, so this form never tells a stranger who is signed
 // up (plan: "Abuse limits"). Supabase sends nothing new to an existing
 // password account; an existing account asking for a link gets a sign-in link.
+//
+// The Terms box must be ticked. The tick is saved here, before the email goes
+// out, and tied to the account when the emailed link is opened (see
+// src/lib/terms/record.ts). Google sign-ups tick it right after Google.
 // Limit: 5 tries per hour from one internet address (src/lib/capture/rate-limit.ts).
 export async function signUpWithEmail(_prev: FormState, form: FormData): Promise<FormState> {
   const intent = text(form, "intent"); // "password" or "link"
   const email = text(form, "email").toLowerCase();
   const fullName = text(form, "full_name").slice(0, 120);
   const company = text(form, "company").slice(0, 200);
-  if (!fullName) return { error: "nameRequired", email, fullName, company };
-  if (!email.includes("@") || email.length > 320) return { error: "emailRequired", email, fullName, company };
+  const terms = form.get("terms") === "on";
+  // What was typed, given back with every error so the form stays filled in.
+  const typed = { email, fullName, company, terms };
+  if (!fullName) return { error: "nameRequired", ...typed };
+  if (!email.includes("@") || email.length > 320) return { error: "emailRequired", ...typed };
+
+  if (!terms) return { error: "termsRequired", ...typed };
 
   // The visitor's internet address, for the rate limit and the bot check.
   let ip: string | null;
   try {
     ip = clientIpFrom(await headers());
-    if (!(await underLimit(createAdminClient(), "signup", ip))) return { error: "tooManyRequests", email, fullName, company };
+    if (!(await underLimit(createAdminClient(), "signup", ip))) return { error: "tooManyRequests", ...typed };
   } catch {
-    return { error: "generic", email, fullName, company };
+    return { error: "generic", ...typed };
   }
 
   // The bot check: the sign-up form's Turnstile widget put a one-time token
   // in the "cf-turnstile-response" field. Cloudflare must say it is genuine.
   // (Signing up with Google skips this: Google does its own checks.)
   const token = text(form, "cf-turnstile-response");
-  if (!(await verifyTurnstile(token, ip))) return { error: "botCheck", email, fullName, company };
+  if (!(await verifyTurnstile(token, ip))) return { error: "botCheck", ...typed };
+
+  const password = String(form.get("password") ?? "");
+  if (intent !== "link") {
+    if (!isStrongPassword(password)) return { error: "weakPassword", ...typed };
+    if (password !== String(form.get("confirm") ?? "")) return { error: "passwordMismatch", ...typed };
+  }
+
+  // Save the tick first: no proof that they agreed, no account.
+  let termsRecord: string;
+  try {
+    termsRecord = await recordAcceptance({ email });
+  } catch {
+    return { error: "generic", ...typed };
+  }
 
   const { supabase } = await getAuth();
   const emailRedirectTo = `${await siteOrigin()}/auth/callback`;
-  // Saved on the account; signup_create_lead reads full_name and company.
-  const data: Record<string, string | boolean> = { full_name: fullName, company };
+  // Saved on the account; signup_create_lead reads full_name and company, and
+  // /auth/callback reads terms_record.
+  const data: Record<string, string | boolean> = { full_name: fullName, company, terms_record: termsRecord };
 
   if (intent === "link") {
     // They chose emailed links: do not offer a password after each sign-in.
     data.password_prompt = "skipped";
     const { error } = await supabase.auth.signInWithOtp({ email, options: { emailRedirectTo, shouldCreateUser: true, data } });
-    if (error) return { error: toErrorKey(error), email, fullName, company };
+    if (error) return { error: toErrorKey(error), ...typed };
     return { notice: "signupSent", email };
   }
 
-  const password = String(form.get("password") ?? "");
-  if (!isStrongPassword(password)) return { error: "weakPassword", email, fullName, company };
-  if (password !== String(form.get("confirm") ?? "")) return { error: "passwordMismatch", email, fullName, company };
   data.password_set = true; // chose a password: no offer to add one later
   const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo, data } });
-  if (error) return { error: toErrorKey(error), email, fullName, company };
+  if (error) return { error: toErrorKey(error), ...typed };
   return { notice: "signupSent", email };
 }
 

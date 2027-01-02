@@ -18,7 +18,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail, type Email, type SendResult } from "@/lib/email/resend";
-import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
+import { CONTACT_EMAIL, portalUrl } from "@/lib/email/templates/layout";
 import { createDepositInvoice, type DepositInput, type DepositLine } from "@/lib/billing/deposit";
 import { buildSignedPdfDocument, type PdfEvent, type PdfInput } from "./pdf";
 import { COUNTERSIGNER, TERMS_VERSION, dayInNewYork, longDate } from "./proposal-docs";
@@ -291,7 +291,7 @@ export function realAfterSignDeps(): AfterSignDeps {
       });
       return { bytes: sealed.bytes, certSha256: s.certSha256, timestamp: sealed.timestamp };
     },
-    verifyUrl: `${(process.env.PAY_URL || "https://pay.miodiollc.com").replace(/\/$/, "")}/verify`,
+    verifyUrl: portalUrl("/verify"),
     proposalLink: (quoteId) => openProposalLink(adminLinkReader(admin), quoteId),
     createDepositInvoice,
     async noteOnDeal(orgId, text) {

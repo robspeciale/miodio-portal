@@ -227,7 +227,7 @@ POST https://app.miodiollc.com/api/intake/buy
 }
 ```
 
-`offer` is one of `checkout.buy`. The details go into the agreement, so they are plain text on one line. The answer is `{ "ok": true, "status": "sign", "reply": "…", "url": "https://pay.miodiollc.com/o/…" }`: send the visitor to `url`, where they get a code by email, sign, and pay the deposit or the full price. The link is emailed too. `"status": "unavailable"` means nothing was made or charged: show `reply`.
+`offer` is one of `checkout.buy`. The details go into the agreement, so they are plain text on one line. The answer is `{ "ok": true, "status": "sign", "reply": "…", "url": "https://app.miodiollc.com/o/…" }`: send the visitor to `url`, where they get a code by email, sign, and pay the deposit or the full price. The link is emailed too. `"status": "unavailable"` means nothing was made or charged: show `reply`.
 
 For both: always show `reply`. The errors are the same as for the chat, except that the body may be at most 8 KB (4 KB for a service) and the limit is 10 tries an hour from one IP address.
 

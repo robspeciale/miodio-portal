@@ -12,6 +12,7 @@
 //      quote's id, and opened only on the server.
 // The pure helpers at the top are tested in tests/proposal-link.test.ts.
 import { createHash, randomBytes } from "node:crypto";
+import { portalUrl } from "@/lib/email/templates/layout";
 
 // "MD-1001": how a proposal number is shown everywhere.
 export const proposalLabel = (n: number | string | null | undefined) => (n == null ? "" : `MD-${n}`);
@@ -29,9 +30,5 @@ export const hashLinkCode = (code: string) => createHash("sha256").update(code, 
 // proposal refuses to open.
 export const linkContext = (quoteId: string) => `miodio-proposal-link:${quoteId}`;
 
-// The client's address for a proposal. PAY_URL is the address that serves
-// the proposal and payment pages (https://pay.miodiollc.com once its DNS
-// record is in place).
-export function proposalUrl(code: string, base = process.env.PAY_URL || "https://pay.miodiollc.com"): string {
-  return `${base.replace(/\/$/, "")}/o/${code}`;
-}
+// The client's address for a proposal: a page of the portal itself.
+export const proposalUrl = (code: string) => portalUrl(`/o/${code}`);

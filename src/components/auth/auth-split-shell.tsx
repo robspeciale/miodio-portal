@@ -12,6 +12,7 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { Logo } from "@/components/logo";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { FiberPanel } from "./fiber-panel";
 import { SiteCursor } from "./site-cursor";
@@ -84,6 +85,7 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
           </div>
 
           <p className="text-center text-sm text-ink-3 lg:hidden">{t("help")}</p>
+          <LegalLinks className="mt-3" />
         </div>
       </div>
     </main>

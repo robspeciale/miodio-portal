@@ -20,6 +20,9 @@ export type AuthState = {
   // cookie is set and the database confirmed the session, see src/proxy.ts).
   // Optional: absent means "no".
   viewingAs?: boolean;
+  // Does this client still have to accept the Terms of Service? (From the
+  // token and src/lib/terms/rules.ts.) Optional: absent means "no".
+  termsDue?: boolean;
 };
 
 export const SIGN_IN = "/sign-in";
@@ -30,6 +33,8 @@ export const TEAM_HOME = "/team";
 export const SETUP_2FA = "/team/setup-2fa";
 export const VERIFY_2FA = "/team/verify-2fa";
 export const CLIENT_VERIFY_2FA = "/account/verify-2fa";
+// The Terms box, for clients who have not ticked it yet.
+export const ACCEPT_TERMS = "/account/accept-terms";
 export const SET_PASSWORD = "/auth/set-password";
 // Where a superadmin starts and ends "view as client".
 export const VIEW_AS_PAGE = "/team/view-as";
@@ -58,13 +63,16 @@ function needsSignIn(path: string) {
 //    in this sign-in -> enter it; then the team dashboard.
 //  * Clients: two-factor is optional. Once they add an app, every sign-in
 //    asks for the code before their home opens.
+//  * Clients who have not accepted the Terms yet do that next, before their
+//    home opens (launch answers, A3).
 //  * A superadmin viewing as a client (after two-factor): the client's home.
 export function homeFor(state: AuthState): string {
   if (state.staffRole) {
     if (state.aal === "aal2") return state.viewingAs ? CLIENT_HOME : TEAM_HOME;
     return state.hasTwoFactor ? VERIFY_2FA : SETUP_2FA;
   }
-  return state.hasTwoFactor && state.aal !== "aal2" ? CLIENT_VERIFY_2FA : CLIENT_HOME;
+  if (state.hasTwoFactor && state.aal !== "aal2") return CLIENT_VERIFY_2FA;
+  return state.termsDue ? ACCEPT_TERMS : CLIENT_HOME;
 }
 
 // The answer: null = show the page asked for; a path = send the person there.
@@ -86,12 +94,12 @@ export function routeFor(path: string, state: AuthState): string | null {
   // reveal button sends them here and back (see safeReturnPath below).
   if (path === VERIFY_2FA && state.staffRole && state.aal === "aal2" && state.hasTwoFactor) return null;
 
-  // The two-factor pages open only while they are the right step.
-  if (path === SETUP_2FA || path === VERIFY_2FA || path === CLIENT_VERIFY_2FA) {
+  // The two-factor pages and the Terms page open only while they are the right step.
+  if (path === SETUP_2FA || path === VERIFY_2FA || path === CLIENT_VERIFY_2FA || path === ACCEPT_TERMS) {
     return path === home ? null : home;
   }
 
-  // Still owe a two-factor step: every other signed-in page waits for it.
+  // Still owe a two-factor step or the Terms box: every other signed-in page waits for it.
   if (home !== TEAM_HOME && home !== CLIENT_HOME) return needsSignIn(path) ? home : null;
 
   // Viewing as a client: the client's pages open; team pages wait until the

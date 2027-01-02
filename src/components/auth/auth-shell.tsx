@@ -6,6 +6,7 @@ import { cookies } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 import { Logo } from "@/components/logo";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 
 type Props = {
@@ -36,7 +37,10 @@ export async function AuthShell({ eyebrow, title, subtitle, children, wide }: Pr
         <div className="mt-8">{children}</div>
       </section>
 
-      <p className="text-center text-sm text-ink-3">{t("help")}</p>
+      <footer className="flex flex-col gap-3">
+        <p className="text-center text-sm text-ink-3">{t("help")}</p>
+        <LegalLinks />
+      </footer>
     </main>
   );
 }

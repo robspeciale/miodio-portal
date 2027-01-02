@@ -52,7 +52,7 @@ describe.skipIf(!ADMIN_URL)("sign-in token hook", () => {
 
   it("gives clients and leads no team role", async () => {
     for (const user of ["ownerA", "memberA", "ownerB", "lead"] as const) {
-      expect(await portal(user), user).toEqual({ staff_role: null, has_2fa: false });
+      expect(await portal(user), user).toEqual({ staff_role: null, has_2fa: false, terms: null });
     }
   });
 
@@ -63,7 +63,7 @@ describe.skipIf(!ADMIN_URL)("sign-in token hook", () => {
 
   it("gives an unknown account no role", async () => {
     const e = await runHook("supabase_auth_admin", "00000000-0000-4000-8000-0000000000ff");
-    expect(e.claims.portal).toEqual({ staff_role: null, has_2fa: false });
+    expect(e.claims.portal).toEqual({ staff_role: null, has_2fa: false, terms: null });
   });
 
   it("says whether the person has a verified authenticator app", async () => {
@@ -84,7 +84,7 @@ describe.skipIf(!ADMIN_URL)("sign-in token hook", () => {
   it("keeps every other claim exactly as Supabase sent it", async () => {
     const e = await runHook("supabase_auth_admin", U.admin);
     const { portal: added, ...rest } = e.claims;
-    expect(added).toEqual({ staff_role: "admin", has_2fa: false });
+    expect(added).toEqual({ staff_role: "admin", has_2fa: false, terms: null });
     expect(rest).toEqual(event(U.admin).claims);
     expect(e.user_id).toBe(U.admin);
   });

@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { homeFor, routeFor, safeReturnPath, type AuthState } from "../src/lib/auth/route-for";
 import { readPortalClaims } from "../src/lib/auth/claims";
+import { TERMS_VERSION } from "../src/lib/terms/rules";
 
 const signedOut: AuthState = { signedIn: false, staffRole: null, aal: null, hasTwoFactor: false };
 // Clients: without an app; with an app but no code entered yet; with the code entered.
@@ -150,16 +151,51 @@ describe("routeFor", () => {
   });
 });
 
+describe("clients who have not accepted the Terms", () => {
+  const due: AuthState = { ...client, termsDue: true };
+
+  it("go to the Terms page from every private page, and from sign-in", () => {
+    for (const p of ["/home", "/projects/abc", "/account/security", "/team", "/sign-in", "/sign-up"]) {
+      expect(routeFor(p, due), p).toBe("/account/accept-terms");
+    }
+    expect(routeFor("/account/accept-terms", due)).toBeNull();
+  });
+
+  it("can still read the Terms, set a password and open an invitation", () => {
+    for (const p of ["/terms", "/auth/set-password", "/invite/abc", "/o/abc"]) expect(routeFor(p, due), p).toBeNull();
+  });
+
+  it("enter their two-factor code first", () => {
+    expect(homeFor({ ...clientNeedsCode, termsDue: true })).toBe("/account/verify-2fa");
+    expect(homeFor({ ...clientWith2fa, termsDue: true })).toBe("/account/accept-terms");
+  });
+
+  it("do not see the page again once they accepted", () => {
+    expect(routeFor("/account/accept-terms", client)).toBe("/home");
+    expect(routeFor("/account/accept-terms", staffDone())).toBe("/team");
+    expect(routeFor("/account/accept-terms", signedOut)).toBe("/sign-in");
+  });
+});
+
 describe("readPortalClaims", () => {
   it("reads the team role, two-factor status and assurance level from a token", () => {
     expect(readPortalClaims({ aal: "aal2", portal: { staff_role: "manager", has_2fa: true } }))
-      .toEqual({ staffRole: "manager", hasTwoFactor: true, aal: "aal2" });
+      .toEqual({ staffRole: "manager", hasTwoFactor: true, aal: "aal2", termsDue: false });
   });
 
   it("treats anything missing or unexpected as a client without two-factor", () => {
-    expect(readPortalClaims(null)).toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
+    expect(readPortalClaims(null)).toEqual({ staffRole: null, hasTwoFactor: false, aal: null, termsDue: false });
     expect(readPortalClaims({ aal: "aal9", portal: { staff_role: "owner", has_2fa: "yes" } }))
-      .toEqual({ staffRole: null, hasTwoFactor: false, aal: null });
+      .toEqual({ staffRole: null, hasTwoFactor: false, aal: null, termsDue: true });
+  });
+
+  it("asks clients for the Terms until their token says they accepted them; the team never", () => {
+    const withTerms = (terms: unknown, staff_role: string | null = null) =>
+      readPortalClaims({ aal: "aal1", portal: { staff_role, has_2fa: false, terms } }).termsDue;
+    expect(withTerms(null)).toBe(true);
+    expect(withTerms(undefined)).toBe(true); // a token from before the Terms box existed
+    expect(withTerms(TERMS_VERSION)).toBe(false);
+    expect(withTerms(null, "admin")).toBe(false);
   });
 });
 

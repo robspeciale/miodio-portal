@@ -48,7 +48,6 @@
     "submitLink": "Envíame un enlace para terminar",
     "sentTitle": "Revisa tu bandeja de entrada",
     "sent": "Enviamos un enlace a {email}. Ábrelo para terminar de crear tu cuenta.",
-    "legal": "Al crear una cuenta, aceptas nuestra <privacy>Política de privacidad</privacy>.",
     "haveAccount": "¿Ya tienes una cuenta?",
     "signIn": "Iniciar sesión",
     "brand": {
@@ -60,6 +59,17 @@
       "twoBody": "Mensajes y aprobaciones sin largas cadenas de correos.",
       "threeTitle": "Empieza gratis",
       "threeBody": "Reserva una Strategy Session cuando estés listo."
+    }
+  },
+  "terms": {
+    "linksLabel": "Información legal",
+    "termsLink": "Términos",
+    "privacyLink": "Privacidad",
+    "page": {
+      "eyebrow": "Antes de continuar",
+      "title": "Acepta nuestros Términos",
+      "subtitle": "Para usar tu cuenta, lee y acepta los Términos de servicio de MioDio.",
+      "submit": "Aceptar y continuar"
     }
   },
   "auth": {

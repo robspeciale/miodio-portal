@@ -177,7 +177,7 @@ describe("after a proposal is signed", () => {
       log: vi.fn(async () => undefined),
       sealCertificate: async () => "c".repeat(64),
       seal: vi.fn(async () => ({ bytes: sealed, certSha256: "c".repeat(64), timestamp: { at: "2026-12-13T15:00:05.000Z", authority: "Test TSA" } })),
-      verifyUrl: "https://pay.miodiollc.com/verify",
+      verifyUrl: "https://app.miodiollc.com/verify",
     };
     const result = await afterContractSigned(bundle.contractId, deps);
     expect(result).toMatchObject({ pdf: "made", emails: 2 });
@@ -187,7 +187,7 @@ describe("after a proposal is signed", () => {
     expect(deps.createDepositInvoice).not.toHaveBeenCalled();
     expect(deps.noteOnDeal).not.toHaveBeenCalled();
     const email = (deps.sendEmail as ReturnType<typeof vi.fn>).mock.calls[0]![0] as { html: string };
-    expect(email.html).toContain("https://pay.miodiollc.com/verify");
+    expect(email.html).toContain("https://app.miodiollc.com/verify");
   });
 
   it("notes when the seal came without an outside timestamp", async () => {
@@ -200,7 +200,7 @@ describe("after a proposal is signed", () => {
       log: vi.fn(async () => undefined),
       sealCertificate: async () => "c".repeat(64),
       seal: vi.fn(async () => ({ bytes: new Uint8Array([1]), certSha256: "c".repeat(64), timestamp: null })),
-      verifyUrl: "https://pay.miodiollc.com/verify",
+      verifyUrl: "https://app.miodiollc.com/verify",
     };
     await afterContractSigned(bundle.contractId, deps);
     expect(deps.log).toHaveBeenCalledWith("contracts.timestamp_missing", bundle.orgId, bundle.contractId, expect.any(String));
