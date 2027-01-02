@@ -20,6 +20,7 @@
 //     buttons to rebuild an unsigned agreement or finish the signing steps.
 // Buttons are only hidden for people who cannot use them; the database
 // checks every action again.
+import { currentPriceCents } from "@/lib/billing/founding";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
@@ -354,7 +355,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 <select name="offer" required className={input}>
                   {catalog.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.name} · {o.pricing === "quoted" ? t("pricing.quoted") : formatCents(o.founding_price_cents ?? o.list_price_cents ?? 0)}
+                      {o.name} · {o.pricing === "quoted" ? t("pricing.quoted") : formatCents(currentPriceCents(o) ?? 0)}
                     </option>
                   ))}
                 </select>

@@ -61,11 +61,13 @@ describe("request check", () => {
     expect(parseChat({ ...good, referralCode: "ana-7", trafficSource: { utm_source: "google" } })).toMatchObject({ intakeSessionId: null, referralCode: "ana-7" });
     expect(parseChat({ ...good, intakeSessionId: SESSION.toUpperCase() })?.intakeSessionId).toBe(SESSION);
     expect(parseChat({ ...good, budget: { lowCents: 300000, highCents: null } })?.budget).toEqual({ lowCents: 300000, highCents: null });
+    expect(parseChat({ ...good, consent: "2027-01-02-es" })?.consent).toBe("2027-01-02-es");
+    expect(parseChat(good)?.consent).toBeNull();
     for (const bad of [
       {}, { ...good, message: "" }, { ...good, message: "x".repeat(2001) }, { ...good, turnstileToken: "" },
       { ...good, intakeSessionId: "nope" }, { ...good, userId: SESSION }, { ...good, budget: { lowCents: 5, highCents: 1 } },
       { ...good, answers: { "bad key": 1 } }, { ...good, recommendations: [{ offer: "AI!", reason: "x" }] },
-      { ...good, intakeSessionId: SESSION, referralCode: "late" }, [good], null,
+      { ...good, intakeSessionId: SESSION, referralCode: "late" }, { ...good, consent: "yes" }, { ...good, consent: true }, [good], null,
     ]) {
       expect(parseChat(bad)).toBeNull();
     }
@@ -140,11 +142,13 @@ function makeStore(session: Partial<SessionRow> | null = {}) {
   const saved: TurnChanges[] = [];
   const plans: unknown[] = [];
   const audits: { action: string; details: Record<string, unknown> }[] = [];
+  const consents: (string | null | undefined)[] = []; // what was saved on a new chat or an old one
   const store: IntakeStore = {
     loadSession: async (id) => (session === null || id !== SESSION ? null : {
       id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false, ...session,
     }),
-    startSession: async () => SESSION,
+    startSession: async (_u, _r, _t, consent) => { consents.push(consent); return SESSION; },
+    saveConsent: async (_s, _u, version) => { consents.push(version); },
     saveTurn: async (_s, _u, changes) => { saved.push(changes); },
     savePlan: async (_s, recs, alts) => { plans.push({ recs, alts }); return "plan-1"; },
     planId: async () => null,
@@ -152,7 +156,7 @@ function makeStore(session: Partial<SessionRow> | null = {}) {
     loadPrompt: async () => ({ version: 1, body: "FIT RULES" }),
     audit: async (action, _o, _t, _s, details) => { audits.push({ action, details }); },
   };
-  return { store, saved, plans, audits };
+  return { store, saved, plans, audits, consents };
 }
 const turn = (message: string, extra: Partial<Parameters<typeof chatTurn>[0]> = {}) => ({
   intakeSessionId: SESSION, message, answers: null, budget: null, recommendations: null, referralCode: null,
@@ -166,6 +170,20 @@ describe("one chat turn", () => {
     return results.shift() ?? { paused: true as const, reason: "unavailable" as const };
   });
   beforeEach(() => { calls = []; });
+
+  it("the consent is saved before anything goes to the AI, once per chat", async () => {
+    const order: string[] = [];
+    const turnWith = async (session: Partial<SessionRow> | null, extra: Parameters<typeof turn>[1]) => {
+      const s = makeStore(session);
+      const runAi = vi.fn(async () => { order.push(s.consents.length ? "AI after consent" : "AI first"); return { paused: true as const, reason: "unavailable" as const }; });
+      await chatTurn(turn("We drown in invoices", extra), { store: s.store, runAi, scheduleBrief: vi.fn(), openTimes });
+      return s.consents;
+    };
+    expect(await turnWith(null, { intakeSessionId: null, consent: "2027-01-02-es" })).toEqual(["2027-01-02-es"]);
+    expect(await turnWith({}, { consent: "2027-01-02-en" })).toEqual(["2027-01-02-en"]);
+    expect(order).toEqual(["AI after consent", "AI after consent"]);
+    expect(await turnWith({ consented: true }, { consent: "2027-01-02-en" })).toEqual([]);
+  });
 
   it("someone else's chat is 'not found'; nothing is asked or saved", async () => {
     const { store, saved } = makeStore({ user_id: "someone-else" });

@@ -6,6 +6,7 @@
 // the rules come from the database, never from the page.
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
+import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { getAuth } from "@/lib/auth/session";
 import { underLimit, type Bucket } from "@/lib/capture/rate-limit";
@@ -53,6 +54,7 @@ export async function sendOrderChat(sessionId: string | null, message: string): 
   try {
     const on = await enter("portal_chat", sessionId);
     if (on.refused) return on.refused;
+    if (!(await agreedToAiNotice())) return { status: "notAllowed" }; // nothing goes to the AI before that
     const result = await chatTurn({
       intakeSessionId: sessionId, message: text, userId: on.who.userId,
       answers: null, budget: null, recommendations: null, referralCode: null, trafficSource: null, turnstileToken: "",

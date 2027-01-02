@@ -50,6 +50,34 @@ describe.skipIf(!ADMIN_URL)("the price list", () => {
   });
 });
 
+describe.skipIf(!ADMIN_URL)("the prices from March 31, 2027", () => {
+  // The same database as if that midnight has passed.
+  const passed = "create or replace function public.founding_ends() returns timestamptz language sql stable set search_path = '' as $$ select now() $$;";
+  const quoteAt = (created: string) => `
+    insert into public.quotes (id, org_id, title, status, valid_until, created_at) values ('${QUOTE}', '${ORG.A}', 'Full', 'draft', '2027-06-30', ${created});
+    insert into public.quote_items (quote_id, org_id, offer_id, quantity, unit_price_cents, pricing, position)
+      select '${QUOTE}', '${ORG.A}', id, 1, founding_price_cents, 'listed', 0 from public.offers where key = 'mcc_full';`;
+  it("start at midnight in New York", async () => {
+    expect((await h.db.query("select public.founding_ends() = '2027-03-31T04:00:00Z' as ok")).rows[0].ok).toBe(true);
+  });
+  it("are the approved ones, and so is the price of each item", async () => {
+    const rows = await server((q) => q(`select key, public.offer_current_price_cents(o) / 100 as usd from public.offers o where key like 'mcc_%'`), passed);
+    expect(Object.fromEntries(rows.map((r) => [r.key, r.usd]))).toEqual({ mcc_starter: 5000, mcc_full: 10000, mcc_upgrade: 5000 });
+    const { rows: items } = await h.db.query(`select o.key, array_agg((i ->> 'cents')::int / 100 order by n) as usd
+      from public.offers o, jsonb_array_elements(private.item_prices(o.id, o.list_price_cents)) with ordinality x (i, n) where o.key like 'mcc_%' group by 1`);
+    expect(Object.fromEntries(items.map((r) => [r.key, r.usd]))).toEqual({
+      mcc_starter: [1000, 2500, 1000, 500], mcc_full: [1500, 5500, 2000, 1000], mcc_upgrade: [500, 3000, 1000, 500] });
+  });
+  it("a proposal at the founding price is good until that day and can't be signed after it", async () => {
+    // The rules about who may move a proposal are tested elsewhere: only this trigger runs here.
+    const alone = "alter table public.quotes disable trigger user; alter table public.quotes enable trigger zz_founding_price;";
+    const run = (setup: string) => h.as("server", "aal2", async (q) => q(`select valid_until::text as d, status from public.quotes where id = '${QUOTE}'`), setup);
+    const sent = `update public.quotes set status = 'approved' where id = '${QUOTE}'; update public.quotes set status = 'sent' where id = '${QUOTE}';`;
+    expect(await run(quoteAt("now()") + alone + sent)).toEqual([{ d: "2027-03-31", status: "sent" }]);
+    expect(await fails(run(quoteAt("now() - interval '1 day'") + alone + sent + passed + `update public.quotes set status = 'accepted' where id = '${QUOTE}';`))).toMatch(/has expired/);
+  });
+});
+
 describe.skipIf(!ADMIN_URL)("placing an order", () => {
   it("only the server may, and only for the visitor's own chat", async () => {
     for (const who of ["anon", "lead", "ownerA", "admin", "super1"] as const) {

@@ -100,7 +100,7 @@ export const regularPriceWords = (price: string) =>
   `Regular price: ${price}. This is the price for bank transfer, debit card and prepaid card.`;
 
 // ------------------------------------------------ A11: Command Center prices
-export const FOUNDING_WORDS = "Founding price: $5,000. Regular price $10,000 starts March 31, 2027.";
+export const foundingWords = (founding: string, regular: string) => `Founding price: ${founding}. Regular price ${regular} starts March 31, 2027.`;
 
 // --------------------------------------------------------------- A13: timing
 export const estimatedTime = (starter: number, full: number) =>

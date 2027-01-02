@@ -60,7 +60,7 @@ describe("a chat turn with the plan", () => {
       trafficSource: null, turnstileToken: "t", userId: "user-1",
     }, {
       store: {
-        loadSession: async () => session, startSession: async () => SESSION, saveTurn: async (_s, _u, c) => { saved.push(c); },
+        loadSession: async () => session, startSession: async () => SESSION, saveConsent: async () => {}, saveTurn: async (_s, _u, c) => { saved.push(c); },
         savePlan: async () => "plan-1", planId: async () => null, loadOffers: async () => OFFERS,
         loadPrompt: async () => ({ version: 7, body: "RULES" }), audit: async () => {},
       },

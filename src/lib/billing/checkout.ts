@@ -32,6 +32,7 @@
 //      approved it (approveOnsite below), optionally with the travel line.
 // The portal never refunds by itself.
 import "server-only";
+import { currentPriceCents } from "@/lib/billing/founding";
 import type Stripe from "stripe";
 import type { BillingDeps } from "./deps";
 import { BillingError, errorCode } from "./deps";
@@ -228,7 +229,7 @@ export async function creditSession(deps: BillingDeps, booking: BookingRow, invo
     creditCents = (await store.invoiceItems(invoiceId)).filter((i) => !i.is_expense).reduce((s, i) => s + i.amount_cents, 0);
   } else {
     const offer = await store.offerByKey(booking.booking_type);
-    creditCents = offer?.founding_price_cents ?? offer?.list_price_cents ?? 0;
+    creditCents = (offer && currentPriceCents(offer)) ?? 0;
   }
   if (creditCents > 0) {
     const { clarityCreditDays } = await store.settings();

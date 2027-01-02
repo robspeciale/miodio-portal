@@ -9,11 +9,14 @@
 //     next (the team prices and sends a quote, under Quotes & agreements).
 // Row-level security decides who sees it: the company's own people only.
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { getRequest, offerNames } from "@/lib/new-work/queries";
 import { readNotice } from "@/lib/new-work/notices";
 import { replyNewWorkAction, submitNewWorkAction } from "@/lib/new-work/actions";
+import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
+import type { Locale } from "@/i18n/locales";
+import { AiNotice, AiSavedLabel } from "@/components/assistant/ai-notice";
 import { Card } from "@/components/client/parts";
 import { ScopeList } from "@/components/new-work/scope";
 import { SubmitButton } from "@/components/new-work/submit-button";
@@ -36,6 +39,19 @@ export default async function NewWorkRequestPage({ params, searchParams }: PageP
   // Only the client who started it answers, and never while viewing as.
   const mine = !state.viewingAs && typeof claims?.sub === "string" && claims.sub === request.requestedBy;
   const answering = mine && request.status === "interviewing";
+  const tn = await getTranslations("assistant.notice");
+  const locale = (await getLocale()) as Locale;
+  const agreed = await agreedToAiNotice();
+  // The box for the next answer. Without agreement to the AI notice, the
+  // answer leads to the plain form (src/lib/new-work/interview.ts).
+  const replyForm = (
+    <form action={replyNewWorkAction} className="flex flex-col gap-3">
+      <input type="hidden" name="request" value={request.id} />
+      <textarea name="message" required maxLength={2000} rows={3} aria-label={t("answer")}
+        placeholder={t("answerPlaceholder")} className={field} />
+      <div><SubmitButton pending={t("thinking")} className={primary}>{t("reply")}</SubmitButton></div>
+    </form>
+  );
   const scopeCard = (
     <Card title={t("scopeTitle")}>
       <ScopeList scope={request.scope} offerNames={names} />
@@ -75,7 +91,7 @@ export default async function NewWorkRequestPage({ params, searchParams }: PageP
       {answering && request.mode === "form" ? (
         // The AI is paused: the same questions as plain fields.
         <Card title={t("formTitle")}>
-          <p className="mb-4 text-ink-2">{t("formIntro")}</p>
+          <p className="mb-4 text-ink-2">{t(agreed ? "formIntro" : "formIntroNoAi")}</p>
           <form action={submitNewWorkAction} className="flex flex-col gap-4">
             <input type="hidden" name="request" value={request.id} />
             <input type="hidden" name="form" value="1" />
@@ -95,12 +111,10 @@ export default async function NewWorkRequestPage({ params, searchParams }: PageP
           <Card title={t("interview")}>
             {transcript || <p className="text-ink-2">{t("noInterview")}</p>}
             {answering && (
-              <form action={replyNewWorkAction} className="mt-5 flex flex-col gap-3 border-t border-hair pt-4">
-                <input type="hidden" name="request" value={request.id} />
-                <textarea name="message" required maxLength={2000} rows={3} aria-label={t("answer")}
-                  placeholder={t("answerPlaceholder")} className={field} />
-                <div><SubmitButton pending={t("thinking")} className={primary}>{t("reply")}</SubmitButton></div>
-              </form>
+              <div className="mt-5 flex flex-col gap-3 border-t border-hair pt-4">
+                {agreed ? <><AiSavedLabel locale={locale} />{replyForm}</>
+                  : <AiNotice locale={locale} declined={tn("declinedNewWork")}>{replyForm}</AiNotice>}
+              </div>
             )}
             {!answering && request.status === "interviewing" && <p className="mt-4 text-sm text-ink-3">{t("teammate")}</p>}
           </Card>

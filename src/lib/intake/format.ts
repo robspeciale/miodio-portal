@@ -12,6 +12,7 @@
 //     turned into whole cents, and nothing else gets through;
 //   * runs the price guard over everything the visitor will see.
 // Pure (no database, no network), so it is easy to test: tests/intake-chat.test.ts.
+import { SAY_YOU_ARE_AI } from "../ai/honesty";
 import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
 import { orderCents, readOrder, type OrderDraft, type BotOption, type OrderOffer, type OrderView } from "../orders/order";
 import { readPlanCard, type PlanCard } from "./plan-card";
@@ -24,6 +25,7 @@ export type OfferInfo = {
   pricing: "listed" | "quoted";
   // The price a buyer pays today (the founding price while set); null for quoted offers.
   priceCents: number | null;
+  foundingNote?: string | null; // said word for word while the founding price lasts
   // Every listed figure of this offer (list and founding), for the price guard.
   allowedCents: number[];
 };
@@ -71,7 +73,7 @@ export function catalogText(offers: OfferInfo[], priced = false): string {
   const lines = offers.filter((o) => onsite === null || o.key !== "onsite_travel").map((o) => {
     const cents = o.key === "clarity_onsite" && onsite !== null ? onsite : o.priceCents;
     const price = o.pricing === "listed" && cents !== null
-      ? `Listed price: ${money(cents)}.`
+      ? o.foundingNote ?? `Listed price: ${money(cents)}.`
       : priced ? "Priced by what goes into it: see the PRICE LIST."
       : "Quoted by the team after a Strategy Session: never give a price.";
     return `- ${o.key}: ${o.name}. ${o.description ?? ""} ${price}`.replace(/\s+/g, " ").trim();
@@ -84,7 +86,7 @@ export function catalogText(offers: OfferInfo[], priced = false): string {
 export function priceListText(list: OrderOffer[], delivery: string[], bots: BotOption[] = []): string {
   return [
     "PRICE LIST (use these keys in \"order\", and only there)",
-    ...list.map((o) => `- ${o.key}: ${o.name}, ${money(o.unitCents)}${o.monthly ? " a month" : " each"}, at most ${o.max} in one order. ${o.description ?? ""}${o.spec || o.monthly ? "" : " No fixed description: the team confirms it before they can pay."}`.trim()),
+    ...list.map((o) => `- ${o.key}: ${o.name}, ${money(o.unitCents)}${o.monthly ? " a month" : " each"}, at most ${o.max} in one order. ${o.foundingNote ? `${o.foundingNote} ` : ""}${o.description ?? ""}${o.spec || o.monthly ? "" : " No fixed description: the team confirms it before they can pay."}`.trim()),
     ...(bots.length ? ["STANDARD BOTS for a Command Center (use these exact names in \"bots\")", ...bots.map((b) => `- ${b.name}: ${b.description}`)] : []),
     `DELIVERY: ${delivery.join(" ")}`,
   ].join("\n");
@@ -125,7 +127,7 @@ Rules for the JSON block:
 // The full fixed instructions for the Intake Chat.
 export function chatInstructions(fitRules: string, offers: OfferInfo[], list: OrderOffer[] = [], delivery: string[] = [], bots: BotOption[] = []): string {
   const order = list.length ? [priceListText(list, delivery, bots)] : [];
-  return [fitRules.trim(), catalogText(offers, list.length > 0), ...order, CHAT_FORMAT, ...(list.length ? [ORDER_FORMAT] : [])].join("\n\n");
+  return [fitRules.trim(), SAY_YOU_ARE_AI, catalogText(offers, list.length > 0), ...order, CHAT_FORMAT, ...(list.length ? [ORDER_FORMAT] : [])].join("\n\n");
 }
 
 // Now and then the model writes a note to itself before the real reply, such

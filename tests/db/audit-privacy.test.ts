@@ -178,6 +178,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "org_members.status", "permission_overrides.permission_key", "projects.status", "project_milestones.status",
         "files.mime_type", "files.sha256", "approval_items.type", "approval_items.status", "approval_decisions.decision",
         "threads.status", "messages.kind", "messages.attachment_ids",
+        // 20270102100000: which wording of the AI notice was agreed to, like "2027-01-02-en"
+        "ai_notice_agreements.version", "intake_sessions.ai_notice_version",
         "intake_sessions.status", "intake_sessions.budget_currency", "live_plans.picks", "lead_briefs.model",
         "lead_briefs.prompt_version", "pipeline_stages.key", "pipeline_stages.name", "pipeline_stages.outcome",
         "deals.kind", "deals.value_kind", "deals.currency", "deals.source", "crm_activities.kind",

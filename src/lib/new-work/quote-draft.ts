@@ -44,6 +44,8 @@ export type QuoteDraftInput = { source: "ai" | "staff"; title: string; scope: st
 export interface QuoteDraftStore extends Pick<NewWorkStore, "loadRequest" | "loadOffers" | "loadPrompt" | "audit"> {
   createQuote(requestId: string, staffId: string, draft: QuoteDraftInput, conversationId: string | null): Promise<string>;
   markPaused(requestId: string, staffId: string): Promise<void>;
+  // Had this client agreed to the AI notice (src/lib/ai-notice) by this time?
+  agreedToAi(userId: string | null, by: string): Promise<boolean>;
 }
 
 export type QuoteDraftDeps = {
@@ -72,6 +74,12 @@ export async function draftQuote(input: { requestId: string; staffId: string }, 
   const { store } = deps;
   const request = await store.loadRequest(input.requestId);
   if (!ready(request)) return { notReady: true };
+
+  // A client who chose the plain form instead of the AI: their words never go
+  // to the AI, so the draft is made from their own scope, as by hand. Agreeing
+  // later, for something else, doesn't change that: only an agreement from
+  // before this request counts.
+  if (request.mode === "form" && !(await store.agreedToAi(request.requested_by, request.created_at))) return draftQuoteByHand(input, deps);
 
   const paused = async (): Promise<DraftResult> => {
     await store.markPaused(request.id, input.staffId);

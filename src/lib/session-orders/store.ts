@@ -3,6 +3,7 @@
 // code in the page's address is the key to one purchase, so whoever calls this
 // has that code, or has checked who is asking.
 import "server-only";
+import { currentPriceCents } from "@/lib/billing/founding";
 import { randomBytes } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isBillingConfigured } from "../billing/config";
@@ -39,7 +40,7 @@ export async function sessionLines(db: SupabaseClient): Promise<Record<Place, Se
       id: string; key: string; offer_type: string; list_price_cents: number | null; founding_price_cents: number | null }[];
   const line = (key: string, description: string): SessionLine | null => {
     const o = rows.find((r) => r.key === key);
-    const cents = o?.founding_price_cents ?? o?.list_price_cents;
+    const cents = o && currentPriceCents(o);
     return o && cents ? { offer_id: o.id, description, amount_cents: cents, is_expense: o.offer_type === "expense" } : null;
   };
   const remote = line("clarity_remote", "Strategy Session, remote");

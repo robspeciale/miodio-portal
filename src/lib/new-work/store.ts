@@ -5,6 +5,7 @@
 // the person's rights again themselves. Database errors are thrown with
 // their code only (never row data, which holds the client's words).
 import "server-only";
+import { sayableCents } from "@/lib/billing/founding";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "../supabase/admin";
 import { runAiJob } from "../ai/run";
@@ -32,7 +33,7 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
   return {
     async loadRequest(id) {
       const row = check(await db.from("new_work_requests")
-        .select("id, org_id, requested_by, status, mode, transcript, scope, ai_conversation_id, quote_id")
+        .select("id, org_id, requested_by, status, mode, transcript, scope, ai_conversation_id, quote_id, created_at")
         .eq("id", id).maybeSingle()) as (Omit<RequestRow, "transcript" | "scope"> & { transcript: unknown; scope: unknown }) | null;
       return row ? { ...row, transcript: transcript(row.transcript), scope: scopeOf(row.scope) } : null;
     },
@@ -48,7 +49,7 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
       return rows.map((o) => ({
         key: o.key, name: o.name, description: o.description, pricing: o.pricing,
         allowedCents: o.pricing === "listed"
-          ? [o.list_price_cents, o.founding_price_cents].filter((c): c is number => c !== null) : [],
+          ? sayableCents(o) : [],
       }));
     },
     async loadPrompt(key) {
@@ -65,6 +66,11 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
     },
     async markPaused(requestId, staffId) {
       check(await db.rpc("new_work_mark_paused", { p_request: requestId, p_staff: staffId }));
+    },
+    async agreedToAi(userId, by) {
+      if (!userId) return false;
+      return check(await db.from("ai_notice_agreements").select("user_id")
+        .eq("user_id", userId).lte("agreed_at", by).maybeSingle()) !== null;
     },
     async audit(action, orgId, targetId, summary, details) {
       check(await db.rpc("log_audit_event", {

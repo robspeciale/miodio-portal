@@ -112,6 +112,13 @@ export async function setPausedAction(form: FormData): Promise<void> {
   await act("retention_set_paused", { p_paused: paused }, paused ? "paused" : "resumed");
 }
 
+// Switches the clean-up of website chats with no account on or off.
+// The page shows how many would be deleted first. Form: on ("true" or "false").
+export async function setChatCleanupAction(form: FormData): Promise<void> {
+  const on = text(form, "on") === "true";
+  await act("retention_set_chat_cleanup", { p_on: on }, on ? "chatCleanupOn" : "chatCleanupOff");
+}
+
 // Early deletion at a client's request. Form: org, on (YYYY-MM-DD).
 export async function requestEarlyAction(form: FormData): Promise<void> {
   const org = text(form, "org");

@@ -19,6 +19,7 @@
 //     from a practice run is ever shown to a client or saved as a draft.
 // Who may run one: llm.manage only (checked by the action that calls this).
 import "server-only";
+import { sayableCents } from "@/lib/billing/founding";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { chatInstructions, splitAnswer } from "../intake/format";
 import { paceNote } from "../intake/pace";
@@ -77,7 +78,7 @@ export async function loadPracticeSetup(job: PracticeJob, db: SupabaseClient): P
   const listed = (offers.data ?? []) as { list_price_cents: number | null; founding_price_cents: number | null }[];
   return {
     instructions: (prompt.data as { body: string }).body,
-    allowedCents: listed.flatMap((r) => [r.list_price_cents, r.founding_price_cents]).filter((c): c is number => c !== null),
+    allowedCents: listed.flatMap((r) => sayableCents(r)),
   };
 }
 

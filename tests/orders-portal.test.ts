@@ -6,12 +6,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const m = vi.hoisted(() => ({
   requester: vi.fn(), underLimit: vi.fn(), loadSession: vi.fn(), placeOrder: vi.fn(), rpc: vi.fn(), alertAfter: vi.fn(),
-  bookPlanReview: vi.fn(), hasComingCall: vi.fn(), startCustomerChat: vi.fn(),
+  agreed: vi.fn(async () => true), bookPlanReview: vi.fn(), hasComingCall: vi.fn(), startCustomerChat: vi.fn(),
   refresh: vi.fn(), chatTurn: vi.fn(), list: { value: null as unknown },
 }));
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ refresh: m.refresh }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers({ "user-agent": "Test browser" }) }));
+vi.mock("@/lib/ai-notice/agreement", () => ({ agreedToAiNotice: m.agreed }));
 vi.mock("@/lib/new-work/requester", () => ({ requester: m.requester }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({
   from: () => { const q = { select: () => q, eq: () => q, maybeSingle: async () => ({ data: { id: "offer-1", key: "care_checkup" } }) }; return q; },
@@ -130,6 +131,10 @@ describe("the chat", () => {
     expect(await sendOrderChat(null, "Hi")).toEqual({ status: "paused", sessionId: SESSION });
     m.chatTurn.mockRejectedValue(new Error("secret"));
     expect(await sendOrderChat(null, "Hi")).toEqual({ status: "failed" });
+    // No agreement to the AI notice: nothing goes to the AI.
+    m.chatTurn.mockClear(); m.agreed.mockResolvedValueOnce(false);
+    expect(await sendOrderChat(null, "Hi")).toEqual({ status: "notAllowed" });
+    expect(m.chatTurn).not.toHaveBeenCalled();
   });
 });
 

@@ -2,6 +2,7 @@
 // has, and saving an order through order_place() (migration
 // 20270102120000_order_anything.sql).
 import "server-only";
+import { currentPriceCents, foundingNote } from "@/lib/billing/founding";
 import { randomUUID } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { seal } from "../crypto/seal";
@@ -45,7 +46,7 @@ export async function loadPriceList(db: SupabaseClient): Promise<PriceList | nul
   return {
     offers: rows.map((o): OrderOffer => ({
       key: o.key, name: o.name, description: o.description, group: o.order_group, max: o.order_max,
-      unitCents: o.founding_price_cents ?? o.list_price_cents, monthly: o.offer_type === "care_plan",
+      unitCents: currentPriceCents(o)!, foundingNote: foundingNote(o), monthly: o.offer_type === "care_plan",
       spec: o.order_spec && { included: o.order_spec.included, needs: o.order_spec.needs },
     })),
     bots: check(bots) as BotOption[],

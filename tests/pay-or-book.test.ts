@@ -74,7 +74,7 @@ describe("a chat turn", () => {
       trafficSource: null, turnstileToken: "t", userId: "user-1",
     }, {
       store: {
-        loadSession: async () => session, startSession: async () => SESSION, saveTurn: async () => {}, savePlan: async () => "plan-1",
+        loadSession: async () => session, startSession: async () => SESSION, saveConsent: async () => {}, saveTurn: async () => {}, savePlan: async () => "plan-1",
         planId: async () => null, loadOffers: async () => OFFERS, loadPrompt: async () => ({ version: 7, body: "RULES" }), audit: async () => {},
       },
       runAi: async (input) => {

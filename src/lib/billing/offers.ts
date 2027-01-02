@@ -22,11 +22,9 @@ import type { BillingDeps } from "./deps";
 import { BillingError } from "./deps";
 import type { OfferRow } from "./store";
 import { cardCents, type PlanPayMethod } from "./card-fee";
+import { currentPriceCents } from "./founding";
 
-// The price a buyer pays today: the founding price while it is set.
-export function currentPriceCents(offer: Pick<OfferRow, "founding_price_cents" | "list_price_cents">): number | null {
-  return offer.founding_price_cents ?? offer.list_price_cents;
-}
+export { currentPriceCents };
 
 // The Stripe price this offer needs, or null when it needs none.
 // method "card" asks for a care plan's card price (null for anything else).

@@ -140,7 +140,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       expect(r.longer).toEqual({});          // zero interval: in force at once
       expect(r.shorter).toBe(30);            // 30 days from now
       expect(r.audit).toBe(2);
-      expect(r.rows).toBe(15);               // 13 starting rows + 2 changes: never edited
+      expect(r.rows).toBe(16);               // 14 starting rows + 2 changes: never edited
     });
 
     it("pause and hold are audited; only retention.manage changes the retention settings row", async () => {
@@ -420,21 +420,123 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       }, `
         insert into public.audit_log (at, action, summary) values (now() - interval '8 years', 'old', 'x'), (now() - interval '6 years', 'young', 'x');
         insert into public.intake_sessions (email, email_confirmed_at, last_activity_at) values
-          ('anon-old', null, now() - interval '100 days'), ('anon-new', null, now() - interval '10 days'),
-          ('kept@example.test', now(), now() - interval '100 days');
+          ('typed@example.test', null, now() - interval '100 days'), ('kept@example.test', now(), now() - interval '100 days');
+        insert into public.live_plans (updated_at) values (now() - interval '100 days'), (now() - interval '10 days');
         insert into private.stripe_events (id, type, received_at) values ('evt_old', 'x', now() - interval '100 days'), ('evt_new', 'x', now());
         insert into public.sms_consents (phone, event, wording_version, source, created_at) values
           ('+15550000009', 'opt_in', 'v1', 'portal', now() - interval '9 years'),
           ('+15550000009', 'opt_out', null, 'portal', now() - interval '8 years'),
           ('+15550000008', 'opt_out', null, 'portal', now() - interval '1 year');`);
       expect(r.audit).toEqual(["young"]);
-      expect(r.chats).toEqual(["anon-new", "kept@example.test"]);
+      // An email someone typed is a contact detail, confirmed or not.
+      expect(r.chats).toEqual(["kept@example.test", "typed@example.test"]);
       expect(r.stripe).toBe(1);
       expect(r.sms).toBe(1);
       expect(r.log).toBe(1);
-      expect(r.res.counts).toMatchObject({ audit_log: 1, intake_sessions: 1, stripe_events: 1, sms_consents: 2 });
+      expect(r.res.counts).toMatchObject({ audit_log: 1, live_plans: 1, stripe_events: 1, sms_consents: 2 });
       // Twice is safe: nothing left to do.
       expect(await as("server", "aal1", async (q) => res0(await q(`select public.retention_purge() as r`)).counts)).toEqual({});
+    });
+  });
+
+  // Answer A4 of the legal review (migration 20270102102000).
+  describe("website chats with no account", () => {
+    const said = (text: string, role = "user") => JSON.stringify([{ role, text, at: "2026-09-01T10:00:00Z" }]).replaceAll("'", "''");
+    // Each chat is named by its referral code. The visitor is anonymous: a user with no email.
+    const ANON = id(70);
+    const chat = (name: string, transcript: string, extra: Record<string, string> = {}, days = 91) => {
+      const cols = { referral_code: `'${name}'`, transcript: `'${transcript}'`, user_id: `'${ANON}'`, last_activity_at: `now() - interval '${days} days'`, ...extra };
+      return `insert into public.intake_sessions (${Object.keys(cols).join(", ")}) values (${Object.values(cols).join(", ")});`;
+    };
+    const ON = `update public.settings set value = value || '{"chat_cleanup": true}' where key = 'retention';`;
+    const CHATS = `insert into auth.users (id) values ('${ANON}');` + [
+      chat("gone", said("We lose 200 calls a year, budget 3000-6000, since 2026-01-15")),
+      chat("gone-no-user", said("hello"), { user_id: "null" }),
+      chat("gone-ai-gave-our-address", said("Write to sales@miodiollc.com", "assistant")),
+      chat("recent", said("hello"), {}, 89),
+      chat("typed-email", said("I am at pat@shop.example")),
+      chat("typed-phone", said("Call me at (407) 555-0100")),
+      chat("typed-short-phone", said("Call 555-0100")),
+      chat("typed-foreign-phone", said("Mi numero es +34 612 34 56 78")),
+      chat("answer-email", said("hello"), { answers: `'{"reach": "pat@shop.example"}'` }),
+      chat("contact-form", said("hello"), { contact_requested_at: "now()" }),
+      chat("has-account", said("hello"), { user_id: `'${U.lead}'` }),
+      chat("has-company", said("hello"), { org_id: `'${ORG.B}'` }),
+    ].join("\n");
+    const KEPT = ["answer-email", "contact-form", "has-account", "has-company", "recent", "typed-email", "typed-foreign-phone", "typed-phone", "typed-short-phone"];
+    const names = async (q: Query) => (await q("select referral_code as r from public.intake_sessions where referral_code is not null order by 1")).map((x) => x.r);
+    const purge = (setup: string) => as("server", "aal1", async (q) => {
+      const counts = res0(await q("select public.retention_purge() as r")).counts;
+      return { counts, left: await names(q) };
+    }, setup);
+
+    it("deletes nothing until a superadmin switches it on", async () => {
+      const r = await purge(CHATS);
+      expect(r.left).toHaveLength(12);
+      expect(r.counts).toEqual({});
+    });
+
+    it("once on, deletes only chats where nobody can be reached, 90 days after the last message", async () => {
+      const r = await purge(CHATS + ON);
+      expect(r.left).toEqual(KEPT);
+      expect(r.counts).toEqual({ intake_sessions: 3 });
+    });
+
+    it("keeps a chat that an order or a paid Strategy Session came from", async () => {
+      const session = (chatName: string, code: string, status: string) => `insert into public.session_orders (code, intake_session_id, channel, status)
+        select '${code.repeat(32)}', id, 'website', '${status}' from public.intake_sessions where referral_code = '${chatName}';`;
+      const r = await purge(`insert into auth.users (id) values ('${ANON}');` + chat("unpaid", said("hello")) + chat("paid", said("hello")) + chat("clearing", said("hello"))
+        + session("unpaid", "a", "open") + session("paid", "b", "paid") + session("clearing", "c", "clearing") + ON);
+      expect(r.left).toEqual(["clearing", "paid"]);
+    });
+
+    it("contact details, confirmed or not: kept until 2 years after the last message or contact form", async () => {
+      const r = await purge(`insert into auth.users (id) values ('${ANON}');` + [
+        chat("old-typed-email", said("I am at pat@shop.example"), {}, 731),
+        chat("old-form", said("hello"), { contact_requested_at: "now() - interval '731 days'" }, 731),
+        chat("later-form", said("hello"), { contact_requested_at: "now() - interval '700 days'" }, 731),
+        chat("not-yet", said("Call me at (407) 555-0100"), {}, 729),
+        chat("old-account", said("hello"), { user_id: `'${U.lead}'` }, 731),
+      ].join("\n") + ON);
+      expect(r.left).toEqual(["later-form", "not-yet", "old-account"]);
+      expect(r.counts).toEqual({ intake_sessions: 2 });
+    });
+
+    it("takes the plan and the internal notes with the chat, and keeps the cost row", async () => {
+      const r = await as("server", "aal1", async (q) => {
+        const counts = res0(await q("select public.retention_purge() as r")).counts;
+        await q("reset role");
+        return { counts, left: await count(q, `select (select count(*) from public.lead_brief_notes where body = 'note') + (select count(*) from public.live_plans) as n`),
+          costs: await count(q, "select count(*) as n from public.ai_conversations") };
+      }, `insert into auth.users (id) values ('${ANON}');
+        insert into public.intake_sessions (id, user_id, last_activity_at, ai_notice_version, ai_notice_at) values ('${id(71)}', '${ANON}', now() - interval '91 days', '2027-01-02-en', now());
+        insert into public.live_plans (intake_session_id, user_id) values ('${id(71)}', '${ANON}');
+        insert into public.lead_briefs (id, org_id, intake_session_id, version, brief, model, prompt_version) values ('${id(72)}', '${ORG.B}', '${id(71)}', 99, '{}', 'm', '1');
+        insert into public.lead_brief_notes (org_id, brief_id, author_id, body) values ('${ORG.B}', '${id(72)}', null, 'note');
+        insert into public.ai_conversations (job, model_id, intake_session_id) select 'intake_chat', id, '${id(71)}' from public.llm_models limit 1;` + ON);
+      expect(r.counts).toEqual({ intake_sessions: 1, lead_briefs: 1, live_plans: 1 });
+      expect(r).toMatchObject({ left: 0, costs: 1 });
+    });
+
+    it("a superadmin sees the count first; then a fresh code switches it on, and the log says so", async () => {
+      const preview = (user: User, aal: "aal1" | "aal2") => as(user, aal, (q) => fails(q("select public.retention_chat_cleanup_preview()")), CHATS);
+      for (const [user, aal] of [["super1", "aal1"], ["admin", "aal2"], ["ownerA", "aal2"]] as const) {
+        expect(await preview(user, aal)).toMatch(/not allowed/i);
+      }
+      const r = await as("super1", "aal2", async (q) => {
+        const before = (await q("select public.retention_chat_cleanup_preview() as r"))[0].r as Record<string, unknown>;
+        await fresh(q, "super1");
+        await q("select public.retention_set_chat_cleanup(true)");
+        const after = (await q("select public.retention_chat_cleanup_preview() as r"))[0].r as Record<string, unknown>;
+        return { before, after, log: await count(q, "select count(*) as n from public.audit_log where action = 'retention.chat_cleanup_on'") };
+      }, CHATS);
+      // kept_old: the six old chats with contact details that no account owns.
+      expect(r.before).toMatchObject({ on: false, to_delete: 3, with_contact: 0, kept_old: 6 });
+      expect(r.after).toMatchObject({ on: true, to_delete: 3 });
+      expect(r.log).toBe(1);
+      const stale = await as("super1", "aal2", async (q) => { await fresh(q, "super1", 900); return fails(q("select public.retention_set_chat_cleanup(true)")); });
+      expect(stale).toMatch(/fresh two-factor/);
+      expect(await as("admin", "aal2", async (q) => { await fresh(q, "admin"); return fails(q("select public.retention_set_chat_cleanup(true)")); })).toMatch(/not allowed/i);
     });
   });
 

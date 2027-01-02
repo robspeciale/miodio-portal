@@ -20,8 +20,9 @@ import { SessionCard } from "@/components/session/session-card";
 import { CarePlans, type PlanChoice } from "./care-plans";
 import { OrderDesk } from "./order-desk";
 
-export async function NewOrderPage({ who, list, chatId, requests }: {
+export async function NewOrderPage({ who, agreed, list, chatId, requests }: {
   who: Requester; list: PriceList;
+  agreed: boolean; // to the AI notice: without it the chat stays closed
   chatId: string | null; // "Continue this chat"
   requests: ReactNode; // their earlier requests, as the page already shows them
 }) {
@@ -45,7 +46,7 @@ export async function NewOrderPage({ who, list, chatId, requests }: {
         <p className="mt-2 max-w-2xl text-ink-2">{t("summary")}</p>
       </header>
       <OrderDesk key={open?.id ?? "new"} offers={list.offers.filter((o) => !o.monthly)} bots={list.bots} settings={list.settings} owned={owned}
-        chat={open && { id: open.id, lines: open.entries.map(({ role, text }) => ({ role, text })), order: lastOrder(open.entries) }}
+        agreed={agreed} chat={open && { id: open.id, lines: open.entries.map(({ role, text }) => ({ role, text })), order: lastOrder(open.entries) }}
         details={{ name: name ?? "", ...details, company: details.company || who.orgName }}>
         {session && <SessionCard {...session} />}
         {isBillingConfigured() && care.length > 0 && (

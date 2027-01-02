@@ -18,6 +18,7 @@ import { Logo } from "@/components/logo";
 import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
 import { PaySection } from "./pay-section";
+import { foundingNote } from "@/lib/billing/founding";
 import { ScrollTop } from "./scroll-top";
 import { OrderLifeCard } from "./order-life";
 import { loadOrderLife } from "@/lib/orders/life";
@@ -125,6 +126,13 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       {list(t("notIncluded"), page.signed ? q.not_included : facts.notIncluded)}
       <Card title={t("price")}>
         <LinesTable lines={q.quote_items ?? []} totalCents={Number(q.total_cents)} depositPercent={q.deposit_percent} />
+        {/* Until it is signed: a founding price says when it ends. */}
+        {!page.signed && (q.quote_items ?? []).map((l) => {
+          const o = l.offers;
+          const note = o && l.unit_price_cents === o.founding_price_cents
+            ? foundingNote({ list_price_cents: o.list_price_cents ?? null, founding_price_cents: o.founding_price_cents ?? null }) : null;
+          return note && <p key={l.id} className="mt-3 text-sm text-ink-2">{note}</p>;
+        })}
         {q.allow_pay_in_full && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
       </Card>
       {!page.signed && ndaText && (

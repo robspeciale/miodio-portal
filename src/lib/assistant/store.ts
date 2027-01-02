@@ -8,6 +8,7 @@
 // where orgId is the thread row's own company. Nothing here ever takes a
 // company id from a message.
 import "server-only";
+import { sayableCents } from "@/lib/billing/founding";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AssistantStore, HistoryMessage, ThreadRow } from "./answer";
 import type { AssistantContext } from "./context";
@@ -31,10 +32,19 @@ export function supabaseAssistantStore(db: SupabaseClient): AssistantStore {
     async loadHistory(threadId) {
       // Newest first (to take the last ones), then turned oldest first.
       // Internal notes are never read: they are for the team only.
-      const rows = must(await db.from("messages").select("kind, body, is_internal_note")
+      const rows = (must(await db.from("messages").select("kind, body, is_internal_note, author_id, created_at")
         .eq("thread_id", threadId).eq("is_internal_note", false)
-        .order("created_at", { ascending: false }).limit(LIMIT.history)) as HistoryMessage[] | null;
-      return (rows ?? []).reverse();
+        .order("created_at", { ascending: false }).limit(LIMIT.history)) ?? []) as (HistoryMessage & { author_id: string | null; created_at: string })[];
+      // A client's words go to the AI only if that person agreed to the AI
+      // notice first. A colleague in the same thread may not have, and what
+      // someone wrote before they agreed was meant for the team only.
+      const writers = [...new Set(rows.flatMap((m) => (m.kind === "client" && m.author_id ? [m.author_id] : [])))];
+      const agreements = (must(await db.from("ai_notice_agreements").select("user_id, agreed_at").in("user_id", writers)) ?? []) as { user_id: string; agreed_at: string }[];
+      const agreedAt = new Map(agreements.map((a) => [a.user_id, Date.parse(a.agreed_at)]));
+      const mayRead = (m: (typeof rows)[number]) =>
+        m.kind !== "client" || Date.parse(m.created_at) >= (agreedAt.get(m.author_id ?? "") ?? Infinity);
+      return rows.filter(mayRead)
+        .map(({ kind, body, is_internal_note }) => ({ kind, body, is_internal_note })).reverse();
     },
 
     async loadContext(orgId, access) {
@@ -88,7 +98,7 @@ export function supabaseAssistantStore(db: SupabaseClient): AssistantStore {
     async listedPriceCents() {
       const rows = must(await db.from("offers").select("list_price_cents, founding_price_cents")
         .eq("pricing", "listed").eq("active", true)) as { list_price_cents: number | null; founding_price_cents: number | null }[] | null;
-      return (rows ?? []).flatMap((r) => [r.list_price_cents, r.founding_price_cents]).filter((c): c is number => c !== null);
+      return (rows ?? []).flatMap((r) => sayableCents(r));
     },
 
     async findConversation(threadId) {

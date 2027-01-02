@@ -5,6 +5,8 @@
 // pick; the server checks all of it again before anything is placed.
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { AiNotice, AiSavedLabel } from "@/components/assistant/ai-notice";
+import type { Locale } from "@/i18n/locales";
 import { orderCard } from "@/lib/orders/card";
 import { botsReady, checkOrder, type BotOption, type OrderDraft, type OrderOffer, type OrderView } from "@/lib/orders/order";
 import { placePortalOrder, sendOrderChat } from "@/lib/orders/portal-actions";
@@ -17,11 +19,12 @@ type Details = { name: string; title: string; company: string; entity: string; a
 const EMPTY: OrderDraft = { lines: [], unlisted: [], checks: [], bots: [] };
 const GROUPS = ["command_center", "ai_fibers", "custom_software", "support"] as const;
 
-export function OrderDesk({ offers, bots, settings, owned, chat, details, children }: {
+export function OrderDesk({ offers, bots, settings, owned, agreed, chat, details, children }: {
   offers: OrderOffer[]; // the price list, without the care plans
   bots: BotOption[]; // the standard bots to pick from
   settings: OrderSettings;
   owned: string[];
+  agreed: boolean; // to the AI notice
   chat: { id: string; lines: Line[]; order: OrderDraft | null } | null; // the chat they were in
   details: Details; // what we already know for the agreement
   children?: ReactNode; // the care plans, under the price list
@@ -48,7 +51,7 @@ export function OrderDesk({ offers, bots, settings, owned, chat, details, childr
 
   return (
     <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-6">
-      <Chat lines={lines} paused={paused} hasOrder={view.lines.length > 0 || view.unlisted.length > 0}
+      <Chat agreed={agreed} lines={lines} paused={paused} hasOrder={view.lines.length > 0 || view.unlisted.length > 0}
         onNew={() => { setChatId(null); setLines([]); setPaused(false); clear(); setFromAi("null"); }}
         send={async (text) => {
           setLines((l) => [...l, { role: "user", text }]);
@@ -71,7 +74,8 @@ export function OrderDesk({ offers, bots, settings, owned, chat, details, childr
               <ul className="flex flex-col divide-y divide-hair" data-testid="order-lines">
                 {card.lines.map((l) => (
                   <li key={l.offer} className="flex items-start gap-3 py-2.5">
-                    <span className="min-w-0 flex-1">{l.quantity > 1 && `${l.quantity} x `}{l.name}</span>
+                    <span className="min-w-0 flex-1">{l.quantity > 1 && `${l.quantity} x `}{l.name}
+                      {l.foundingNote && <span className="block text-sm text-ink-2">{l.foundingNote}</span>}</span>
                     <span className="tabular-nums">{money(l.totalCents)}</span>
                     <Remove label={t("order.remove", { name: l.name })} onClick={() => setCount(l.offer, 0)} />
                   </li>
@@ -123,6 +127,7 @@ export function OrderDesk({ offers, bots, settings, owned, chat, details, childr
                         <span className="min-w-0 flex-1 basis-56">
                           <span className="block">{o.name}</span>
                           <span className="block text-sm text-ink-2">{o.description}</span>
+                          {o.foundingNote && <span className="block text-sm text-ink-2">{o.foundingNote}</span>}
                           {o.spec ? (
                             <details className="mt-1 text-sm">
                               <summary className="cursor-pointer text-blue hover:underline">{t("list.included")}</summary>
@@ -179,12 +184,14 @@ function Other({ add }: { add: (text: string) => void }) {
   );
 }
 
-function Chat({ lines, paused, hasOrder, send, onNew }: {
-  lines: Line[]; paused: boolean; hasOrder: boolean;
+function Chat({ agreed, lines, paused, hasOrder, send, onNew }: {
+  agreed: boolean; lines: Line[]; paused: boolean; hasOrder: boolean;
   send: (text: string) => Promise<string | null>; // null: fine; otherwise which error
   onNew: () => void;
 }) {
   const t = useTranslations("orderNew");
+  const tn = useTranslations("assistant.notice");
+  const locale = useLocale() as Locale;
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, run] = useTransition();
@@ -203,7 +210,8 @@ function Chat({ lines, paused, hasOrder, send, onNew }: {
     <Box title={t("chat.title")} right={lines.length > 0 && !busy && (
       <button type="button" onClick={onNew} className="ml-auto cursor-pointer text-sm font-medium text-blue hover:underline">{t("chat.new")}</button>
     )}>
-      <p className="text-ink-2">{t("chat.intro")}</p>
+      <p className="mb-3 text-ink-2">{t("chat.intro")}</p>
+      {agreed && <AiSavedLabel locale={locale} />}
       {lines.length > 0 && (
         <ol role="log" tabIndex={0} aria-label={t("chat.title")} className="mt-4 flex max-h-[60vh] flex-col gap-3 overflow-y-auto pr-1">
           {lines.map((e, i) => (
@@ -214,7 +222,9 @@ function Chat({ lines, paused, hasOrder, send, onNew }: {
           {busy && <li className="self-start px-4 text-ink-3">{t("chat.thinking")}</li>}
         </ol>
       )}
-      {paused ? <p role="status" className="mt-4 rounded-2xl border border-hair bg-surface-2 p-4 text-ink-2">{t("chat.paused")}</p> : (
+      {/* Nothing goes to the AI before they agree to the notice. After "Not now"
+          they pick from the price list, or talk to a person beside the chat. */}
+      {!agreed ? <div className="mt-4"><AiNotice locale={locale} declined={tn("declinedOrder")}>{null}</AiNotice></div> : paused ? <p role="status" className="mt-4 rounded-2xl border border-hair bg-surface-2 p-4 text-ink-2">{t("chat.paused")}</p> : (
         <form className="mt-4 flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} maxLength={2000} aria-label={t("chat.label")}
             placeholder={lines.length ? undefined : t("chat.placeholder")} className={field}

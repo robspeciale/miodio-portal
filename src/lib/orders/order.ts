@@ -16,6 +16,7 @@ export type OrderOffer = {
   group: OrderGroup;
   max: number; // the most of it in one order
   unitCents: number;
+  foundingNote?: string | null; // "Founding price: ... starts March 31, 2027."
   monthly: boolean; // a care plan: started in the portal, never part of an order
   // Exactly what it is (offers.order_spec). Null: there is no fixed
   // description, so the team writes one before anyone can sign or pay.
@@ -30,7 +31,7 @@ export type OrderDraft = {
   checks: Check[]; // what the AI noticed that needs a person
   bots: string[]; // the bots they picked for their Command Center, by name
 };
-export type OrderLine = { offer: string; name: string; quantity: number; unitCents: number; totalCents: number };
+export type OrderLine = { offer: string; name: string; quantity: number; unitCents: number; totalCents: number; foundingNote?: string };
 
 // Things in the request that always go to the team for a price.
 export const CHECKS = ["protected_data", "store_app", "replaces_system", "no_official_connection", "rush_or_discount", "over_limit"] as const;
@@ -86,6 +87,7 @@ export function checkOrder(draft: OrderDraft, { offers, bots: options }: { offer
   // In catalog order, so the same order always looks the same.
   const lines = offers.filter((o) => has(o.key)).map((o) => ({
     offer: o.key, name: o.name, quantity: count(o.key), unitCents: o.unitCents, totalCents: count(o.key) * o.unitCents,
+    ...(o.foundingNote && { foundingNote: o.foundingNote }),
   }));
   const totalCents = lines.reduce((sum, l) => sum + l.totalCents, 0);
   const group = (g: OrderGroup) => offers.filter((o) => o.group === g && has(o.key));

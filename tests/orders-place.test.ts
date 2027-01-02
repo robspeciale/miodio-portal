@@ -114,7 +114,7 @@ describe("the order in a chat reply", () => {
     const asked: { instructions: string; messages: string }[] = [];
     let saved: TranscriptEntry[] = [];
     const result = await chatTurn({ intakeSessionId: SESSION, message: "Yes please", answers: null, budget: null, recommendations: null, referralCode: null, trafficSource: null, turnstileToken: "t", userId: "user-1" }, {
-      store: { loadSession: async () => session, startSession: async () => SESSION, saveTurn: async (_s, _u, c) => { saved = c.entries; }, savePlan: async () => "p", planId: async () => null,
+      store: { loadSession: async () => session, startSession: async () => SESSION, saveConsent: async () => {}, saveTurn: async (_s, _u, c) => { saved = c.entries; }, savePlan: async () => "p", planId: async () => null,
         loadOffers: async () => OFFERS, loadPrompt: async () => ({ version: 1, body: "RULES" }), audit: async () => {} },
       runAi: async (input) => {
         asked.push({ instructions: String(input.instructions), messages: input.messages.map((m) => String(m.content)).join("\n") });
