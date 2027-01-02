@@ -6,7 +6,7 @@
 // Layout: on a phone, the thread fills the screen with a link back to the
 // list. On a wide screen the list sits on the left.
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { authorLabel } from "@/lib/approvals/queries";
 import { getThread, listThreads, type Message } from "@/lib/messages/queries";
@@ -17,14 +17,19 @@ import { AiBadge, AiSources } from "@/components/assistant/ai-message";
 import { Avatar, TeamMark } from "@/components/people/avatar";
 import { getPhotos } from "@/lib/profile/queries";
 import { AssistantThinking } from "@/components/assistant/thinking";
+import { AiNotice, AiSavedLabel } from "@/components/assistant/ai-notice";
+import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
+import type { Locale } from "@/i18n/locales";
 
 export default async function ThreadPage({ params }: PageProps<"/messages/[id]">) {
   const { id } = await params;
-  const { claims, email } = await guardPage(`/messages/${id}`);
+  const { claims, email, state } = await guardPage(`/messages/${id}`);
   const me = (claims?.sub as string | undefined) ?? null;
   const t = await getTranslations("messages");
   const format = await getFormatter();
-  const [thread, threads] = await Promise.all([getThread(id), listThreads()]);
+  const tn = await getTranslations("assistant.notice");
+  const locale = (await getLocale()) as Locale;
+  const [thread, threads, agreed] = await Promise.all([getThread(id), listThreads(), agreedToAiNotice()]);
 
   const back = (
     <Link href="/messages" className="text-sm text-ice hover:underline lg:hidden">
@@ -79,6 +84,7 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
           {thread.status === "closed" && (
             <span className="rounded-full border border-hair px-2.5 py-0.5 text-sm text-ink-3">{t("closed")}</span>
           )}
+          {thread.assistantOn && <AiSavedLabel locale={locale} />}
         </header>
 
         {thread.messages.length === 0 && <p className="text-ink-3">{t("noMessages")}</p>}
@@ -116,12 +122,17 @@ export default async function ThreadPage({ params }: PageProps<"/messages/[id]">
             );
           })}
         </ol>
-        {/* The client wrote last and the assistant is on: its answer is coming. */}
-        {thread.assistantOn && thread.messages.at(-1)?.kind === "client" && (
+        {/* This person wrote last, the assistant is on and they agreed to it: its answer is coming. */}
+        {thread.assistantOn && agreed && thread.messages.at(-1)?.kind === "client" && thread.messages.at(-1)?.authorId === me && (
           <AssistantThinking since={thread.messages.at(-1)!.createdAt} />
         )}
 
-        {thread.canPost ? (
+        {/* With the assistant on, people first agree to the AI notice. After
+            "Not now" they write to the team as usual. (A superadmin viewing
+            as the client can change nothing, so there is nothing to ask.) */}
+        {thread.canPost && thread.assistantOn && !agreed && !state.viewingAs ? (
+          <AiNotice locale={locale} declined={tn("declinedMessages")}><ReplyForm threadId={thread.id} /></AiNotice>
+        ) : thread.canPost ? (
           <ReplyForm threadId={thread.id} />
         ) : (
           <p className="rounded-2xl border border-hair bg-surface p-4 text-sm text-ink-2">{t("readOnly")}</p>

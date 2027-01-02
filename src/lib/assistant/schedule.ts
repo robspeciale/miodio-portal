@@ -8,7 +8,8 @@
 // arrives a few seconds later.
 //
 // Who starts it: anyone on the CLIENT side (an Owner or a Member, or a
-// lead) writing in a thread where the assistant is on. A team member's
+// lead) writing in a thread where the assistant is on, who has agreed to the
+// AI notice. A message from someone who has not stays with the team. A team member's
 // message never does (and a team reply switches the assistant off; see
 // migration 20261212104000_ai_assistant.sql).
 //
@@ -31,10 +32,11 @@ export type AssistantTrigger = {
   orgId: string;          // the thread's company, read from the database
   fromTeam: boolean;      // the writer is on the MioDio team
   assistantOn: boolean;   // the thread's switch, read with the thread
+  agreed: boolean;        // the writer agreed to the AI notice (src/lib/ai-notice)
 };
 
 // Should this message get an AI answer? Pure, so the tests can check it.
-export const shouldAnswer = (t: Pick<AssistantTrigger, "fromTeam" | "assistantOn">) => !t.fromTeam && t.assistantOn;
+export const shouldAnswer = (t: Pick<AssistantTrigger, "fromTeam" | "assistantOn" | "agreed">) => !t.fromTeam && t.assistantOn && t.agreed;
 
 // What the writer may see, asked with their own sign-in. A section they may
 // not see (say invoices, without billing.view) is never given to the AI,

@@ -166,7 +166,9 @@ describe.skipIf(!SUPABASE_URL)("alerts, end to end in a browser", () => {
   it("the bell opens a dropdown: unread first, more on scrolling, and opening one marks it read", async () => {
     await add("projects", "The team shared a new file", "Open Files to see it.", "/files", "10 seconds", true);
     await add("messages", "New message from the team", "Open the conversation to read it and reply.", `/messages/${ids.thread}`, "5 minutes");
-    await add("billing", "Your invoice is ready", "Open Billing to see it.", "/billing", "26 hours");
+    // Exactly 24 hours ago is "Yesterday" at any time of day. (26 hours was two days
+    // back when the tests ran between midnight and 2 AM Eastern.)
+    await add("billing", "Your invoice is ready", "Open Billing to see it.", "/billing", "24 hours");
     await add("security", "Someone signed in to your account", "No page to open.", null, "3 days");
     for (let i = 1; i <= 40; i++) await add("results", `Weekly report ${i}`, "Open Results to see it.", "/results", `${i * 5 + 5} days`, true);
 
