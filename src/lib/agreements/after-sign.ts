@@ -21,7 +21,7 @@ import { sendEmail, type Email, type SendResult } from "@/lib/email/resend";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import { createDepositInvoice, type DepositInput, type DepositLine } from "@/lib/billing/deposit";
 import { buildSignedPdfDocument, type PdfEvent, type PdfInput } from "./pdf";
-import { COUNTERSIGNER, TERMS_VERSION, longDate } from "./proposal-docs";
+import { COUNTERSIGNER, TERMS_VERSION, dayInNewYork, longDate } from "./proposal-docs";
 import { proposalLabel } from "./proposal-link";
 import { getSealer, sealPdf, type SealKeyRow, type SealKeyStore } from "./seal/service";
 import { sha256Hex } from "./merge";
@@ -229,7 +229,7 @@ export function realAfterSignDeps(): AfterSignDeps {
         const { data: cs } = quote.countersignature_id
           ? await admin.from("countersignatures").select("image_png").eq("id", quote.countersignature_id).maybeSingle()
           : { data: null };
-        const day = (quote.countersigned_at ?? s.signed_at).slice(0, 10);
+        const day = dayInNewYork(quote.countersigned_at ?? s.signed_at);
         countersign = {
           png: (cs?.image_png as string | undefined) ?? null, name: COUNTERSIGNER.name, title: COUNTERSIGNER.title,
           date: longDate(day),

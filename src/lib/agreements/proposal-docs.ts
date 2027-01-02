@@ -41,6 +41,9 @@ export function longDate(isoDate: string): string {
 
 // Today in New York, as "YYYY-MM-DD" (MioDio is in Florida).
 export const todayInNewYork = (now = new Date()) => now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+// The New York day of a saved moment, as "YYYY-MM-DD". Saved times are in
+// UTC, where an evening in Florida is already the next day.
+export const dayInNewYork = (iso: string) => todayInNewYork(new Date(iso));
 
 // What the documents need to know about the proposal.
 export type ProposalFacts = {

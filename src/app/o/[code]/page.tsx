@@ -23,7 +23,7 @@ import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
 import { LegalText } from "@/components/agreements/legal-text";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import {
-  CONSENT_STATEMENT, TERMS_PATH, TERMS_VERSION, acceptanceText, disclosureSections, fillNda, longDate, todayInNewYork,
+  CONSENT_STATEMENT, TERMS_PATH, TERMS_VERSION, acceptanceText, dayInNewYork, disclosureSections, fillNda, longDate, todayInNewYork,
 } from "@/lib/agreements/proposal-docs";
 
 export default async function ProposalLinkPage({ params, searchParams }: PageProps<"/o/[code]">) {
@@ -51,6 +51,8 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
   // The proposal, then signing (or, once signed, what comes next).
   const q = page.quote;
   const pay = page.signed ? await loadPayView(code, typeof paid === "string" ? paid : undefined) : null;
+  // When MioDio signed: at issuing, or when it was sent (older proposals).
+  const countersignedAt = q.countersigned_at ?? q.sent_at;
   const date = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
   const text = (title: string, body: string | null) =>
     body ? <Card title={title}><p className="whitespace-pre-wrap text-ink-2">{body}</p></Card> : null;
@@ -112,7 +114,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
           signerName={q.signer_name ?? ""}
           signerTitle={q.signer_title}
           today={longDate(todayInNewYork())}
-          countersign={{ image: page.countersign?.image ?? null, date: longDate((q.countersigned_at ?? q.sent_at ?? "").slice(0, 10) || todayInNewYork()) }}
+          countersign={{ image: page.countersign?.image ?? null, date: longDate(countersignedAt ? dayInNewYork(countersignedAt) : todayInNewYork()) }}
         />
       )}
       {!page.signed && !ndaText && <Card><p className="text-ink-2">{t("unavailable")}</p></Card>}

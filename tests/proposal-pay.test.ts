@@ -87,6 +87,8 @@ describe("starting a payment", () => {
       "metadata[proposal_number]": "MD-1001",
       "payment_intent_data[metadata][payment_id]": start.payment_id,
       "managed_payments[enabled]": "false",
+      // Link would add Bank and Klarna at the price with the card fee.
+      "wallet_options[link][display]": "never",
       "branding_settings[display_name]": "MioDio LLC",
     });
     expect(create.body["allowed_payment_method_types[1]"]).toBeUndefined();
