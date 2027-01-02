@@ -51,6 +51,7 @@ export type RequestRow = {
   scope: Scope;
   ai_conversation_id: string | null;
   quote_id: string | null;
+  created_at: string;
 };
 
 // What one turn saves (public.new_work_save_turn).
