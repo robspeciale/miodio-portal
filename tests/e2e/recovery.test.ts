@@ -25,6 +25,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -162,6 +163,7 @@ describe.skipIf(!SUPABASE_URL)("two-factor recovery codes, end to end", () => {
     for (const [key, email] of [["staff", staffEmail], ["client", clientEmail]] as const) {
       const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       ids[key] = data.user.id;
     }
     await db.query(

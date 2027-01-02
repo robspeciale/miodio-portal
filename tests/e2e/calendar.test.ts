@@ -25,6 +25,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -138,6 +139,7 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
     await db.connect();
     const { data, error } = await auth.auth.admin.createUser({ email: adminEmail, password: PASSWORD, email_confirm: true });
     if (error) throw error;
+    await acceptTerms(auth, data.user.id);
     adminId = data.user.id;
     await db.query("insert into public.staff_members (user_id, role, email, full_name) values ($1, 'admin', $2, 'Alex Admin')", [adminId, adminEmail]);
     // Start with no open hours, like a new calendar.
@@ -308,7 +310,12 @@ describe.skipIf(!SUPABASE_URL)("booking calendar, end to end in a browser", () =
     const link = new URL(((await latestEmailHtml(guestEmail)).match(/href="([^"]+)"/)?.[1] ?? "").replaceAll("&amp;", "&"));
     await guest.goto(`${APP}${link.pathname}${link.search}`);
     await guest.waitForURL("**/set-password**");
+    // A new client has to accept the Terms first; then home opens.
     await guest.goto(`${APP}/home`);
+    await guest.waitForURL("**/account/accept-terms**");
+    await guest.getByRole("checkbox").check();
+    await guest.getByRole("button", { name: "Continue" }).click();
+    await guest.waitForURL("**/home**");
     await guest.getByRole("heading", { name: "Your plan" }).waitFor();
     await guest.getByText("Turns finished jobs into invoices the same day").waitFor();
     await guest.getByRole("link", { name: "Change or cancel" }).waitFor();

@@ -48,7 +48,6 @@
     "submitLink": "Email me a link to finish",
     "sentTitle": "Check your inbox",
     "sent": "We sent a link to {email}. Open it to finish creating your account.",
-    "legal": "By creating an account you agree to our <privacy>Privacy Policy</privacy>.",
     "haveAccount": "Already have an account?",
     "signIn": "Sign in",
     "brand": {
@@ -60,6 +59,18 @@
       "twoBody": "Messages and approvals without long email chains.",
       "threeTitle": "Start free",
       "threeBody": "Book a Strategy Session whenever you're ready."
+    }
+  },
+  "terms": {
+    "checkbox": "I am at least 18, I am opening this account for business purposes, and I agree to the <terms>MioDio Terms of Service</terms>. I have read the <privacy>Privacy Policy</privacy>.",
+    "linksLabel": "Legal",
+    "termsLink": "Terms",
+    "privacyLink": "Privacy",
+    "page": {
+      "eyebrow": "Before you continue",
+      "title": "Please accept our Terms",
+      "subtitle": "To use your account, read and accept the MioDio Terms of Service.",
+      "submit": "Agree and continue"
     }
   },
   "auth": {
@@ -113,7 +124,9 @@
       "googleOnly": "This account was created with Google, so Google can't be disconnected.",
       "keyFailed": "That security key didn't work. Try again, or use another method.",
       "keyCancelled": "The request was cancelled. Try again when you're ready.",
-      "keyUnsupported": "This browser can't use security keys. Use another browser or method."
+      "keyUnsupported": "This browser can't use security keys. Use another browser or method.",
+      "termsRequired": "Tick the box to agree to the Terms of Service first.",
+      "termsChanged": "Our Terms were updated while this page was open. Reload the page, read them, then tick the box."
     },
     "setPassword": {
       "eyebrow": "Account setup",

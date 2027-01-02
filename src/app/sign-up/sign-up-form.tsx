@@ -1,6 +1,8 @@
 "use client";
 // The sign-up choices: Google, or email with either a password or emailed
 // sign-in links. Both run as server actions (src/lib/auth/actions.ts).
+// Email sign-ups tick the Terms box here; Google ones do right after Google
+// (src/app/account/accept-terms).
 // Passkeys need an account first; people add one later in Account > Security.
 //
 // Layout: Google button first; then a two-way switch ("Password" or "Email
@@ -12,6 +14,7 @@ import { signInWithGoogle, signUpWithEmail, type FormState } from "@/lib/auth/ac
 import { ErrorNote, inputClass, primaryButton, secondaryButton } from "@/components/auth/form-bits";
 import { AuthGlass } from "@/components/auth/auth-glass";
 import { EyeIcon, GoogleIcon, MailIcon } from "@/components/auth/icons";
+import { TermsCheckbox } from "@/components/legal/terms-checkbox";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 
 // The password rule, one check per line of the checklist.
@@ -172,6 +175,8 @@ export function SignUpForm() {
           <p className="rounded-xl border border-hair bg-surface px-4 py-3 text-sm text-ink-2">{t("withLinkHelp")}</p>
         )}
 
+        <TermsCheckbox ticked={state.terms} />
+
         {/* The bot check. It adds a hidden "cf-turnstile-response" field to
             this form; the button waits until the check has passed. */}
         <TurnstileWidget onReady={setHuman} onFailed={setCheckFailed} resetOn={state} />
@@ -180,12 +185,6 @@ export function SignUpForm() {
           <AuthGlass kind="primary" />
           {pending ? c("working") : method === "password" ? t("submitPassword") : t("submitLink")}
         </button>
-
-        <p className="text-center text-xs text-ink-3">
-          {t.rich("legal", {
-            privacy: (chunks) => <a href="https://miodiollc.com/privacy" className="text-ink-2 underline underline-offset-2 hover:text-ink">{chunks}</a>,
-          })}
-        </p>
       </form>
     </div>
   );

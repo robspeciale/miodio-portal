@@ -34,7 +34,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: { message: str
 beforeEach(() => {
   vi.stubEnv("VAULT_PUBLIC_KEY", keys.publicKey);
   vi.stubEnv("VAULT_SECRET_KEY", keys.secretKey);
-  vi.stubEnv("PAY_URL", "https://pay.example.com/");
+  vi.stubEnv("PORTAL_URL", "https://portal.example.com/");
 });
 afterEach(() => vi.unstubAllEnvs());
 
@@ -56,8 +56,9 @@ describe("link codes", () => {
   });
 
   it("make the client's address and the proposal label", () => {
-    expect(proposalUrl("CODE")).toBe("https://pay.example.com/o/CODE");
-    expect(proposalUrl("CODE", "https://pay.miodiollc.com")).toBe("https://pay.miodiollc.com/o/CODE");
+    expect(proposalUrl("CODE")).toBe("https://portal.example.com/o/CODE");
+    vi.stubEnv("PORTAL_URL", "");
+    expect(proposalUrl("CODE")).toBe("https://app.miodiollc.com/o/CODE");
     expect(proposalLabel(1001)).toBe("MD-1001");
     expect(proposalLabel(null)).toBe("");
   });
@@ -97,7 +98,7 @@ describe("showing the link again", () => {
     await issueProposal(db.client, fakeDb({ vault_register_key: { data: fingerprint } }).client, Q1);
     const row = { code_sealed: db.calls[0].args!.p_code_sealed as SealedSecret, vault_key: fingerprint };
     const url = await openProposalLink(async () => row, Q1);
-    expect(url).toMatch(/^https:\/\/pay\.example\.com\/o\/[A-Za-z0-9_-]{43}$/);
+    expect(url).toMatch(/^https:\/\/portal\.example\.com\/o\/[A-Za-z0-9_-]{43}$/);
     // The same sealed code copied onto another proposal does not open.
     expect(await openProposalLink(async () => row, Q2)).toBeNull();
     // Sealed with another vault key, or no link at all: nothing to show.

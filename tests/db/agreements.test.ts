@@ -66,7 +66,7 @@ describe.skipIf(!ADMIN_URL)("quotes, agreements and e-signature", () => {
 
   describe("contract templates", () => {
     it("the team reads them; clients and leads do not", async () => {
-      expect((await as("manager1", "aal2", (q) => q("select key from public.contract_templates"))).length).toBe(3);
+      expect((await as("manager1", "aal2", (q) => q("select key from public.contract_templates"))).length).toBe(4);
       expect(await as("ownerA", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);
       expect(await as("lead", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);
       expect(await as("admin", "aal1", (q) => q("select key from public.contract_templates"))).toEqual([]);

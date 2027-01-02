@@ -4,6 +4,7 @@
 // SHA-256 is sent (src/lib/agreements/verify-actions.ts).
 import { getTranslations } from "next-intl/server";
 import { Logo } from "@/components/logo";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { VerifyForm } from "./verify-form";
 
 export default async function VerifyPage() {
@@ -14,6 +15,7 @@ export default async function VerifyPage() {
       <h1 className="font-display text-2xl font-semibold">{t("title")}</h1>
       <p className="text-ink-2">{t("intro")}</p>
       <VerifyForm />
+      <footer className="mt-auto"><LegalLinks /></footer>
     </main>
   );
 }

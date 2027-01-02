@@ -21,6 +21,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -83,6 +84,7 @@ describe.skipIf(!SUPABASE_URL)("client portal, end to end in a browser", () => {
     for (const email of [ownerEmail, otherEmail]) {
       const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       userIds.push(data.user.id);
     }
     const [owner, other] = userIds;

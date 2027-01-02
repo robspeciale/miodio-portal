@@ -19,6 +19,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { onPinnedChange, pinnedFromCookies, savePinned } from "@/lib/team/menu-pin";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { PinIcon } from "./icons";
 
 // true on computers (1024px and wider), where the menu is a normal column.
@@ -163,7 +164,8 @@ export function TeamFrame({ brand, menu, topBar, pinned: savedPinned, children }
           </button>
           {topBar}
         </header>
-        <main className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-5 pb-12 sm:px-6 sm:pt-7 lg:px-8">{children}</main>
+        <main className="mx-auto w-full max-w-[1600px] min-w-0 flex-1 px-4 pt-5 pb-8 sm:px-6 sm:pt-7 lg:px-8">{children}</main>
+        <footer className="pb-8"><LegalLinks /></footer>
       </div>
     </div>
   );

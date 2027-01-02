@@ -30,6 +30,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -158,6 +159,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
         email, password: PASSWORD, email_confirm: true, user_metadata: { password_set: true },
       });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       userIds.push(data.user.id);
     }
     await db.query(
@@ -400,6 +402,7 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     const email = `e2e-${name}-${run}@example.test`;
     const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
     if (error) throw error;
+    await acceptTerms(admin, data.user.id);
     userIds.push(data.user.id);
     return email;
   }
@@ -509,6 +512,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     // The "Password / Email link" switch (radio buttons drawn as two tabs).
     if (method === "link") await page.getByText("Email link", { exact: true }).click();
     else await page.getByLabel("Create a password").fill(PASSWORD);
+    // The Terms box starts unticked, and the browser refuses the form without it.
+    const terms = page.getByRole("checkbox", { name: /I agree to the MioDio Terms of Service/ });
+    expect(await terms.isChecked()).toBe(false);
+    expect(await terms.evaluate((box: HTMLInputElement) => box.validity.valueMissing)).toBe(true);
+    await terms.check();
     if (screenshot) await savePicture(page, { path: join(SHOTS, `sign-up-${method}-dark.png`), fullPage: true });
     // The button stays disabled until the bot check hands over its token;
     // click() waits for that.
@@ -555,6 +563,11 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
       `select o.name, o.status, m.role from public.org_members m join public.organizations o on o.id = m.org_id
         where m.user_id = $1`, [rows[0].id]);
     expect(org.rows).toEqual([{ name: `Signup Co ${method}`, status: "lead", role: "owner" }]);
+    // The tick is saved with its words, and now belongs to this account.
+    const accepted = await db.query(
+      "select email, source, checkbox_text, verified_at is not null as verified from private.terms_acceptances where user_id = $1", [rows[0].id]);
+    expect(accepted.rows).toEqual([{ email, source: "sign_up", verified: true,
+      checkbox_text: "I am at least 18, I am opening this account for business purposes, and I agree to the MioDio Terms of Service. I have read the Privacy Policy." }]);
   }
 
   it("a visitor creates an account with a password, confirms the email, and can sign in", async () => {
@@ -575,6 +588,35 @@ describe.skipIf(!SUPABASE_URL)("sign-in, end to end in a browser", () => {
     await signUp(page, email, "link");
     await context.close();
   }, 120_000); // room for one retry of the sign-up form
+
+  // Everyone who never ticked the Terms box (older accounts, new Google
+  // accounts) is asked right after signing in, before anything else opens.
+  it("a client who never accepted the Terms is asked at the next sign-in, once", async () => {
+    const email = `e2e-terms-${run}@example.test`;
+    const { data, error } = await admin.auth.admin.createUser({ email, password: PASSWORD, email_confirm: true });
+    if (error) throw error;
+    userIds.push(data.user.id);
+    const context = await newContext();
+    const page = await context.newPage();
+    await signInWithPassword(page, email);
+    await page.waitForURL(`${APP}/account/accept-terms`);
+    await savePicture(page, { path: join(SHOTS, "accept-terms-dark.png"), fullPage: true });
+    // No way around it: other pages lead back here.
+    await page.goto(`${APP}/messages`);
+    await page.waitForURL(`${APP}/account/accept-terms`);
+    // Without the tick the button does nothing.
+    await page.getByRole("button", { name: "Agree and continue" }).click();
+    expect((await db.query("select 1 from private.terms_acceptances where user_id = $1", [data.user.id])).rows).toEqual([]);
+
+    await page.getByRole("checkbox").check();
+    await page.getByRole("button", { name: "Agree and continue" }).click();
+    await page.waitForURL(`${APP}/home`);
+    expect((await db.query("select source from private.terms_acceptances where user_id = $1", [data.user.id])).rows).toEqual([{ source: "sign_in" }]);
+    await signOutViaSecurity(page);
+    await signInWithPassword(page, email);
+    await page.waitForURL(`${APP}/home`);
+    await context.close();
+  }, 60_000);
 
   // On a slow connection a visitor can type before the page's code is running.
   // The password was then wiped and "Create account" did nothing.

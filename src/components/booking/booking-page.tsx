@@ -7,6 +7,7 @@
 // it, so the times are drawn once the page runs in the browser.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type FormEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { LegalLinks } from "@/components/legal/legal-links";
 import { Logo } from "@/components/logo";
 import { TurnstileWidget } from "@/components/auth/turnstile-widget";
 import { googleLink } from "@/lib/calendar/add-links";
@@ -181,6 +182,7 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
             <div className="row"><a className="primary" href="/book">{t("pickNew")}</a></div>
           </section>
         </div>
+        <LegalLinks className="relative mt-auto pt-8" />
       </main>
     );
   }
@@ -312,6 +314,7 @@ export function BookingPage({ times: firstTimes, minutes, call: firstCall = null
           </div>
         </section>
       )}
+      <LegalLinks className="relative mt-auto pt-8" />
     </main>
   );
 }

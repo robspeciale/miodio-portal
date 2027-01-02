@@ -33,6 +33,7 @@ import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { open } from "../../src/lib/crypto/seal";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -110,6 +111,7 @@ describe.skipIf(!SUPABASE_URL)("client files and vault, end to end in a browser"
     for (const key of ["owner", "member", "otherOwner", "manager"] as const) {
       const { data, error } = await admin.auth.admin.createUser({ email: emails[key], password: PASSWORD, email_confirm: true });
       if (error) throw error;
+      await acceptTerms(admin, data.user.id);
       ids[key] = data.user.id;
     }
 
