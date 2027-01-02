@@ -47,14 +47,22 @@ export async function signPaidOrder(
 export type Cancelled = { fresh: boolean; checkouts: string[]; payments: string[] };
 
 // Gives back every payment of an order that order_cancel() just stopped.
-// False: a refund didn't go through; running it again finishes the rest.
+// False: a payment page couldn't be closed or a refund didn't go through;
+// running it again finishes the rest.
 export async function refundOrder(
   c: Cancelled,
   deps: { closeCheckout: (id: string) => Promise<unknown>; refund: (paymentId: string) => Promise<unknown> },
 ): Promise<boolean> {
   // A payment page that is still open somewhere must not take money any more.
-  for (const id of c.checkouts) await deps.closeCheckout(id).catch(() => undefined);
   let ok = true;
+  for (const id of c.checkouts) {
+    try {
+      await deps.closeCheckout(id);
+    } catch (e) {
+      console.error("order checkout not closed", (e as { code?: string })?.code ?? (e instanceof Error ? e.name : "error"));
+      ok = false;
+    }
+  }
   for (const id of c.payments) {
     try {
       await deps.refund(id);
@@ -66,6 +74,18 @@ export async function refundOrder(
     }
   }
   return ok;
+}
+
+// Closes a Stripe payment page. Stripe refuses to close one that is already
+// closed, which is fine. Any other answer means it may still take money.
+export async function closeCheckoutPage(
+  sessions: { expire: (id: string) => Promise<unknown>; retrieve: (id: string) => Promise<{ status: string | null }> }, id: string,
+): Promise<void> {
+  try {
+    await sessions.expire(id);
+  } catch (e) {
+    if ((await sessions.retrieve(id)).status !== "expired") throw e;
+  }
 }
 
 export function cancelledEmail(o: { to: string; name: string | null; label: string; title: string; quoteId: string; refunded: boolean }): Email {

@@ -12,7 +12,7 @@ import { getStripe, isBillingConfigured } from "@/lib/billing/config";
 import { billingDeps } from "@/lib/billing/deps";
 import { issueRefund } from "@/lib/billing/refunds";
 import { readOrderSettings } from "./settings";
-import { finishSigned, refundOrder, sendCancelled, type Cancelled } from "./signing";
+import { closeCheckoutPage, finishSigned, refundOrder, sendCancelled, type Cancelled } from "./signing";
 
 export async function markOrderChecked(form: FormData) {
   const id = form.get("order");
@@ -36,7 +36,8 @@ export async function signOrder(form: FormData) {
 }
 
 // "Cancel and refund in full", for an order MioDio can't deliver as written.
-// The box on the form must be ticked. If a refund fails, pressing it again
+// The box on the form must be ticked. If a payment page
+// can't be closed or a refund fails, pressing it again
 // finishes the rest.
 export async function cancelOrder(form: FormData) {
   const quoteId = form.get("quote");
@@ -52,7 +53,7 @@ export async function cancelOrder(form: FormData) {
   const cancelled = data as Cancelled;
   const deps = billingDeps();
   const ok = await refundOrder(cancelled, {
-    closeCheckout: (id) => getStripe().checkout.sessions.expire(id),
+    closeCheckout: (id) => closeCheckoutPage(getStripe().checkout.sessions, id),
     refund: (paymentId) => issueRefund(deps, { paymentId, amountCents: null, reason: "Order cancelled by MioDio", requestedBy: claims?.sub as string }),
   });
   if (!ok) redirect("/team/orders?error=orderRefundFailed");

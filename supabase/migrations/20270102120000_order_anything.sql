@@ -91,8 +91,9 @@ insert into public.settings (key, value, description) values
 -- ---------------------------------------------------------------------
 create table public.orders (
   id                uuid primary key default gen_random_uuid(),
-  org_id            uuid references public.organizations (id) on delete set null,
-  quote_id          uuid references public.quotes (id) on delete set null,
+  -- Data retention: the order goes with its agreement, and with its company.
+  org_id            uuid references public.organizations (id) on delete cascade,
+  quote_id          uuid references public.quotes (id) on delete cascade,
   intake_session_id uuid references public.intake_sessions (id) on delete set null,
   user_id           uuid references auth.users (id) on delete set null,
   channel     text not null check (channel in ('website', 'portal')),
@@ -139,6 +140,16 @@ end;
 $$;
 revoke all on function private.orders_guard() from public, anon, authenticated, service_role;
 create trigger orders_guard before update on public.orders for each row execute function private.orders_guard();
+-- An order of a visitor we never learned more about goes with their chat.
+create function private.orders_with_chat() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.orders where intake_session_id = old.id and org_id is null and quote_id is null;
+  return old;
+end;
+$$;
+revoke all on function private.orders_with_chat() from public, anon, authenticated, service_role;
+create trigger orders_with_chat before delete on public.intake_sessions for each row execute function private.orders_with_chat();
 create trigger audit after insert or update or delete on public.orders for each row execute function private.audit_row_change();
 insert into private.audit_redacted_columns (table_name, column_name) values
   ('orders', 'buyer_name'), ('orders', 'buyer_email'), ('orders', 'ip'), ('orders', 'user_agent'), ('orders', 'unlisted');

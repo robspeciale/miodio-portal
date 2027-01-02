@@ -2104,7 +2104,7 @@
         "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
         "noChat": "There is no website chat with this client's own words to draft from.",
         "orderClearing": "A bank payment for this order is still clearing. Cancel it once that is done, so the money can be refunded.",
-        "orderRefundFailed": "The order is cancelled, but a refund didn't go through. Press \"Cancel and refund\" again to finish it."
+        "orderRefundFailed": "The order is cancelled, but a refund didn't go through or a payment page couldn't be closed. Press \"Cancel and refund\" again to finish it."
       }
     },
     "team": {

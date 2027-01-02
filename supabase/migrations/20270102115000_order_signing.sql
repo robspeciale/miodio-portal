@@ -279,10 +279,11 @@ begin
   if exists (select 1 from public.proposal_payments where quote_id = p_quote and status = 'processing') then
     raise exception 'A bank payment is still clearing' using errcode = 'object_not_in_prerequisite_state';
   end if;
-  with closed as (
-    update public.proposal_payments set status = 'expired', updated_at = now()
-     where quote_id = p_quote and status = 'open' returning stripe_checkout_session_id
-  ) select coalesce(array_agg(stripe_checkout_session_id) filter (where stripe_checkout_session_id is not null), '{}') into v_open from closed;
+  update public.proposal_payments set status = 'expired', updated_at = now() where quote_id = p_quote and status = 'open';
+  -- Every page that was never paid, also the ones closed here before: if Stripe
+  -- did not answer the last time, running this again must close them after all.
+  select coalesce(array_agg(stripe_checkout_session_id), '{}') into v_open from public.proposal_payments
+   where quote_id = p_quote and status = 'expired' and stripe_checkout_session_id is not null;
   if v_quote.cancelled_at is null then
     perform set_config('app.proposal_flow', 'on', true);
     update public.quotes set cancelled_at = now() where id = p_quote;

@@ -134,6 +134,20 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
     expect(out.r).toMatchObject({ status: "needs_price", quote_id: null, org_id: null });
     expect(out).toMatchObject({ quotes: [], o: { kind: "needs_price", unlisted: ["a drone"] }, chat: { org_id: null, contact_email: "new.person@example.test" } });
   });
+
+  it("data retention: an order goes with its agreement, or with the chat of a visitor we don't know", async () => {
+    const left = (setup: (q: Query) => Promise<unknown>, remove: string) => server(async (q) => {
+      await setup(q);
+      await q("reset role"); // as the nightly job does it, from inside the database
+      await q("select set_config('app.retention_delete', 'on', true)");
+      await q(remove);
+      return (await q("select id from public.orders")).length;
+    }, chat + signature);
+    const asked = (q: Query) => place(q, { kind: "needs_price", unlisted: ["a drone"], reasons: ["unlisted"] }, { buyer: { name: "New Person", email: BUYER.email } });
+    expect(await left(asked, "delete from public.intake_sessions")).toBe(0);
+    expect(await left((q) => place(q), "delete from public.intake_sessions")).toBe(1);
+    expect(await left((q) => place(q), `delete from public.quotes where id = '${QUOTE}'`)).toBe(0);
+  });
 });
 
 // An order up to a given point: placed, signed by the customer, and paid.
@@ -197,7 +211,7 @@ describe.skipIf(!ADMIN_URL)("cancelling an order", () => {
       const first = (await one(q, "select public.order_cancel($1) as r", [QUOTE])).r;
       return { first, again: (await one(q, "select public.order_cancel($1) as r", [QUOTE])).r, ...(await state(q)) };
     }, accepted + payment("open"));
-    expect(out).toMatchObject({ first: { fresh: true, checkouts: ["cs_open"], payments: [] }, again: { fresh: false, checkouts: [] }, cancelled: true });
+    expect(out).toMatchObject({ first: { fresh: true, checkouts: ["cs_open"], payments: [] }, again: { fresh: false, checkouts: ["cs_open"] }, cancelled: true });
   });
   it("a cancelled order is not signed afterwards", async () => {
     const out = await server((q) => one(q, "select public.order_paid($1) as r", [QUOTE]), accepted + payment("paid") + signature + auto

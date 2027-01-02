@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { orderStep, ticked } from "@/lib/orders/team";
-import { cancelledEmail, refundOrder, signPaidOrder } from "@/lib/orders/signing";
+import { cancelledEmail, closeCheckoutPage, refundOrder, signPaidOrder } from "@/lib/orders/signing";
 
 const paid = async (data: unknown, tell = true, error: unknown = null) => {
   const deps = { finish: vi.fn(), alert: vi.fn() };
@@ -34,7 +34,7 @@ describe("after an order is paid", () => {
 describe("cancelling", () => {
   it("refunds every payment; one that was already refunded counts as done", async () => {
     const refund = vi.fn(async (id: string) => { if (id === "p1") throw Object.assign(new Error("x"), { code: "charge_already_refunded" }); });
-    const closeCheckout = vi.fn(async () => { throw new Error("already closed"); });
+    const closeCheckout = vi.fn(async () => {});
     expect(await refundOrder({ fresh: true, checkouts: ["cs_1"], payments: ["p1", "p2"] }, { refund, closeCheckout })).toBe(true);
     expect(refund).toHaveBeenCalledTimes(2);
   });
@@ -43,6 +43,18 @@ describe("cancelling", () => {
     const refund = vi.fn(async (id: string) => { if (id === "p1") throw new Error("no"); });
     expect(await refundOrder({ fresh: true, checkouts: [], payments: ["p1", "p2"] }, { refund, closeCheckout: vi.fn() })).toBe(false);
     expect(refund).toHaveBeenCalledTimes(2);
+  });
+  it("says so when a payment page could not be closed, and still refunds", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const refund = vi.fn(async () => {});
+    expect(await refundOrder({ fresh: true, checkouts: ["cs_1"], payments: ["p1"] }, { refund, closeCheckout: async () => { throw new Error("no"); } })).toBe(false);
+    expect(refund).toHaveBeenCalledTimes(1);
+  });
+  it("a page that was closed before is fine; one that may still take money is not", async () => {
+    const page = (status: string) => ({ expire: async () => { throw new Error("no"); }, retrieve: async () => ({ status }) });
+    await expect(closeCheckoutPage(page("expired"), "cs_1")).resolves.toBeUndefined();
+    await expect(closeCheckoutPage(page("open"), "cs_1")).rejects.toThrow();
+    await expect(closeCheckoutPage(page("complete"), "cs_1")).rejects.toThrow();
   });
   it("the email promises a refund only when something was paid", () => {
     const o = { to: "a@example.test", name: "Ana Ruiz", label: "MD-1", title: "AI Fiber", quoteId: "q1" };
