@@ -1,4 +1,4 @@
-// Database tests for the keeping rules of migration 20270103100000:
+// Database tests for the keeping rules of migration 20270102103000:
 //   * records wait for the tax filing date (none entered = never deleted);
 //   * a legal hold also protects the logs and the newsletter proof;
 //   * every saved login has its own end date;

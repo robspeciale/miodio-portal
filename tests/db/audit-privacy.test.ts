@@ -270,7 +270,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "retention_settings.class", "retention_holds.reason", "retention_notices.class", "retention_notices.status",
         "retention_notices.counts", "retention_notices.pending_user_ids", "retention_runs.trigger", "retention_runs.status", "retention_runs.counts",
         "retention_runs.errors", "data_exports.status", "data_exports.storage_path",
-        // 20270103100000 newsletter proof: our own checkbox words, their version, the form's
+        // 20270102103000 newsletter proof: our own checkbox words, their version, the form's
         // name and a fixed reason. (The address, IP and country are hidden.)
         "subscriber_consents.consent_version", "subscriber_consents.wording", "subscriber_consents.source",
         "subscriber_consents.ended_reason",
