@@ -42,6 +42,6 @@ Stage 2 choices are listed in the files below, one row per choice. All are
 - [docs/review/report.md](review/report.md): how the monthly value report
   states hours saved and dollar value, and its email treatment.
 - [docs/review/proposal-sign.md](review/proposal-sign.md): the one-link
-  proposal page: e-records disclosure, the Mutual NDA and Terms of Service
-  (copied word for word from miodio-sign), one signature for all three,
+  proposal page: e-records disclosure, the Nondisclosure Agreement and Terms of
+  Service (version 2.0, from the launch answers), one signature for all three,
   the adopted countersignature, the card surcharge.

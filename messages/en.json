@@ -2021,7 +2021,7 @@
       "title": "Consent to sign electronically",
       "points": {
         "scope": "You agree to sign this agreement, and to receive it and the documents that go with it, electronically in the MioDio portal and by email.",
-        "paper": "You may ask for a paper copy at any time, free of charge, by writing to sales@miodiollc.com.",
+        "paper": "You may ask for a paper copy at any time, free of charge, by writing to corp@miodiollc.com.",
         "withdraw": "You may withdraw this consent before you sign by writing to the same address, at no cost. We will then arrange signing on paper. Withdrawing does not undo a signature already made.",
         "update": "Keep your email address current in the portal, so the signed copy reaches you.",
         "hardware": "You need a current web browser, an email account and a way to open and save PDF files.",
@@ -3211,11 +3211,11 @@
       },
       "invalid": {
         "title": "This link does not work",
-        "body": "The unsubscribe link looks incomplete. Use the link in the newsletter itself, or email sales@miodiollc.com and we will remove you."
+        "body": "The unsubscribe link looks incomplete. Use the link in the newsletter itself, or email corp@miodiollc.com and we will remove you."
       },
       "error": {
         "title": "Something went wrong",
-        "body": "Please try the link again in a minute, or email sales@miodiollc.com and we will remove you."
+        "body": "Please try the link again in a minute, or email corp@miodiollc.com and we will remove you."
       }
     }
   },
@@ -4492,10 +4492,10 @@
       "agree": "Agree and continue",
       "saving": "Saving...",
       "agreeTitle": "Agree and sign",
-      "ndaTitle": "MioDio Mutual Non-Disclosure Agreement",
+      "ndaTitle": "MioDio Nondisclosure Agreement",
       "ndaScroll": "Scroll to the end of the NDA to check its box.",
       "ndaRead": "You reached the end of the NDA.",
-      "ndaCheck": "I have read and agree to the MioDio Mutual Non-Disclosure Agreement above. It takes effect when I sign, whether or not I pay.",
+      "ndaCheck": "I have read and agree to the MioDio Nondisclosure Agreement above. It takes effect when I sign, whether or not I pay.",
       "termsCheckBefore": "I have read and agree to the",
       "termsName": "MioDio Terms of Service",
       "clientSignature": "Client signature",
@@ -4636,7 +4636,7 @@
     "matchSealed": "Sealed by MioDio LLC on {when}.",
     "matchTimestamp": "Time confirmed by an outside time-stamping service ({authority}): {when}.",
     "noTimestamp": "No outside timestamp was added to this file.",
-    "noMatch": "No match. This file is not a signed agreement MioDio sealed, or it was changed after sealing. Contact sales@miodiollc.com if you think this is wrong.",
+    "noMatch": "No match. This file is not a signed agreement MioDio sealed, or it was changed after sealing. Contact corp@miodiollc.com if you think this is wrong.",
     "tooMany": "Too many checks from your connection. Please wait a few minutes and try again.",
     "failed": "The file could not be checked right now. Please try again."
   },

@@ -335,7 +335,7 @@ export function proposalFacts(q: ProposalQuote, s: { typed_name: string; signer_
   const number = proposalLabel(q.proposal_number);
   const documents: { title: string; version: string; sha256: string }[] = [];
   if (docs.proposal) documents.push({ title: `Proposal ${number}`, version: "as issued", sha256: docs.proposal });
-  if (docs.nda?.sha256) documents.push({ title: "MioDio Mutual Non-Disclosure Agreement", version: docs.nda.version ?? "", sha256: docs.nda.sha256 });
+  if (docs.nda?.sha256) documents.push({ title: "MioDio Nondisclosure Agreement", version: docs.nda.version ?? "", sha256: docs.nda.sha256 });
   if (docs.terms?.sha256) documents.push({ title: "MioDio Terms of Service", version: docs.terms.version ?? "", sha256: docs.terms.sha256 });
   return {
     number,

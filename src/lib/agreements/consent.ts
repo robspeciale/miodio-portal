@@ -7,7 +7,7 @@
 // "consented" event). Keep old versions' wording in git history.
 //
 // DRAFT: the wording needs attorney review (docs/review/agreements.md).
-export const CONSENT_VERSION = "esign-2026-12-12";
+export const CONSENT_VERSION = "esign-2027-01-02";
 
 // The parts of the disclosure, in the order they are shown. Each is a key
 // under agreements.consent.points in messages/en.json.

@@ -1,7 +1,7 @@
 // The documents a client signs on the proposal link page (sign-and-pay
-// flow, step 3), with the same words miodio-sign used:
+// flow, step 3):
 //   1. the Proposal (this quote: purpose, scope, deliverables, timeline, price);
-//   2. the MioDio Mutual Non-Disclosure Agreement, filled in per proposal;
+//   2. the MioDio Nondisclosure Agreement, filled in per proposal;
 //   3. the MioDio Terms of Service.
 // One electronic signature signs all three (the acceptance block below).
 // Before that, the signer agrees to use electronic records (the "Before you
@@ -14,11 +14,16 @@ import { createHash } from "node:crypto";
 import { NDA_TEMPLATE } from "./proposal-docs/nda-template";
 import { TERMS_OF_SERVICE } from "./proposal-docs/terms-of-service";
 
-export const NDA_VERSION = "2026-12-10"; // the template's version in miodio-sign
-export const TERMS_VERSION = "Effective December 1, 2026";
-// "Last updated:" in the Terms. Fixed (not "today"), so the Terms'
-// fingerprint stays the same from day to day.
-export const TERMS_LAST_UPDATED = "2026-12-13";
+export const NDA_VERSION = "2.0";           // before: 2026-12-10
+export const TERMS_VERSION = "Version 2.0"; // before: Effective December 1, 2026
+// The two dates at the top of the Terms, as "YYYY-MM-DD". They are null while
+// version 2.0 is a draft: type both in on the day the new Terms are published.
+// Fixed (not "today"), so the Terms' fingerprint stays the same from day to
+// day. GitHub's checks fail while one is null (tests/proposal-docs.test.ts),
+// so a draft with no dates can't be published by accident.
+export const TERMS_EFFECTIVE: string | null = null;
+export const TERMS_LAST_UPDATED: string | null = null;
+const termsDate = (isoDate: string | null) => (isoDate ? longDate(isoDate) : "[set on the publishing day]");
 // The "Before you sign" disclosure's version (miodio-sign's), stored with each consent.
 export const DISCLOSURE_VERSION = "erd-2026-12-11";
 // Where the Terms link points: the portal's own page (src/app/terms).
@@ -115,15 +120,17 @@ export function ndaMissing(p: Pick<ProposalFacts, "signerTitle" | "clientEntity"
   return missing;
 }
 
-// The Terms of Service, with "Last updated" filled in.
-export const termsText = () => TERMS_OF_SERVICE.split("[date posted]").join(longDate(TERMS_LAST_UPDATED));
+// The Terms of Service, with the two dates at the top filled in.
+export const termsText = () => TERMS_OF_SERVICE
+  .split("[date effective]").join(termsDate(TERMS_EFFECTIVE))
+  .split("[date posted]").join(termsDate(TERMS_LAST_UPDATED));
 
 // The acceptance block above the signature (miodio-sign's wording).
 export function acceptanceText(): string[] {
   return [
     "By checking the boxes above and signing below, Client:",
     "(a) accepts this Proposal, including its scope, price and payment terms;",
-    "(b) agrees to the MioDio Mutual Non-Disclosure Agreement shown above, which takes effect when Client signs, whether or not Client pays or MioDio starts work;",
+    "(b) agrees to the MioDio Nondisclosure Agreement shown above, which takes effect when Client signs, whether or not Client pays or MioDio starts work;",
     `(c) agrees to the MioDio Terms of Service, ${TERMS_VERSION}, linked above;`,
     "(d) confirms that the person signing has authority to bind Client; and",
     "(e) agrees that this one electronic signature signs all three documents, and that electronic signatures and records are valid and binding under 15 U.S.C. 7001 et seq. and Section 668.50, Florida Statutes.",
@@ -168,7 +175,7 @@ export function proposalText(p: ProposalFacts): string {
 export function signedBundle(p: ProposalFacts, effectiveDate: string) {
   const body = [
     proposalText(p),
-    `# EXHIBIT A: MioDio Mutual Non-Disclosure Agreement (version ${NDA_VERSION})\n\n${fillNda(p, effectiveDate)}`,
+    `# EXHIBIT A: MioDio Nondisclosure Agreement (version ${NDA_VERSION})\n\n${fillNda(p, effectiveDate)}`,
     `# EXHIBIT B: MioDio Terms of Service (${TERMS_VERSION})\n\n${termsText()}`,
     `# Acceptance and Signature\n\n${acceptanceText().join("\n\n")}`,
   ].join("\n\n---\n\n");

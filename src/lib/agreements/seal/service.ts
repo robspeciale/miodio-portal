@@ -106,7 +106,7 @@ export async function sealPdf(
 ): Promise<SealedPdf> {
   const timestampUrl = opts.timestampUrl === undefined ? readTimestampSetting(process.env) : opts.timestampUrl;
   const prepared = await prepareSealedPdf(doc, {
-    name: "MioDio LLC", reason: opts.reason, location: "Florida, USA", contactInfo: "sales@miodiollc.com",
+    name: "MioDio LLC", reason: opts.reason, location: "Florida, USA", contactInfo: "corp@miodiollc.com",
   });
   let cms: Uint8Array;
   try {

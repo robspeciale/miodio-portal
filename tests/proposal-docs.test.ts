@@ -3,7 +3,7 @@
 // acceptance words, and the one signed text with its fingerprint.
 import { describe, expect, it } from "vitest";
 import {
-  TERMS_VERSION, acceptanceText, adoptionStatement, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
+  NDA_VERSION, TERMS_EFFECTIVE, TERMS_LAST_UPDATED, TERMS_VERSION, acceptanceText, adoptionStatement, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
   type ProposalFacts,
 } from "@/lib/agreements/proposal-docs";
 
@@ -51,10 +51,45 @@ describe("the NDA", () => {
 });
 
 describe("the Terms and the acceptance", () => {
-  it("fills the Terms' date and names its version in the acceptance", () => {
-    expect(termsText()).not.toContain("[date posted]");
-    expect(termsText()).toContain("Last updated:** December 13, 2026");
+  it("fills the Terms' dates and names its version in the acceptance", () => {
+    expect(termsText()).not.toMatch(/\[date (posted|effective)\]/);
     expect(acceptanceText().join(" ")).toContain(`MioDio Terms of Service, ${TERMS_VERSION}`);
+  });
+});
+
+// Runs only on GitHub, which checks a change just before it is published.
+// It fails while the new Terms are a draft with no dates, so they can't go
+// live that way. To fix it: set both dates in proposal-docs.ts.
+describe.runIf(process.env.GITHUB_ACTIONS === "true")("before publishing", () => {
+  it("has the two dates of the Terms", () => {
+    expect(TERMS_EFFECTIVE).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(TERMS_LAST_UPDATED).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+  });
+});
+
+describe("version 2.0 of the documents", () => {
+  const terms = termsText();
+  const nda = fillNda(facts, "2027-01-02");
+
+  it("uses the new name, address and portal", () => {
+    expect([NDA_VERSION, TERMS_VERSION]).toEqual(["2.0", "Version 2.0"]);
+    for (const text of [terms, nda]) {
+      expect(text).toContain("755 Monroe Rd, Unit 470067, Sanford, FL 32747");
+      expect(text).not.toMatch(/Emerald Forest|pay\.miodiollc\.com|workspace/i);
+    }
+    expect(terms).not.toContain("Mutual");
+    expect(nda).toMatch(/^# NONDISCLOSURE AGREEMENT\n/);
+    expect(nda).not.toMatch(/mutual (nda|non-?disclosure)/i);
+  });
+
+  it("numbers every section once, and points only to sections that exist", () => {
+    const numbers = [...terms.matchAll(/^\**(\d+\.\d+) /gm)].map((m) => m[1]);
+    const chapters = [...terms.matchAll(/^## (\d+)\. /gm)].map((m) => m[1]);
+    expect(new Set(numbers).size).toBe(numbers.length);
+    expect(chapters).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1)));
+    for (const [, target] of terms.matchAll(/Sections? (\d+(?:\.\d+)?)/g)) {
+      expect([...numbers, ...chapters]).toContain(target);
+    }
   });
 });
 
@@ -65,7 +100,7 @@ describe("the signed text", () => {
     expect(a.sha256).toBe(sha256Hex(a.body));
     expect(a.sha256).toBe(b.sha256);
     expect(a.body).toContain("# Proposal MD-1001: Website rebuild");
-    expect(a.body).toContain("EXHIBIT A: MioDio Mutual Non-Disclosure Agreement");
+    expect(a.body).toContain("EXHIBIT A: MioDio Nondisclosure Agreement");
     expect(a.body).toContain("EXHIBIT B: MioDio Terms of Service");
     expect(a.body).toContain("# Acceptance and Signature");
     expect(a.title).toBe("Proposal MD-1001, NDA and Terms of Service");
