@@ -56,7 +56,7 @@ describe.skipIf(!ADMIN_URL)("intake chat and briefs", () => {
       expect(fit).toContain("It includes automations too: the AI bots inside it run and maintain them"); // Command Center
       expect(fit).toContain("they want your opinion, so give it"); // "what would you recommend?" gets an answer
       const tenth = String(rows[11].body);
-      expect(tenth).toContain("free 30-minute plan review"); // the free call, not the paid session (Rob, 2026-12-23)
+      expect(tenth).toContain("free 30-minute Clarity Call"); // the free call, not the paid session (Rob, 2026-12-23)
       expect(tenth).not.toMatch(/20.minute/); // it lasts 30 minutes (Rob, 2026-12-30)
       expect(tenth.replaceAll("30-minute", "20-minute")).toBe(String(rows[10].body)); // and nothing else changed
       const newest = String(rows[12].body);

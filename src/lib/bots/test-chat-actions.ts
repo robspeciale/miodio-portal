@@ -66,7 +66,7 @@ export async function testChatSend(form: FormData) {
   back(org, session, result.mode === "scripted" ? "aiPaused" : undefined);
 }
 
-// The visitor tapped a time for the free plan review. The same code as the
+// The visitor tapped a time for the free Clarity Call. The same code as the
 // website's POST /api/intake/book: it books the REAL calendar and Google
 // sends the invitation. The answer is saved in the chat, so the page only
 // has to open again.

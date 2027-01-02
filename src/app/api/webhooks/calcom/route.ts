@@ -56,7 +56,7 @@ export async function POST(request: Request) {
     const db = createAdminClient();
     // Booked from the website chat: also tie it to that chat.
     const fromChat = b.chatId && b.trigger === "BOOKING_CREATED" ? await recordChatReview(db, b.chatId, b) : null;
-    // A new plan review without a chat: the person becomes a lead too.
+    // A new Clarity Call without a chat: the person becomes a lead too.
     const newReview = !fromChat && b.bookingType === "plan_review" && b.trigger === "BOOKING_CREATED";
     const saved = fromChat ?? (newReview ? await recordPlanReview(db, b) : await recordBooking(db, {
       p_trigger: b.trigger,
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       // host, after the response (src/lib/intake/brief.ts).
       if (saved.org_id) scheduleBriefForOrg(saved.org_id);
     }
-    // A free plan review sends no portal invite, only the call invitation.
+    // A free Clarity Call sends no portal invite, only the call invitation.
     if (saved.needs_account && b.attendeeEmail && b.bookingType !== "plan_review") {
       // The booking is already saved, so a failed email must not make Cal.com
       // send the event again (the repeat would be a no-op anyway).

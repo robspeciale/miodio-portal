@@ -12,6 +12,7 @@ import { adminLinkReader, openProposalLink } from "../agreements/proposal-issue"
 import { hashLinkCode, linkContext, makeLinkCode, proposalUrl } from "../agreements/proposal-link";
 import { proposalEmail } from "../agreements/proposal-emails";
 import { isBillingConfigured } from "../billing/config";
+import { loadPriceList } from "../orders/store";
 import { billingDeps } from "../billing/deps";
 import { letGoOfHold, startClarityCheckout } from "../billing/checkout";
 import { readRules } from "../calendar/rules";
@@ -29,16 +30,17 @@ const vaultKeys = () => {
 };
 
 // What the chat may offer to pay for. Null: nothing (no Stripe keys, or
-// something could not be read: the chat then ends with the free plan review).
+// something could not be read: the chat then ends with the free Clarity Call).
 export async function realShop(db: SupabaseClient): Promise<Shop | null> {
   if (!isBillingConfigured()) return null;
   try {
-    const [times, settings, offers, signature] = await Promise.all([
+    const [times, settings, offers, signature, list] = await Promise.all([
       reviewCalendar().sessionTimes(),
       db.from("settings").select("value").eq("key", "booking_calendar").maybeSingle(),
       db.from("offers").select("key, deposit_percent").eq("active", true).eq("buy_online", true).eq("pricing", "listed")
         .eq("offer_type", "service").not("contract_template_key", "is", null).order("sort_order"),
       db.from("countersignatures").select("id").limit(1),
+      loadPriceList(db),
     ]);
     const rules = readRules((check(settings) as { value: unknown } | null)?.value);
     return {
@@ -46,6 +48,7 @@ export async function realShop(db: SupabaseClient): Promise<Shop | null> {
       buyable: (check(offers) as { key: string; deposit_percent: number }[]).map((o) => ({ key: o.key, depositPercent: o.deposit_percent })),
       minutes: { remote: rules.remoteMinutes, onsite: rules.onsiteMinutes },
       times: { remote: pickTimes(times?.remote ?? []), onsite: pickTimes(times?.onsite ?? []) },
+      list,
     };
   } catch (error) {
     console.error("chat shop failed", (error as { code?: string })?.code ?? "unknown");

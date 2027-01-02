@@ -19,6 +19,7 @@ import { content, type AlertContent } from "./content";
 import { billingAlertPlan, type BillingAlertEvent } from "../billing/alerts";
 import { intakeAlertPlan, type IntakeAlertEvent } from "../intake/alerts";
 import { newWorkAlertPlan, type NewWorkAlertEvent } from "../new-work/alerts";
+import { orderAlertPlan, type OrderAlertEvent } from "../orders/alerts";
 import { referralAlertPlan, type ReferralAlertEvent } from "../referrals/alerts";
 import { partnerAlertPlan, type PartnerAlertEvent } from "../payouts/alerts";
 import {
@@ -38,6 +39,7 @@ export type AlertEvent =
   | BillingAlertEvent // care plan payment failed / past due, paid booking not confirmed (src/lib/billing/alerts.ts)
   | IntakeAlertEvent // a lead's brief is ready, a visitor left their details (src/lib/intake/alerts.ts)
   | NewWorkAlertEvent // a client sent a new-work request (src/lib/new-work/alerts.ts)
+  | OrderAlertEvent // someone ordered, or asked for a price (src/lib/orders/alerts.ts)
   | ReferralAlertEvent // referral joined, reward earned, lead registered (src/lib/referrals/alerts.ts)
   | PartnerAlertEvent; // partners and cash payouts (src/lib/payouts/alerts.ts)
 
@@ -88,6 +90,8 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
       return intakeAlertPlan(event, deps.db);
     case "newWorkSubmitted":
       return newWorkAlertPlan(event, deps.db, deps.orgName);
+    case "orderPlaced":
+      return orderAlertPlan(event, deps.db);
     case "referralJoined":
     case "referralRewardEarned":
     case "referralLeadRegistered":

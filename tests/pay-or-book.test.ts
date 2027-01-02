@@ -26,7 +26,7 @@ const OFFERS = [
 const TIMES: SessionTimes = { remote: [T1, T2], onsite: [T2] };
 const SHOP: Shop = {
   canBuy: true, buyable: [{ key: "mcc_starter", depositPercent: 50 }, { key: "mcc_full", depositPercent: 50 }],
-  minutes: { remote: 90, onsite: 180 }, times: TIMES,
+  minutes: { remote: 90, onsite: 180 }, times: TIMES, list: null,
 };
 const row = (extra: Partial<SessionRow> = {}): SessionRow => ({
   id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false,
@@ -37,6 +37,7 @@ beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
 describe("what the page may offer", () => {
   it("a Command Center plan: both sizes with their deposit, the planned one marked, and the session at Rob's prices", () => {
     expect(checkoutFor(SHOP, OFFERS, ["mcc_starter"])).toEqual({
+      order: null,
       buy: [
         { offer: "mcc_starter", name: "MioDio Command Center Starter", listedPriceCents: 250000, depositCents: 125000, recommended: true },
         { offer: "mcc_full", name: "MioDio Command Center Full", listedPriceCents: 500000, depositCents: 250000, recommended: false },

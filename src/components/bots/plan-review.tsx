@@ -1,7 +1,7 @@
 "use client";
 // The end of the chat on the "Website chat test" page: the visitor types
 // their name and email and taps one of the team's real open times for the
-// free plan review. It sits inside the chat's own <form>, so each time is a
+// free Clarity Call. It sits inside the chat's own <form>, so each time is a
 // submit button with its own action (testChatBook) instead of "send message".
 import { useState, useSyncExternalStore, type KeyboardEvent } from "react";
 import { useFormStatus } from "react-dom";

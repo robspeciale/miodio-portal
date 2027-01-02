@@ -76,8 +76,8 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
 - `askBudget`: present (always `true`) when this reply asks for the budget comfort range. Show the budget buttons, and send the visitor's pick as `budget` with their next message. It is never sent once a budget is saved.
 - `plan`: present when the visitor liked the recommendation. Show it under the reply as a card called **Your plan** (never "proposal" or "quote"): each service with its `does` lines, its price only when `listedPriceCents` is there, then a note that someone on the team verifies everything before anything gets set up, with the `verify` lines (may be empty). A later `plan` replaces it.
 - `soFar`: present when this reply changed the live card beside the chat: `{ "business": "Plumbing company, 6 people", "leak": "Missed calls while on a job", "fibers": [{ "name": "…", "why": "…" }] }`. It is always the whole card, so replace the old one. `business` and `leak` are `null` until known, and `fibers` may be empty. It never holds a price. Take the card away once there is a recommendation.
-- `offerBooking` and `bookingTimes`: present when this reply offers the **free 30-minute plan review**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the plan review"). An **empty** list means the calendar is full or can't be reached: show the name and email form instead (see "Leaving a name and email"). The AI is told which of the two is on screen, so its words match.
-- `checkout`: comes with `offerBooking` when the visitor can pay online (Stripe is set up). Show its two ways to go on as the main choices, and the free plan review (`bookingTimes`) as a small third link. Without `checkout`, show only the free plan review.
+- `offerBooking` and `bookingTimes`: present when this reply offers the **free 30-minute Clarity Call**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the Clarity Call"). An **empty** list means the calendar is full or can't be reached: show the name and email form instead (see "Leaving a name and email"). The AI is told which of the two is on screen, so its words match.
+- `checkout`: comes with `offerBooking` when the visitor can pay online (Stripe is set up). Show its two ways to go on as the main choices, and the free Clarity Call (`bookingTimes`) as a small third link. Without `checkout`, show only the free Clarity Call.
 
   ```json
   "checkout": {
@@ -153,7 +153,7 @@ GET https://app.miodiollc.com/api/intake/times
 
 `session` holds the prices of a Strategy Session, or `null` while it can't be paid for online (Stripe is not set up): then offer only the free call. `review` is for the free call, the other two are for a Strategy Session. An empty list means no open times. No token, no sign-in and no Turnstile: it only reads open times, like the public booking page (`/book`). The limit is 60 looks per 10 minutes from one IP address. A `500` means the calendar can't be read right now: fall back to the times from the chat. Booking always checks the calendar again.
 
-## Booking the plan review
+## Booking the Clarity Call
 
 When the visitor taps a time, send it with their name and email. The portal checks the calendar again, books it, and answers with the line to show in the chat. **Only say "booked" when `status` is `booked`.**
 
@@ -204,7 +204,7 @@ POST https://app.miodiollc.com/api/intake/session
 }
 ```
 
-`intakeSessionId` may be left out, exactly as for the plan review. `place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
+`intakeSessionId` may be left out, exactly as for the Clarity Call. `place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
 
 | `status` | Meaning |
 | --- | --- |

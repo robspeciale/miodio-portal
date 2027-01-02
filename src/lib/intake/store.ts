@@ -42,11 +42,13 @@ const planItems = (v: unknown): PlanItem[] =>
     ? v.filter((i) => i && typeof i.offer === "string").map((i) => ({ offer: i.offer, reason: typeof i.reason === "string" ? i.reason : "" }))
     : [];
 
-// The active offers, in catalog order, with the prices the AI may state.
+// The active services, in catalog order, with the prices the AI may state. The
+// parts of an order (an extra app, a screen pack) are not services to
+// recommend: they come from the price list (src/lib/orders/store.ts).
 async function loadOffers(db: SupabaseClient): Promise<OfferInfo[]> {
   const rows = check(await db.from("offers")
     .select("key, name, description, pricing, list_price_cents, founding_price_cents")
-    .eq("active", true).order("sort_order")) as {
+    .eq("active", true).or("order_group.is.null,buy_online.is.true").order("sort_order")) as {
       key: string; name: string; description: string | null; pricing: "listed" | "quoted";
       list_price_cents: number | null; founding_price_cents: number | null;
     }[];
@@ -71,7 +73,7 @@ async function audit(db: SupabaseClient, action: string, orgId: string | null, t
   }));
 }
 
-// When this chat's plan review is, or null (none, cancelled or over).
+// When this chat's Clarity Call is, or null (none, cancelled or over).
 export async function bookedReview(sessionId: string, db: SupabaseClient): Promise<string | null> {
   const row = check(await db.from("bookings").select("starts_at").eq("intake_session_id", sessionId)
     .eq("booking_type", "plan_review").eq("status", "confirmed").gt("ends_at", new Date().toISOString())
@@ -87,7 +89,7 @@ async function paidSession(sessionId: string, db: SupabaseClient): Promise<strin
   return row ? new Date(row.starts_at).toISOString() : null;
 }
 
-// The plan review times to show now; null when the calendar is not available.
+// The Clarity Call times to show now; null when the calendar is not available.
 export async function reviewTimes(): Promise<string[] | null> {
   const open = await reviewCalendar().openTimes();
   return open && pickTimes(open);

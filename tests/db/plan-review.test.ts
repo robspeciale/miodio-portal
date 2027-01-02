@@ -1,4 +1,4 @@
-// Database tests for the free plan review (20261223190000_plan_review.sql):
+// Database tests for the free Clarity Call (20261223190000_plan_review.sql):
 // who may save one, and what it does to the booking, the chat and the deal.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ADMIN_URL, ORG, U, createHarness, fails, type Query } from "./harness";
@@ -22,7 +22,7 @@ const save = (q: Query, { user = VISITOR, email = "new.person@example.test", uid
 beforeAll(async () => { if (ADMIN_URL) await h.setup(); });
 afterAll(() => h.teardown());
 
-describe.skipIf(!ADMIN_URL)("the free plan review", () => {
+describe.skipIf(!ADMIN_URL)("the free Clarity Call", () => {
   it("only the server may save one", async () => {
     for (const who of ["anon", "lead", "ownerA", "manager1", "admin", "super1"] as const) {
       expect(await h.as(who, "aal2", (q) => fails(save(q)))).toMatch(/permission denied/);
@@ -49,12 +49,12 @@ describe.skipIf(!ADMIN_URL)("the free plan review", () => {
       return {
         r,
         booking: await one(q, "select org_id from public.bookings where id = $1", [r.booking_id]),
-        notes: await q("select body from public.crm_activities where org_id = $1 and body like 'Free plan review%'", [ORG.L]),
+        notes: await q("select body from public.crm_activities where org_id = $1 and body like 'Free Clarity Call%'", [ORG.L]),
       };
     }, chat(ORG.L));
     expect(out.r).toMatchObject({ org_id: ORG.L, needs_account: false });
     expect(out.booking.org_id).toBe(ORG.L);
-    expect(out.notes).toEqual([{ body: "Free plan review booked for 2027-01-05 15:00 UTC." }]);
+    expect(out.notes).toEqual([{ body: "Free Clarity Call booked for 2027-01-05 15:00 UTC." }]);
   });
 
   it("Cal.com's own message about the same booking changes nothing, before or after", async () => {
@@ -65,7 +65,7 @@ describe.skipIf(!ADMIN_URL)("the free plan review", () => {
         for (const step of order) await step(q);
         return {
           bookings: await q("select intake_session_id from public.bookings where booking_type = 'plan_review'"),
-          notes: await q("select 1 from public.crm_activities where org_id = $1 and body like 'Free plan review%'", [ORG.L]),
+          notes: await q("select 1 from public.crm_activities where org_id = $1 and body like 'Free Clarity Call%'", [ORG.L]),
         };
       }, chat(ORG.L));
       expect(out.bookings).toEqual([{ intake_session_id: SESSION }]);

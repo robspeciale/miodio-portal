@@ -169,7 +169,7 @@ describe("booking", () => {
     const [{ url, body }] = s.google.writes();
     expect(url.searchParams.get("sendUpdates")).toBe("all");
     expect(url.searchParams.get("conferenceDataVersion")).toBe("1");
-    expect(body).toMatchObject({ id: s.calls[0].uid, summary: "MioDio plan review: Ana Diaz", attendees: [{ email: "ana@example.test" }] });
+    expect(body).toMatchObject({ id: s.calls[0].uid, summary: "MioDio Clarity Call: Ana Diaz", attendees: [{ email: "ana@example.test" }] });
     expect(body!.description).toContain(`/book/${s.calls[0].uid}`);
     expect(s.calls[0]).toMatchObject({ syncedAt: "now", meetUrl: "https://meet.google.com/abc-defg-hij", timeZone: "America/Chicago" });
     // Gone from the open times, together with the break after it: 10:20 + 10 = 10:30 is fine.

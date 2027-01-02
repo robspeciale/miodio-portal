@@ -39,7 +39,7 @@ export async function saveContact(input: Contact & { userId: string }, deps: Con
   if (saved.first) deps.alertTeam(session.id, saved.orgId);
 
   const at = (deps.now ?? (() => new Date()))().toISOString();
-  const reply = `Thanks, ${input.name.split(/\s+/)[0]}! Our team has everything you told me, and someone will write to ${input.email} to find a time for your free plan review.`;
+  const reply = `Thanks, ${input.name.split(/\s+/)[0]}! Our team has everything you told me, and someone will write to ${input.email} to find a time for your free Clarity Call.`;
   try {
     await store.saveTurn(session.id, input.userId, { entries: [
       { role: "user", text: `Please get in touch with me. ${[input.name, input.email, input.phone].filter(Boolean).join(", ")}`, at },

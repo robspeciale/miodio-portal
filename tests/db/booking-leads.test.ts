@@ -48,7 +48,7 @@ const beServer = (q: Query) => q("set local role service_role");
 beforeAll(async () => { if (ADMIN_URL) await h.setup(); });
 afterAll(() => h.teardown());
 
-describe.skipIf(!ADMIN_URL)("a booked plan review makes a lead", () => {
+describe.skipIf(!ADMIN_URL)("a booked Clarity Call makes a lead", () => {
   it("booked in the chat: a lead with a deal, the chat, the plan and the call, and nobody in it", () =>
     server(async (q) => {
       const { org_id: org } = await fromChat(q, "c1");

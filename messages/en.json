@@ -864,7 +864,7 @@
         "clarity_remote": "Strategy Session (remote)",
         "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call",
-        "plan_review": "Free plan review"
+        "plan_review": "Free Clarity Call"
       }
     },
     "lead": {
@@ -2783,7 +2783,7 @@
       "anonymous": "No name yet",
       "status": {
         "waiting": "Wants to hear from us",
-        "booked": "Plan review booked",
+        "booked": "Clarity Call booked",
         "lead": "Lead account",
         "open": "Chatting",
         "done": "Finished"
@@ -2797,7 +2797,7 @@
       "email": "Email",
       "phone": "Phone",
       "asked": "Asked on",
-      "review": "Plan review",
+      "review": "Clarity Call",
       "noContact": "They have not left any contact details.",
       "unconfirmed": "This email address is not confirmed yet.",
       "lead": "Open the lead",
@@ -3549,7 +3549,7 @@
         "clarity_remote": "Strategy Session (remote)",
         "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call",
-        "plan_review": "Free plan review"
+        "plan_review": "Free Clarity Call"
       }
     },
     "workload": {
@@ -4694,7 +4694,7 @@
         "verify": "Someone on our team will verify everything with you before anything gets set up."
       },
       "review": {
-        "title": "Free 30-minute plan review",
+        "title": "Free 30-minute Clarity Call",
         "intro": "Pick a time that works. This books the real calendar and sends a real invitation.",
         "name": "Your name",
         "email": "Your email",
@@ -4717,7 +4717,7 @@
     }
   },
   "book": {
-    "metaTitle": "Book your free plan review | MioDio",
+    "metaTitle": "Book your free Clarity Call | MioDio",
     "title": "Let’s go over your plan",
     "lead": "Pick a time that works. Someone on our team will walk through your plan with you and verify everything before anything gets set up.",
     "length": "{minutes} minutes, free",
@@ -4795,7 +4795,7 @@
     "openThisWeek": "{count, plural, =0 {No times are open to visitors this week.} one {One time is open to visitors this week.} other {# times are open to visitors this week.}} The blue areas are your open hours.",
     "with": "with {name}",
     "kind": {
-      "plan_review": "Free plan review",
+      "plan_review": "Free Clarity Call",
       "clarity_remote": "Strategy Session, remote",
       "clarity_onsite": "Strategy Session, on site",
       "kickoff": "Kickoff call"
@@ -4899,6 +4899,18 @@
       "zoom": "Zoom",
       "use": "Use this photo",
       "cancel": "Cancel"
+    }
+  },
+  "orders": {
+    "alerts": {
+      "placed": {
+        "title": "New order to check",
+        "body": "A customer ordered without a call. Check the order before anything is built."
+      },
+      "needsPrice": {
+        "title": "An order needs a price from you",
+        "body": "A customer put together an order that isn't fully on the price list. Open it and send them a price."
+      }
     }
   }
 }

@@ -43,7 +43,7 @@ export default async function TestChatPage({ searchParams }: { searchParams: Pro
   const recs = ((plan?.data?.recommendations ?? []) as { offer: string }[]).map((r) => r.offer);
   const draft = quote?.data as { id: string; proposal_number: number } | null | undefined;
 
-  // Once the chat has offered the free plan review, the open times stay at the
+  // Once the chat has offered the free Clarity Call, the open times stay at the
   // end of the chat until one is booked. With no open times, the name and
   // email form is there instead, until it is filled in.
   const offered = lines.some((l) => l.offerBooking);

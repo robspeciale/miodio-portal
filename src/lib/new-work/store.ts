@@ -39,6 +39,8 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
     async loadOffers(): Promise<OfferInfo[]> {
       const rows = check(await db.from("offers")
         .select("key, name, description, pricing, list_price_cents, founding_price_cents")
+        // Only whole services: the parts on the price list are ordered, not chatted about.
+        .or("order_group.is.null,buy_online.is.true")
         .eq("active", true).order("sort_order")) as {
           key: string; name: string; description: string | null; pricing: "listed" | "quoted";
           list_price_cents: number | null; founding_price_cents: number | null;
