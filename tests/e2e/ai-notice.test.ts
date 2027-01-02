@@ -22,6 +22,7 @@ import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { savePicture } from "./picture";
+import { acceptTerms } from "./accept-terms";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
 const APP = process.env.E2E_APP_URL ?? "http://localhost:3000";
@@ -95,6 +96,7 @@ describe.skipIf(!SUPABASE_URL)("the AI notice and the chat clean-up, end to end 
       const { data, error } = await admin.auth.admin.createUser({ email: emails[key], password: PASSWORD, email_confirm: true });
       if (error) throw error;
       ids[key] = data.user.id;
+      await acceptTerms(admin, data.user.id);
     }
     await db.query("insert into public.staff_members (user_id, role, email, full_name) values ($1, 'superadmin', $2, 'E2E Notice Superadmin')",
       [ids.superadmin, emails.superadmin]);
