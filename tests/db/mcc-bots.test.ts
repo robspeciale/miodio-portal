@@ -39,7 +39,7 @@ describe.skipIf(!ADMIN_URL)("mcc bots", () => {
       fails(q(`insert into public.standard_bots (name, description) values ('X', 'Y')`)));
     expect(managerAdds).toMatch(/row-level security/);
     const setup = `insert into public.standard_bots (name, description) values ('Inbox Bot', 'Sorts email')`;
-    expect(await as("manager1", "aal2", (q) => q("select name from public.standard_bots"), setup)).toHaveLength(1);
+    expect(await as("manager1", "aal2", (q) => q("select name from public.standard_bots"), setup)).toHaveLength(13); // with the 12 we start with
     expect(await as("ownerA", "aal1", (q) => q("select name from public.standard_bots"), setup)).toHaveLength(0);
     // Same name twice (ignoring capitals and spaces) is refused.
     const twice = await as("admin", "aal2", (q) =>

@@ -1,5 +1,6 @@
 // The order as the page shows it: the lines and total, when it will be ready,
 // and the texts around paying. Pure: tests/orders.test.ts.
+import { BANK_NOTICE } from "../legal/words";
 import type { OrderView } from "./order";
 import type { OrderSettings } from "./settings";
 import { deliveryLines, REASON_WORDS, STEPS } from "./words";
@@ -17,6 +18,6 @@ export function orderCard({ reasons, ...view }: OrderView, s: OrderSettings): Or
     ...view,
     needsPrice: reasons.map((r) => REASON_WORDS[r]),
     delivery: view.lines.length ? deliveryLines(view.lines, s) : [],
-    steps: STEPS, bankNote: s.bankNote,
+    steps: STEPS, bankNote: BANK_NOTICE,
   };
 }

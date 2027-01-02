@@ -138,7 +138,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
     notIncluded: quote.not_included ?? null,
     timeline: quote.timeline ?? null,
     lines: lines.map((l) => ({
-      id: l.id, name: l.offers?.name ?? "", quantity: l.quantity, unitCents: l.unit_price_cents,
+      id: l.id, name: l.offers?.name ?? "", quantity: l.quantity, unitCents: l.unit_price_cents, items: l.price_items,
       description: l.description && l.description !== l.offers?.name ? l.description : null,
     })),
     totalCents: Number(quote.total_cents),

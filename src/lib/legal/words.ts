@@ -58,6 +58,22 @@ export const INCLUDED_BOX =
 export const NOT_INCLUDED_BOX =
   'Anything not listed under "Included" is not part of this order, even if the chat, the website or someone else mentioned it. Extra work requires a new order or a written change with its own price.';
 
+// The least that every "Not included" list says, one thing per line.
+export const NOT_INCLUDED_LIST = [
+  "Extra bots",
+  "Extra features",
+  "Third party subscriptions and usage fees",
+  "Ongoing care, unless purchased",
+  "Data cleanup, unless listed",
+  "Copying or migrating unrelated systems",
+  "Onsite work, unless listed",
+  "Any business result",
+];
+// The boxes of a build order, in the order they are shown. The first one only
+// for a customer who skipped the call.
+export const orderBoxes = (skippedCall: boolean): string[] =>
+  [...(skippedCall ? [SKIP_CALL_BOX] : []), INCLUDED_BOX, NOT_INCLUDED_BOX, BUILD_REFUND_BOX, SIGNING_BOX];
+
 // ------------------------------------------------------------ A9: care plans
 export const planPaidWords = (plan: string, price: string, method: string) =>
   `${plan}: ${price} per month, charged today and then automatically every month to your ${method} until you cancel. Cancel anytime in the portal or by email to ${LEGAL_EMAIL}. Your plan stays active until the end of the month you paid for.`;

@@ -297,7 +297,7 @@ export async function chatTurn(
     conversationId: session.ai_conversation_id ?? undefined,
     orgId: session.org_id,
     intakeSessionId: session.id,
-    instructions: chatInstructions(rules.body, offers, list, shop?.list ? allDelivery(shop.list.settings) : []),
+    instructions: chatInstructions(rules.body, offers, list, shop?.list ? allDelivery(shop.list.settings) : [], shop?.list?.bots),
     messages: [...toMessages(transcript), ...(note ? [{ role: "user" as const, content: note }] : [])],
     // Room for the reply AND its data block. Thinking models spend part of
     // this on thinking, and 800 cut replies off mid-JSON on the test site.

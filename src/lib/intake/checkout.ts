@@ -45,11 +45,11 @@ export function orderFor(shop: Shop, fromAi: OrderDraft | null, planned: string[
   if (!shop.list) return null;
   if (fromAi) return fromAi;
   const only = planned.length === 1 && (planned[0] === "mcc_starter" || planned[0] === "mcc_full");
-  return only && shop.list.offers.some((o) => o.key === planned[0]) ? { lines: [{ offer: planned[0], quantity: 1 }], unlisted: [], checks: [] } : null;
+  return only && shop.list.offers.some((o) => o.key === planned[0]) ? { lines: [{ offer: planned[0], quantity: 1 }], unlisted: [], checks: [], bots: [] } : null;
 }
 
 export const viewOf = (list: PriceList, draft: OrderDraft, owned: string[]): OrderView =>
-  checkOrder(draft, list.offers, owned, list.settings.limitCents);
+  checkOrder(draft, list, owned, list.settings.limitCents);
 
 export function checkoutFor(shop: Shop, offers: OfferInfo[], planned: string[], draft: OrderDraft | null = null, owned: string[] = []): Checkout | null {
   const price = (key: string) => offers.find((o) => o.key === key)?.priceCents ?? null;

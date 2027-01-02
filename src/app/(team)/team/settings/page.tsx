@@ -89,9 +89,8 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
         </Panel>
       )}
 
-      {/* The texts and delivery times of online orders. Change them in a busy
-          period or when the legal wording changes; orders already placed keep
-          the words the customer agreed to. */}
+      {/* The build times and limit of online orders. Change them in a busy
+          period; orders already placed keep what the customer agreed to. */}
       {mayEdit && (
         <Panel id="orders" title={t("orders.title")} className="mt-5">
           <p className="mb-4 max-w-3xl text-sm text-ink-2">{t("orders.intro")}</p>
@@ -99,15 +98,9 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label={t("orders.starterDays")}><input name="starterDays" type="number" min={1} max={120} required defaultValue={orders.starterDays} className={input} /></Field>
               <Field label={t("orders.fullDays")}><input name="fullDays" type="number" min={1} max={120} required defaultValue={orders.fullDays} className={input} /></Field>
-              <Field label={t("orders.limit")}><input name="limit" type="number" min={0} max={1000000} step="1" required defaultValue={orders.limitCents / 100} className={input} /></Field>
+              <Field label={t("orders.limit")}><input name="limit" type="number" min={0} max={15000} step="1" required defaultValue={orders.limitCents / 100} className={input} /></Field>
             </div>
             <Field label={t("orders.busyNote")}><input name="busyNote" maxLength={400} defaultValue={orders.busyNote} className={input} /></Field>
-            {orders.confirmations.map((words, i) => (
-              <Field key={i} label={t("orders.confirmation", { number: i + 1 })}><textarea name="confirmation" rows={2} maxLength={500} required defaultValue={words} className={input} /></Field>
-            ))}
-            <Field label={t("orders.notIncluded")}><textarea name="notIncluded" rows={5} maxLength={4000} required defaultValue={orders.notIncluded} className={input} /></Field>
-            <Field label={t("orders.signNote")}><textarea name="signNote" rows={4} maxLength={1000} required defaultValue={orders.signNote} className={input} /></Field>
-            <Field label={t("orders.bankNote")}><textarea name="bankNote" rows={4} maxLength={600} required defaultValue={orders.bankNote} className={input} /></Field>
             <label className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="autoSign" defaultChecked={orders.autoSign} className="mt-1" />
               <span>{t("orders.autoSign")}<span className="block text-ink-3">{t("orders.autoSignNote")}</span></span>

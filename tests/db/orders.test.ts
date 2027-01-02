@@ -23,7 +23,7 @@ const BUYER = { name: "New Person", email: "New.Person@example.test", title: "Ow
 const BOXES = ["I skip the free call.", "I read my proposal.", "Nothing else is included."];
 let KEY = "";
 const order = { channel: "website", kind: "placed", session: SESSION, user: VISITOR, title: "AI Fiber, Standard and more", ip: "1.2.3.4",
-  lines: [{ offer: "fiber_extra_app", quantity: 2 }, { offer: "fiber_standard", quantity: 1 }], total_cents: 275000 };
+  lines: [{ offer: "software_old_data", quantity: 1 }, { offer: "fiber_form_replies", quantity: 1 }], total_cents: 275000 };
 const place = (q: Query, change: object = {}, { buyer = BUYER as object, quote = QUOTE, hash = "d", words = {} } = {}) =>
   one(q, "select public.order_place($1, $2, $3, $4, $5) as r", [JSON.stringify({ ...order, ...change }), JSON.stringify(buyer),
     JSON.stringify({ purpose: "Build it.", deliverables: "Things", timeline: "Soon", notIncluded: "Travel", confirmations: BOXES, signNote: "Signed after payment.", ...words }), quote,
@@ -41,6 +41,7 @@ describe.skipIf(!ADMIN_URL)("the price list", () => {
     const { rows } = await h.db.query("select key, public.offer_current_price_cents(o) / 100 as usd, deposit_percent as half from public.offers o where order_group is not null");
     expect(Object.fromEntries(rows.map((r) => [r.key, r.usd]))).toEqual({
       mcc_starter: 2500, mcc_full: 5000, mcc_upgrade: 2500, fiber_simple: 1000, fiber_standard: 2000, fiber_advanced: 4500, fiber_extra_app: 375, ai_setup: 250,
+      fiber_web_leads: 1000, fiber_invoice_reminders: 1000, fiber_form_replies: 2000, fiber_review_replies: 2000, fiber_lead_follow_up: 4500, software_job_tracker: 10000,
       software_small_app: 10000, software_client_portal: 5000, software_dashboard: 2500, software_quotes_invoices: 3500, software_booking: 3500,
       software_ai_assistant: 4000, software_team_roles: 2500, software_extra_app: 1000, software_more_screens: 2500, software_old_data: 750,
       support_small_change: 250, care_support: 250, care_checkup: 500, care_managed: 1500,
@@ -73,10 +74,20 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
     expect(out.r).toMatchObject({ status: "placed", quote_id: QUOTE, total_cents: 275000, fresh: true });
     expect(out.quote).toEqual({ status: "sent", total: 275000, deposit_percent: 50, timeline: "Soon", allow_pay_in_full: true, signed: false,
       not_included: "Travel", confirmations: BOXES, sign_note: "Signed after payment." });
-    expect(out.items).toEqual([{ key: "fiber_standard", quantity: 1 }, { key: "fiber_extra_app", quantity: 2 }]);
+    expect(out.items).toEqual([{ key: "fiber_form_replies", quantity: 1 }, { key: "software_old_data", quantity: 1 }]);
     expect(out.proof).toEqual({ total: 275000, buyer_email: "new.person@example.test", ip: "1.2.3.4", channel: "website",
-      lines: [{ offer: "fiber_standard", name: "AI Fiber, Standard", quantity: 1, unit_cents: 200000 }, { offer: "fiber_extra_app", name: "Extra app on a Fiber", quantity: 2, unit_cents: 37500 }] });
+      lines: [{ offer: "fiber_form_replies", name: "AI Fiber: drafted replies to website forms", quantity: 1, unit_cents: 200000 }, { offer: "software_old_data", name: expect.any(String), quantity: 1, unit_cents: 75000 }] });
     expect(out.chat.org_id).toBe(out.r.org_id);
+  });
+
+  it("a package shows the price of each part, adding up to what is charged, and its bots are kept", async () => {
+    const out = await server(async (q) => {
+      await place(q, { lines: [{ offer: "mcc_full", quantity: 1 }], total_cents: 500000, bots: [{ name: "Inbox Sorter", description: "Sorts" }] });
+      return { item: await one(q, "select price_items from public.quote_items where quote_id = $1", [QUOTE]), o: await one(q, "select bots, price_list_version from public.orders") };
+    }, chat + signature);
+    expect(out.item.price_items).toEqual([{ name: "Planning and workspace setup", cents: 75000 }, { name: "AI agent bots", cents: 275000 },
+      { name: "Skills, routines and testing", cents: 100000 }, { name: "Walkthrough and handoff", cents: 50000 }]);
+    expect(out.o).toEqual({ bots: [{ name: "Inbox Sorter", description: "Sorts" }], price_list_version: expect.stringMatching(/./) });
   });
 
   it("another total than they saw is not placed", async () => {
@@ -90,12 +101,16 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
       care: await refused(q, () => place(q, { lines: [{ offer: "care_support", quantity: 1 }], total_cents: 25000 })),
       many: await refused(q, () => place(q, { lines: [{ offer: "software_more_screens", quantity: 3 }], total_cents: 750000 })),
       twice: await refused(q, () => place(q, { lines: [{ offer: "ai_setup", quantity: 1 }, { offer: "ai_setup", quantity: 1 }], total_cents: 50000 })),
-      big: await refused(q, () => place(q, { lines: [{ offer: "fiber_advanced", quantity: 4 }], total_cents: 1800000 })),
+      big: await refused(q, () => place(q, { lines: [{ offer: "software_job_tracker", quantity: 1 }, { offer: "software_client_portal", quantity: 1 }, { offer: "fiber_web_leads", quantity: 1 }], total_cents: 1600000 })),
+      undescribed: await refused(q, () => place(q, { lines: [{ offer: "fiber_standard", quantity: 1 }], total_cents: 200000 })),
+      noBots: await refused(q, () => place(q, { lines: [{ offer: "mcc_starter", quantity: 1 }], total_cents: 250000 })),
+      sixBots: await refused(q, () => place(q, { lines: [{ offer: "mcc_starter", quantity: 1 }], total_cents: 250000, bots: Array.from({ length: 6 }, (_, i) => ({ name: `B${i}`, description: "x" })) })),
       box: await refused(q, () => place(q, {}, { words: { confirmations: [] } })),
       buyer: await refused(q, () => place(q, {}, { buyer: { ...BUYER, entity: "" } })),
       company: await refused(q, () => place(q, { org: ORG.A })),
     }), chat + signature);
-    for (const k of ["session", "care", "many", "twice"] as const) expect(out[k]).toMatch(/cannot be ordered online/);
+    for (const k of ["session", "care", "many", "twice", "undescribed"] as const) expect(out[k]).toMatch(/cannot be ordered online/);
+    for (const k of ["noBots", "sixBots"] as const) expect(out[k]).toMatch(/bots/i);
     expect(out.big).toMatch(/goes to the team first/);
     expect(out.box).toMatch(/confirmations/);
     expect(out.buyer).toMatch(/buyer's details/);
@@ -106,7 +121,7 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
     const out = await server(async (q) => {
       await place(q);
       const again = await place(q, {}, { quote: QUOTE2, hash: "e" });
-      const other = await place(q, { lines: [{ offer: "fiber_simple", quantity: 1 }], total_cents: 100000 }, { quote: QUOTE2, hash: "e" });
+      const other = await place(q, { lines: [{ offer: "fiber_web_leads", quantity: 1 }], total_cents: 100000 }, { quote: QUOTE2, hash: "e" });
       return { again, other, old: await one(q, "select status from public.quotes where id = $1", [QUOTE]), n: (await q("select id from public.orders")).length };
     }, chat + signature);
     expect(out.again).toMatchObject({ quote_id: QUOTE, fresh: false });
@@ -118,7 +133,7 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
     const mine = { channel: "portal", session: null, org: ORG.A, user: U.ownerA };
     const out = await server(async (q) => {
       const a = await place(q, mine);
-      const b = await place(q, { ...mine, lines: [{ offer: "fiber_simple", quantity: 1 }], total_cents: 100000 }, { quote: QUOTE2, hash: "e" });
+      const b = await place(q, { ...mine, lines: [{ offer: "fiber_web_leads", quantity: 1 }], total_cents: 100000 }, { quote: QUOTE2, hash: "e" });
       return { a, b, open: (await q("select id from public.quotes where id = any($1) and status = 'sent'", [[QUOTE, QUOTE2]])).length };
     }, signature);
     expect(out.a).toMatchObject({ org_id: ORG.A, fresh: true });

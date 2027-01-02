@@ -9,6 +9,7 @@ import type { SessionRow, TurnChanges } from "./chat";
 import type { OrderBody } from "./validate";
 
 export type ChatOrderDeps = PlaceDeps & {
+  hadCall: (email: string) => Promise<boolean>; // has a free call, or had one
   loadSession: (id: string) => Promise<SessionRow | null>;
   saveTurn: (sessionId: string, userId: string, changes: TurnChanges) => Promise<void>;
   scheduleBrief: (sessionId: string) => void;
@@ -30,7 +31,9 @@ export async function orderFromChat(
   if (!session || session.user_id !== input.userId || !draft) return { notFound: true };
   const { name, email, title, company, entity, address } = input;
   const result = await placeOrder({
-    channel: "website", sessionId: session.id, orgId: session.org_id, userId: input.userId, draft,
+    channel: "website", sessionId: session.id, orgId: session.org_id, userId: input.userId,
+    draft: input.bots ? { ...draft, bots: input.bots } : draft,
+    skippedCall: !session.review_starts_at && !(await deps.hadCall(email)),
     seen: { totalCents: input.totalCents },
     buyer: { name, email, title: title ?? undefined, company: company ?? undefined, entity: entity ?? undefined, address: address ?? undefined },
     ip: input.ip, userAgent: input.userAgent,
@@ -40,7 +43,7 @@ export async function orderFromChat(
     case "changed":
       return { ...result, reply: "Something about this order changed while you were looking at it, so here it is again. Please check it once more." };
     case "details":
-      return { status: "details", reply: "Please fill in every field: the agreement needs them." };
+      return { status: "details", reply: "Please fill in every field and pick your bots: the agreement needs them." };
     case "unavailable":
       return { status: "unavailable", reply: "I couldn't open the agreement just now, and nothing was charged. Try again in a minute, or email sales@miodiollc.com and the team will send it to you." };
   }

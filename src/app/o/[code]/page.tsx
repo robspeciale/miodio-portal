@@ -8,7 +8,7 @@
 //   * an open session: the proposal, then "Before you sign", the NDA, the
 //     Terms box and the signature (step 3); once signed, the pay card
 //     (step 5). Stripe sends the client back here with ?paid=<Checkout id>.
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { loadProposalPage } from "@/lib/agreements/proposal-server";
 import { proposalLabel } from "@/lib/agreements/proposal-link";
 import { AuthShell } from "@/components/auth/auth-shell";
@@ -19,11 +19,13 @@ import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
 import { PaySection } from "./pay-section";
 import { ScrollTop } from "./scroll-top";
-import { factsOf, loadPayView, orderBankNote } from "@/lib/agreements/proposal-server";
+import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
+import { listSections } from "@/lib/agreements/list-sections";
+import { BANK_NOTICE, BINDING_NOTE } from "@/lib/legal/words";
 import { LegalText } from "@/components/agreements/legal-text";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import {
-  CONSENT_STATEMENT, TERMS_PATH, TERMS_VERSION, acceptanceText, dayInNewYork, disclosureSections, fillNda, longDate, todayInNewYork,
+  CONSENT_STATEMENT, NDA_VERSION, TERMS_PATH, TERMS_VERSION, acceptanceText, dayInNewYork, disclosureSections, fillNda, longDate, todayInNewYork,
 } from "@/lib/agreements/proposal-docs";
 
 export default async function ProposalLinkPage({ params, searchParams }: PageProps<"/o/[code]">) {
@@ -58,16 +60,24 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
   const date = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
   const text = (title: string, body: string | null) =>
     body ? <Card title={title}><p className="whitespace-pre-wrap text-ink-2">{body}</p></Card> : null;
-  // One item per line. A single line is shown as plain text.
-  const list = (title: string, body: string | null) => {
-    const items = (body ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
-    return items.length < 2 ? text(title, body) : (
-      <Card title={title}><ul className="list-disc space-y-1.5 pl-5 text-ink-2">{items.map((l, i) => <li key={i}>{l}</li>)}</ul></Card>
-    );
-  };
+  // One item per line, with headings. A single line is shown as plain text.
+  const list = (title: string, body: string | null) => (body ?? "").trim().split("\n").length < 2 ? text(title, body) : (
+    <Card title={title}>
+      {listSections(body).map((s, i) => (
+        <div key={i} className="mt-4 first:mt-0">
+          {s.heading && <h3 className="mb-1.5 font-medium">{s.heading}</h3>}
+          <ul className="list-disc space-y-1.5 pl-5 text-ink-2">{s.items.map((l, j) => <li key={j}>{l}</li>)}</ul>
+        </div>
+      ))}
+    </Card>
+  );
+  // Before signing, what a proposal the team made leaves open is filled in, as
+  // in the text they sign. A signed one shows only what is in it.
+  const facts = factsOf(q);
+  const spanish = (await getLocale()) === "es";
   let ndaText: string | null = null;
   try {
-    ndaText = fillNda(factsOf(q), todayInNewYork());
+    ndaText = fillNda(facts, todayInNewYork());
   } catch {
     ndaText = null; // a blank is missing: issuing checks this, so it should not happen
   }
@@ -99,19 +109,19 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       )}
       {pay && !q.cancelled_at && (
         <Card title={t("pay.title")}>
-          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={await orderBankNote(q)} />
+          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={BANK_NOTICE} />
         </Card>
       )}
       {text(t("purpose"), q.purpose)}
       {text(t("scope"), q.scope)}
       {text(t("timeline"), q.timeline)}
+      {/* What they get, what they don't, and the price of each item under it. */}
+      {list(t("deliverables"), page.signed ? q.deliverables : facts.deliverables)}
+      {list(t("notIncluded"), page.signed ? q.not_included : facts.notIncluded)}
       <Card title={t("price")}>
         <LinesTable lines={q.quote_items ?? []} totalCents={Number(q.total_cents)} depositPercent={q.deposit_percent} />
         {q.allow_pay_in_full && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
       </Card>
-      {/* What they get and what they don't, right above the boxes they tick. */}
-      {list(t("deliverables"), q.deliverables)}
-      {list(t("notIncluded"), q.not_included)}
       {!page.signed && ndaText && (
         <SignSection
           link={code}
@@ -121,8 +131,11 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
           nda={<LegalText source={ndaText} />}
           termsHref={TERMS_PATH}
           termsVersion={TERMS_VERSION}
-          acceptance={acceptanceText({ confirmations: q.confirmations, signNote: q.sign_note })}
-          confirmations={q.confirmations ?? []}
+          ndaVersion={NDA_VERSION}
+          acceptance={acceptanceText()}
+          confirmations={facts.confirmations}
+          bindingNote={facts.signNote ?? BINDING_NOTE}
+          spanish={spanish}
           signerName={q.signer_name ?? ""}
           signerTitle={q.signer_title}
           today={longDate(todayInNewYork())}

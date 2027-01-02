@@ -4507,11 +4507,13 @@
       "saving": "Saving...",
       "agreeTitle": "Agree and sign",
       "ndaTitle": "MioDio Mutual Non-Disclosure Agreement",
-      "ndaScroll": "Scroll to the end of the NDA to check its box.",
+      "ndaScroll": "Scroll to the end of the NDA to check the boxes below.",
       "ndaRead": "You reached the end of the NDA.",
-      "ndaCheck": "I have read and agree to the MioDio Mutual Non-Disclosure Agreement above. It takes effect when I sign, whether or not I pay.",
-      "termsCheckBefore": "I have read and agree to the",
       "termsName": "MioDio Terms of Service",
+      "documents": "Your documents, to read or save",
+      "proposalName": "Your proposal (PDF)",
+      "version": "version {version}",
+      "pdf": "PDF",
       "clientSignature": "Client signature",
       "fullName": "Your full name",
       "signer": "Signer",
@@ -4523,7 +4525,6 @@
       "miodioDate": "Date signed by MioDio LLC:",
       "sign": "Sign",
       "signing": "Signing...",
-      "hintBoxes": "Check both boxes and add your signature to sign.",
       "hintSignature": "Add your signature above to sign.",
       "hintReady": "One signature covers the Proposal, the NDA and the Terms. We email you the signed PDF.",
       "errors": {
@@ -4742,16 +4743,12 @@
     },
     "orders": {
       "title": "Online orders",
-      "intro": "What customers read when they order without a call, and how long you need. Change the days or add a note in a busy period. Orders already placed keep the words the customer agreed to.",
+      "intro": "How long you need, and the largest order that customers can place without you. Change the days or add a note in a busy period. Orders already placed keep what the customer agreed to.",
       "starterDays": "Command Center Starter: business days",
       "fullDays": "Command Center Full: business days",
-      "limit": "Largest order without your OK (USD)",
+      "limit": "Largest order without your OK (USD, at most 15,000)",
       "busyNote": "Extra line for busy periods (empty: none)",
-      "bankNote": "Words next to \"pay by bank\"",
       "save": "Save",
-      "confirmation": "Words next to checkbox {number}",
-      "notIncluded": "\"Not included\" list in the proposal (one per line)",
-      "signNote": "When MioDio signs, and how an order can be cancelled (part of the agreement)",
       "autoSign": "Add MioDio's signature automatically when the payment clears",
       "autoSignNote": "Leave this off until your legal expert has approved the wording and the automatic signature. While it is off, you sign each paid order on the Orders page."
     }
@@ -4969,6 +4966,8 @@
       "other": "Something that isn't on the list",
       "otherPlaceholder": "Describe it in a few words",
       "add": "Add to my order",
+      "included": "What's included",
+      "teamFirst": "The team writes down exactly what you get and confirms it with you before you pay.",
       "groups": {
         "command_center": "MioDio Command Center",
         "ai_fibers": "AI Fibers",
@@ -4976,6 +4975,11 @@
         "support": "Small changes",
         "care_plan": "Care plans"
       }
+    },
+    "bots": {
+      "title": "Pick your bots",
+      "hint": "{count} of {max} picked. Your proposal lists them by name.",
+      "needed": "Pick at least one bot first."
     },
     "order": {
       "title": "Your order",

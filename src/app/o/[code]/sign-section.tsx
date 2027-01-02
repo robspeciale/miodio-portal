@@ -2,11 +2,12 @@
 // The signing part of the proposal link page (step 3), as in miodio-sign:
 //   * "Before you sign": the electronic-records disclosure opens over the
 //     page until the signer reads it to the end and agrees;
-//   * an online order: a few short boxes (they skip the free call, have read
-//     the proposal, and nothing else is included), each saved with its time;
-//   * the NDA in a scroll box: its box can be ticked only once it was
+//   * the NDA in a scroll box: the boxes can be ticked only once it was
 //     scrolled to the end;
-//   * the Terms box (the link opens the Terms in a new tab);
+//   * the refund rules, the three documents with their versions to open or
+//     save, the legal notice, and the boxes, each saved with its time. They
+//     all start empty (the exact words: src/lib/legal/words.ts);
+//   * in Spanish: that the documents are in English, with a box of its own;
 //   * the acceptance words, the signature pad (Type, Draw, Upload), and
 //     MioDio's countersignature beside it;
 //   * "Sign": one signature for the Proposal, the NDA and the Terms.
@@ -16,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { consentProposal, noteProposal, signProposal, type SignState } from "@/lib/agreements/proposal-actions";
 import { SignaturePad, typedSignaturePng, type PadValue } from "@/components/agreements/signature-pad";
+import { BUILD_REFUND_SUMMARY, SIGN_BUTTON, SIGNING_NOTICE, SPANISH_BOX, SPANISH_NOTICE } from "@/lib/legal/words";
 import { ErrorNote, inputClass, primaryButton } from "@/components/auth/form-bits";
 
 // True once a scroll box is at (or within a few pixels of) its end.
@@ -30,12 +32,15 @@ type Props = {
   nda: ReactNode; // the filled NDA, drawn on the server
   termsHref: string;
   termsVersion: string;
+  ndaVersion: string;
   acceptance: string[];
   signerName: string;
   signerTitle: string | null;
   today: string; // "December 13, 2026"
   countersign: { image: string | null; date: string } | null; // null: MioDio signs after the payment
-  confirmations: string[]; // an online order: the words next to each box
+  confirmations: string[]; // the words next to each box
+  bindingNote: string; // when the order binds MioDio, next to the button
+  spanish: boolean;
 };
 
 // "Before you sign": over the page until agreed.
@@ -85,12 +90,21 @@ function ConsentDialog({ link, sections, statement }: { link: string; sections: 
   );
 }
 
+const newTab = { target: "_blank", rel: "noopener noreferrer", className: "text-blue hover:underline" };
+
+// One box, with the time it was ticked.
+const Tick = ({ at, set, children }: { at: string; set: (at: string) => void; children: ReactNode }) => (
+  <label className="flex items-start gap-3">
+    <input type="checkbox" className="mt-1.5" checked={!!at} onChange={(e) => set(e.target.checked ? new Date().toISOString() : "")} />
+    <span>{children}</span>
+  </label>
+);
+
 export function SignSection(props: Props) {
   const t = useTranslations("proposal.sign");
   const [ndaReadAt, setNdaReadAt] = useState<string | null>(null);
-  const [nda, setNda] = useState(false);
-  const [terms, setTerms] = useState(false);
-  // When each box of an online order was ticked ("" when it is not).
+  const [spanishAt, setSpanishAt] = useState("");
+  // When each box was ticked ("" when it is not).
   const [confirmed, setConfirmed] = useState<string[]>(() => props.confirmations.map(() => ""));
   const [name, setName] = useState(props.signerName);
   const [signature, setSignature] = useState<PadValue | null>({ method: "typed", style: "classic" });
@@ -126,28 +140,16 @@ export function SignSection(props: Props) {
     startTransition(() => action(form));
   };
   const busy = pending || preparing;
-  const ready = confirmed.every(Boolean) && nda && terms && !!ndaReadAt && name.trim().length >= 2 && !!signature && !busy;
+  const ready = confirmed.every(Boolean) && (!props.spanish || !!spanishAt) && !!ndaReadAt && name.trim().length >= 2 && !!signature && !busy;
 
   return (
     <section className="flex flex-col gap-5">
       {!props.consented && <ConsentDialog link={props.link} sections={props.disclosure} statement={props.consentStatement} />}
       <h2 className="font-display text-xl font-semibold">{t("agreeTitle")}</h2>
 
-      {/* An online order: what they confirm, right under the lists above. */}
-      {props.confirmations.length > 0 && (
-        <fieldset className="flex flex-col gap-3 rounded-2xl border border-line p-5" data-testid="confirmations">
-          <legend className="px-1 text-sm font-semibold">{t("confirmTitle")}</legend>
-          {props.confirmations.map((words, i) => (
-            <label key={i} className="flex items-start gap-3">
-              <input type="checkbox" className="mt-1.5" checked={!!confirmed[i]}
-                onChange={(e) => setConfirmed(confirmed.map((was, j) => (j === i ? (e.target.checked ? new Date().toISOString() : "") : was)))} />
-              <span>{words}</span>
-            </label>
-          ))}
-        </fieldset>
-      )}
+      {props.spanish && <p lang="es" className="rounded-2xl border border-amber/30 bg-amber/10 p-4">{SPANISH_NOTICE}</p>}
 
-      {/* The NDA, read to its end before its box can be ticked. */}
+      {/* The NDA, read to its end before the boxes can be ticked. */}
       <div className="flex flex-col gap-2">
         <h3 className="font-semibold">{t("ndaTitle")}</h3>
         <div ref={ndaBox} tabIndex={0} role="region" aria-label={t("ndaTitle")} data-testid="nda-box"
@@ -162,21 +164,27 @@ export function SignSection(props: Props) {
         <input type="hidden" name="link" value={props.link} />
         <input type="hidden" name="ndaReadAt" value={ndaReadAt ?? ""} />
         {confirmed.map((at, i) => <input key={i} type="hidden" name="confirmed" value={at} />)}
-        <label className={`flex gap-2 text-sm ${ndaReadAt ? "" : "opacity-60"}`}>
-          <input type="checkbox" name="nda" value="yes" data-testid="nda-check" checked={nda} disabled={!ndaReadAt}
-            onChange={(e) => setNda(e.target.checked)} />
-          <span>{t("ndaCheck")}</span>
-        </label>
-        <label className="flex gap-2 text-sm">
-          <input type="checkbox" name="terms" value="yes" data-testid="terms-check" checked={terms}
-            onChange={(e) => setTerms(e.target.checked)} />
-          <span>
-            {t("termsCheckBefore")}{" "}
-            <a href={props.termsHref} target="_blank" rel="noopener noreferrer" className="text-blue hover:underline"
-              onClick={() => void noteProposal(props.link, "terms_opened")}>{t("termsName")}</a>
-            , {props.termsVersion}.
-          </span>
-        </label>
+        <input type="hidden" name="spanish" value={spanishAt} />
+        <p className="font-bold" data-testid="refund-rules">{BUILD_REFUND_SUMMARY}</p>
+        <div>
+          <h3 className="font-semibold">{t("documents")}</h3>
+          <ul className="mt-1 flex flex-col gap-1 text-sm">
+            <li><a href={`/o/${props.link}/documents/proposal`} {...newTab}>{t("proposalName")}</a></li>
+            <li><a href={`/o/${props.link}/documents/nda`} {...newTab}>{t("ndaTitle")}</a>, {t("version", { version: props.ndaVersion })}</li>
+            <li>
+              <a href={props.termsHref} {...newTab} onClick={() => void noteProposal(props.link, "terms_opened")}>{t("termsName")}</a>, {props.termsVersion}
+              {" · "}<a href={`${props.termsHref}/pdf`} {...newTab}>{t("pdf")}</a>
+            </li>
+          </ul>
+        </div>
+        <p className="font-bold" data-testid="signing-notice">{SIGNING_NOTICE}</p>
+        <fieldset disabled={!ndaReadAt} className={`flex flex-col gap-3 rounded-2xl border border-line p-5 ${ndaReadAt ? "" : "opacity-60"}`} data-testid="confirmations">
+          <legend className="px-1 text-sm font-semibold">{t("confirmTitle")}</legend>
+          {props.confirmations.map((words, i) => (
+            <Tick key={i} at={confirmed[i]} set={(at) => setConfirmed(confirmed.map((was, j) => (j === i ? at : was)))}>{words}</Tick>
+          ))}
+          {props.spanish && <Tick at={spanishAt} set={setSpanishAt}><span lang="es">{SPANISH_BOX}</span></Tick>}
+        </fieldset>
         <div className="flex flex-col gap-2 rounded-md border border-line p-4 text-sm text-ink-2">
           {props.acceptance.map((line) => <p key={line}>{line}</p>)}
         </div>
@@ -222,10 +230,11 @@ export function SignSection(props: Props) {
 
         {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
         <button type="submit" className={primaryButton} disabled={!ready} data-testid="sign-button">
-          {busy ? t("signing") : t("sign")}
+          {busy ? t("signing") : SIGN_BUTTON}
         </button>
+        <p className="text-sm text-ink-2" data-testid="binding-note">{props.bindingNote}</p>
         <p className="text-xs text-ink-3">
-          {!nda || !terms || !confirmed.every(Boolean) ? t(props.confirmations.length ? "hintAllBoxes" : "hintBoxes") : !signature ? t("hintSignature") : t("hintReady")}
+          {!confirmed.every(Boolean) || (props.spanish && !spanishAt) ? t("hintAllBoxes") : !signature ? t("hintSignature") : t("hintReady")}
         </p>
       </form>
     </section>

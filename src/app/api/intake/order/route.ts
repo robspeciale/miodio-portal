@@ -5,6 +5,7 @@
 // the visitor's own sign-in and chat); the work is in src/lib/intake/order.ts.
 import { fail, handlePublicPost, preflight, reply } from "@/lib/capture/public-route";
 import { scheduleBrief } from "@/lib/intake/brief";
+import { hadCall } from "@/lib/intake/no-chat";
 import { orderFromChat } from "@/lib/intake/order";
 import { supabaseIntakeStore } from "@/lib/intake/store";
 import { parseOrder } from "@/lib/intake/validate";
@@ -21,7 +22,7 @@ export function POST(request: Request) {
       const { loadSession, saveTurn } = supabaseIntakeStore(db);
       const result = await orderFromChat(
         { ...input, userId, ip, userAgent: request.headers.get("user-agent") },
-        { ...realPlaceDeps(db), loadSession, saveTurn, scheduleBrief },
+        { ...realPlaceDeps(db), loadSession, saveTurn, scheduleBrief, hadCall: (email) => hadCall(db, email) },
       );
       if ("notFound" in result) return fail(request, 404, "not_found");
       return reply(request, 200, { ok: true, ...result });

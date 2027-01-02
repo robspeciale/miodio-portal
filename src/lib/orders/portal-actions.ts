@@ -75,7 +75,7 @@ export async function sendOrderChat(sessionId: string | null, message: string): 
 // sessionId: the chat it came from. What the AI noticed there (protected data,
 // a rush...) always counts, whatever the page sends.
 export type OrderInput = {
-  sessionId: string | null; lines: OrderDraft["lines"]; unlisted: string[]; totalCents: number;
+  sessionId: string | null; lines: OrderDraft["lines"]; unlisted: string[]; bots: string[]; totalCents: number;
   name: string; title: string; company: string; entity: string; address: string;
 };
 export type OrderAnswer = { status: "sign"; url: string } | { status: "needs_price" | "changed" | "details" | "unavailable" } | Refusal;
@@ -87,7 +87,7 @@ export async function placePortalOrder(input: OrderInput): Promise<OrderAnswer> 
     const list = await loadPriceList(on.db);
     if (!list) return { status: "unavailable" };
     const fromChat = on.session ? lastOrder(on.session.transcript) : null;
-    const draft = readOrder({ lines: input.lines, unlisted: input.unlisted, checks: fromChat?.checks }, list.offers);
+    const draft = readOrder({ lines: input.lines, unlisted: input.unlisted, checks: fromChat?.checks, bots: input.bots }, list.offers);
     const name = readLine(input.name, 1, 100);
     if (!draft || !name || !Number.isSafeInteger(input.totalCents)) return { status: "invalid" };
     // Left empty: fine for an order the team prices first (placeOrder says "details" otherwise).
@@ -95,6 +95,7 @@ export async function placePortalOrder(input: OrderInput): Promise<OrderAnswer> 
     const h = await headers();
     const result = await placeOrder({
       channel: "portal", sessionId: on.session?.id ?? null, orgId: on.who.orgId, userId: on.who.userId, draft,
+      skippedCall: false, // the box about skipping the free call is for new customers on the website
       seen: { totalCents: input.totalCents },
       buyer: {
         name, email: on.who.email, title: optional(input.title, 1, 100), company: optional(input.company, 1, 200),

@@ -12,11 +12,11 @@ const LONE = "5e550000-0000-4000-8000-000000000002";
 const setup = `
   insert into public.intake_sessions (id, org_id) values ('${SESSION}', '${ORG.L}');
   insert into public.intake_sessions (id) values ('${LONE}');
-  insert into public.standard_bots (id, name, description) values ('5e550000-0000-4000-8000-0000000000b1', 'Lead Responder', 'Answers leads');`;
+  insert into public.standard_bots (id, name, description) values ('5e550000-0000-4000-8000-0000000000b1', 'Test Responder', 'Answers leads');`;
 const call = (offer: string, bots: unknown[], session = SESSION) =>
   `select public.mcc_chat_quote_draft('${session}', '${offer}', '{"purpose":"Save time","scope":""}'::jsonb, '${JSON.stringify(bots)}'::jsonb) as id`;
 const BOTS = [
-  { name: "Lead Responder", description: "Answers leads", standard_bot_id: "5e550000-0000-4000-8000-0000000000b1" },
+  { name: "Test Responder", description: "Answers leads", standard_bot_id: "5e550000-0000-4000-8000-0000000000b1" },
   { name: "Invoice Chaser", description: "Sends reminders", standard_bot_id: null },
 ];
 
@@ -37,7 +37,7 @@ describe.skipIf(!ADMIN_URL)("mcc chat quote", () => {
     }, setup);
     expect(out.quote).toMatchObject({ status: "ai_draft", source: "ai", purpose: "Save time", scope: null, intake_session_id: SESSION, priced: true });
     expect(out.bots).toEqual([
-      { name: "Lead Responder", source: "suggested", approved: false, linked: true },
+      { name: "Test Responder", source: "suggested", approved: false, linked: true },
       { name: "Invoice Chaser", source: "suggested", approved: false, linked: false },
     ]);
     expect(out.again).toBeNull();

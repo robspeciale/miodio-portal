@@ -10,6 +10,8 @@
 // Every signature stores the version and SHA-256 fingerprint of what was
 // signed, so change a VERSION whenever its words change.
 // Pure functions: tested in tests/proposal-docs.test.ts.
+import { BUILD_REFUND_SUMMARY } from "../legal/words";
+import { listMarkdown } from "./list-sections";
 import { createHash } from "node:crypto";
 import { NDA_TEMPLATE } from "./proposal-docs/nda-template";
 import { TERMS_OF_SERVICE } from "./proposal-docs/terms-of-service";
@@ -57,7 +59,8 @@ export type ProposalFacts = {
   totalCents: number;
   depositPercent: number;
   allowPayInFull: boolean;
-  lines: { description: string; quantity: number; unitPriceCents: number }[];
+  // items: the price of each part inside a package.
+  lines: { description: string; quantity: number; unitPriceCents: number; items?: { name: string; cents: number }[] | null }[];
   signerName: string;
   signerTitle: string | null;
   signerEmail: string;
@@ -159,13 +162,17 @@ export const usd = (cents: number) =>
 export function proposalText(p: ProposalFacts): string {
   const part = (heading: string, body: string | null) => (body?.trim() ? `## ${heading}\n\n${body.trim()}\n\n` : "");
   const lines = p.lines
-    .map((l) => `- ${l.description}${l.quantity !== 1 ? ` (x${l.quantity})` : ""}: ${usd(l.unitPriceCents * l.quantity)}`)
+    .flatMap((l) => [`- ${l.description}${l.quantity !== 1 ? ` (x${l.quantity})` : ""}: ${usd(l.unitPriceCents * l.quantity)}`,
+      ...(l.items ?? []).map((i) => `- Part of it: ${i.name}: ${usd(i.cents)}${l.quantity !== 1 ? " each" : ""}`)])
     .join("\n");
   const deposit = Math.round((p.totalCents * p.depositPercent) / 100);
   return `# Proposal MD-${p.proposalNumber}: ${p.title}\n\nPrepared for ${p.clientLegalName}.\n\n` +
-    part("Purpose", p.purpose) + part("Scope", p.scope) + part("Included", p.deliverables) + part("Not included", p.notIncluded ?? null) + part("Timeline", p.timeline) +
+    part("Purpose", p.purpose) + part("Scope", p.scope) + part("Timeline", p.timeline) +
+    part("Included", listMarkdown(p.deliverables)) + part("Not included", listMarkdown(p.notIncluded ?? null)) +
     `## Price\n\n${lines}\n\nTotal: ${usd(p.totalCents)}. Deposit due at signing: ${usd(deposit)} (${p.depositPercent}%)` +
-    `${p.allowPayInFull ? ", or the full amount" : ""}.\n`;
+    `${p.allowPayInFull ? ", or the full amount" : ""}.` +
+    `${p.depositPercent < 100 ? " The rest is due when MioDio sends the notice that the work is ready, and before MioDio hands over the work." : ""}\n\n` +
+    `## Refunds\n\n**${BUILD_REFUND_SUMMARY}**\n`;
 }
 
 // The signed record: the three documents and the acceptance, as one text.

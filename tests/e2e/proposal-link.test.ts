@@ -129,6 +129,12 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
        values ($1, $2, 'sent', 'Booking assistant', 'An AI booking assistant.', 'Bea Owner', 'bea@example.com',
                'Owner', 'Bea Co LLC', 'a Florida limited liability company', '1 Main St, Tampa, FL 33602',
                'building an AI booking assistant', current_date + 10, now())`, [quoteId, org]);
+    // One line with its price: a proposal without prices can't be signed.
+    await db.query("alter table public.quote_items disable trigger user");
+    await db.query(`insert into public.quote_items (org_id, quote_id, offer_id, description, quantity, unit_price_cents, position)
+      select $1, $2, id, 'AI booking assistant', 1, 100000, 1 from public.offers where key = 'fiber_simple'`, [org, quoteId]);
+    await db.query("alter table public.quote_items enable trigger user");
+    await db.query("update public.quotes set total_cents = 100000, deposit_percent = 50 where id = $1", [quoteId]);
     await db.query("alter table public.quotes enable trigger quote_guard");
     await db.query("commit");
     await db.query(
@@ -143,7 +149,7 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
     await db?.end();
   });
 
-  it("agree to the disclosure, read the NDA, check both boxes and sign", async () => {
+  it("agree to the disclosure, read the NDA, check every box and sign", async () => {
     const context = await browser.newContext();
     await context.addCookies([{ name: "miodio_proposal", value: signToken, domain: new URL(APP).hostname, path: `/o/${signCode}` }]);
     const page = await context.newPage();
@@ -160,7 +166,7 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
     await dialog.getByRole("button", { name: "Agree and continue" }).click();
     await expect.poll(() => page.getByRole("dialog").count()).toBe(0);
 
-    // 2. The NDA box: scroll it to the end, then both boxes can be checked.
+    // 2. The NDA box: scroll it to the end, then the boxes can be checked.
     const main = page.locator("main");
     expect(await main.textContent()).toContain("Bea Co LLC");
     expect(await main.textContent()).toContain("SAMPLE");
@@ -168,8 +174,7 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
       el.scrollTop = el.scrollHeight;
       el.dispatchEvent(new Event("scroll"));
     });
-    await page.getByTestId("nda-check").check();
-    await page.getByTestId("terms-check").check();
+    for (const box of await page.getByTestId("confirmations").getByRole("checkbox").all()) await box.check();
 
     // 3. The typed signature (name already filled in) and Sign.
     await page.getByTestId("sign-button").click();
@@ -186,14 +191,10 @@ describe.skipIf(!SUPABASE_URL)("proposal signing, end to end", () => {
     expect(events.map((e) => e.event)).toEqual(expect.arrayContaining(["consented", "nda_read", "signed"]));
 
     // Step 5: the pay card. CI has no Stripe keys, so it shows the deposit
-    // is due but online payment is not open yet. (The quote's price is set
-    // here directly; the test proposal was made without lines.)
-    await db.query("alter table public.quotes disable trigger user");
-    await db.query("update public.quotes set total_cents = 100000, deposit_percent = 50 where id = $1", [quoteId]);
-    await db.query("alter table public.quotes enable trigger user");
+    // is due but online payment is not open yet.
     await page.reload();
     await expect.poll(() => page.getByTestId("pay-section").count(), { timeout: 15_000 }).toBe(1);
-    expect(await page.getByTestId("pay-not-set-up").textContent()).toContain("Online payment opens here soon");
+    if (!process.env.E2E_STRIPE) expect(await page.getByTestId("pay-not-set-up").textContent()).toContain("Online payment opens here soon");
 
     // Step 4: a few seconds later the sealed PDF exists, with its seal facts.
     const sealedRow = async () => (await db.query(

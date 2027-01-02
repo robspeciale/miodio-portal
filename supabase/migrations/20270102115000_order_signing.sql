@@ -118,6 +118,15 @@ begin
            where coalesce(c.box ->> 'at', '') <> '') then
     raise exception 'A signature needs every box ticked' using errcode = 'check_violation';
   end if;
+  -- A price for every part: each package line lists its parts, and everything adds up.
+  if exists (select 1 from public.quote_items i join public.offers o on o.id = i.offer_id
+              where i.quote_id = v_quote.id
+                and ((i.price_items is null and o.order_spec ? 'items')
+                     or (i.price_items is not null and i.unit_price_cents is distinct from
+                         (select sum((x ->> 'cents')::bigint) from jsonb_array_elements(i.price_items) x))))
+     or v_quote.total_cents is distinct from (select sum(i.quantity * i.unit_price_cents) from public.quote_items i where i.quote_id = v_quote.id) then
+    raise exception 'This proposal needs a price for each item that adds up' using errcode = 'check_violation';
+  end if;
   select * into v_template from public.contract_templates where key = 'miodio_proposal' and status = 'active';
   if not found then
     raise exception 'The proposal agreement is not set up' using errcode = 'check_violation';

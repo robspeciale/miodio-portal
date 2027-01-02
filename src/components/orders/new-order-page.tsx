@@ -44,7 +44,7 @@ export async function NewOrderPage({ who, list, chatId, requests }: {
         <h1 className="font-display text-3xl font-semibold tracking-tight sm:text-4xl">{t("title")}</h1>
         <p className="mt-2 max-w-2xl text-ink-2">{t("summary")}</p>
       </header>
-      <OrderDesk key={open?.id ?? "new"} offers={list.offers.filter((o) => !o.monthly)} settings={list.settings} owned={owned}
+      <OrderDesk key={open?.id ?? "new"} offers={list.offers.filter((o) => !o.monthly)} bots={list.bots} settings={list.settings} owned={owned}
         chat={open && { id: open.id, lines: open.entries.map(({ role, text }) => ({ role, text })), order: lastOrder(open.entries) }}
         details={{ name: name ?? "", ...details, company: details.company || who.orgName }}>
         {session && <SessionCard {...session} />}

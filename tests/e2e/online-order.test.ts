@@ -1,7 +1,7 @@
 // End-to-end check of an online order, in a real browser, against the running
 // portal and a full local Supabase:
 //   * on a phone, the customer sees what is and isn't included right above
-//     three boxes, and can't sign until every box is ticked;
+//     every box, and can't sign until every box is ticked;
 //   * the words and the time of each box are saved with the signature;
 //   * after the payment, the team signs it for MioDio on the Orders page.
 // The rules themselves are proven in tests/db/orders.test.ts.
@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { Client } from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ORDER_DEFAULTS } from "@/lib/orders/settings";
+import { BINDING_NOTE, BUILD_REFUND_SUMMARY, NOT_INCLUDED_LIST, orderBoxes, SIGNING_NOTICE } from "@/lib/legal/words";
 import { savePicture } from "./picture";
 
 const SUPABASE_URL = process.env.E2E_SUPABASE_URL;
@@ -25,6 +25,7 @@ const PASSWORD = "E2e-password-123";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Browser = any;
 
+const BOXES = orderBoxes(true);
 const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 
 // Authenticator-app codes, as in tests/e2e/auth-flow.test.ts.
@@ -69,8 +70,12 @@ describe.skipIf(!SUPABASE_URL)("an online order, end to end", () => {
          total_cents, deposit_percent, signer_name, signer_email, signer_title, client_legal_name, client_entity, client_address, valid_until, sent_at)
        values ($1, $2, 'sent', 'buy_online', 'AI Fiber, Standard', 'Build what was ordered.', 'One AI Fiber', $3, $4, 'Building takes time.', $5, $6,
          200000, 50, 'Ana Diaz', 'ana@example.com', 'Owner', 'Diaz Plumbing LLC', 'a Florida limited liability company', '1 Main St, Tampa, FL 33602', current_date + 10, now())`,
-      [quoteId, org, "AI Fiber, Standard: answers web forms\nTesting before hand-off\nA walkthrough", ORDER_DEFAULTS.notIncluded,
-        JSON.stringify(ORDER_DEFAULTS.confirmations), ORDER_DEFAULTS.signNote]);
+      [quoteId, org, "AI Fiber, Standard (quantity: 1):\nAnswers web forms\nTesting before hand-off\nA walkthrough", NOT_INCLUDED_LIST.join("\n"),
+        JSON.stringify(BOXES), BINDING_NOTE]);
+    await db.query("alter table public.quote_items disable trigger user");
+    await db.query(`insert into public.quote_items (org_id, quote_id, offer_id, description, quantity, unit_price_cents, position)
+      select $1, $2, id, 'AI Fiber, Standard', 1, 200000, 1 from public.offers where key = 'fiber_standard'`, [org, quoteId]);
+    await db.query("alter table public.quote_items enable trigger user");
     await db.query("alter table public.quotes enable trigger user");
     await db.query("commit");
     await db.query(
@@ -87,7 +92,7 @@ describe.skipIf(!SUPABASE_URL)("an online order, end to end", () => {
     await db?.end();
   });
 
-  it("the customer ticks three boxes, then signs, on a phone", async () => {
+  it("the customer ticks every box, then signs, on a phone", async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await context.addCookies([{ name: "miodio_proposal", value: token, domain: new URL(APP).hostname, path: `/o/${code}` }]);
     const page = await context.newPage();
@@ -95,28 +100,33 @@ describe.skipIf(!SUPABASE_URL)("an online order, end to end", () => {
     const boxes = page.getByTestId("confirmations");
     await boxes.waitFor();
     const text: string = await page.locator("main").innerText();
-    const at = ["\nIncluded", "\nNot included", ORDER_DEFAULTS.confirmations[0]].map((w) => text.indexOf(w));
+    const at = ["\nIncluded", "\nNot included", "\nPrice", BUILD_REFUND_SUMMARY, SIGNING_NOTICE, BOXES[0]].map((w) => text.indexOf(w));
     expect(at.every((n, i) => n > (at[i - 1] ?? 0)), String(at)).toBe(true);
-    expect(text).toContain("MioDio signs once your first payment clears");
+    expect(text).toContain(BINDING_NOTE);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     await savePicture(page, { path: join(SHOTS, "order-sign-phone.png"), fullPage: true });
 
     await page.getByTestId("nda-box").evaluate((el: HTMLElement) => { el.scrollTop = el.scrollHeight; el.dispatchEvent(new Event("scroll")); });
-    await page.getByTestId("nda-check").check();
-    await page.getByTestId("terms-check").check();
+    for (const doc of ["proposal", "nda"]) {
+      const pdf = await context.request.get(`${APP}/o/${code}/documents/${doc}`);
+      expect([pdf.status(), pdf.headers()["content-type"]], doc).toEqual([200, "application/pdf"]);
+    }
+    expect((await page.request.fetch(`${APP}/o/${randomBytes(32).toString("base64url")}/documents/proposal`)).status()).toBe(404);
     const ticks = boxes.getByRole("checkbox");
-    expect(await ticks.count()).toBe(3);
-    await ticks.nth(0).check();
-    await ticks.nth(1).check();
+    expect(await ticks.count()).toBe(BOXES.length);
+    for (let i = 0; i < BOXES.length - 1; i++) {
+      expect(await ticks.nth(i).isChecked()).toBe(false); // every box starts empty
+      await ticks.nth(i).check();
+    }
     expect(await page.getByTestId("sign-button").isDisabled()).toBe(true);
-    await ticks.nth(2).check();
+    await ticks.nth(BOXES.length - 1).check();
     await page.getByTestId("sign-button").click();
     await expect.poll(() => page.getByTestId("signed-note").textContent(), { timeout: 20_000 }).toContain("MioDio signs once your first payment clears");
     await savePicture(page, { path: join(SHOTS, "order-signed-phone.png"), fullPage: true });
     await context.close();
 
     const { checks } = (await db.query("select s.checks from public.signatures s join public.contracts c on c.id = s.contract_id where c.quote_id = $1", [quoteId])).rows[0];
-    expect(checks.confirmations.map((c: { text: string }) => c.text)).toEqual(ORDER_DEFAULTS.confirmations);
+    expect(checks.confirmations.map((c: { text: string }) => c.text)).toEqual(BOXES);
     expect(checks.confirmations.every((c: { at: string }) => Math.abs(Date.now() - Date.parse(c.at)) < 120_000)).toBe(true);
   }, 60_000);
 
@@ -141,8 +151,8 @@ describe.skipIf(!SUPABASE_URL)("an online order, end to end", () => {
     await page.goto(`${APP}/team/orders`);
     const order = page.locator("li", { hasText: `E2E Order ${run}` }).first();
     await expect.poll(() => order.getByTestId("order-step").textContent()).toContain("Next: MioDio's signature");
-    await order.getByText("They ticked 3 boxes").click();
-    expect(await order.textContent()).toContain(ORDER_DEFAULTS.confirmations[2]);
+    await order.getByText(`They ticked ${BOXES.length} boxes`).click();
+    expect(await order.textContent()).toContain(BOXES[2]);
     await savePicture(page, { path: join(SHOTS, "team-orders.png"), fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

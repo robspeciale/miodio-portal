@@ -85,9 +85,7 @@ export async function saveOrderSettings(form: FormData) {
   // Saved only when everything was understood: a typo must not silently become
   // the standard text or number.
   const asked = {
-    confirmations: form.getAll("confirmation").map((v) => oneLine(String(v))), signNote: oneLine(text("signNote")),
-    notIncluded: text("notIncluded").split("\n").map(oneLine).filter(Boolean).join("\n"),
-    bankNote: oneLine(text("bankNote")), busyNote: oneLine(text("busyNote")), autoSign: form.get("autoSign") === "on",
+    busyNote: oneLine(text("busyNote")), autoSign: form.get("autoSign") === "on",
     starterDays: Number(text("starterDays")), fullDays: Number(text("fullDays")), limitCents: Math.round(Number(text("limit")) * 100),
   };
   const value = readOrderSettings(asked);

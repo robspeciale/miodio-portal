@@ -149,10 +149,13 @@ export function parseBuy(body: unknown): BuyBody | null {
 export type OrderBody = {
   intakeSessionId: string; totalCents: number; name: string; email: string;
   title: string | null; company: string | null; entity: string | null; address: string | null; turnstileToken: string;
+  bots: string[] | null; // the bots they ticked for a Command Center; null: as the chat has them
 };
 
 export function parseOrder(body: unknown): OrderBody | null {
-  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "totalCents", "name", "email", "title", "company", "entity", "address", "turnstileToken"])) return null;
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "totalCents", "name", "email", "title", "company", "entity", "address", "bots", "turnstileToken"])) return null;
+  const bots = body.bots ?? null;
+  if (bots !== null && !(Array.isArray(bots) && bots.length <= 100 && bots.every((b) => typeof b === "string" && b.length <= 120))) return null;
   const intakeSessionId = readUuid(body.intakeSessionId);
   const totalCents = typeof body.totalCents === "number" && Number.isSafeInteger(body.totalCents) && body.totalCents >= 0 ? body.totalCents : null;
   const optional = (v: unknown, min: number, max: number) => (v === undefined || v === null ? { ok: true, value: null } : { ok: readLine(v, min, max) !== null, value: readLine(v, min, max) });
@@ -163,7 +166,7 @@ export function parseOrder(body: unknown): OrderBody | null {
   const turnstileToken = readToken(body.turnstileToken);
   if (!intakeSessionId || totalCents === null || !name || !email || !turnstileToken) return null;
   if (![title, company, entity, address].every((f) => f.ok)) return null;
-  return { intakeSessionId, totalCents, name, email, title: title.value, company: company.value, entity: entity.value, address: address.value, turnstileToken };
+  return { intakeSessionId, totalCents, name, email, title: title.value, company: company.value, entity: entity.value, address: address.value, bots, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/contact: who to get in touch with.

@@ -285,7 +285,8 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "ui_translations.source_hash", "ui_translations.status", "help_articles.source_hash",
         // 20270102120000 orders: fixed lists, catalog names with prices, and our own words next
         // to the checkbox. (The buyer, their address and what they typed are redacted.)
-        "offers.order_group", "orders.channel", "orders.kind", "orders.lines", "orders.reasons", "quotes.confirmations", "quotes.sign_note",
+        "offers.order_group", "orders.channel", "orders.kind", "orders.lines", "orders.reasons", "orders.bots", "orders.price_list_version",
+        "offers.order_spec", "quote_items.price_items", "quotes.confirmations", "quotes.sign_note",
         // 20270102140000 session orders: fixed lists, catalog names with prices, our own words next
         // to the checkbox and a Stripe id. (The buyer and their answers are redacted.)
         "session_orders.channel", "session_orders.status", "session_orders.method", "session_orders.place",

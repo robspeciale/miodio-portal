@@ -13,7 +13,7 @@ import { formatCents } from "@/lib/agreements/money";
 import { Logo } from "@/components/logo";
 
 // One line of the quote, as the client sees it.
-export type PreviewLine = { id: string; name: string; description: string | null; quantity: number; unitCents: number | null };
+export type PreviewLine = { id: string; name: string; description: string | null; quantity: number; unitCents: number | null; items?: { name: string; cents: number }[] | null }; // items: the price of each part
 
 // Everything the preview shows. Text fields are null when blank.
 export type PreviewData = {
@@ -119,6 +119,9 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
       {text("purpose", t("purpose"), data.purpose)}
       {text("scope", t("scope"), data.scope)}
       {text("timeline", t("timeline"), data.timeline)}
+      {/* Like the client's page: what they get and don't get, then the price. */}
+      {deliverables(data.deliverables)}
+      {text("notIncluded", t("notIncluded"), data.notIncluded)}
       {part("price", (
         <>
           <h2 className="mb-2 font-display text-base font-semibold">{t("price")}</h2>
@@ -135,6 +138,7 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
                   <td className="py-2 pr-3">
                     <span className="font-medium">{l.name}</span>
                     {l.description && <span className="block text-ink-2">{l.description}</span>}
+                    {l.items?.map((i) => <span key={i.name} className="flex justify-between gap-3 text-xs text-ink-2"><span>{i.name}</span><span className="font-mono">{formatCents(i.cents)}</span></span>)}
                   </td>
                   <td className="py-2 pr-3 font-mono">{l.quantity}</td>
                   <td className="py-2 pr-3 text-right font-mono">{l.unitCents === null ? tl("toBePriced") : formatCents(l.unitCents)}</td>
@@ -153,9 +157,6 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
           {data.allowPayInFull && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
         </>
       ), card)}
-      {/* Like the client's page: what they get and don't get, right above signing. */}
-      {deliverables(data.deliverables)}
-      {text("notIncluded", t("notIncluded"), data.notIncluded)}
       {/* Where the signing steps start on the real page (switched off here). */}
       <p className="rounded-2xl border border-dashed border-hair p-4 text-center text-sm text-ink-3">{td("signingHere")}</p>
     </div>

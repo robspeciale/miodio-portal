@@ -14,11 +14,11 @@
 import "server-only";
 import type { Buyer } from "../intake/buy";
 import { orderCard, type OrderCard } from "./card";
-import { checkOrder, orderTitle, type OrderDraft, type OrderOffer } from "./order";
+import { botsReady, checkOrder, orderTitle, type BotOption, type OrderDraft, type OrderOffer } from "./order";
 import type { OrderSettings } from "./settings";
 import { orderWords } from "./words";
 
-export type PriceList = { offers: OrderOffer[]; settings: OrderSettings };
+export type PriceList = { offers: OrderOffer[]; bots: BotOption[]; settings: OrderSettings };
 export type OrderRequest = {
   channel: "website" | "portal";
   sessionId: string | null; // the chat it came from
@@ -26,6 +26,7 @@ export type OrderRequest = {
   userId: string;
   draft: OrderDraft;
   seen: { totalCents: number };
+  skippedCall: boolean; // they were offered the free call and never took one
   buyer: Pick<Buyer, "name" | "email"> & Partial<Buyer>;
   ip: string | null;
   userAgent: string | null;
@@ -46,7 +47,7 @@ export type OrderOutcome =
   | { status: "sign"; url: string; title: string; fresh: boolean }
   | { status: "needs_price" }
   | { status: "changed"; order: OrderCard }
-  | { status: "details" } // the agreement needs their company details
+  | { status: "details" } // the agreement needs their company details, or the bots by name
   | { status: "unavailable" };
 
 const code = (error: unknown) => (error as { code?: string })?.code ?? "unknown";
@@ -57,21 +58,21 @@ export async function placeOrder(input: OrderRequest, deps: PlaceDeps): Promise<
     const list = await deps.priceList();
     if (!list) return { status: "unavailable" };
     const owned = input.orgId ? await deps.owned(input.orgId) : [];
-    const view = checkOrder(input.draft, list.offers, owned, list.settings.limitCents);
+    const view = checkOrder(input.draft, list, owned, list.settings.limitCents);
     const changed = { status: "changed" as const, order: orderCard(view, list.settings) };
     if (view.totalCents !== input.seen.totalCents) return changed;
 
     const buyNow = view.reasons.length === 0;
-    if (buyNow && !full(input.buyer)) return { status: "details" };
+    if (buyNow && !(full(input.buyer) && botsReady(view))) return { status: "details" };
 
     const saved = await deps.save({
       channel: input.channel, kind: buyNow ? "placed" : "needs_price", session: input.sessionId,
       org: input.channel === "portal" ? input.orgId : null, user: input.userId,
       lines: input.draft.lines, unlisted: view.unlisted, reasons: view.reasons, total_cents: view.totalCents,
-      title: view.lines.length ? orderTitle(view.lines) : null,
+      title: view.lines.length ? orderTitle(view.lines) : null, bots: view.bots?.chosen ?? [],
       ip: input.ip, user_agent: input.userAgent,
-    }, input.buyer, buyNow ? orderWords(view.lines, list.offers, list.settings) : null);
-    if (saved === "changed") return { ...changed, order: orderCard(checkOrder(input.draft, (await deps.priceList())?.offers ?? list.offers, owned, list.settings.limitCents), list.settings) };
+    }, input.buyer, buyNow ? orderWords(view, list.offers, list.settings, { skippedCall: input.skippedCall }) : null);
+    if (saved === "changed") return { ...changed, order: orderCard(checkOrder(input.draft, (await deps.priceList()) ?? list, owned, list.settings.limitCents), list.settings) };
     if (!saved) return { status: "unavailable" };
     if (saved.fresh) deps.alertTeam(saved.orderId, saved.orgId, saved.status);
     if (!saved.agreement) return saved.status === "needs_price" ? { status: "needs_price" } : { status: "unavailable" };

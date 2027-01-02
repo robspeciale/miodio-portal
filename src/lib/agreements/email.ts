@@ -5,6 +5,7 @@
 // (which tells people the email holds no details).
 //
 // Every piece of text is escaped before it goes into the HTML.
+import { BUILD_REFUND_SUMMARY } from "../legal/words";
 import "server-only";
 import { createTranslator } from "next-intl";
 import messages from "../../../messages/en.json";
@@ -36,7 +37,11 @@ export function signedAgreementEmail(input: {
     preview: t("body", { company: input.clientCompany }),
     eyebrow: t("eyebrow"),
     heading: input.title,
-    paragraphs: [t("body", { company: input.clientCompany }), t("keep")],
+    paragraphs: [
+      t("body", { company: input.clientCompany }), t("keep"),
+      // A build: the refund rules, exactly as on the page they signed (legal answer A2).
+      ...(input.proposalUrl ? [BUILD_REFUND_SUMMARY] : []),
+    ],
     button: input.proposalUrl
       ? { label: t("openProposal"), url: input.proposalUrl }
       : input.verifyUrl ? undefined : { label: t("open"), url: portalLink },

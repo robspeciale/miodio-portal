@@ -39,13 +39,13 @@ import { aboutCustomer, chatSummary } from "@/lib/orders/portal-words";
 import { ORDER_DEFAULTS } from "@/lib/orders/settings";
 
 const SESSION = "51000000-0000-4000-8000-000000000001", at = "2027-01-02T12:00:00.000Z";
-const OFFERS = [{ key: "fiber_simple", name: "AI Fiber, Simple", description: null, group: "ai_fibers" as const, max: 10, unitCents: 100000, monthly: false }];
-const ORDER: OrderDraft = { lines: [{ offer: "fiber_simple", quantity: 2 }], unlisted: ["A phone robot"], checks: ["protected_data"] };
+const OFFERS = [{ key: "fiber_simple", name: "AI Fiber, Simple", description: null, group: "ai_fibers" as const, max: 10, unitCents: 100000, monthly: false, spec: { included: ["1 automation"], needs: [] } }];
+const ORDER: OrderDraft = { lines: [{ offer: "fiber_simple", quantity: 2 }], unlisted: ["A phone robot"], checks: ["protected_data"], bots: [] };
 const CHAT: TranscriptEntry[] = [
   { role: "user", text: "I want\n leads answered", at }, { role: "assistant", text: "Here.", at, order: ORDER }, { role: "user", text: "And by phone too", at },
 ];
 const WHO = { userId: "user-1", orgId: "org-1", orgName: "Diaz Plumbing", email: "ana@example.test" };
-const INPUT: OrderInput = { sessionId: null, lines: [{ offer: "fiber_simple", quantity: 1 }], unlisted: [], totalCents: 100000,
+const INPUT: OrderInput = { sessionId: null, lines: [{ offer: "fiber_simple", quantity: 1 }], unlisted: [], bots: [], totalCents: 100000,
   name: "Ana Diaz", title: "Owner", company: "Diaz Plumbing LLC", entity: "Florida LLC", address: "1 Main St, Tampa" };
 
 beforeEach(() => {
@@ -59,7 +59,7 @@ beforeEach(() => {
   m.hasComingCall.mockResolvedValue(false);
   m.runningPlan.mockResolvedValue(null);
   m.can.mockResolvedValue(true);
-  m.list.value = { offers: OFFERS, settings: ORDER_DEFAULTS };
+  m.list.value = { offers: OFFERS, bots: [], settings: ORDER_DEFAULTS };
 });
 
 describe("the words around the chat", () => {

@@ -6,7 +6,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { orderCard } from "@/lib/orders/card";
-import { checkOrder, type OrderDraft, type OrderOffer } from "@/lib/orders/order";
+import { botsReady, checkOrder, type BotOption, type OrderDraft, type OrderOffer, type OrderView } from "@/lib/orders/order";
 import { placePortalOrder, sendOrderChat } from "@/lib/orders/portal-actions";
 import type { OrderSettings } from "@/lib/orders/settings";
 import { TalkToPerson } from "./talk-to-person";
@@ -14,11 +14,12 @@ import { Box, field, outline, primary, useMoney } from "./ui";
 
 type Line = { role: "user" | "assistant"; text: string };
 type Details = { name: string; title: string; company: string; entity: string; address: string };
-const EMPTY: OrderDraft = { lines: [], unlisted: [], checks: [] };
+const EMPTY: OrderDraft = { lines: [], unlisted: [], checks: [], bots: [] };
 const GROUPS = ["command_center", "ai_fibers", "custom_software", "support"] as const;
 
-export function OrderDesk({ offers, settings, owned, chat, details, children }: {
+export function OrderDesk({ offers, bots, settings, owned, chat, details, children }: {
   offers: OrderOffer[]; // the price list, without the care plans
+  bots: BotOption[]; // the standard bots to pick from
   settings: OrderSettings;
   owned: string[];
   chat: { id: string; lines: Line[]; order: OrderDraft | null } | null; // the chat they were in
@@ -34,7 +35,7 @@ export function OrderDesk({ offers, settings, owned, chat, details, children }: 
   // The chat this order came from: what the AI noticed there stays with it.
   const [orderChat, setOrderChat] = useState(chat?.order ? chat.id : null);
   const [fromAi, setFromAi] = useState(JSON.stringify(chat?.order ?? null)); // the last order the AI sent
-  const view = checkOrder(draft, offers, owned, settings.limitCents);
+  const view = checkOrder(draft, { offers, bots }, owned, settings.limitCents);
   const card = orderCard(view, settings);
 
   const setCount = (key: string, quantity: number) => setDraft((d) => ({
@@ -83,6 +84,9 @@ export function OrderDesk({ offers, settings, owned, chat, details, children }: 
                   </li>
                 ))}
               </ul>
+              {view.bots && card.needsPrice.length === 0 && (
+                <Bots bots={view.bots} set={(name, on) => setDraft((d) => ({ ...d, bots: on ? [...d.bots, name] : d.bots.filter((b) => b !== name) }))} />
+              )}
               {card.needsPrice.length ? (
                 <div className="mt-3 rounded-2xl border border-amber/40 bg-amber/10 p-4 text-sm">
                   <p className="font-medium">{t("order.needsPrice")}</p>
@@ -95,8 +99,8 @@ export function OrderDesk({ offers, settings, owned, chat, details, children }: 
                   <ul className="mt-3 flex flex-col gap-1 text-sm text-ink-2">{card.delivery.map((d) => <li key={d}>{d}</li>)}</ul>
                 </div>
               )}
-              <Place key={JSON.stringify(draft)} needsPrice={card.needsPrice.length > 0} details={details} onSent={clear} onClear={clear}
-                place={(d) => placePortalOrder({ sessionId: orderChat, lines: draft.lines, unlisted: draft.unlisted, totalCents: view.totalCents, ...d })} />
+              <Place key={JSON.stringify(draft)} needsPrice={card.needsPrice.length > 0} ready={botsReady(view)} details={details} onSent={clear} onClear={clear}
+                place={(d) => placePortalOrder({ sessionId: orderChat, lines: draft.lines, unlisted: draft.unlisted, bots: draft.bots, totalCents: view.totalCents, ...d })} />
             </>
           )}
         </Box>
@@ -119,6 +123,12 @@ export function OrderDesk({ offers, settings, owned, chat, details, children }: 
                         <span className="min-w-0 flex-1 basis-56">
                           <span className="block">{o.name}</span>
                           <span className="block text-sm text-ink-2">{o.description}</span>
+                          {o.spec ? (
+                            <details className="mt-1 text-sm">
+                              <summary className="cursor-pointer text-blue hover:underline">{t("list.included")}</summary>
+                              <ul className="mt-2 list-disc space-y-1 pl-5 text-ink-2">{o.spec.included.map((line) => <li key={line}>{line}</li>)}</ul>
+                            </details>
+                          ) : <span className="mt-1 block text-sm text-ink-3">{t("list.teamFirst")}</span>}
                         </span>
                         <span className="tabular-nums">{money(o.unitCents)}{o.max > 1 && <span className="text-sm text-ink-3"> {t("list.each")}</span>}</span>
                         <span className="flex items-center gap-1">
@@ -220,9 +230,30 @@ function Chat({ lines, paused, hasOrder, send, onNew }: {
   );
 }
 
+// A Command Center: which bots, by name. The proposal lists them.
+function Bots({ bots, set }: { bots: NonNullable<OrderView["bots"]>; set: (name: string, on: boolean) => void }) {
+  const t = useTranslations("orderNew.bots");
+  const chosen = new Set(bots.chosen.map((b) => b.name));
+  const full = chosen.size >= bots.max;
+  return (
+    <fieldset className="mt-3 border-t border-hair pt-3" data-testid="bots">
+      <legend className="float-left mb-1 w-full font-medium">{t("title")}</legend>
+      <p className="clear-both text-sm text-ink-2">{t("hint", { max: bots.max, count: chosen.size })}</p>
+      <div className="mt-2 flex max-h-72 flex-col gap-2 overflow-y-auto pr-1">
+        {bots.options.map((b) => (
+          <label key={b.name} className="flex items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-1" checked={chosen.has(b.name)} disabled={full && !chosen.has(b.name)} onChange={(e) => set(b.name, e.target.checked)} />
+            <span><span className="block">{b.name}</span><span className="block text-ink-2">{b.description}</span></span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 // The last step here: who signs. Then the agreement page takes over (/o/<code>).
-function Place({ needsPrice, details, place, onSent, onClear }: {
-  needsPrice: boolean; details: Details;
+function Place({ needsPrice, ready, details, place, onSent, onClear }: {
+  needsPrice: boolean; ready: boolean; details: Details;
   place: (d: Details) => ReturnType<typeof placePortalOrder>;
   onSent: () => void; onClear: () => void;
 }) {
@@ -246,8 +277,9 @@ function Place({ needsPrice, details, place, onSent, onClear }: {
   );
   if (!open && !needsPrice) return (
     <div className="mt-5 flex flex-wrap items-center gap-4">
-      <button type="button" onClick={() => setOpen(true)} className={primary}>{t("order.review")}</button>
+      <button type="button" disabled={!ready} onClick={() => setOpen(true)} className={primary}>{t("order.review")}</button>
       <button type="button" onClick={onClear} className="cursor-pointer text-sm text-ink-2 hover:underline">{t("order.clear")}</button>
+      {!ready && <p className="basis-full text-sm text-ink-2">{t("bots.needed")}</p>}
     </div>
   );
   return (

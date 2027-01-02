@@ -79,7 +79,7 @@ export async function lastDetails(db: SupabaseClient, orgId: string) {
 // The first month of Checkup + Playbooks is free with a build, once: 30 days,
 // or 0 when it doesn't apply.
 export async function freeDays(db: SupabaseClient, orgId: string, offerKey: string, owned: string[]): Promise<number> {
-  if (offerKey !== "care_checkup" || !owned.some((k) => /^(mcc_(starter|full)|fiber_(simple|standard|advanced)|software_small_app)$/.test(k))) return 0;
+  if (offerKey !== "care_checkup" || !owned.some((k) => /^(mcc_(starter|full)|fiber_(?!extra_app)\w+|software_(small_app|job_tracker))$/.test(k))) return 0;
   const offer = check(await db.from("offers").select("id").eq("key", offerKey).single()) as { id: string };
   return (await listSubscriptions(orgId)).some((p) => p.offer_id === offer.id) ? 0 : 30;
 }

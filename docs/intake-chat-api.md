@@ -99,11 +99,14 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
     "lines": [{ "offer": "fiber_standard", "name": "AI Fiber, Standard", "quantity": 1, "unitCents": 200000, "totalCents": 200000 }],
     "totalCents": 200000, "depositCents": 100000, "unlisted": [], "needsPrice": [],
     "delivery": ["Your order: building takes time, so …"], "steps": ["Planning: …", "Building", "Testing", "Walkthrough: …"],
-    "bankNote": "Lowest price. Bank payments take …"
+    "bankNote": "Bank payments take …",
+    "bots": null
   }
   ```
 
   A later `order` replaces it. When `needsPrice` holds lines, the customer can't pay yet: show why, and a button that sends the order to the team.
+
+  `bots` is set only when a Command Center is ordered: `{ "max": 5, "options": [{ "name": "Lead Responder", "description": "…" }], "chosen": [{ "name": "Lead Responder", "description": "…" }] }`. Let the customer tick at most `max` of the options, and at least one: the agreement lists the bots by name.
 
   `buy` is empty when nothing on the plan has a listed price (AI Fibers, Custom Software): the Strategy Session is then the only paid way. An empty list in `times` means there are no open times. See "Booking a Strategy Session" and "Buying a service".
 - Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line, with `offerBooking: true` unless a review is already booked. It is still `mode: "ai"`, so nothing special is needed.
@@ -230,18 +233,20 @@ POST https://app.miodiollc.com/api/intake/order
 {
   "intakeSessionId": "uuid", "totalCents": 200000,
   "name": "Ana Diaz", "email": "ana@example.com", "title": "Owner", "company": "Diaz Plumbing LLC", "entity": "Florida LLC",
-  "address": "1 Main St, Tampa, FL 33601", "turnstileToken": "<from the widget>"
+  "address": "1 Main St, Tampa, FL 33601", "bots": ["Lead Responder"], "turnstileToken": "<from the widget>"
 }
 ```
+
+`bots` holds the names they ticked. Leave it out when the order has no `bots`.
 
 The items are never sent: the portal reads the newest order from the chat it saved. `totalCents` says what the visitor saw. When `needsPrice` holds lines, leave out `title`, `company`, `entity` and `address`. Always show `reply`.
 
 | `status` | Meaning |
 | --- | --- |
-| `sign` | Send the visitor to `url`, where they get a code by email, read what is and isn't included, tick three boxes, sign, and choose 50% or 100%, by bank or card. MioDio signs once the payment clears, and then both sides get the signed copy. The words next to each box and the times are saved with the signature. |
+| `sign` | Send the visitor to `url`, where they get a code by email, read what is and isn't included, tick every box, sign, and choose 50% or 100%, by bank or card. MioDio signs once the payment clears, and then both sides get the signed copy. The words next to each box and the times are saved with the signature. |
 | `needs_price` | The team has the order and will email a price. |
 | `changed` | The price changed. Nothing was ordered: show the new `order`. |
-| `details` | A field is missing. |
+| `details` | A field is missing, or no bots are picked. |
 | `unavailable` | Nothing was ordered or charged. |
 
 The errors are the same as for the chat, except that the body may be at most 8 KB and the limit is 20 tries an hour from one IP address.

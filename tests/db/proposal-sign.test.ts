@@ -22,6 +22,12 @@ const seed = `
   alter table public.quotes disable trigger quote_guard;
   insert into public.quotes (id, org_id, status, title, signer_name, signer_email, client_legal_name, valid_until, sent_at)
     values ('${Q}', '${ORG.A}', 'sent', 'Proposal', 'Ann Owner', 'ann@example.com', 'A LLC', current_date + 10, now());
+  -- One line with its price: a proposal without prices can't be signed.
+  alter table public.quote_items disable trigger user;
+  insert into public.quote_items (org_id, quote_id, offer_id, description, quantity, unit_price_cents, position)
+    select '${ORG.A}', '${Q}', id, 'Lead form', 1, 100000, 1 from public.offers where key = 'fiber_simple';
+  alter table public.quote_items enable trigger user;
+  update public.quotes set total_cents = 100000 where id = '${Q}';
   alter table public.quotes enable trigger quote_guard;
   insert into public.proposal_links (quote_id, org_id, code_hash, code_sealed, vault_key)
     values ('${Q}', '${ORG.A}', '${LINK}', '{}'::jsonb, '${"6".repeat(64)}');

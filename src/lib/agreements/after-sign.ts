@@ -349,6 +349,7 @@ export function proposalFacts(q: ProposalQuote, s: { typed_name: string; signer_
     totalCents: Number(q.total_cents),
     termsVersion: docs.terms?.version ?? TERMS_VERSION,
     ...(Array.isArray(ticked) && ticked.length ? { confirmations: ticked } : {}),
+    boxesCoverAll: (s.checks as { boxesCoverAll?: boolean } | null)?.boxesCoverAll === true,
     documents,
   };
 }

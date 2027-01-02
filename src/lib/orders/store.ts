@@ -14,7 +14,7 @@ import { alertAfter } from "../alerts/dispatch";
 import { isBillingConfigured } from "../billing/config";
 import { underLimit } from "../capture/rate-limit";
 import { sendEmail } from "../email/resend";
-import type { OrderGroup, OrderOffer } from "./order";
+import type { BotOption, OrderGroup, OrderOffer } from "./order";
 import type { PlaceDeps, PriceList } from "./place";
 import { readOrderSettings } from "./settings";
 
@@ -30,22 +30,25 @@ const vaultKeys = () => {
 // signature for the agreement, or no key for its link).
 export async function loadPriceList(db: SupabaseClient): Promise<PriceList | null> {
   if (!isBillingConfigured() || !vaultKeys()) return null;
-  const [offers, settings, signature] = await Promise.all([
-    db.from("offers").select("key, name, description, offer_type, list_price_cents, founding_price_cents, order_group, order_max")
+  const [offers, bots, settings, signature] = await Promise.all([
+    db.from("offers").select("key, name, description, offer_type, list_price_cents, founding_price_cents, order_group, order_max, order_spec")
       .eq("active", true).not("order_group", "is", null).order("sort_order"),
+    db.from("standard_bots").select("name, description").eq("active", true).order("position"),
     db.from("settings").select("value").eq("key", "orders").maybeSingle(),
     db.rpc("countersignature_in_use"),
   ]);
   if (!check(signature)) return null;
   const rows = check(offers) as {
     key: string; name: string; description: string | null; offer_type: string; list_price_cents: number;
-    founding_price_cents: number | null; order_group: OrderGroup; order_max: number;
+    founding_price_cents: number | null; order_group: OrderGroup; order_max: number; order_spec: { included: string[]; needs: string[] } | null;
   }[];
   return {
     offers: rows.map((o): OrderOffer => ({
       key: o.key, name: o.name, description: o.description, group: o.order_group, max: o.order_max,
       unitCents: o.founding_price_cents ?? o.list_price_cents, monthly: o.offer_type === "care_plan",
+      spec: o.order_spec && { included: o.order_spec.included, needs: o.order_spec.needs },
     })),
+    bots: check(bots) as BotOption[],
     settings: readOrderSettings((check(settings) as { value: unknown } | null)?.value),
   };
 }

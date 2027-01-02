@@ -13,7 +13,7 @@
 //   * runs the price guard over everything the visitor will see.
 // Pure (no database, no network), so it is easy to test: tests/intake-chat.test.ts.
 import { checkPrices, findAmounts, type PriceCheck } from "../ai/price-guard";
-import { orderCents, readOrder, type OrderDraft, type OrderOffer, type OrderView } from "../orders/order";
+import { orderCents, readOrder, type OrderDraft, type BotOption, type OrderOffer, type OrderView } from "../orders/order";
 import { readPlanCard, type PlanCard } from "./plan-card";
 
 // One active offer from the catalog (public.offers), as the chat needs it.
@@ -81,19 +81,21 @@ export function catalogText(offers: OfferInfo[], priced = false): string {
 
 // The price list, for putting an order together (src/lib/orders). Only given
 // when people can order right now.
-export function priceListText(list: OrderOffer[], delivery: string[]): string {
+export function priceListText(list: OrderOffer[], delivery: string[], bots: BotOption[] = []): string {
   return [
     "PRICE LIST (use these keys in \"order\", and only there)",
-    ...list.map((o) => `- ${o.key}: ${o.name}, ${money(o.unitCents)}${o.monthly ? " a month" : " each"}, at most ${o.max} in one order. ${o.description ?? ""}`.trim()),
+    ...list.map((o) => `- ${o.key}: ${o.name}, ${money(o.unitCents)}${o.monthly ? " a month" : " each"}, at most ${o.max} in one order. ${o.description ?? ""}${o.spec || o.monthly ? "" : " No fixed description: the team confirms it before they can pay."}`.trim()),
+    ...(bots.length ? ["STANDARD BOTS for a Command Center (use these exact names in \"bots\")", ...bots.map((b) => `- ${b.name}: ${b.description}`)] : []),
     `DELIVERY: ${delivery.join(" ")}`,
   ].join("\n");
 }
 
 // How to write an order. Added to the answer format only together with the price list.
 export const ORDER_FORMAT = `The "order" part of the JSON block
-"order": {"lines": [{"offer": "<price list key>", "quantity": 1}], "unlisted": ["<short words>"], "checks": ["<code>"]}
+"order": {"lines": [{"offer": "<price list key>", "quantity": 1}], "unlisted": ["<short words>"], "checks": ["<code>"], "bots": ["<standard bot name>"]}
 - Send it in every reply that shows or changes the plan, with everything the visitor would buy, as the full current order. Leave it out otherwise. The portal adds it up, shows it with its prices and lets them buy it.
-- Pick the smallest items that truly do what they asked for. MioDio Command Center is one line, mcc_starter or mcc_full. Each separate job for an AI Fiber is one Fiber. Every Custom Software order starts with software_small_app. Care plans (keys starting with care_) never go in the order: they start from the customer's portal.
+- Pick the smallest items that truly do what they asked for. MioDio Command Center is one line, mcc_starter or mcc_full. Each separate job for an AI Fiber is one Fiber. When a ready-made Fiber does exactly what they need, pick that one: they can buy it right away. Otherwise use fiber_simple, fiber_standard or fiber_advanced, which the team confirms first. Custom Software starts with software_job_tracker when a job tracker is what they need, and with software_small_app for any other app. Care plans (keys starting with care_) never go in the order: they start from the customer's portal.
+- "bots": only with a Command Center: the standard bots that do the jobs they named, by their exact names, at most 5 for a Starter. They can change them before they sign. A bot they need that is not a standard one goes in "unlisted".
 - "unlisted": anything they want that is not on the price list, in a few words each. Never squeeze something into an item that does not cover it.
 - "checks": every code that applies, or leave it out. protected_data: medical records, card numbers or other protected data. store_app: an app for the Apple or Google store. replaces_system: it replaces an existing system or moves more than 5,000 rows. no_official_connection: one of their apps has no official way to connect. rush_or_discount: they want a rush date or a lower price. over_limit: it goes over a limit written in the price list.
 - With anything in "unlisted" or "checks", the team gives the price first. Say so in one friendly sentence, and give no total in that reply.
@@ -121,8 +123,8 @@ Rules for the JSON block:
 - The JSON block is never shown to the visitor as it is.`;
 
 // The full fixed instructions for the Intake Chat.
-export function chatInstructions(fitRules: string, offers: OfferInfo[], list: OrderOffer[] = [], delivery: string[] = []): string {
-  const order = list.length ? [priceListText(list, delivery)] : [];
+export function chatInstructions(fitRules: string, offers: OfferInfo[], list: OrderOffer[] = [], delivery: string[] = [], bots: BotOption[] = []): string {
+  const order = list.length ? [priceListText(list, delivery, bots)] : [];
   return [fitRules.trim(), catalogText(offers, list.length > 0), ...order, CHAT_FORMAT, ...(list.length ? [ORDER_FORMAT] : [])].join("\n\n");
 }
 
