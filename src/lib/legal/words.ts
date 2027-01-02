@@ -13,15 +13,15 @@ export const LEGAL_EMAIL = "corp@miodiollc.com";
 // ---------------------------------------------------------------- A2: refunds
 // Directly above the boxes and the pay button, in bold.
 export const BUILD_REFUND_SUMMARY =
-  "FINAL SALE AFTER WORK STARTS. If you cancel a build before MioDio starts work, MioDio keeps 25% of the order price or $500, whichever is more, but never more than half the order price, and refunds the rest. After work starts, payments are non-refundable if you cancel, and the full price is due. MioDio refunds any item that MioDio cancels or cannot deliver, and refunds whenever the law requires it.";
+  "FINAL SALE AFTER WORK STARTS. If you cancel a build before MioDio starts work, MioDio keeps 25% of the order price or $500, whichever is more, but never more than half the order price, and refunds the rest. After work starts, payments are non-refundable if you cancel. MioDio refunds any item that MioDio cancels or cannot deliver, and refunds whenever the law requires it.";
 export const BUILD_REFUND_BOX =
   "I understand the refund rules for this build: if I cancel before work starts, MioDio keeps 25% of the order price or $500, whichever is more, but never more than half the order price; after work starts, there is no refund if I cancel, and the full price is due.";
 // Shown before someone confirms a cancellation.
 export const cancelBeforeWork = (fee: string, refund: string) => `If you cancel now, MioDio keeps ${fee} and refunds ${refund}.`;
-export const cancelAfterWork = (started: string, unpaid?: { amount: string; due: string }) => 
-  `Work on this order started on ${started}. If you cancel now, there is no refund`
-  // The Terms' own sentence (4.8), only when something is still unpaid.
-  + (unpaid ? `, and the unpaid balance of ${unpaid.amount} is due by ${unpaid.due}. MioDio delivers the work that is finished now once you have paid in full.` : ".");
+export const cancelAfterWork = (started: string) => `Work on this order started on ${started}. If you cancel now, there is no refund.`;
+// Shown with it when part of the price is still unpaid (Terms 4.8).
+export const CANCEL_BALANCE =
+  "If you cancel a build after work starts, there is no refund, and the full price in your Proposal, including any unpaid balance, is due within 15 days of your cancellation. We will deliver to you whatever work is finished at the time you cancel, once you have paid in full. We have no duty to finish the rest.";
 
 export const SESSION_REFUND_SUMMARY =
   "Your Strategy Session is fully non-refundable if you cancel, including before the session. MioDio refunds you only if MioDio cancels or cannot hold the session, or if the law requires it.";
