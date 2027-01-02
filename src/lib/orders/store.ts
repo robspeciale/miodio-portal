@@ -34,9 +34,9 @@ export async function loadPriceList(db: SupabaseClient): Promise<PriceList | nul
     db.from("offers").select("key, name, description, offer_type, list_price_cents, founding_price_cents, order_group, order_max")
       .eq("active", true).not("order_group", "is", null).order("sort_order"),
     db.from("settings").select("value").eq("key", "orders").maybeSingle(),
-    db.from("countersignatures").select("id").limit(1),
+    db.rpc("countersignature_in_use"),
   ]);
-  if (!(check(signature) as unknown[]).length) return null;
+  if (!check(signature)) return null;
   const rows = check(offers) as {
     key: string; name: string; description: string | null; offer_type: string; list_price_cents: number;
     founding_price_cents: number | null; order_group: OrderGroup; order_max: number;

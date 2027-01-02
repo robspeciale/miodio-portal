@@ -43,6 +43,7 @@ import { checkoutStatusOf } from "@/lib/agreements/proposal-pay";
 import { bankFailedEmail, onsiteLinkEmail, releasedEmail } from "./emails";
 import { paidLines } from "@/lib/session-orders/order";
 import { miodioLook, sendPrep, sessionLineItem } from "@/lib/session-orders/shared";
+import { signSession } from "../session-orders/sign";
 import { orderUrl } from "@/lib/session-orders/store";
 import type { BookingPaidLine, BookingRow } from "./store";
 
@@ -79,9 +80,9 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     if (booking.hold_expires_at && new Date(booking.hold_expires_at) <= deps.now()) throw new BillingError("notPayable");
   }
 
-  // Bought on its own page: the card price they saw there. Otherwise the catalog's.
+  // Bought on its own page: the price they saw there. Otherwise the catalog's.
   const order = await deps.sessionOrders?.ofBooking(booking.id) ?? null;
-  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = order?.lines ? [sessionLineItem(order, "card")] : [];
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = order?.lines ? [sessionLineItem(order)] : [];
   if (!lineItems.length) {
     const offer = await store.offerByKey(booking.booking_type);
     if (!offer) throw new BillingError("noPrice");
@@ -171,7 +172,7 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
   if (stripeInvoiceId) {
     invoiceId = await mirrorInvoice(deps, await deps.stripe.invoices.retrieve(stripeInvoiceId), { bookingId: booking.id });
   } else {
-    const lines: BookingPaidLine[] = order?.lines ? paidLines(order.lines, "card", session.amount_total ?? 0) : [];
+    const lines: BookingPaidLine[] = order?.lines ? paidLines(order.lines, session.amount_total ?? 0) : [];
     const items = lines.length ? [] : (await deps.stripe.checkout.sessions.listLineItems(session.id, { limit: 20 })).data;
     for (const item of items) {
       const offer = item.price?.id ? await store.offerByPrice(item.price.id) : null;
@@ -197,6 +198,7 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
   // preparation page by email (once: only the first time the purchase moves on).
   if (order && await deps.sessionOrders?.update(order.id, ["open"], { status: "booked", method: "card", paid_at: deps.now().toISOString() })) {
     await sendPrep(deps, order, booking);
+    await signSession(deps, order.id, true);
   }
 }
 

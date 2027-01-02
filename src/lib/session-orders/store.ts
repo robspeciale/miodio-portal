@@ -55,7 +55,7 @@ export async function sessionMinutes(db: SupabaseClient): Promise<Record<Place, 
 }
 
 // Have they booked a Clarity Call (in this chat, or as this customer)? Then
-// the preparation page is not needed: the call explains it all. An address
+// the page does not suggest one again. An address
 // typed on the website doesn't count: the page would tell strangers about it.
 export async function hasCall(db: SupabaseClient, order: Pick<SessionOrder, "intake_session_id" | "org_id" | "channel" | "email">): Promise<boolean> {
   const calls = () => db.from("bookings").select("id").eq("booking_type", "plan_review").in("status", ["held", "confirmed"]).limit(1);
@@ -83,6 +83,9 @@ export type SessionOrderStore = {
   paid(id: string, lines: SessionLine[]): Promise<string>; // the bank payment arrived: its paid record
   refunded(id: string): Promise<boolean>; // the bank payment was given back
   unbooked(paidBefore: Date): Promise<SessionOrder[]>; // paid, no time picked, not reminded yet
+  countersign(id: string): Promise<boolean>; // MioDio's signature, when the portal may sign by itself. True: it is signed
+  signaturePng(id: string): Promise<string | null>; // the picture of MioDio's signature
+  unsent(): Promise<SessionOrder[]>; // paid, and the signed copy did not go out yet
 };
 export const sessionOrderStore = (db: SupabaseClient): SessionOrderStore => ({
   byId: (id) => orderBy(db, "id", id),
@@ -93,6 +96,10 @@ export const sessionOrderStore = (db: SupabaseClient): SessionOrderStore => ({
   refunded: (id) => isRefunded(db, id),
   unbooked: async (before) => check(await db.from("session_orders").select("*").eq("status", "paid").is("reminded_at", null)
     .lt("paid_at", before.toISOString()).limit(50)) as SessionOrder[],
+  countersign: async (id) => check(await db.rpc("session_order_countersign", { p_order: id })) as boolean,
+  signaturePng: async (id) => (check(await db.from("countersignatures").select("image_png").eq("id", id).maybeSingle()) as { image_png: string } | null)?.image_png ?? null,
+  unsent: async () => check(await db.from("session_orders").select("*").not("paid_at", "is", null).not("agreement", "is", null)
+    .is("agreement_sent_at", null).order("paid_at").limit(20)) as SessionOrder[],
 });
 
 // Starts a purchase, or goes on with the one this chat already has: an unpaid

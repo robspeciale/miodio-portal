@@ -33,6 +33,8 @@ export default async function Page({ params, searchParams }: PageProps<"/strateg
   const { paid } = await searchParams;
   const t = await getTranslations("session");
   const view = await loadSessionPage(code, typeof paid === "string" ? paid : null);
+  // What they signed, with MioDio's signature once it is there.
+  const agreement = (signed: boolean) => signed && <p><a href={`/strategy-session/${code}/documents`} target="_blank" className="font-medium text-blue hover:underline">{t("signedCopy")}</a></p>;
   const callLink = <Link href="/book" className="font-medium text-blue hover:underline">{t("call.button")}</Link>;
   const note = (title: string, children: ReactNode) => <Card title={title}><div className="flex flex-col gap-3 text-ink-2">{children}</div></Card>;
 
@@ -50,13 +52,14 @@ export default async function Page({ params, searchParams }: PageProps<"/strateg
       {view.state === "clearing" && note(t("clearing.title"), <><p>{t("clearing.text")}</p><p>{t("clearing.call")} {callLink}</p></>)}
       {view.state === "refunded" && note(t("refunded.title"), <p>{t("refunded.text")}</p>)}
       {view.state === "paid" && note(t("paid.title"), view.times.length
-        ? <><p>{t("paid.text")}</p><PickPaidTime code={code} times={view.times} /></>
-        : <p>{t("paid.noTimes", { email: CONTACT_EMAIL })}</p>)}
+        ? <><p>{t("paid.text")}</p><PickPaidTime code={code} times={view.times} />{agreement(view.signed)}</>
+        : <><p>{t("paid.noTimes", { email: CONTACT_EMAIL })}</p>{agreement(view.signed)}</>)}
       {view.state === "booked" && note(t("booked.title"), view.call
         ? <>
             <p className="font-medium text-ink">{timeWords(view.call.starts, view.timeZone)}</p>
             <p>{t("booked.text", { email: view.email })}</p>
             <p><Link href={`/book/${view.call.uid}`} className="font-medium text-blue hover:underline">{t("booked.manage")}</Link></p>
+            {agreement(view.signed)}
           </>
         : <p>{t("booked.problem", { email: CONTACT_EMAIL })}</p>)}
       {view.state === "open" && (

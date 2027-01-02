@@ -165,7 +165,10 @@ const accepted = `
 const payment = (status: string) => `
   insert into public.proposal_payments (quote_id, org_id, part, method, base_cents, amount_cents, status, paid_at, stripe_checkout_session_id)
     values ('${QUOTE}', '${ORG.A}', 'deposit', 'ach', 137500, 137500, '${status}', ${status === "paid" ? "now()" : "null"}, 'cs_${status}');`;
-const auto = `update public.settings set value = '{"autoSign": true}' where key = 'orders';`;
+// Signing by itself: Rob accepted the written authorization, and the switch is on.
+const on = `update public.settings set value = '{"autoSign": true}' where key = 'orders';`;
+const auto = `insert into public.countersignatures (image_png, sha256, adoption_text, authorization_version, adopted_at)
+  values ('data:image/png;base64,AAAA', '${"c".repeat(64)}', 'The written authorization.', '2027-01-02', now() + interval '1 second'); ${on}`;
 const state = (q: Query) => one(q, "select countersigned_at is not null as signed, cancelled_at is not null as cancelled from public.quotes where id = $1", [QUOTE]);
 
 describe.skipIf(!ADMIN_URL)("MioDio's signature", () => {
@@ -179,8 +182,12 @@ describe.skipIf(!ADMIN_URL)("MioDio's signature", () => {
     for (const s of ["open", "processing", "failed"]) {
       expect(await paid(accepted + payment(s) + signature + auto)).toMatchObject({ r: { status: "none" }, signed: false });
     }
+    // The switch alone is not enough, and neither is an authorization that was taken back.
+    expect(await paid(accepted + payment("paid") + signature + on)).toMatchObject({ r: { status: "waiting" }, signed: false });
+    expect(await paid(accepted + payment("paid") + signature + auto + "insert into public.countersignature_revocations (countersignature_id) select public.countersignature_in_use();"))
+      .toMatchObject({ r: { status: "waiting" }, signed: false });
     // No adopted signature: the order waits, and nothing breaks.
-    expect(await paid(accepted + payment("paid") + auto)).toMatchObject({ r: { status: "waiting" }, signed: false });
+    expect(await paid(accepted + payment("paid") + on)).toMatchObject({ r: { status: "waiting" }, signed: false });
   });
   it("a second message about the same payment changes nothing", async () => {
     const out = await server(async (q) => {

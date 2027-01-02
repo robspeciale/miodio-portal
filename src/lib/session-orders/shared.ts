@@ -5,13 +5,13 @@ import type Stripe from "stripe";
 import { errorCode, type BillingDeps } from "../billing/deps";
 import type { BookingRow } from "../billing/store";
 import { prepEmail } from "./emails";
-import { priceOf, type Method, type SessionOrder } from "./order";
+import { baseCents, type SessionOrder } from "./order";
 
 // One line on Stripe's page, for exactly the price our own page showed.
-export const sessionLineItem = (order: SessionOrder, method: Method): Stripe.Checkout.SessionCreateParams.LineItem => ({
+export const sessionLineItem = (order: SessionOrder): Stripe.Checkout.SessionCreateParams.LineItem => ({
   quantity: 1,
   price_data: {
-    currency: "usd", unit_amount: priceOf(order.lines ?? [], method),
+    currency: "usd", unit_amount: baseCents(order.lines ?? []),
     product_data: { name: (order.lines ?? []).map((l) => l.description).join(" + ") },
   },
 });

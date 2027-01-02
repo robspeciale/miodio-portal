@@ -280,7 +280,7 @@ begin
       raise exception 'The agreement needs the buyer''s details' using errcode = 'check_violation';
     end if;
     -- MioDio signs after the payment; no signature to sign with means no sale.
-    if not exists (select 1 from public.countersignatures) then
+    if public.countersignature_in_use() is null then
       raise exception 'Adopt MioDio''s countersignature before selling online' using errcode = 'check_violation';
     end if;
   end if;

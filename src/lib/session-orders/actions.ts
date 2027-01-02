@@ -6,22 +6,25 @@
 // from the catalog; the page only says which total the customer saw.
 import { refresh } from "next/cache";
 import { headers } from "next/headers";
+import { getLocale } from "next-intl/server";
 import { letGoOfHold, startClarityCheckout } from "../billing/checkout";
 import { billingDeps, errorCode } from "../billing/deps";
 import { underLimit } from "../capture/rate-limit";
-import { readEmail } from "../capture/validate";
 import { KIND, reviewCalendar, type NewReview } from "../intake/calendar";
-import { readLine, readPersonName, readStart, readTimeZone } from "../intake/validate";
+import { readLine, readStart, readTimeZone } from "../intake/validate";
 import { createAdminClient } from "../supabase/admin";
 import { clientIpFrom } from "../supabase/client-ip";
 import { portalUrl } from "../email/templates/layout";
-import { priceOf, SESSION_TERMS, type Place, type SessionOrder } from "./order";
+import { LEGAL_WORDS_VERSION } from "../legal/words";
+import { sessionAgreement } from "./agreement";
+import { boxesFor, readDetails, type DetailsInput } from "./details";
+import { baseCents, orderNumber, type SessionOrder, type SessionSigned } from "./order";
 import { closeBankCheckout, finishBooking, startBankCheckout } from "./pay";
 import { PREP_CONFIRM, PREP_VERSION, readAnswers } from "./prep";
-import { check, hasCall, isRefunded, orderByCode, sessionLines, updateOrder } from "./store";
+import { check, isRefunded, orderByCode, sessionLines, sessionMinutes, updateOrder } from "./store";
 
 // moved: paid or closed meanwhile (the page shows what is true now).
-export type Problem = { status: "invalid" | "busy" | "prep" | "changed" | "taken" | "moved" | "failed" };
+export type Problem = { status: "invalid" | "busy" | "prep" | "changed" | "taken" | "moved" | "failed" | "unsigned" };
 const failed = (what: string, error: unknown): Problem => {
   console.error(`strategy session page: ${what} failed`, errorCode(error));
   return { status: "failed" };
@@ -61,42 +64,56 @@ async function bookTime(db: ReturnType<typeof createAdminClient>, order: Session
   return null;
 }
 
-export type PayInput = {
-  place: string; address: string; name: string; email: string; timeZone: string;
-  method: string; start: string | null; totalCents: number; agreed: boolean;
+// The same name, typed again: that is their signature.
+const sameName = (a: string, b: string) => a.replace(/\s+/g, " ").trim().toLowerCase() === b.replace(/\s+/g, " ").trim().toLowerCase();
+
+// boxes: the words of every box they ticked, each with its time.
+export type PayInput = DetailsInput & {
+  timeZone: string; start: string | null; totalCents: number; boxes: { text: string; at: string }[]; signature: string;
 };
 export async function paySession(code: string, input: PayInput): Promise<{ status: "pay"; url: string } | Problem> {
-  const place: Place | null = input?.place === "onsite" || input?.place === "remote" ? input.place : null;
-  const method = input?.method === "bank" ? "bank" : input?.method === "card" ? "card" : null;
-  const address = place === "onsite" ? readLine(input.address, 5, 300) : null;
-  const name = readPersonName(input?.name);
   const timeZone = readTimeZone(input?.timeZone);
-  const start = method === "card" ? readStart(input.start) : null;
-  if (!place || !method || !name || !timeZone || input.agreed !== true
-    || (place === "onsite" && !address) || (method === "card" && !start)) return { status: "invalid" };
+  const signature = readLine(input?.signature, 1, 100);
+  if (!timeZone || !Array.isArray(input?.boxes)) return { status: "invalid" };
   try {
     const on = await enter(code);
     if (on.refused) return on.refused;
     const { db, order } = on;
     if (order.status !== "open") return moved();
-    // In the portal it is always the address they signed in with.
-    const email = order.channel === "portal" ? order.email : readEmail(input.email)?.toLowerCase() ?? null;
-    if (!email) return { status: "invalid" };
-    if (!order.prep && !(await hasCall(db, order))) return { status: "prep" };
-    const lines = (await sessionLines(db))?.[place];
+    const given = readDetails(order, input);
+    const start = given?.method === "card" ? readStart(input.start) : null;
+    if (!given || (given.method === "card" && !start)) return { status: "invalid" };
+    const { method, ...who } = given;
+    // Everyone reads the preparation page, also after a Clarity Call (the legal expert's answer A15).
+    if (!order.prep) return { status: "prep" };
+    const lines = (await sessionLines(db))?.[who.place];
     if (!lines) return { status: "failed" };
-    if (input.totalCents !== priceOf(lines, method)) { refresh(); return { status: "changed" }; }
+    if (input.totalCents !== baseCents(lines)) { refresh(); return { status: "changed" }; }
+
+    // What they sign is made here, from our own words. The page only says
+    // which boxes were ticked, and when.
+    const [language, minutes, h] = [await getLocale(), await sessionMinutes(db), await headers()];
+    const now = new Date().toISOString();
+    const words = boxesFor(order, lines, method, language);
+    const times = words.map((text) => input.boxes.find((b) => b?.text === text)?.at);
+    if (!signature || !sameName(signature, who.name) || times.some((at) => typeof at !== "string" || Number.isNaN(Date.parse(at)))) return { status: "unsigned" };
+    const { body, ...papers } = sessionAgreement({ ...who, number: orderNumber(order), minutes: minutes[who.place], lines, boxes: words, at: now });
+    const terms: SessionSigned = {
+      at: now, ip: clientIpFrom(h), device: h.get("user-agent")?.slice(0, 400) ?? null, language, words: LEGAL_WORDS_VERSION,
+      // Never later than the signature itself, whatever their clock says.
+      signature, boxes: words.map((text, i) => ({ text, at: new Date(Math.min(Date.parse(times[i]!), Date.parse(now))).toISOString() })),
+      ...papers, totalCents: baseCents(lines),
+    };
 
     // Only one way to pay may be open at a time.
     const deps = billingDeps();
     if (!(await closeBankCheckout(deps, order))) return moved();
     if (order.booking_id && !(await letGoOfHold(deps, order.booking_id))) return moved();
 
-    const details: Partial<SessionOrder> & { terms: NonNullable<SessionOrder["terms"]> } = {
+    const details: Partial<SessionOrder> = {
       // Another address than last time: it may be another company's.
-      ...(order.channel === "website" && order.email !== email && { org_id: null, made_lead: false }),
-      place, address, name, email, time_zone: timeZone, lines, wanted_start: start,
-      terms: { text: SESSION_TERMS, at: new Date().toISOString() },
+      ...(order.channel === "website" && order.email !== who.email && { org_id: null, made_lead: false }),
+      ...who, time_zone: timeZone, lines, wanted_start: start, terms, agreement: body,
     };
     if (!(await updateOrder(db, order.id, ["open"], details))) return moved();
     const ready: SessionOrder = { ...order, ...details };

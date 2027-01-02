@@ -2,7 +2,9 @@
 // browser, on a phone and a desktop:
 //   * the preparation pop-up opens before paying, keeps what they typed when
 //     it is closed, and unlocks its box only at the end with every answer;
-//   * both prices, and the time list only for card;
+//   * the same price for bank and card, and the time list only for card;
+//   * the documents open as a PDF before signing, every box is asked for, and
+//     the exact words, times and agreement are saved;
 //   * after the bank payment clears: pick a time, and it is booked.
 // Stripe's own page is not opened here (tests/session-orders.test.ts has the
 // payments). Run the portal as portal-order.test.ts says, plus
@@ -90,17 +92,31 @@ describe.skipIf(!SUPABASE_URL || !process.env.E2E_STRIPE)("buying a Strategy Ses
     await page.getByLabel("Address for the session").fill("1 Main St, Tampa, FL 33601");
     await page.getByLabel("Your full name").fill("Pat Lee");
     await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Business's legal name").fill("Lee Plumbing LLC");
+    await page.getByLabel("Type of business").fill("a Florida limited liability company");
+    await page.getByLabel("Business address").fill("1 Main St, Tampa, FL 33601");
+    await page.getByLabel("Your title").fill("Owner");
     await page.getByRole("radio", { name: /^Card/ }).check();
-    await expect.poll(() => page.getByTestId("session-total").textContent()).toBe("$2,574.97");
+    expect(await page.getByTestId("session-boxes").getByRole("checkbox").count()).toBe(3);
+    await expect.poll(() => page.getByTestId("session-total").textContent()).toBe("$2,500");
     expect(await page.getByTestId("session-time").locator("option").count()).toBeGreaterThan(5);
     await shot("card");
     await page.getByRole("radio", { name: /^Bank account/ }).check();
     await expect.poll(() => page.getByTestId("session-total").textContent()).toBe("$2,500");
     expect(await page.getByTestId("session-time").count()).toBe(0);
 
-    // Pressing Pay first opens the preparation page.
-    await page.locator("form input[type=checkbox]").first().check();
-    await page.getByRole("button", { name: "Pay $2,500" }).click();
+    // The documents, filled in, in a new tab.
+    const answer = page.context().waitForEvent("response", (r: { url(): string }) => r.url().endsWith("/documents"));
+    await page.getByRole("button", { name: "Open my documents (PDF)" }).click();
+    const pdf = await answer;
+    expect([pdf.status(), pdf.request().method(), pdf.headers()["content-type"]]).toEqual([200, "POST", "application/pdf"]);
+
+    // Every box starts empty. Pressing the button first opens the preparation page.
+    const boxes = page.getByTestId("session-boxes").getByRole("checkbox");
+    expect(await boxes.count()).toBe(4); // the bank's authorization as well
+    for (let i = 0; i < 4; i++) { expect(await boxes.nth(i).isChecked()).toBe(false); await boxes.nth(i).check(); }
+    await page.getByLabel("Type your full name to sign").fill("Pat Smith");
+    await page.getByRole("button", { name: "Sign and pay $2,500" }).click();
     const dialog = page.getByRole("dialog");
     await dialog.waitFor();
     await shot("prep-top", false);
@@ -121,12 +137,24 @@ describe.skipIf(!SUPABASE_URL || !process.env.E2E_STRIPE)("buying a Strategy Ses
     expect(prep.answers).toHaveLength(3);
     await shot("bank");
 
+    // Another name is not their signature. Then it is saved (Stripe's page can't open here).
+    await page.getByRole("button", { name: "Sign and pay $2,500" }).click();
+    await page.getByText("Please tick every box and type your full name").waitFor();
+    await page.getByLabel("Type your full name to sign").fill("pat lee");
+    await page.getByRole("button", { name: "Sign and pay $2,500" }).click();
+    await page.getByText("That didn't work, and nothing was charged.").waitFor({ timeout: 20_000 });
+    const signed = (await db.query("select terms, business, agreement from public.session_orders where id = $1", [id])).rows[0];
+    expect(signed.business).toEqual({ title: "Owner", company: "Lee Plumbing LLC", entity: "a Florida limited liability company", address: "1 Main St, Tampa, FL 33601" });
+    expect(signed.terms).toMatchObject({ signature: "pat lee", language: "en", totalCents: 250_000 });
+    expect(signed.terms.boxes).toHaveLength(4);
+    for (const b of signed.terms.boxes) expect(signed.agreement).toContain(b.text);
+
     // The bank payment (as Stripe's messages would change it).
     const show = async (sql: string) => { await db.query(sql, [id]); await page.reload(); };
     await show("update public.session_orders set bank_failed_at = now() where id = $1");
     await page.getByText("Your last bank payment didn't go through").waitFor();
     await db.query(`update public.session_orders set place = 'onsite', address = '1 Main St, Tampa, FL 33601', name = 'Pat Lee', email = $2, method = 'bank',
-      time_zone = 'America/New_York', terms = '{"text": "I agree.", "at": "2027-01-02T15:00:00Z"}', bank_failed_at = null, status = 'clearing' where id = $1`, [id, email]);
+      time_zone = 'America/New_York', bank_failed_at = null, status = 'clearing' where id = $1`, [id, email]);
     await page.reload();
     await page.getByText("Your bank payment is on its way").waitFor();
     await shot("clearing");

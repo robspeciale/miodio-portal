@@ -159,8 +159,124 @@ end;
 $$;
 
 -- ---------------------------------------------------------------------
--- 3. MioDio's signature on a paid order
+-- 3. Rob's authorization, and MioDio's signature on a paid order
 -- ---------------------------------------------------------------------
+-- The portal signs by itself only under the written authorization the legal
+-- expert gave (answer A7, 2027-01-02). It is accepted together with the
+-- picture of the signature: its exact words (adoption_text), its version and
+-- the time. A signature adopted before has no version, so nothing is signed
+-- automatically with it. Revoking ends the use of that signature for anything
+-- new; agreements already signed stay signed.
+alter table public.countersignatures
+  add column authorization_version text check (length(authorization_version) between 1 and 40),
+  drop constraint countersignatures_adoption_text_check,
+  add constraint countersignatures_adoption_text_check check (length(adoption_text) between 20 and 4000);
+
+create table public.countersignature_revocations (
+  countersignature_id uuid primary key references public.countersignatures (id) on delete restrict,
+  revoked_by uuid references auth.users (id) on delete set null,
+  revoked_at timestamptz not null default now()
+);
+create index countersignature_revocations_by_idx on public.countersignature_revocations (revoked_by);
+alter table public.countersignature_revocations enable row level security;
+revoke all on public.countersignature_revocations from public, anon, authenticated, service_role;
+grant select on public.countersignature_revocations to authenticated, service_role;
+create trigger audit_row_change after insert or update or delete on public.countersignature_revocations
+  for each row execute function private.audit_row_change();
+create policy "countersignature_revocations: staff read" on public.countersignature_revocations for select to authenticated
+  using ((select private.is_staff()));
+create policy "countersignature_revocations: staff need two-factor" on public.countersignature_revocations as restrictive for all
+  to authenticated
+  using (not (select private.is_staff()) or (select private.is_aal2()))
+  with check (not (select private.is_staff()) or (select private.is_aal2()));
+create policy "countersignature_revocations: read-only while viewing as (insert)" on public.countersignature_revocations
+  as restrictive for insert to authenticated with check ((select private.viewing_org()) is null);
+create policy "countersignature_revocations: read-only while viewing as (update)" on public.countersignature_revocations
+  as restrictive for update to authenticated using ((select private.viewing_org()) is null);
+create policy "countersignature_revocations: read-only while viewing as (delete)" on public.countersignature_revocations
+  as restrictive for delete to authenticated using ((select private.viewing_org()) is null);
+
+-- The signature in use: the newest one, unless it was revoked (an older one
+-- never comes back by itself). Empty when there is none.
+create function public.countersignature_in_use() returns uuid
+language sql stable security definer set search_path = '' as $$
+  select c.id from (select id from public.countersignatures order by adopted_at desc limit 1) c
+   where not exists (select 1 from public.countersignature_revocations r where r.countersignature_id = c.id)
+$$;
+revoke all on function public.countersignature_in_use() from public, anon, authenticated;
+grant execute on function public.countersignature_in_use() to service_role;
+
+-- May the portal sign by itself now? Needs the authorization and the switch.
+create function private.may_auto_sign() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select value -> 'autoSign' from public.settings where key = 'orders') = 'true'::jsonb, false)
+     and exists (select 1 from public.countersignatures c
+                  where c.id = public.countersignature_in_use() and c.authorization_version is not null)
+$$;
+revoke all on function private.may_auto_sign() from public, anon, authenticated, service_role;
+
+-- Adopting a signature, now with the authorization's version. Older code
+-- calls it without one, and that signature then never signs by itself.
+drop function public.adopt_countersignature(text, text);
+create function public.adopt_countersignature(p_image_png text, p_adoption_text text, p_authorization_version text default null) returns uuid
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  v_id uuid;
+begin
+  if (select private.staff_role()) is distinct from 'superadmin' or not (select private.is_aal2())
+     or (select private.viewing_org()) is not null then
+    raise exception 'Only a superadmin adopts the countersignature' using errcode = 'insufficient_privilege';
+  end if;
+  if p_image_png is null or p_image_png not like 'data:image/png;base64,%' or length(p_image_png) > 600000 then
+    raise exception 'The signature must be a PNG picture' using errcode = 'check_violation';
+  end if;
+  insert into public.countersignatures (image_png, sha256, adoption_text, adopted_by, authorization_version)
+    values (p_image_png, encode(sha256(convert_to(p_image_png, 'UTF8')), 'hex'), p_adoption_text, (select auth.uid()), p_authorization_version)
+    returning id into v_id;
+  return v_id;
+end;
+$$;
+revoke all on function public.adopt_countersignature(text, text, text) from public, anon, service_role;
+grant execute on function public.adopt_countersignature(text, text, text) to authenticated;
+
+-- "Revoke": takes effect at once, for proposals and for online orders.
+create function public.revoke_countersignature() returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := public.countersignature_in_use();
+begin
+  if (select private.staff_role()) is distinct from 'superadmin' or not (select private.is_aal2())
+     or (select private.viewing_org()) is not null then
+    raise exception 'Only a superadmin revokes the countersignature' using errcode = 'insufficient_privilege';
+  end if;
+  if v_id is null then
+    return false;
+  end if;
+  insert into public.countersignature_revocations (countersignature_id, revoked_by) values (v_id, (select auth.uid()))
+    on conflict do nothing;
+  return true;
+end;
+$$;
+revoke all on function public.revoke_countersignature() from public, anon, service_role;
+grant execute on function public.revoke_countersignature() to authenticated;
+
+-- A revoked signature is never put on anything new, whichever function asks
+-- (issuing a proposal picks the newest one without knowing about this).
+create function private.no_revoked_countersignature() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.countersignature_id is not null and new.countersignature_id is distinct from old.countersignature_id
+     and exists (select 1 from public.countersignature_revocations r where r.countersignature_id = new.countersignature_id) then
+    raise exception 'Adopt MioDio''s countersignature first: the last one was revoked' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.no_revoked_countersignature() from public, anon, authenticated, service_role;
+create trigger no_revoked_countersignature before update on public.quotes
+  for each row execute function private.no_revoked_countersignature();
+
 -- Stamps the newest adopted signature. Returns the agreement's id.
 create function private.order_countersign(p_quote uuid) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -177,7 +293,7 @@ begin
   if not exists (select 1 from public.proposal_payments where quote_id = p_quote and status = 'paid') then
     raise exception 'MioDio signs an order after its first payment clears' using errcode = 'check_violation';
   end if;
-  select id into v_counter from public.countersignatures order by adopted_at desc limit 1;
+  v_counter := public.countersignature_in_use();
   select id into v_contract from public.contracts where quote_id = p_quote and status = 'signed' order by signed_at desc limit 1;
   if v_counter is null or v_contract is null then
     raise exception 'Adopt MioDio''s countersignature first' using errcode = 'check_violation';
@@ -191,7 +307,7 @@ $$;
 revoke all on function private.order_countersign(uuid) from public, anon, authenticated, service_role;
 
 -- The server, right after a payment cleared:
---   signed   MioDio signed it now ("autoSign" is on)
+--   signed   MioDio signed it now ("autoSign" is on and Rob's authorization stands)
 --   waiting  a person signs it
 --   none     nothing to sign (not an online order, signed before, or cancelled)
 create function public.order_paid(p_quote uuid) returns jsonb
@@ -204,8 +320,7 @@ begin
      or not exists (select 1 from public.proposal_payments where quote_id = p_quote and status = 'paid') then
     return jsonb_build_object('status', 'none');
   end if;
-  if (select value -> 'autoSign' from public.settings where key = 'orders') = 'true'::jsonb
-     and exists (select 1 from public.countersignatures) then
+  if private.may_auto_sign() then
     return jsonb_build_object('status', 'signed', 'contract_id', private.order_countersign(p_quote));
   end if;
   return jsonb_build_object('status', 'waiting', 'org_id', v_quote.org_id,

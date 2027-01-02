@@ -11,6 +11,7 @@ import { isUuid } from "@/lib/agreements/queries";
 import { getStripe, isBillingConfigured } from "@/lib/billing/config";
 import { billingDeps } from "@/lib/billing/deps";
 import { issueRefund } from "@/lib/billing/refunds";
+import { signSession } from "@/lib/session-orders/sign";
 import { readOrderSettings } from "./settings";
 import { closeCheckoutPage, finishSigned, refundOrder, sendCancelled, type Cancelled } from "./signing";
 
@@ -33,6 +34,18 @@ export async function signOrder(form: FormData) {
   if (error) console.error("order sign failed", error.code);
   else finishSigned(data as string);
   redirect(`/team/orders?${error ? `error=${errorFor(error)}` : "ok=orderSigned"}`);
+}
+
+// The same for a paid Strategy Session.
+export async function signSessionOrder(form: FormData) {
+  const id = form.get("order");
+  if (!isUuid(id)) return;
+  const { supabase } = await getAuth();
+  const { data, error } = await supabase.rpc("session_order_sign", { p_order: id });
+  if (error) console.error("session sign failed", error.code);
+  // Signed. A copy that can't be sent now goes out with the next 5-minute job.
+  else if (data) await signSession(billingDeps(), id, true);
+  redirect(`/team/orders?${error ? `error=${errorFor(error)}` : data ? "ok=orderSigned" : "error=needsCountersign"}`);
 }
 
 // "Cancel and refund in full", for an order MioDio can't deliver as written.

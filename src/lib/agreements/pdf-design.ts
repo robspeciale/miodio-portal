@@ -468,8 +468,11 @@ async function acceptancePage(w: Writer, input: PdfInput, words: string[]) {
   w.rich("The signer ticked each box below before signing. The time of signing is in the signing record at the end of this file.", { size: 7.8, color: C.grey, after: 4 });
   for (const statement of [
     ...(p.confirmations ?? []).map((c) => `${c.text} (Checked at ${nyTime(c.at)}, ${nyDate(c.at)}.)`),
-    "I have read and agree to the MioDio Mutual Non-Disclosure Agreement (Exhibit A), which takes effect when I sign.",
-    `I have read and agree to the MioDio Terms of Service${p.termsVersion ? `, ${p.termsVersion}` : ""} (Exhibit B).`,
+    // Their boxes cover all three documents; older ones had a box for each.
+    ...(p.boxesCoverAll ? [] : [
+      "I have read and agree to the MioDio Mutual Non-Disclosure Agreement (Exhibit A), which takes effect when I sign.",
+      `I have read and agree to the MioDio Terms of Service${p.termsVersion ? `, ${p.termsVersion}` : ""} (Exhibit B).`,
+    ]),
   ]) {
     w.need(16);
     const top = w.y;
@@ -571,7 +574,7 @@ async function drawBody(w: Writer, input: PdfInput) {
         w.rich(exhibit[2], { size: 8.2, color: C.grey, after: 8 });
         continue;
       }
-      const proposalTitle = /^Proposal (MD-\d+):\s*(.*)$/.exec(text);
+      const proposalTitle = /^Proposal (MD-\d+|SS-[0-9A-F]+):\s*(.*)$/.exec(text);
       if (mode === "proposal" && proposalTitle) {
         w.eyebrow(`PROPOSAL ${proposalTitle[1]}`);
         heading(w, proposalTitle[2], 20, 2);

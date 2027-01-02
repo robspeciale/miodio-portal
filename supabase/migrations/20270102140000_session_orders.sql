@@ -3,13 +3,15 @@
 --   * They choose how to pay. By card: pick a time and pay right away. By bank:
 --     pay without picking a time, and get a link to book once the payment
 --     cleared. No time is held while a bank payment clears.
---   * Who skips the free Clarity Call reads a preparation page, answers a few
---     questions and ticks a box before paying. All of it is kept here.
+--   * Everyone reads a preparation page and answers a few questions first, then
+--     ticks the boxes and signs the agreement (the legal expert's answers A1,
+--     A2 and A15). All of it is kept here, word for word.
 --   1. public.session_orders       one row per purchase
 --   2. private.waiting_lead        also knows a lead made by such a purchase
 --   3. session_order_company       whose purchase it is (a new lead if needed)
 --   4. session_order_paid          the bank payment cleared: the paid record
 --   5. session_order_book          puts a time on the calendar for it
+--   6. session_order_countersign   MioDio's signature, once it is paid
 -- Apply this BEFORE the code that comes with it. The older code keeps working.
 -- Tests: tests/db/session-orders.test.ts.
 
@@ -32,12 +34,20 @@ create table public.session_orders (
   email       text check (length(email) <= 320 and email = lower(email)),
   time_zone   text check (length(time_zone) <= 64),
   wanted_start timestamptz, -- a time they picked before they came to the page
-  -- What they pay, before a card's processing cost: [{offer_id, description, amount_cents, is_expense}].
+  -- What they pay, before sales tax: [{offer_id, description, amount_cents, is_expense}].
   lines       jsonb check (jsonb_typeof(lines) = 'array' and length(lines::text) <= 5000),
   -- The preparation page: {version, answers: [{question, answer}], confirmation, at}.
   prep        jsonb check (jsonb_typeof(prep) = 'object' and length(prep::text) <= 12000),
-  -- The box next to the payment button: {text, at}.
-  terms       jsonb check (jsonb_typeof(terms) = 'object' and length(terms::text) <= 2000),
+  -- Who the agreement is with: {title, company, entity, address}.
+  business    jsonb check (jsonb_typeof(business) = 'object' and length(business::text) <= 3000),
+  -- What they ticked and signed at the payment button (SessionSigned in
+  -- src/lib/session-orders/order.ts), and the whole text they signed: the
+  -- Proposal, the Nondisclosure Agreement and the Terms.
+  terms       jsonb check (jsonb_typeof(terms) = 'object' and length(terms::text) <= 20000),
+  agreement   text check (length(agreement) <= 400000),
+  countersignature_id uuid references public.countersignatures (id) on delete restrict, -- MioDio's signature
+  countersigned_at    timestamptz,
+  agreement_sent_at   timestamptz, -- the email with the signed copy
   stripe_checkout_session_id text check (length(stripe_checkout_session_id) <= 200), -- of a bank payment
   booking_id  uuid references public.bookings (id) on delete set null,
   paid_at     timestamptz,
@@ -50,6 +60,8 @@ create index session_orders_chat_idx on public.session_orders (intake_session_id
 create index session_orders_user_idx on public.session_orders (user_id);
 create index session_orders_org_idx on public.session_orders (org_id);
 create index session_orders_booking_idx on public.session_orders (booking_id);
+create index session_orders_countersignature_idx on public.session_orders (countersignature_id);
+create index session_orders_to_sign_idx on public.session_orders (paid_at) where paid_at is not null and agreement_sent_at is null;
 create index session_orders_to_book_idx on public.session_orders (paid_at) where status = 'paid' and reminded_at is null;
 
 -- Paid by bank before a time is picked: its paid record hangs on the purchase,
@@ -76,7 +88,8 @@ create policy "session_orders: read-only while viewing as (delete)" on public.se
   to authenticated using ((select private.viewing_org()) is null);
 create trigger audit after insert or update or delete on public.session_orders for each row execute function private.audit_row_change();
 insert into private.audit_redacted_columns (table_name, column_name) values
-  ('session_orders', 'code'), ('session_orders', 'name'), ('session_orders', 'email'), ('session_orders', 'address'), ('session_orders', 'prep');
+  ('session_orders', 'code'), ('session_orders', 'name'), ('session_orders', 'email'), ('session_orders', 'address'), ('session_orders', 'prep'),
+  ('session_orders', 'business'), ('session_orders', 'terms'), ('session_orders', 'agreement');
 
 -- Data retention: an unpaid purchase of nobody we know goes with its chat.
 create function private.session_orders_with_chat() returns trigger
@@ -139,7 +152,7 @@ begin
   end if;
   v_org := coalesce(v_org, private.waiting_lead(v_order.email));
   if v_org is null then
-    insert into public.organizations (name, status) values (left(v_order.name, 200), 'lead') returning id into v_org;
+    insert into public.organizations (name, status) values (left(coalesce(nullif(btrim(v_order.business ->> 'company'), ''), v_order.name), 200), 'lead') returning id into v_org;
     v_new := true;
     perform private.write_audit('chat.purchase_lead', v_org, 'organizations', v_org::text,
       'A lead was created from a Strategy Session bought online', '{}'::jsonb);
@@ -276,6 +289,82 @@ begin
   return v_id;
 end;
 $$;
+
+-- A signed agreement never changes once it is paid for.
+create function private.session_orders_guard() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if old.paid_at is not null and (new.agreement, new.terms, new.business, new.lines) is distinct from (old.agreement, old.terms, old.business, old.lines) then
+    raise exception 'A paid agreement never changes' using errcode = 'check_violation';
+  end if;
+  if old.countersigned_at is not null
+     and (new.countersignature_id, new.countersigned_at) is distinct from (old.countersignature_id, old.countersigned_at) then
+    raise exception 'MioDio signs an agreement once' using errcode = 'check_violation';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function private.session_orders_guard() from public, anon, authenticated, service_role;
+create trigger session_orders_guard before update on public.session_orders for each row execute function private.session_orders_guard();
+
+-- MioDio's signature, only after the payment cleared. True: it is signed (now,
+-- or already).
+create function private.session_countersign(p_order uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_order   public.session_orders;
+  v_counter uuid := public.countersignature_in_use();
+begin
+  select * into v_order from public.session_orders where id = p_order for update;
+  if v_order.countersigned_at is not null then
+    return true;
+  end if;
+  if v_order.paid_at is null or v_order.agreement is null or v_counter is null then
+    return false;
+  end if;
+  update public.session_orders set countersignature_id = v_counter, countersigned_at = now() where id = p_order;
+  return true;
+end;
+$$;
+revoke all on function private.session_countersign(uuid) from public, anon, authenticated, service_role;
+
+-- By the server: only under Rob's authorization.
+create function public.session_order_countersign(p_order uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not private.may_auto_sign() then
+    return coalesce((select countersigned_at is not null from public.session_orders where id = p_order), false);
+  end if;
+  return private.session_countersign(p_order);
+end;
+$$;
+
+-- "Sign for MioDio", by the people who may send proposals.
+create function public.session_order_sign(p_order uuid) returns boolean
+language plpgsql security definer set search_path = '' as $$
+declare v_org uuid;
+begin
+  select org_id into v_org from public.session_orders where id = p_order;
+  if not found or (select private.viewing_org()) is not null or not private.has_permission('quotes.approve_send', v_org) then
+    raise exception 'Not allowed to sign this order' using errcode = 'insufficient_privilege';
+  end if;
+  return private.session_countersign(p_order);
+end;
+$$;
+
+-- The team's list: paid sessions that wait for MioDio's signature.
+create function public.session_orders_to_sign() returns table (id uuid, org_id uuid, name text, email text, company text, place text, paid_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.org_id, s.name, s.email, s.business ->> 'company', s.place, s.paid_at
+    from public.session_orders s
+   where s.paid_at is not null and s.agreement is not null and s.countersigned_at is null
+     and (select private.is_staff()) and (select private.is_aal2()) and private.has_permission('quotes.approve_send', s.org_id)
+   order by s.paid_at
+$$;
+revoke all on function public.session_order_countersign(uuid), public.session_order_sign(uuid), public.session_orders_to_sign()
+  from public, anon, authenticated, service_role;
+grant execute on function public.session_order_countersign(uuid) to service_role;
+grant execute on function public.session_order_sign(uuid), public.session_orders_to_sign() to authenticated;
 
 revoke all on function public.session_order_company(uuid), public.session_order_paid(uuid, jsonb),
   public.session_order_book(uuid, text, timestamptz, timestamptz, text, text) from public, anon, authenticated, service_role;

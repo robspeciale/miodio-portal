@@ -5,8 +5,9 @@ import { timeWords } from "../calendar/words";
 import type { Email } from "../email/resend";
 import { brandedEmail, type BrandEmailInput } from "../email/templates/brand";
 import { portalUrl } from "../email/templates/layout";
+import { SESSION_PRICE_WORDS, SESSION_REFUND_SUMMARY } from "../legal/words";
 import type { SessionOrder } from "./order";
-import { PREP_TITLE, prepParts } from "./prep";
+import { PREP_POINTS, PREP_TITLE } from "./prep";
 
 const pageOf = (order: SessionOrder) => portalUrl(`/strategy-session/${order.code}`);
 const PRIVATE = ["This link is just for you. Please don't forward it."];
@@ -54,15 +55,31 @@ export const linkEmail = (order: SessionOrder, again = false) =>
   });
 
 // The preparation page, for everyone who booked.
-export function prepEmail(order: SessionOrder, booking: { id: string; starts_at: string; ends_at?: string }): Email {
-  const minutes = booking.ends_at ? Math.round((Date.parse(booking.ends_at) - Date.parse(booking.starts_at)) / 60_000) : order.place === "onsite" ? 180 : 90;
+export function prepEmail(order: SessionOrder, booking: { id: string; starts_at: string }): Email {
   return build(order, PREP_TITLE, `prep-${booking.id}`, {
     preview: "What to have ready, and what to expect.",
     heading: PREP_TITLE,
     paragraphs: [
-      "Your session is booked. Here's how to get the most out of it.",
-      ...prepParts(order.place, minutes).map((p) => `${p.title}: ${p.lines.join(" ")}`),
+      "Your session is booked. This is the preparation page you read before paying.",
+      ...PREP_POINTS.map((p, i) => `${i + 1}. ${p.title}. ${p.text}`),
     ],
     summary: [{ label: "When", value: timeWords(booking.starts_at, order.time_zone) }],
   });
+}
+
+// The agreement, signed by both sides. One to them and one to us.
+export function signedCopyEmail(order: SessionOrder, to: string, title: string, pdfBase64: string): Email {
+  return {
+    ...build(order, `Signed: ${title}`, `signed-${order.id}-${to}`, {
+      preview: "Your signed copy is attached.",
+      heading: "Your signed agreement",
+      paragraphs: [
+        "MioDio signed the agreement for your Strategy Session, so your order is now binding on both of us. The signed copy is attached. Please keep it.",
+        // The refund rules belong in the confirmation too (the legal expert's answer A2).
+        SESSION_REFUND_SUMMARY, SESSION_PRICE_WORDS,
+      ],
+      button: { label: "Open your session page", url: pageOf(order) }, notes: PRIVATE,
+    }),
+    to, attachments: [{ filename: `${title} - signed.pdf`, content: pdfBase64 }],
+  };
 }

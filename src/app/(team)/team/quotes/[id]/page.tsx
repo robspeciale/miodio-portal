@@ -85,8 +85,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name)
     && ndaMissing({ signerTitle: quote.signer_title, clientEntity: quote.client_entity, clientAddress: quote.client_address, purpose: quote.purpose }).length === 0;
   // MioDio's adopted countersignature (a real proposal needs one to be issued).
-  const { data: counter } = await createAdminClient().from("countersignatures").select("adopted_at")
-    .order("adopted_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: counter } = await createAdminClient().rpc("countersignature_in_use");
 
   // A status step button (one small form each).
   const step = (move: "approve" | "reopen" | "void", label: string, look = buttonSecondary) => (

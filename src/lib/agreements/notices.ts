@@ -5,7 +5,7 @@
 // make a page display anything else.
 export const OK_KEYS = [
   "quoteCreated", "quoteSaved", "lineAdded", "lineSaved", "lineRemoved", "approved", "sent", "reopened",
-  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued", "countersignAdopted", "proposalEmailed", "paymentRequested",
+  "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued", "countersignAdopted", "countersignRevoked", "proposalEmailed", "paymentRequested",
   // MCC bots (src/lib/bots/actions.ts).
   "botsAdded", "botSaved", "botApproved", "botRemoved", "botMoved", "standardBotAdded", "standardBotSaved", "standardBotRemoved", "botsSuggested", "botsSuggestedChat", "noNewBots",
   // Online orders (src/lib/orders/actions.ts).

@@ -38,12 +38,12 @@ export async function realShop(db: SupabaseClient): Promise<Shop | null> {
       db.from("settings").select("value").eq("key", "booking_calendar").maybeSingle(),
       db.from("offers").select("key, deposit_percent").eq("active", true).eq("buy_online", true).eq("pricing", "listed")
         .eq("offer_type", "service").not("contract_template_key", "is", null).order("sort_order"),
-      db.from("countersignatures").select("id").limit(1),
+      db.rpc("countersignature_in_use"),
       loadPriceList(db),
     ]);
     const rules = readRules((check(settings) as { value: unknown } | null)?.value);
     return {
-      canBuy: (check(signature) as unknown[]).length > 0 && vaultKeys() !== null,
+      canBuy: check(signature) !== null && vaultKeys() !== null,
       buyable: (check(offers) as { key: string; deposit_percent: number }[]).map((o) => ({ key: o.key, depositPercent: o.deposit_percent })),
       minutes: { remote: rules.remoteMinutes, onsite: rules.onsiteMinutes },
       times: { remote: pickTimes(times?.remote ?? []), onsite: pickTimes(times?.onsite ?? []) },

@@ -10,8 +10,8 @@ import { readNotices } from "@/lib/agreements/notices";
 import { can } from "@/lib/auth/permissions";
 import { guardPage } from "@/lib/auth/session";
 import { formatCents } from "@/lib/billing/money";
-import { cancelOrder, markOrderChecked, signOrder } from "@/lib/orders/actions";
-import { listOrders, orderStep, ticked } from "@/lib/orders/team";
+import { cancelOrder, markOrderChecked, signOrder, signSessionOrder } from "@/lib/orders/actions";
+import { listOrders, orderStep, sessionsToSign, ticked } from "@/lib/orders/team";
 import { Empty, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary } from "@/components/team/parts";
 
 export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/orders">) {
@@ -19,7 +19,7 @@ export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/
   const notices = readNotices(await searchParams);
   const t = await getTranslations("orders.team");
   const format = await getFormatter();
-  const orders = await listOrders();
+  const [orders, sessions] = await Promise.all([listOrders(), sessionsToSign()]);
   const orgs = [...new Set(orders.flatMap((o) => o.org_id ?? []))];
   // Who may sign for MioDio and who may refund, per company.
   const allowed = new Map(await Promise.all(orgs.map(async (id) =>
@@ -30,6 +30,23 @@ export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/
     <>
       <PageHeader eyebrow={t("eyebrow")} title={t("title")} summary={t("summary", { count: orders.filter((o) => !o.reviewed_at).length })} />
       <AgreementNotices {...notices} />
+      {sessions.length > 0 && (
+        <div className="mb-4">
+          <Panel title={t("sessions.title")}>
+            <ul className="flex flex-col divide-y divide-hair" data-testid="sessions-to-sign">
+              {sessions.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm [overflow-wrap:anywhere]">
+                  <span>{t(`sessions.${s.place}`, { company: s.company, name: s.name, email: s.email, date: format.dateTime(new Date(s.paid_at), { dateStyle: "medium", timeStyle: "short" }) })}</span>
+                  <form action={signSessionOrder}>
+                    <input type="hidden" name="order" value={s.id} />
+                    <button type="submit" className={buttonPrimary}>{t("sign")}</button>
+                  </form>
+                </li>
+              ))}
+            </ul>
+          </Panel>
+        </div>
+      )}
       {orders.length === 0 ? <Panel><Empty>{t("none")}</Empty></Panel> : (
         <ul className="flex flex-col gap-4" data-testid="orders">
           {orders.map((o) => {

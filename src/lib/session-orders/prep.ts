@@ -1,50 +1,20 @@
-// The preparation page of a Strategy Session: what someone reads, answers and
-// confirms before paying when they skip the free Clarity Call (Rob,
-// 2027-01-02). Everyone who books gets it by email too.
-// All of its words are here, so they are easy to change. Change VERSION with
-// them: each purchase keeps the version they read and the words they ticked.
-export const PREP_VERSION = "2027-01-02";
+// The preparation page of a Strategy Session: what everyone reads, answers and
+// confirms before paying, with or without a Clarity Call (the legal expert's
+// answer A15, 2027-01-02, word for word). Everyone who books gets it by email too.
+// Change PREP_VERSION with its words: each purchase keeps the version they
+// read and the words they ticked.
+export const PREP_VERSION = "2027-01-02.2";
 
-export const PREP_TITLE = "Get ready for your Strategy Session";
-export const PREP_INTRO = "You're skipping the free Clarity Call, where we'd normally explain all this. Please read it first, so you know what you're paying for and we can make the most of your time.";
-
-export type PrepPart = { title: string; lines: string[] };
-// minutes: how long each kind of session is, from the calendar's settings.
-export const prepParts = (place: "remote" | "onsite", minutes: number): PrepPart[] => [
-  {
-    title: "What it is",
-    lines: [
-      `A working session of about ${lengthWords(minutes)}, ${place === "onsite" ? "at your business" : "by video on Google Meet"}.`,
-      "We go through how your business runs today, step by step, and find where time and money are lost.",
-      "You leave knowing what we recommend building first, and why.",
-    ],
-  },
-  {
-    title: "What it isn't",
-    lines: [
-      "It isn't a sales call, and nothing gets built during the session.",
-      "Anything we recommend is a separate order with its own price. You decide if you want it.",
-      "If you start a build within 30 days, $1,500 of what you paid counts toward it. Travel isn't credited.",
-    ],
-  },
-  {
-    title: "What to have ready",
-    lines: [
-      "The two or three jobs that take the most time, and about how often they happen.",
-      "The apps, spreadsheets and paper forms you use, open or close by, so you can show us.",
-      "The people who do the daily work, for at least part of the session.",
-      "A rough idea of your budget, and any date that matters.",
-      "Please don't send us passwords, or customers' health or payment details.",
-    ],
-  },
-  {
-    title: "Good to know",
-    lines: [
-      "You pay in full up front. We refund it only if MioDio cancels or can't deliver the session.",
-      "You can move your session once, up to 48 hours before it starts.",
-      "If you miss it, or tell us later than that, the session is used up.",
-    ],
-  },
+export const PREP_TITLE = "Preparing for your Strategy Session";
+export const PREP_POINTS: { title: string; text: string }[] = [
+  { title: "Price and payment", text: "The remote Strategy Session costs $1,500. The onsite Strategy Session costs $2,500. You pay the full price before the session. Your session is confirmed after your payment clears and, if you pay by bank, after you choose a time from the link we email you." },
+  { title: "No refunds", text: "The session is fully non-refundable if you cancel, even before the session. MioDio refunds you only if MioDio cancels or cannot hold the session, or if the law requires a refund." },
+  { title: "Rescheduling", text: "You may move your session once, at no charge, if you tell us at least 48 hours before the scheduled start. If you give less than 48 hours' notice, ask to move it a second time, or do not attend, you lose the session and the payment." },
+  { title: "Credit", text: "You get a $1,500 credit toward a build you buy within 30 days after your session. The extra $1,000 for an onsite visit covers travel and is not credited." },
+  { title: "What to prepare", text: "Have ready your answers to the preparation questions, a short description of the tasks you want MioDio to improve, and the names of the main tools your business uses. Please make sure the people who need to make decisions attend." },
+  { title: "If you are not prepared", text: "We will hold the session at the scheduled time with the information available. If you choose not to go ahead, your payment is not refunded. You may use your one reschedule if you still have it and it is at least 48 hours before the start." },
+  { title: "Sensitive information", text: "Do not include passwords, payment card numbers, Social Security numbers, health information or other sensitive personal information in your answers." },
+  { title: "Your agreement", text: "By paying, you agree to the Strategy Session Proposal, the Nondisclosure Agreement and the Terms of Service." },
 ];
 
 export type PrepQuestion = { id: string; question: string; hint: string; required: boolean };
@@ -56,7 +26,8 @@ export const PREP_QUESTIONS: PrepQuestion[] = [
 ];
 export const PREP_ANSWER_MAX = 1000;
 
-export const PREP_CONFIRM = "I've read this page. I understand what a Strategy Session is, what it isn't, and what to have ready. I'm choosing to skip the free Clarity Call.";
+// Next to the box that closes the page. The full box is at the payment button.
+export const PREP_CONFIRM = "I have read the Strategy Session preparation page.";
 
 // "90 minutes", "3 hours".
 export function lengthWords(minutes: number): string {

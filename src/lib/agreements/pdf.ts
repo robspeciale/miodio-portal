@@ -52,6 +52,7 @@ export type PdfInput = {
     termsVersion?: string;
     // An online order: each box the client ticked, and when.
     confirmations?: { text: string; at: string }[];
+    boxesCoverAll?: boolean; // one of those boxes agrees to all three documents
     // Each document's version and fingerprint, as kept with the signature.
     documents?: { title: string; version: string; sha256: string }[];
   };

@@ -140,4 +140,38 @@ describe.skipIf(!ADMIN_URL)("a Strategy Session purchase", () => {
     expect(await left(theirs, chatGone)).toBe(1);
     expect(await left(theirs, `delete from public.organizations where id = '${NEW_ORG}'`)).toBe(0);
   });
+
+  // Signed by them, and by MioDio only after the payment.
+  const signedBy = `
+    update public.session_orders set agreement = 'The agreement', business = '{"company": "New Person LLC"}';
+    insert into public.countersignatures (image_png, sha256, adoption_text, authorization_version) values ('data:image/png;base64,AAAA', repeat('a', 64), 'I adopt this image as my signature.', '2027-01-02');`;
+  const switchOn = `update public.settings set value = '{"autoSign": true}' where key = 'orders';`;
+  const paidNow = "update public.session_orders set status = 'paid', method = 'bank', paid_at = now();";
+  const sign = (q: Query) => one(q, "select public.session_order_countersign($1) as r", [ORDER]).then((r) => r.r);
+
+  it("MioDio signs by itself only once paid and allowed, and then the agreement is frozen", async () => {
+    expect(await server(sign, order() + signedBy + switchOn)).toBe(false); // not paid
+    expect(await server(sign, order() + signedBy + paidNow)).toBe(false); // not allowed
+    const out = await server(async (q) => ({
+      r: [await sign(q), await sign(q)],
+      o: await one(q, "select countersigned_at is not null as at, countersignature_id is not null as by from public.session_orders"),
+      edits: [await refused(q, () => q("update public.session_orders set agreement = 'Another'")), await refused(q, () => q("update public.session_orders set countersigned_at = now() + interval '1 day'"))],
+      sent: await refused(q, () => q("update public.session_orders set agreement_sent_at = now()")),
+    }), order() + signedBy + switchOn + paidNow);
+    expect(out).toMatchObject({ r: [true, true], o: { at: true, by: true }, sent: false });
+    for (const e of out.edits) expect(e).toBeTruthy();
+  });
+
+  it("the team sees what waits and signs it; nobody else can", async () => {
+    const setup = order({ org: ORG.A }) + signedBy + paidNow;
+    const team = await h.as("admin", "aal2", async (q) => ({
+      list: await q("select id, company from public.session_orders_to_sign()"),
+      r: (await one(q, "select public.session_order_sign($1) as r", [ORDER])).r,
+      left: await q("select id from public.session_orders_to_sign()"),
+    }), setup);
+    expect(team).toEqual({ list: [{ id: ORDER, company: "New Person LLC" }], r: true, left: [] });
+    expect(await h.as("ownerA", "aal2", (q) => fails(q("select public.session_order_sign($1)", [ORDER])), setup)).toMatch(/Not allowed/);
+    expect(await h.as("ownerA", "aal2", (q) => q("select id from public.session_orders_to_sign()"), setup)).toEqual([]);
+    expect(await h.as("super1", "aal2", (q) => fails(sign(q)), setup)).toMatch(/permission denied/);
+  });
 });

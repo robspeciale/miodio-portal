@@ -18,6 +18,7 @@ import { checkoutTax } from "../billing/tax";
 import { clearingEmail, failedEmail, linkEmail } from "./emails";
 import { paidLines, type SessionOrder } from "./order";
 import { miodioLook, sendPrep, sessionLineItem } from "./shared";
+import { signSession } from "./sign";
 import { orderUrl, type SessionOrderStore } from "./store";
 
 export const SESSION_ORDER_KIND = "session_order";
@@ -55,7 +56,7 @@ export async function startBankCheckout(deps: BillingDeps, order: SessionOrder, 
     // Stripe checks them with tiny test deposits.
     payment_method_options: { us_bank_account: { verification_method: "instant" } },
     managed_payments: { enabled: false }, // we pick the payment method ourselves (see billing/checkout.ts)
-    line_items: [sessionLineItem(order, "bank")],
+    line_items: [sessionLineItem(order)],
     metadata,
     payment_intent_data: { receipt_email: order.email, metadata },
     ...(org?.stripe_customer_id ? { customer: org.stripe_customer_id } : { customer_email: order.email, customer_creation: "always" as const }),
@@ -93,7 +94,7 @@ export async function sessionOrderCheckout(deps: BillingDeps, session: Stripe.Ch
 
   // The portal's paid record, the referral reward and the payment itself.
   const orgId = await orders.company(order.id);
-  const invoiceId = await orders.paid(order.id, paidLines(order.lines ?? [], "bank", session.amount_total ?? 0));
+  const invoiceId = await orders.paid(order.id, paidLines(order.lines ?? [], session.amount_total ?? 0));
   await deps.referrals?.invoicePaid(invoiceId);
   await recordSessionPayment(deps, session, orgId, invoiceId, eventId);
   const customer = idOf(session.customer);
@@ -101,6 +102,7 @@ export async function sessionOrderCheckout(deps: BillingDeps, session: Stripe.Ch
   if (!order.link_sent_at) {
     await deps.email(linkEmail(order));
     await orders.update(order.id, ["paid", "booked"], { link_sent_at: deps.now().toISOString() });
+    await signSession(deps, order.id, true);
   }
 }
 

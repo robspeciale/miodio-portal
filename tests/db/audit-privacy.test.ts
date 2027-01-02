@@ -173,6 +173,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
       // fixed lists (status, kind, role...), team settings and toolkit content.
       // A new table must add its columns here or to private.audit_redacted_columns.
       const SAFE = new Set([
+        "countersignatures.authorization_version",
         "audit_log.*", "permissions.key", "permissions.description", "role_permissions.role", "role_permissions.permission_key",
         "org_members.status", "permission_overrides.permission_key", "projects.status", "project_milestones.status",
         "files.mime_type", "files.sha256", "approval_items.type", "approval_items.status", "approval_decisions.decision",

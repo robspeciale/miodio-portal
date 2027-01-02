@@ -2059,6 +2059,7 @@
         "templateDeleted": "Draft deleted.",
         "issued": "Proposal issued. Email it to the signer, or copy its link below.",
         "countersignAdopted": "Countersignature adopted. New proposals will carry it.",
+        "countersignRevoked": "Signature taken back. Nothing new is signed for MioDio until you adopt one again.",
         "proposalEmailed": "Proposal emailed to the signer.",
         "paymentRequested": "Payment request emailed to the signer.",
         "botsAdded": "Bots added to the proposal.",
@@ -2360,10 +2361,18 @@
       "adopting": "Saving...",
       "back": "Back to quotes",
       "errors": {
-        "needsStatement": "Tick the adoption statement.",
+        "needsStatement": "Tick the box to accept the authorization.",
         "needsPicture": "Draw or upload the signature first.",
         "notAllowed": "Only a superadmin, after two-factor, can adopt it.",
         "generic": "Something went wrong. Please try again."
+      },
+      "last": "Last one",
+      "revokedAt": "You took it back on {date}. Nothing new is signed for MioDio until you adopt one again.",
+      "oldStatement": "This one doesn't allow the portal to sign online orders by itself. Adopt a new one below to allow it.",
+      "revoke": {
+        "title": "Take it back",
+        "intro": "Nothing new will be signed for MioDio, by you or by the portal, until you adopt a signature again. Agreements that are already signed stay signed.",
+        "button": "Take back my signature"
       }
     }
   },
@@ -5070,6 +5079,14 @@
       "unbooked": {
         "title": "A paid Strategy Session has no time yet",
         "body": "A customer paid 3 days ago and hasn't picked a time. We sent them a reminder. A quick call or email may help."
+      },
+      "sessionToSign": {
+        "title": "A paid Strategy Session needs your signature",
+        "body": "The payment cleared. Open Orders and sign the agreement for MioDio."
+      },
+      "signedCopyFailed": {
+        "title": "A signed copy didn't go out",
+        "body": "A customer's Strategy Session is paid, but the signed agreement couldn't be made or emailed. The portal tries again every 5 minutes."
       }
     },
     "nav": "Orders",
@@ -5124,6 +5141,11 @@
         "intro": "This cancels the order, refunds everything the customer paid, and emails them. It can't be undone.",
         "sure": "Yes, cancel this order and refund it in full",
         "button": "Cancel and refund"
+      },
+      "sessions": {
+        "title": "Strategy Sessions to sign",
+        "remote": "{company}: Strategy Session by video for {name} ({email}), paid {date}",
+        "onsite": "{company}: onsite Strategy Session for {name} ({email}), paid {date}"
       }
     }
   },
@@ -5152,23 +5174,36 @@
       "how": "How would you like to pay?",
       "bank": "Bank account",
       "card": "Card",
-      "cardHint": "Pick your time and book it right now. The price covers the card company's fee.",
+      "cardHint": "Pick your time and book it right now.",
       "when": "Pick your time",
       "pick": "Choose a time",
       "noTimes": "There are no open times to show right now. Pay by bank and pick your time later, or write to {email}.",
       "yourZone": "Times are in your time zone.",
       "pickLater": "You pick your time once the payment clears. We'll email you the link.",
       "prep": "Get ready",
-      "prepNeeded": "You're skipping the Clarity Call, so please read the preparation page and answer a few short questions before you pay.",
+      "prepNeeded": "Please read the preparation page and answer a few short questions before you pay. Everyone who buys a session does this.",
       "prepDone": "Done. You've read the preparation page.",
-      "prepCall": "You have a Clarity Call with us, so there's nothing you need to read first.",
       "prepOpen": "Open the preparation page",
       "prepAgain": "Read it again",
       "total": "Total",
-      "terms": "Read the Terms of Service",
-      "pay": "Pay {price}",
       "paying": "Opening the secure page…",
-      "secure": "You pay on Stripe's secure page."
+      "secure": "Next, you pay on Stripe's secure page.",
+      "business": "For your agreement",
+      "businessHint": "Your Proposal and Nondisclosure Agreement name the business you sign for.",
+      "jobTitle": "Your title",
+      "company": "Business's legal name",
+      "entity": "Type of business",
+      "entityPlaceholder": "For example: a Florida limited liability company",
+      "businessAddress": "Business address",
+      "documents": "Read before you sign",
+      "documentsHint": "Your Proposal, the Nondisclosure Agreement and the Terms of Service, exactly as you'd sign them. They open in a new tab, where you can download them.",
+      "openDocuments": "Open my documents (PDF)",
+      "documentsFirst": "Fill in everything above and choose how to pay first.",
+      "agree": "Check and sign",
+      "signature": "Type your full name to sign",
+      "sign": "Sign and pay {price}",
+      "terms": "Terms of Service",
+      "termsPdf": "Terms (PDF)"
     },
     "prep": {
       "questions": "A few short questions",
@@ -5220,7 +5255,9 @@
       "changed": "The price changed while you were on this page. Please check the new total.",
       "taken": "That time was just taken, and nothing was charged. Please pick another one.",
       "moved": "Something changed on this page. Please look again.",
-      "failed": "That didn't work, and nothing was charged. Please try again in a minute."
-    }
+      "failed": "That didn't work, and nothing was charged. Please try again in a minute.",
+      "unsigned": "Please tick every box and type your full name exactly as you wrote it above."
+    },
+    "signedCopy": "See the agreement you signed (PDF)"
   }
 }

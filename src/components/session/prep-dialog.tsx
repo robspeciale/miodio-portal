@@ -7,10 +7,10 @@ import { useEffect, useId, useRef, useState, useTransition, type Ref } from "rea
 import { useTranslations } from "next-intl";
 import { field, outline, primary } from "@/components/orders/ui";
 import { savePrep } from "@/lib/session-orders/actions";
-import { PREP_ANSWER_MAX, PREP_CONFIRM, PREP_INTRO, PREP_QUESTIONS, PREP_TITLE, prepParts, readAnswers } from "@/lib/session-orders/prep";
+import { PREP_ANSWER_MAX, PREP_CONFIRM, PREP_POINTS, PREP_QUESTIONS, PREP_TITLE, readAnswers } from "@/lib/session-orders/prep";
 
-export function PrepDialog({ ref, code, place, minutes, done, onSaved }: {
-  ref: Ref<HTMLDialogElement>; code: string; place: "remote" | "onsite"; minutes: number;
+export function PrepDialog({ ref, code, done, onSaved }: {
+  ref: Ref<HTMLDialogElement>; code: string;
   done: boolean; // saved before: they can read it again
   onSaved: () => void;
 }) {
@@ -45,13 +45,9 @@ export function PrepDialog({ ref, code, place, minutes, done, onSaved }: {
           <button type="button" onClick={close} className={`${outline} shrink-0`}>{t("prep.close")}</button>
         </div>
         <div ref={scroller} tabIndex={0} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-7" data-testid="prep-scroll">
-          <p className="text-ink-2">{PREP_INTRO}</p>
-          {prepParts(place, minutes).map((p) => (
-            <section key={p.title} className="mt-6">
-              <h3 className="font-medium">{p.title}</h3>
-              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-ink-2">{p.lines.map((l) => <li key={l}>{l}</li>)}</ul>
-            </section>
-          ))}
+          <ol className="flex list-decimal flex-col gap-5 pl-5 marker:font-medium">
+            {PREP_POINTS.map((p) => <li key={p.title} className="pl-1"><h3 className="font-medium">{p.title}</h3><p className="mt-1 text-ink-2">{p.text}</p></li>)}
+          </ol>
           {!done && (
             <form className="mt-8 flex flex-col gap-5 border-t border-hair pt-6" onSubmit={(e) => {
               e.preventDefault(); setNote(null);

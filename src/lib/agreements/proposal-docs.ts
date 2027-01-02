@@ -26,10 +26,6 @@ export const TERMS_PATH = "/terms";
 
 // Who signs for MioDio, on every proposal.
 export const COUNTERSIGNER = { company: "MioDio LLC", name: "Robert Speciale", title: "Managing Member" } as const;
-// The words Rob checks before his signature image is used (from miodio-sign).
-// They name the portal's own address: that is the site that applies the picture.
-export const adoptionStatement = (date: string) =>
-  `I, Robert Speciale, Managing Member of MioDio LLC, adopt this image as my signature and authorize the MioDio portal at app.miodiollc.com to apply it on MioDio LLC's behalf to each agreement I issue through the portal. Date: ${date}.`;
 
 export const sha256Hex = (text: string) => createHash("sha256").update(text, "utf8").digest("hex");
 
@@ -72,7 +68,8 @@ export type ProposalFacts = {
 
 // The NDA with every blank filled. Throws when a blank is left (for
 // example a company with no entity type), so it is never shown half done.
-export function fillNda(p: ProposalFacts, effectiveDate: string): string {
+type NdaFacts = Pick<ProposalFacts, "clientAddress" | "clientLegalName" | "signerEmail" | "clientEntity" | "signerName" | "signerTitle" | "purpose">;
+export function fillNda(p: NdaFacts, effectiveDate: string): string {
   const replacements: Record<string, string> = {
     "[EFFECTIVE DATE]": longDate(effectiveDate),
     "[OTHER PARTY ADDRESS]": p.clientAddress ?? "",

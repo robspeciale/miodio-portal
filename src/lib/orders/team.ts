@@ -44,6 +44,15 @@ export async function listOrders(): Promise<TeamOrder[]> {
   return data as unknown as TeamOrder[];
 }
 
+// Paid Strategy Sessions that wait for MioDio's signature.
+export type SessionToSign = { id: string; org_id: string | null; name: string; email: string; company: string; place: "remote" | "onsite"; paid_at: string };
+export async function sessionsToSign(): Promise<SessionToSign[]> {
+  const { supabase } = await getAuth();
+  const { data, error } = await supabase.rpc("session_orders_to_sign");
+  if (error) throw Object.assign(new Error("sessions to sign"), { code: error.code });
+  return data as SessionToSign[];
+}
+
 export async function loadOrderSettings(): Promise<OrderSettings> {
   const { supabase } = await getAuth();
   const { data } = await supabase.from("settings").select("value").eq("key", "orders").maybeSingle();

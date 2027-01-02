@@ -3,9 +3,10 @@
 // acceptance words, and the one signed text with its fingerprint.
 import { describe, expect, it } from "vitest";
 import {
-  TERMS_VERSION, acceptanceText, adoptionStatement, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
+  TERMS_VERSION, acceptanceText, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
   type ProposalFacts,
 } from "@/lib/agreements/proposal-docs";
+import { AUTHORIZATION } from "@/lib/legal/words";
 
 const facts: ProposalFacts = {
   proposalNumber: 1001,
@@ -102,9 +103,8 @@ describe("the signed text", () => {
 
 describe("MioDio's own signature", () => {
   it("authorizes the portal's address, not the old payment site", () => {
-    const words = adoptionStatement("January 1, 2027");
+    const words = AUTHORIZATION;
     expect(words).toContain("app.miodiollc.com");
     expect(words).not.toContain("pay.miodiollc.com");
-    expect(words).toContain("Date: January 1, 2027.");
   });
 });

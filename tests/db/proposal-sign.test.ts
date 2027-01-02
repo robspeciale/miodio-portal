@@ -76,6 +76,22 @@ describe.skipIf(!ADMIN_URL)("proposal signing", () => {
     expect(out.edit).toBeTruthy();
   });
 
+  it("only a superadmin takes it back; then none is in use, also not an older one, until a new one is adopted", async () => {
+    const adopt = `select public.adopt_countersignature('${PNG}', 'I adopt this image as my signature.', '2027-01-02') as id`;
+    expect(await as("admin", "aal2", (q) => fails(q("select public.revoke_countersignature()")))).toMatch(/Only a superadmin/);
+    const out = await as("super1", "aal2", async (q) => {
+      const inUse = async () => { await q("reset role"); const [r] = await q("select public.countersignature_in_use() as id"); await q("set local role authenticated"); return r.id; };
+      await q(adopt);
+      const none = [(await q("select public.revoke_countersignature() as done"))[0].done, await inUse(), (await q("select public.revoke_countersignature() as done"))[0].done];
+      const edit = await refused(q, "delete from public.countersignature_revocations");
+      await q("reset role");
+      await q("update public.countersignature_revocations set revoked_at = revoked_at"); // still there
+      return { none, edit };
+    });
+    expect(out.none).toEqual([true, null, false]);
+    expect(out.edit).toMatch(/permission denied/);
+  });
+
   it("a real proposal needs an adopted countersignature; a test one does not", async () => {
     const out = await as("admin", "aal2", async (q) => {
       const real = await refused(q, issue(await approved(q, false)));
