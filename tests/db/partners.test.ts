@@ -118,9 +118,9 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
       insert into auth.users (id, email, email_confirmed_at) values
         ('${P1}', 'pat@patmedia.test', now()), ('${P2}', 'quinn@quinn.test', now()),
         ('${APPLICANT}', 'alex@alex.test', now()), ('${UNCONFIRMED}', 'sam@sam.test', null);
-      insert into public.referrers (id, type, user_id, status, brand_name, reward_form) values
-        ('${R1}', 'partner', '${P1}', 'active', 'Pat Media', 'cash'),
-        ('${R2}', 'partner', '${P2}', 'active', 'Quinn Co', 'cash');
+      insert into public.referrers (id, type, user_id, status, brand_name, reward_form, terms_accepted_at, terms_version) values
+        ('${R1}', 'partner', '${P1}', 'active', 'Pat Media', 'cash', now(), '2027-01-partner'),
+        ('${R2}', 'partner', '${P2}', 'active', 'Quinn Co', 'cash', now(), '2027-01-partner');
       insert into public.referral_codes (referrer_id, code) values ('${R1}', 'patmedia'), ('${R2}', 'quinnco');
       insert into public.reward_rules (id, scope, referrer_id, credit_bonus_percent) values ('${RULE}', 'referrer', '${R1}', 10);
       insert into public.reward_rates (id, rule_id, kind, percent_bps) values ('${RATE}', '${RULE}', 'percent', 1000);
@@ -141,7 +141,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
   afterAll(() => h.teardown());
 
   describe("applications", () => {
-    const apply = `select public.partner_apply('Alex', 'Alex Reviews', 'https://alex.test', 'My newsletter', '2026-12-draft') as id`;
+    const apply = `select public.partner_apply('Alex', 'Alex Reviews', 'https://alex.test', 'My newsletter', '2027-01-partner') as id`;
 
     it("a person with a confirmed email applies once; the team and unconfirmed emails cannot", async () => {
       const mine = await asPerson(APPLICANT, async (q) => {
@@ -159,7 +159,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
 
     it("applicants read only their own application; affiliates.manage reads all", async () => {
       const setup = `insert into public.partner_applications (user_id, email, name, source, terms_version)
-        values ('${APPLICANT}', 'alex@alex.test', 'Alex', 'portal', '2026-12-draft');`;
+        values ('${APPLICANT}', 'alex@alex.test', 'Alex', 'portal', '2027-01-partner');`;
       const read = (q: AnyQ) => q("select email from public.partner_applications");
       expect(await asPerson(APPLICANT, read, setup)).toHaveLength(1);
       expect(await asPerson(P2, read, setup)).toEqual([]);
@@ -170,7 +170,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
     });
 
     it("the website's form goes through the server only", async () => {
-      const site = `select public.partner_apply_public('Kim@Kim.test', 'Kim', null, null, null, '2026-12-draft') as id`;
+      const site = `select public.partner_apply_public('Kim@Kim.test', 'Kim', null, null, null, '2027-01-partner') as id`;
       expect(await as("anon", "aal1", (q) => fails(q(site)))).toMatch(/permission denied/);
       expect(await as("ownerA", "aal1", (q) => fails(q(site)))).toMatch(/permission denied/);
       const rows = await as("server", "aal1", async (q) => {
@@ -183,7 +183,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
 
   describe("reviewing applications", () => {
     const setup = `insert into public.partner_applications (id, user_id, email, name, brand_name, source, terms_version)
-      values ('${id(30)}', '${APPLICANT}', 'alex@alex.test', 'Alex', 'Alex Reviews!', 'portal', '2026-12-draft');`;
+      values ('${id(30)}', '${APPLICANT}', 'alex@alex.test', 'Alex', 'Alex Reviews!', 'portal', '2027-01-partner');`;
     const approve = `select public.partner_review_application('${id(30)}', 'approve') as r`;
 
     it("affiliates.manage approves: a partner on cash with a code from the brand", async () => {
@@ -212,7 +212,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
 
     it("a partner approved by email is linked at its first sign-in with that confirmed email", async () => {
       const r = await as("server", "aal1", async (q) => {
-        const [{ id: app }] = await q(`select public.partner_apply_public('later@later.test', 'Lee', 'Lee Co', null, null, '2026-12-draft') as id`);
+        const [{ id: app }] = await q(`select public.partner_apply_public('later@later.test', 'Lee', 'Lee Co', null, null, '2027-01-partner') as id`);
         await become(q, U.admin, "aal2");
         const [{ r: answer }] = await q(`select public.partner_review_application($1, 'approve') as r`, [app]);
         await q("reset role");
@@ -223,7 +223,7 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
         return { answer, linked, program };
       });
       expect(r.linked).toBe(r.answer.referrer_id);
-      expect(r.program).toMatchObject({ referrer_id: r.answer.referrer_id, code: "lee-co", reward_form: "cash", w9_on_file: false });
+      expect(r.program).toMatchObject({ referrer_id: r.answer.referrer_id, code: "lee-co", accepted: true, us_person: null, w9_on_file: false });
     });
 
     it("affiliates.manage pauses a partner; nobody else can", async () => {
@@ -280,43 +280,58 @@ describe.skipIf(!ADMIN_URL)("partners and payouts", () => {
   });
 
   describe("credit or cash", () => {
-    const choose = (ref: string, form: string, method = "standard") => `select public.referral_set_payout_choice('${ref}', '${form}', '${method}') as r`;
+    const choose = (form: string, earning = EARN) => `select public.partner_choose_reward('${earning}', '${form}') as r`;
+    const reward = `select status, form, chosen_form, credit_cents from public.reward_earnings where id = '${EARN}'`;
 
-    it("the partner picks instant transfer; another partner cannot change it", async () => {
+    it("cash needs a W-9, for a reward and for the transfer choice", async () => {
+      expect(await asPerson(P1, (q) => fails(q(choose("cash"))))).toMatch(/W-9/);
+      expect(await asPerson(P1, (q) => fails(q("select public.partner_set_payout_method('instant')")))).toMatch(/Not allowed/);
       const r = await asPerson(P1, async (q) => {
-        await q(choose(R1, "cash", "instant"));
-        return q(`select reward_form, payout_method from public.referrers where id = '${R1}'`);
-      });
-      expect(r).toEqual([{ reward_form: "cash", payout_method: "instant" }]);
-      expect(await asPerson(P2, (q) => fails(q(choose(R1, "credit"))))).toMatch(/Not allowed/);
+        await q(choose("cash"));
+        await q("select public.partner_set_payout_method('instant')");
+        return q(`select e.chosen_form, f.payout_method, f.us_person from public.reward_earnings e
+                    join public.referrers f on f.id = e.referrer_id where e.id = '${EARN}'`);
+      }, ready);
+      expect(r).toEqual([{ chosen_form: "cash", payout_method: "instant", us_person: true }]);
+      expect(await asPerson(P2, (q) => fails(q(choose("credit"))))).toMatch(/no longer be changed/);
+      expect(await as("ownerA", "aal1", (q) => fails(q(choose("credit"))))).toMatch(/Not allowed/);
     });
 
-    it("switching to credit turns payable cash into credit with the bonus, in a company for the partner", async () => {
+    it("one reward taken as credit is added with the bonus, in a company for the partner, and is final", async () => {
       const r = await asPerson(P1, async (q) => {
-        const [{ r: answer }] = await q(choose(R1, "credit"));
+        const [{ r: answer }] = await q(choose("credit"));
+        const back = await attempt(q, choose("cash"));
         await q("reset role");
-        const earning = await q(`select status, form, credit_cents from public.reward_earnings where id = '${EARN}'`);
+        const earning = await q(reward);
         const credit = await q(`select c.amount_cents, o.status, m.role from public.credits c
           join public.organizations o on o.id = c.org_id join public.org_members m on m.org_id = o.id and m.user_id = '${P1}'`);
-        return { answer, earning, credit };
-      });
-      expect(r.answer).toEqual({ converted: 1 });
-      expect(r.earning).toEqual([{ status: "paid", form: "credit", credit_cents: 6600 }]);
+        return { answer, back, earning, credit };
+      }, ready);
+      expect(r.answer).toBe("credited");
+      expect(r.back).toMatch(/no longer be changed/);
+      expect(r.earning).toEqual([{ status: "paid", form: "credit", chosen_form: "credit", credit_cents: 6600 }]);
       expect(r.credit).toEqual([{ amount_cents: 6600, status: "lead", role: "owner" }]);
     });
 
-    it("for a client company only the Owner chooses (referrals.payout_choice)", async () => {
-      const setup = `select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true);
-        select public.referral_my_program('${ORG.A}');`;
-      const ref = `(select id from public.referrers where org_id = '${ORG.A}')`;
-      const sql = `select public.referral_set_payout_choice(${ref}, 'cash', 'standard')`;
-      expect(await as("memberA", "aal1", (q) => fails(q(sql)), setup)).toMatch(/Not allowed/);
-      expect(await as("ownerB", "aal1", (q) => fails(q(sql)), setup)).toMatch(/Not allowed/);
-      expect(await as("ownerA", "aal1", async (q) => {
-        await q(sql);
-        return q(`select reward_form from public.referrers where org_id = '${ORG.A}'`);
-      }, setup)).toEqual([{ reward_form: "cash" }]);
-      expect(await as("memberA", "aal1", (q) => q(`select public.referral_can_manage(${ref}) as ok`), setup)).toEqual([{ ok: false }]);
+    it("a partner who is not a U.S. person gets credit only", async () => {
+      const r = await asPerson(P1, async (q) => {
+        const [{ n }] = await q("select public.partner_not_us_person() as n");
+        return { n, earning: await q(reward), cash: await attempt(q, choose("cash")) };
+      });
+      expect(r.n).toBe(1);
+      expect(r.earning[0]).toMatchObject({ status: "paid", form: "credit" });
+      expect(await asPerson(P1, (q) => fails(q("select public.partner_not_us_person()")), ready)).toMatch(/W-9 is on file/);
+    });
+
+    it("customers have no cash at all: no W-9, no payout", async () => {
+      const client = id(40);
+      const setup = `insert into public.referrers (id, type, org_id) values ('${client}', 'client', '${ORG.A}');`;
+      expect(await as("ownerA", "aal1", (q) => fails(q(saveW9(client))), setup)).toMatch(/credit only/);
+      expect(await as("server", "aal1", async (q) => {
+        await q("reset role");
+        return fails(q(`insert into public.payouts (referrer_id, run_month, amount_cents, fee_cents, net_cents, method)
+          values ('${client}', '${MONTH}', 6000, 0, 6000, 'standard')`));
+      }, setup)).toMatch(/only to U.S. partners/);
     });
   });
 

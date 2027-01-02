@@ -214,7 +214,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "payments.stripe_dispute_id", "payments.stripe_event_id",
         "subscriptions.stripe_subscription_id", "subscriptions.stripe_price_id", "subscriptions.status",
         "payment_methods.stripe_payment_method_id", "payment_methods.type", "payment_methods.brand",
-        "credits.kind", "credits.currency", "credits.status",
+        "credits.kind", "credits.currency", "credits.status", "credits.notice_cause",
         // 20261212101000 quotes and agreements: fixed lists, keys, template titles and fingerprints
         "offers.contract_template_key", "contract_templates.key", "contract_templates.title",
         "contract_templates.status", "quotes.status", "quotes.source", "quotes.currency",
@@ -257,7 +257,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         "referrers.type", "referrers.status", "referrers.reward_form", "referral_codes.code",
         "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
         "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
-        "reward_earnings.status", "reward_earnings.form", "reward_earnings.reversal_reason",
+        "reward_earnings.status", "reward_earnings.form", "reward_earnings.chosen_form", "reward_earnings.reversal_reason",
         // 20261213102000 AI results: fixed lists, a split test's side, an md5 fingerprint and a
         // practice set's name (the team's own label). The practice messages are redacted.
         "ai_experiments.job", "ai_experiments.outcome", "ai_experiments.status", "ai_conversations.arm",
