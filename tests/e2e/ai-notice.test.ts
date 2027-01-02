@@ -154,7 +154,7 @@ describe.skipIf(!SUPABASE_URL)("the AI notice and the chat clean-up, end to end 
     await page.getByLabel("Write a message").waitFor();
     expect(await notice.count()).toBe(0);
     await page.getByTestId("ai-label").getByText("AI assistant. Chat is saved.").waitFor();
-    expect(await agreements()).toEqual([{ who: ids.owner, version: "2027-01-02-es" }]);
+    expect(await agreements()).toEqual([{ who: ids.owner, version: "2027-01-03-es" }]);
     await shot(page, "ai-notice-messages-agreed");
     await page.context().close();
   }, 60_000);
