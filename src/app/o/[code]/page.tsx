@@ -19,7 +19,7 @@ import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
 import { PaySection } from "./pay-section";
 import { ScrollTop } from "./scroll-top";
-import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
+import { factsOf, loadPayView, orderBankNote } from "@/lib/agreements/proposal-server";
 import { LegalText } from "@/components/agreements/legal-text";
 import { CONTACT_EMAIL } from "@/lib/email/templates/layout";
 import {
@@ -90,7 +90,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
       )}
       {pay && (
         <Card title={t("pay.title")}>
-          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} />
+          <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={await orderBankNote(q)} />
         </Card>
       )}
       {text(t("purpose"), q.purpose)}

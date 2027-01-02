@@ -55,3 +55,35 @@ When no note says they can order or pay online, the free Clarity Call is the nex
      order by version desc
      limit 1) newest
  where changed <> body;
+
+-- The note on the deal says the new name too. Nothing else in it changed.
+CREATE OR REPLACE FUNCTION private.booking_on_deal(p_org uuid, p_starts timestamp with time zone, p_host uuid, p_type text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_deal     uuid := private.capture_deal_for(p_org);
+  v_stage    uuid;
+  v_new_lead uuid;
+  v_when     text := to_char(p_starts at time zone 'UTC', 'YYYY-MM-DD HH24:MI') || ' UTC';
+begin
+  select id into v_stage from public.pipeline_stages where key = 'session_booked';
+  select id into v_new_lead from public.pipeline_stages where key = 'new_lead';
+  if v_deal is null or not exists (select 1 from public.deals d join public.pipeline_stages s
+                                    on s.id = d.stage_id where d.id = v_deal and s.outcome = 'open') then
+    insert into public.deals (org_id, stage_id, kind, title, source, owner_id)
+    values (p_org, coalesce(v_stage, v_new_lead), 'lead',
+            (select left(o.name, 200) from public.organizations o where o.id = p_org), 'site_chat', p_host)
+    returning id into v_deal;
+  elsif v_stage is not null then
+    update public.deals set stage_id = v_stage where id = v_deal and stage_id = v_new_lead;
+  end if;
+  insert into public.crm_activities (deal_id, org_id, kind, body)
+  values (v_deal, p_org, 'note', case p_type
+    when 'plan_review' then 'Free Clarity Call booked for ' || v_when || '.'
+    else case p_type when 'clarity_onsite' then 'Onsite' else 'Remote' end || ' Strategy Session picked in the website chat for '
+         || v_when || '. The time is held while they pay, and confirms itself once they have.' end);
+end;
+$function$;

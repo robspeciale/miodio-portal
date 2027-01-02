@@ -241,8 +241,7 @@ begin
   -- The lines, at today's catalog prices, in catalog order.
   select jsonb_agg(jsonb_build_object('offer', o.key, 'name', o.name, 'quantity', l.quantity,
                                       'unit_cents', public.offer_current_price_cents(o)) order by o.sort_order),
-         count(*), coalesce(bool_or(l.quantity not between 1 and o.order_max or o.offer_type <> 'service'
-                                    or o.contract_template_key is null), false),
+         count(*), coalesce(bool_or(l.quantity not between 1 and o.order_max or o.offer_type <> 'service'), false),
          coalesce(sum(l.quantity::bigint * public.offer_current_price_cents(o)), 0)
     into v_lines, v_found, v_bad, v_total
     from jsonb_to_recordset(p_order -> 'lines') as l (offer text, quantity integer)
@@ -320,12 +319,12 @@ begin
     end loop;
 
     if v_fresh then
-      insert into public.quotes (id, org_id, status, source, title, deposit_percent, contract_template_key, valid_until,
+      -- They sign the proposal papers (Proposal, NDA and Terms) on the one-link
+      -- page, so no contract template is chosen here.
+      insert into public.quotes (id, org_id, status, source, title, deposit_percent, valid_until,
                                  purpose, deliverables, timeline, signer_name, signer_email, signer_title,
                                  client_legal_name, client_entity, client_address)
       values (p_quote, v_org, 'draft', 'buy_online', left(p_order ->> 'title', 200), 50,
-              case when exists (select 1 from jsonb_array_elements(v_lines) x where x ->> 'offer' not like 'mcc%')
-                   then 'services_general' else 'mcc_standard' end,
               current_date + 30, p_words ->> 'purpose', p_words ->> 'deliverables', p_words ->> 'timeline',
               p_buyer ->> 'name', v_email, p_buyer ->> 'title', p_buyer ->> 'company', p_buyer ->> 'entity', p_buyer ->> 'address');
       -- Empty price: the line trigger fills in the catalog price in force.

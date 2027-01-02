@@ -19,6 +19,8 @@ import type { ProposalFacts } from "./proposal-docs";
 import { applyProposalCheckout } from "./proposal-pay";
 import { afterProposalPaid, realAfterPaidDeps } from "./proposal-paid";
 import { getStripe, isBillingConfigured } from "@/lib/billing/config";
+import { orderPaymentMoved } from "@/lib/orders/after";
+import { readOrderSettings } from "@/lib/orders/settings";
 
 export type ProposalPage =
   | { state: "unavailable" }
@@ -138,7 +140,8 @@ export async function loadPayView(code: string, returnedSession?: string): Promi
   if (configured && returnedSession && /^cs_[A-Za-z0-9_]{1,200}$/.test(returnedSession)) {
     try {
       const session = await getStripe().checkout.sessions.retrieve(returnedSession, { expand: ["payment_intent"] });
-      await applyProposalCheckout(db, session, undefined, (id) => afterProposalPaid(realAfterPaidDeps(db), id));
+      await applyProposalCheckout(db, session, undefined, (id) => afterProposalPaid(realAfterPaidDeps(db), id),
+        (move) => orderPaymentMoved(db, move));
     } catch {
       // Stripe is slow or the id is not ours: the webhook will record it.
     }
@@ -147,4 +150,12 @@ export async function loadPayView(code: string, returnedSession?: string): Promi
   const row = (data as { payable: PayOption[]; payments: PayRecord[]; remaining_cents: number }[] | null)?.[0];
   if (!row) return null;
   return { configured, options: row.payable, payments: row.payments, remaining: Number(row.remaining_cents ?? 0) };
+}
+
+// The words next to "pay by bank" on an online order (Team settings > Online
+// orders). Null for a proposal the team made.
+export async function orderBankNote(quote: Quote): Promise<string | null> {
+  if (quote.source !== "buy_online") return null;
+  const { data } = await createAdminClient().from("settings").select("value").eq("key", "orders").maybeSingle();
+  return readOrderSettings(data?.value).bankNote;
 }

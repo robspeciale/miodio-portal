@@ -8,6 +8,8 @@ export const OK_KEYS = [
   "voided", "contractRebuilt", "finished", "templateCreated", "templateSaved", "templateActivated", "templateDeleted", "issued", "countersignAdopted", "proposalEmailed", "paymentRequested",
   // MCC bots (src/lib/bots/actions.ts).
   "botsAdded", "botSaved", "botApproved", "botRemoved", "botMoved", "standardBotAdded", "standardBotSaved", "standardBotRemoved", "botsSuggested", "botsSuggestedChat", "noNewBots",
+  // Online orders (src/lib/orders/actions.ts).
+  "orderSettingsSaved",
 ] as const;
 export const ERROR_KEYS = [
   "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",

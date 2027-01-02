@@ -15,6 +15,7 @@ import { isCallUid } from "@/lib/calendar/store";
 import { rewardsAfterDispute, rewardsAfterRefund, rewardsForPaidInvoice } from "@/lib/referrals/earn";
 import { supabaseReferralStore } from "@/lib/referrals/store";
 import { applyProposalCheckout } from "@/lib/agreements/proposal-pay";
+import { orderPaymentMoved } from "@/lib/orders/after";
 import { afterProposalPaid, realAfterPaidDeps } from "@/lib/agreements/proposal-paid";
 
 // What the webhook tells the referral program (src/lib/referrals/earn.ts).
@@ -80,7 +81,7 @@ export function billingDeps(): BillingDeps {
     proposals: {
       checkout: (session, event) => {
         const after = realAfterPaidDeps(db);
-        return applyProposalCheckout(db, session, event, (id) => afterProposalPaid(after, id));
+        return applyProposalCheckout(db, session, event, (id) => afterProposalPaid(after, id), (move) => orderPaymentMoved(db, move));
       },
     },
   };

@@ -282,6 +282,9 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // English source, keys, fixed lists, language codes and SHA-256 hashes of English text.
         "ui_translations.language", "ui_translations.key", "ui_translations.text", "ui_translations.source_text",
         "ui_translations.source_hash", "ui_translations.status", "help_articles.source_hash",
+        // 20270102120000 orders: fixed lists, catalog names with prices, and our own words next
+        // to the checkbox. (The buyer, their address and what they typed are redacted.)
+        "offers.order_group", "orders.channel", "orders.kind", "orders.lines", "orders.reasons", "orders.waiver_text",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

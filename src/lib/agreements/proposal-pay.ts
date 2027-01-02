@@ -156,6 +156,8 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
 export async function applyProposalCheckout(
   db: SupabaseClient, session: Stripe.Checkout.Session, event?: string,
   afterPaid?: (checkoutSessionId: string) => Promise<unknown>,
+  // The payment moved on for the first time (src/lib/orders/after.ts).
+  moved?: (move: { status: string; quoteId: string; checkoutId: string }) => Promise<unknown>,
 ): Promise<string | null> {
   if (session.metadata?.kind !== PROPOSAL_PAYMENT_KIND) return null;
   const status = checkoutStatusOf(session, event);
@@ -166,5 +168,6 @@ export async function applyProposalCheckout(
   });
   if (error) throw new Error(`proposal_pay_update: ${error.code ?? "failed"}`);
   if (status === "paid" && afterPaid) await afterPaid(session.id);
+  if (typeof data === "string" && moved) await moved({ status, quoteId: data, checkoutId: session.id });
   return (data as string | null) ?? null;
 }

@@ -161,13 +161,13 @@ describe.skipIf(!ADMIN_URL)("new work requests", () => {
       expect((await as("manager1", "aal2", (q) => q("select id from public.quotes"), setup)).length).toBe(1);
     });
 
-    it("custom software sets a 40% deposit; a hand-made draft is a plain draft", async () => {
+    it("custom software sets a 50% deposit; a hand-made draft is a plain draft", async () => {
       const row = await as("server", "aal1", async (q) => {
         const [{ q: quote }] = await q(draft(R_B, U.admin, { source: "staff", title: "Dashboard", scope: "", items: [{ offer: "custom_software" }] }));
         const [qr] = await q(`select status, source, deposit_percent, scope from public.quotes where id = '${quote}'`);
         return qr;
       });
-      expect(row).toEqual({ status: "draft", source: "staff", deposit_percent: 40, scope: null });
+      expect(row).toEqual({ status: "draft", source: "staff", deposit_percent: 50, scope: null });
     });
 
     it("refused: another company's manager, no quotes.draft, a price, a bad offer, a second draft, an unsent request", async () => {

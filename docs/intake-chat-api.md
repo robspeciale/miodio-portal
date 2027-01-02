@@ -77,7 +77,7 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
 - `plan`: present when the visitor liked the recommendation. Show it under the reply as a card called **Your plan** (never "proposal" or "quote"): each service with its `does` lines, its price only when `listedPriceCents` is there, then a note that someone on the team verifies everything before anything gets set up, with the `verify` lines (may be empty). A later `plan` replaces it.
 - `soFar`: present when this reply changed the live card beside the chat: `{ "business": "Plumbing company, 6 people", "leak": "Missed calls while on a job", "fibers": [{ "name": "…", "why": "…" }] }`. It is always the whole card, so replace the old one. `business` and `leak` are `null` until known, and `fibers` may be empty. It never holds a price. Take the card away once there is a recommendation.
 - `offerBooking` and `bookingTimes`: present when this reply offers the **free 30-minute Clarity Call**. `bookingTimes` are the team's real open times (ISO, UTC, soonest first, at most 18). Show them in the visitor's own time zone with a name and an email field, and keep them on screen until one is booked (see "Booking the Clarity Call"). An **empty** list means the calendar is full or can't be reached: show the name and email form instead (see "Leaving a name and email"). The AI is told which of the two is on screen, so its words match.
-- `checkout`: comes with `offerBooking` when the visitor can pay online (Stripe is set up). Show its two ways to go on as the main choices, and the free Clarity Call (`bookingTimes`) as a small third link. Without `checkout`, show only the free Clarity Call.
+- `checkout`: comes with `offerBooking` when the visitor can pay online (Stripe is set up). The free Clarity Call (`bookingTimes`) is always the main button. Under it, show a small "Skip the call and buy now" link that opens `order` (see "Ordering"). Without `checkout`, show only the free Clarity Call.
 
   ```json
   "checkout": {
@@ -91,6 +91,19 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
     }
   }
   ```
+
+  `checkout.order` is the order the AI put together, added up by the portal from the price list (`null`: nothing to order yet). Amounts are in cents:
+
+  ```json
+  "order": {
+    "lines": [{ "offer": "fiber_standard", "name": "AI Fiber, Standard", "quantity": 1, "unitCents": 200000, "totalCents": 200000 }],
+    "totalCents": 200000, "depositCents": 100000, "unlisted": [], "needsPrice": [],
+    "delivery": ["Your order: building takes time, so …"], "steps": ["Planning: …", "Building", "Testing", "Walkthrough: …"],
+    "waiver": "MioDio offered me a free Clarity Call and …", "bankNote": "Lowest price. Bank payments take …"
+  }
+  ```
+
+  A later `order` replaces it. When `needsPrice` holds lines, the customer can't pay yet: show why, and a button that sends the order to the team.
 
   `buy` is empty when nothing on the plan has a listed price (AI Fibers, Custom Software): the Strategy Session is then the only paid way. An empty list in `times` means there are no open times. See "Booking a Strategy Session" and "Buying a service".
 - Long chats: after 25 visitor messages the portal stops asking the AI and answers every message with one fixed closing line, with `offerBooking: true` unless a review is already booked. It is still `mode: "ai"`, so nothing special is needed.
@@ -212,7 +225,35 @@ POST https://app.miodiollc.com/api/intake/session
 | `booked` | This chat already has a paid session, at `startsAt`. |
 | `taken`, `unsure`, `unavailable` | Nothing is held and nothing was charged. Show `reply` and the new `times` (`{ remote, onsite }`). |
 
+## Ordering
+
+```
+POST https://app.miodiollc.com/api/intake/order
+```
+
+```json
+{
+  "intakeSessionId": "uuid", "totalCents": 200000, "waiver": "<order.waiver, exactly as shown, only when the box is ticked>",
+  "name": "Ana Diaz", "email": "ana@example.com", "title": "Owner", "company": "Diaz Plumbing LLC", "entity": "Florida LLC",
+  "address": "1 Main St, Tampa, FL 33601", "turnstileToken": "<from the widget>"
+}
+```
+
+The items are never sent: the portal reads the newest order from the chat it saved. `totalCents` and `waiver` say what the visitor saw. When `needsPrice` holds lines, leave out `waiver`, `title`, `company`, `entity` and `address`. Always show `reply`.
+
+| `status` | Meaning |
+| --- | --- |
+| `sign` | Send the visitor to `url`, where they get a code by email, sign, and choose 50% or 100%, by bank or card. The order, the words next to the box and the time are saved as proof. |
+| `needs_price` | The team has the order and will email a price. |
+| `changed` | The price or the words changed, or the box was not ticked. Nothing was ordered: show the new `order`. |
+| `details` | A field is missing. |
+| `unavailable` | Nothing was ordered or charged. |
+
+The errors are the same as for the chat, except that the body may be at most 8 KB and the limit is 20 tries an hour from one IP address.
+
 ## Buying a service
+
+The older way to buy one Command Center. The website stops using it once it shows `order`.
 
 ```
 POST https://app.miodiollc.com/api/intake/buy

@@ -62,7 +62,7 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
       const r = await place(q);
       return {
         r,
-        quote: await one(q, `select status, total_cents::int as total, deposit_percent, timeline, contract_template_key as template, allow_pay_in_full,
+        quote: await one(q, `select status, total_cents::int as total, deposit_percent, timeline, allow_pay_in_full,
                                     countersignature_id is not null as signed from public.quotes where id = $1`, [QUOTE]),
         items: await q("select o.key, i.quantity from public.quote_items i join public.offers o on o.id = i.offer_id where i.quote_id = $1 order by i.position", [QUOTE]),
         proof: await one(q, "select lines, total_cents::int as total, waiver_text, agreed_at is not null as agreed, buyer_email, ip, channel from public.orders"),
@@ -70,7 +70,7 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
       };
     }, chat + signature);
     expect(out.r).toMatchObject({ status: "placed", quote_id: QUOTE, total_cents: 275000, fresh: true });
-    expect(out.quote).toEqual({ status: "sent", total: 275000, deposit_percent: 50, timeline: "Soon", template: "services_general", allow_pay_in_full: true, signed: true });
+    expect(out.quote).toEqual({ status: "sent", total: 275000, deposit_percent: 50, timeline: "Soon", allow_pay_in_full: true, signed: true });
     expect(out.items).toEqual([{ key: "fiber_standard", quantity: 1 }, { key: "fiber_extra_app", quantity: 2 }]);
     expect(out.proof).toEqual({ total: 275000, waiver_text: WAIVER, agreed: true, buyer_email: "new.person@example.test", ip: "1.2.3.4", channel: "website",
       lines: [{ offer: "fiber_standard", name: "AI Fiber, Standard", quantity: 1, unit_cents: 200000 }, { offer: "fiber_extra_app", name: "Extra app on a Fiber", quantity: 2, unit_cents: 37500 }] });

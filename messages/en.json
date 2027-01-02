@@ -2071,7 +2071,8 @@
         "standardBotRemoved": "Standard bot deleted. Proposals that already have it keep their copy.",
         "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it.",
         "botsSuggestedChat": "The AI suggested bots from the website chat. Check each one, then approve or remove it.",
-        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are."
+        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are.",
+        "orderSettingsSaved": "Online order settings saved. They count from the next order."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -4535,7 +4536,7 @@
         "card": "card"
       },
       "hint": {
-        "ach": "No fee. Takes about 4 business days to clear.",
+        "ach": "Lowest price, with no fee. Takes up to 4 business days to clear.",
         "card": "Includes the card processing fee. Clears right away."
       },
       "continue": "Continue to payment",
@@ -4557,7 +4558,13 @@
         "notOpen": "That payment isn't open any more. Please reload the page.",
         "tooMany": "Too many tries. Please wait a while and try again.",
         "failed": "We couldn't open the payment page just now. Please try again."
-      }
+      },
+      "orderPart": {
+        "deposit": "Pay {percent}% now and {rest}% on delivery",
+        "full": "Pay 100% now",
+        "balance": "The rest, due on delivery"
+      },
+      "orderClearing": "Your bank payment is on its way. Bank payments take up to 4 business days to clear. We'll email you as soon as yours does, and start the work you've ordered then."
     },
     "paidEmail": {
       "subject": "Payment received for MioDio proposal {label}",
@@ -4714,6 +4721,17 @@
         "phone": "Phone (optional)",
         "send": "Have someone reach out"
       }
+    },
+    "orders": {
+      "title": "Online orders",
+      "intro": "What customers read when they order without a call, and how long you need. Change the days or add a note in a busy period. Orders already placed keep the words the customer agreed to.",
+      "starterDays": "Command Center Starter: business days",
+      "fullDays": "Command Center Full: business days",
+      "limit": "Largest order without your OK (USD)",
+      "busyNote": "Extra line for busy periods (empty: none)",
+      "waiver": "Words next to the checkbox",
+      "bankNote": "Words next to \"pay by bank\"",
+      "save": "Save"
     }
   },
   "book": {
@@ -4910,6 +4928,43 @@
       "needsPrice": {
         "title": "An order needs a price from you",
         "body": "A customer put together an order that isn't fully on the price list. Open it and send them a price."
+      }
+    },
+    "nav": "Orders",
+    "team": {
+      "eyebrow": "Clients",
+      "title": "Orders",
+      "summary": "{count, plural, =0 {Every order is checked.} one {# order to check.} other {# orders to check.}}",
+      "none": "No orders yet.",
+      "checked": "Checked",
+      "toCheck": "Check this order",
+      "needsPrice": "Needs a price from you",
+      "from": {
+        "website": "Ordered on the website by {name} ({email}), {date}",
+        "portal": "Ordered in the portal by {name} ({email}), {date}"
+      },
+      "noPrice": "Not on the list",
+      "total": "Total",
+      "agreed": "They ticked the box on {date}",
+      "markChecked": "Mark as checked",
+      "agreement": "Agreement {label}, {status}",
+      "signed": "signed",
+      "notSigned": "not signed yet",
+      "company": "Open the company",
+      "reasons": {
+        "unlisted": "Part of it isn't on the price list.",
+        "over_total": "It's over the largest order allowed online.",
+        "over_limit": "It's over a limit in the price list.",
+        "protected_data": "It involves protected data, such as medical records or card numbers.",
+        "store_app": "They want an app in the Apple or Google store.",
+        "replaces_system": "It replaces an existing system or moves a lot of data.",
+        "no_official_connection": "One of the apps may have no official way to connect.",
+        "rush_or_discount": "They asked for a rush date or a special price.",
+        "two_sizes": "They picked more than one size of the Command Center.",
+        "needs_small_app": "Parts of an app were ordered without the app.",
+        "needs_fiber": "An extra app was ordered without a Fiber.",
+        "needs_starter": "The upgrade was ordered, but we have no Starter on record for them.",
+        "needs_earlier_build": "A small change was ordered, but we have no earlier build on record for them."
       }
     }
   }

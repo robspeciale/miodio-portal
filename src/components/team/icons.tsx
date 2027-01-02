@@ -23,6 +23,10 @@ export const ClientsIcon = () => (
 export const AuditIcon = () => (
   <Icon><path d="M6 3h9l3 3v15H6z" /><path d="M9 9h6M9 13h6M9 17h4" /></Icon>
 );
+// A shopping bag: orders.
+export const OrdersIcon = () => (
+  <Icon><path d="M5 8h14l1 12H4z" /><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4" /></Icon>
+);
 export const ViewAsIcon = () => (
   <Icon><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" /><circle cx="12" cy="12" r="3" /></Icon>
 );
