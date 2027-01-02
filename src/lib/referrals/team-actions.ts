@@ -94,7 +94,8 @@ export async function resolveHoldAction(_prev: TeamReferralResult | null, form: 
 //   target        client_default | partner_default | referrers
 //   referrer      the ticked people (several); "all" ticks everyone
 //   custom        keep | replace (people who already have custom rates)
-//   move          "on": existing referrals move to the new rule
+// A change is for NEW referrals only: the terms promise that each referral
+// keeps the amount that was in effect when it was made.
 export async function rewardChangeAction(_prev: TeamReferralResult | null, form: FormData): Promise<TeamReferralResult> {
   const db = await staff();
   if (!db) return { ok: false, error: "notAllowed" };
@@ -111,7 +112,7 @@ export async function rewardChangeAction(_prev: TeamReferralResult | null, form:
   const apply = form.get("intent") === "apply";
   const { data, error } = await db.rpc("reward_change", {
     p_target: target, p_referrers: referrers, p_rule: rule, p_keep_custom: form.get("custom") !== "replace",
-    p_move_existing: form.get("move") === "on", p_apply: apply,
+    p_move_existing: false, p_apply: apply,
   });
   if (error) return fromDb(error.code);
   if (apply) refresh();

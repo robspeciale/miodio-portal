@@ -3,8 +3,7 @@
 // what they get (migration 20261213105000_partners_payouts.sql).
 //   Partner (/partner): their program, application, referrals (first name,
 //     city, what they bought), rewards, payouts and cash balance.
-//   Client (/refer) and partner: the money facts of a referrer (credit or
-//     cash, transfer speed, bank account state, W-9).
+//   Their money facts: transfer speed, bank account state, W-9.
 //   Team (/team/affiliates/partners and /payouts): applications, partners,
 //     runs, payouts and what is behind each, the program and 1099 reports.
 import "server-only";
@@ -26,8 +25,11 @@ function rows<T>(r: { data: unknown; error: { code?: string } | null }, what: st
 // ---------------------------------------------------------------------
 export type PartnerProgram = {
   referrer_id: string; status: "active" | "paused" | "removed"; brand_name: string | null; code: string | null; clicks: number;
-  reward_form: "credit" | "cash"; payout_method: "standard" | "instant"; recipient_status: "none" | "pending" | "ready";
+  payout_method: "standard" | "instant"; recipient_status: "none" | "pending" | "ready";
   terms_version: string | null; w9_on_file: boolean; tin_last4: string | null;
+  accepted: boolean;          // accepted the current terms
+  running: boolean;           // the program has not ended
+  us_person: boolean | null;  // false: credit only; null: not said yet
 };
 
 // The partner's program. A partner approved by email is linked to this
@@ -48,23 +50,26 @@ export async function myLatestApplication(): Promise<Application | null> {
 
 export type PartnerReferral = {
   id: string; first_name: string | null; city: string | null; status: "registered" | "review" | "joined" | "client" | "ended";
-  joined_at: string; reserved_until: string | null; bought: string[]; earned_cents: number; pending_cents: number;
+  joined_at: string; reserved_until: string | null; bought: string[];
+  on_hold_cents: number; payable_cents: number; paid_cents: number;   // their rewards, by state
 };
 export async function listPartnerReferrals(): Promise<PartnerReferral[]> {
-  return rows<PartnerReferral>(await (await db()).rpc("partner_my_referrals"), "referrals")
-    .map((r) => ({ ...r, bought: r.bought ?? [], earned_cents: Number(r.earned_cents), pending_cents: Number(r.pending_cents) }));
+  return rows<PartnerReferral>(await (await db()).rpc("partner_my_referrals"), "referrals").map((r) => ({
+    ...r, bought: r.bought ?? [], on_hold_cents: Number(r.on_hold_cents), payable_cents: Number(r.payable_cents), paid_cents: Number(r.paid_cents),
+  }));
 }
 
 export type PartnerReward = {
   id: string; first_name: string | null; offer_name: string | null; amount_cents: number; credit_cents: number | null;
   status: "pending" | "payable" | "paid" | "reversed"; form: "credit" | "cash" | null; payable_at: string; created_at: string;
+  chosen_form: "credit" | "cash" | null; can_choose: boolean;
 };
 export async function listPartnerRewards(): Promise<PartnerReward[]> {
   return rows<PartnerReward>(await (await db()).rpc("partner_my_rewards"), "rewards");
 }
 
 // ---------------------------------------------------------------------
-// Any referrer's money facts (partner, or a client company)
+// A partner's money facts (clients are paid in credit only)
 // ---------------------------------------------------------------------
 export type PayoutRow = {
   id: string; referrer_id: string; run_month: string; amount_cents: number; fee_cents: number; net_cents: number;
@@ -74,8 +79,6 @@ export type PayoutRow = {
 const PAYOUT_COLS = "id, referrer_id, run_month, amount_cents, fee_cents, net_cents, method, status, approval_reasons, hold_reason, created_at, sent_at, paid_at";
 
 export type ReferrerMoney = {
-  canManage: boolean;            // this person makes the money choices (partner; client Owner)
-  rewardForm: "credit" | "cash";
   method: "standard" | "instant";
   recipient: "none" | "pending" | "ready";
   w9: { on_file: boolean; tin_last4: string | null };
@@ -87,15 +90,14 @@ export type ReferrerMoney = {
 
 export async function getReferrerMoney(referrerId: string): Promise<ReferrerMoney | null> {
   const supabase = await db();
-  const [ref, can, earnings, payouts, forms, rules] = await Promise.all([
-    supabase.from("referrers").select("reward_form, payout_method, recipient_status").eq("id", referrerId).maybeSingle(),
-    supabase.rpc("referral_can_manage", { p_referrer: referrerId }),
+  const [ref, earnings, payouts, forms, rules] = await Promise.all([
+    supabase.from("referrers").select("payout_method, recipient_status").eq("id", referrerId).maybeSingle(),
     supabase.from("reward_earnings").select("amount_cents, status, form, payout_id").eq("referrer_id", referrerId).in("status", ["pending", "payable"]),
     supabase.from("payouts").select(PAYOUT_COLS).eq("referrer_id", referrerId).order("created_at", { ascending: false }).limit(24),
     supabase.from("referrer_tax_forms").select("tin_last4").eq("referrer_id", referrerId).eq("status", "active").limit(1),
     supabase.from("reward_rules").select("scope, referrer_id, credit_bonus_percent").is("retired_at", null),
   ]);
-  const r = ref.data as { reward_form: "credit" | "cash"; payout_method: "standard" | "instant"; recipient_status: ReferrerMoney["recipient"] } | null;
+  const r = ref.data as { payout_method: "standard" | "instant"; recipient_status: ReferrerMoney["recipient"] } | null;
   if (!r) return null;
   const e = rows<{ amount_cents: number; status: string; form: string | null; payout_id: string | null }>(earnings, "earnings");
   const form = rows<{ tin_last4: string }>(forms, "tax form")[0];
@@ -103,7 +105,7 @@ export async function getReferrerMoney(referrerId: string): Promise<ReferrerMone
   // Their own rule if they have one, else the default they can read.
   const rule = live.find((x) => x.referrer_id === referrerId) ?? live.find((x) => x.scope !== "referrer");
   return {
-    canManage: can.data === true, rewardForm: r.reward_form, method: r.payout_method, recipient: r.recipient_status,
+    method: r.payout_method, recipient: r.recipient_status,
     w9: { on_file: !!form, tin_last4: form?.tin_last4 ?? null },
     payableCents: e.filter((x) => x.status === "payable" && x.form === "cash" && !x.payout_id).reduce((s, x) => s + x.amount_cents, 0),
     pendingCents: e.filter((x) => x.status === "pending").reduce((s, x) => s + x.amount_cents, 0),

@@ -16,7 +16,7 @@ Content-Type: application/json
   "brand": "Alex Reviews",
   "website": "https://alexreviews.example",
   "promotion": "My newsletter for small agencies (4,000 readers)",
-  "termsVersion": "2026-12-draft",
+  "termsVersion": "2027-01-partner",
   "turnstileToken": "<from the widget>"
 }
 ```
@@ -28,7 +28,7 @@ Content-Type: application/json
 | `brand` | No | Brand or business name, at most 100 characters. Their referral code is made from it. |
 | `website` | No | A full `http://` or `https://` address, at most 300 characters. |
 | `promotion` | No | How they will talk about MioDio, at most 1,000 characters. |
-| `termsVersion` | Yes | The version of the partner terms the form showed, today `2026-12-draft` (`docs/partner-terms.md`). The form must show the terms and a "I accept" box; send the application only when it is ticked. An older version gets `400`. |
+| `termsVersion` | Yes | The version of the partner terms the form showed, today `2027-01-partner` (`docs/partner-terms.md`; the full text is in `src/lib/referrals/terms/partner.ts`, the checkbox wording in `versions.ts` next to it). The form must show the terms and that checkbox, unticked; send the application only when it is ticked. An older version gets `400`. |
 | `turnstileToken` | Yes | A fresh Cloudflare Turnstile token (same widget as the intake chat). |
 
 Any other field gets `400 invalid_request`. The body may be at most 4 KB. No sign-in is needed.

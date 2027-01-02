@@ -1,12 +1,13 @@
 "use server";
 // Server actions for the partner program and cash payouts.
 //
-//   Partner and client (the person who makes the money choices):
+//   Partner (clients are paid in account credit, with nothing to choose):
 //     applyAction           a signed-in person applies to be a partner
-//     partnerRenameAction   the partner renames their code
 //     partnerRegisterAction the partner registers a lead by hand
-//     payoutChoiceAction    credit or cash, standard or instant transfer
-//                           (partner; for a client company: Owner only)
+//     partnerAcceptTermsAction  accepts the current partner terms
+//     chooseRewardAction    cash or credit, for one reward
+//     notUsPersonAction     not a U.S. person: credit only
+//     payoutMethodAction    standard or instant transfer
 //     taxFormAction         signs a W-9 (the tax ID is sealed first)
 //   Team:
 //     reviewApplicationAction  approve / decline (affiliates.manage)
@@ -18,14 +19,13 @@
 // 20261213105000): these actions only turn the answers into error keys
 // whose words are in messages/en.json "partners.errors". Nothing here runs
 // while a superadmin is viewing as a client.
-import { headers } from "next/headers";
 import { refresh } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { isUuid } from "@/lib/billing/queries";
-import { parseCode, parseEmail } from "@/lib/referrals/code";
+import { parseEmail } from "@/lib/referrals/code";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { CLIENT_IP_HEADER, clientIpFrom, signClientIp } from "@/lib/supabase/client-ip";
+import { signedCaller } from "@/lib/supabase/signed-call";
 import { sendEmail } from "@/lib/email/resend";
 import type { RpcClient } from "@/lib/vault/service";
 import { approvedEmail } from "./emails";
@@ -36,7 +36,7 @@ import { sendOnePayout } from "./run";
 
 export type PartnerErrorKey =
   | "notAllowed" | "badInput" | "taken" | "self" | "tooMany" | "notFound" | "reason" | "already"
-  | "confirmEmail" | "terms" | "notConfigured" | "vault" | "generic";
+  | "confirmEmail" | "terms" | "termsChanged" | "needW9" | "rewardLocked" | "notConfigured" | "vault" | "generic";
 export type PartnerResult = { ok: true } | { ok: false; error: PartnerErrorKey };
 
 const fail = (error: PartnerErrorKey): PartnerResult => ({ ok: false, error });
@@ -84,25 +84,15 @@ export async function applyAction(_prev: PartnerResult | null, form: FormData): 
   if (form.get("accept") !== "on") return fail("terms");
   const input = parseApplicationFields((k) => form.get(k));
   if (!input) return fail("badInput");
-  const { error } = await auth.supabase.rpc("partner_apply", {
+  const db = await signedCaller(auth);
+  const { error } = await db.rpc("partner_apply", {
     p_name: input.name, p_brand: input.brand, p_website: input.website, p_promotion: input.promotion,
-    p_terms_version: PARTNER_TERMS_VERSION,
+    p_terms_version: form.get("version"), p_user_agent: db.userAgent,
   });
   if (error?.code === "42501") return fail("confirmEmail");
+  if (error?.code === "22023" && form.get("version") !== PARTNER_TERMS_VERSION) return fail("termsChanged");
   if (error) return fromDb(error.code, "partner apply");
   alertAfter({ type: "partnerApplied" });
-  refresh();
-  return { ok: true };
-}
-
-export async function partnerRenameAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
-  const auth = await person();
-  if (!auth) return fail("notAllowed");
-  const code = parseCode(form.get("code"));
-  if (!code) return fail("badInput");
-  const { data, error } = await auth.supabase.rpc("partner_rename_code", { p_code: code });
-  if (error) return fromDb(error.code, "partner rename");
-  if (data === "taken") return fail("taken");
   refresh();
   return { ok: true };
 }
@@ -125,19 +115,54 @@ export async function partnerRegisterAction(_prev: PartnerResult | null, form: F
   return { ok: true };
 }
 
-// Credit or cash, and the transfer speed. Switching to credit turns any
-// payable cash not yet in a payout into credit (with the credit bonus).
-export async function payoutChoiceAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
+// Accepts the current partner terms (after they changed, or for partners who
+// joined before these terms). Nothing new is earned until this is done.
+export async function partnerAcceptTermsAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
   const auth = await person();
   if (!auth) return fail("notAllowed");
-  const referrer = form.get("referrer");
-  const rewardForm = form.get("reward_form");
-  const method = form.get("method") ?? "standard";
-  if (!isUuid(referrer) || (rewardForm !== "credit" && rewardForm !== "cash") || (method !== "standard" && method !== "instant")) {
-    return fail("badInput");
-  }
-  const { error } = await auth.supabase.rpc("referral_set_payout_choice", { p_referrer: referrer, p_form: rewardForm, p_method: method });
-  if (error) return fromDb(error.code, "payout choice");
+  if (form.get("accept") !== "on") return fail("terms");
+  const db = await signedCaller(auth);
+  // The version comes from the page they read, so a page left open while the
+  // terms changed is refused ("read them again").
+  const { error } = await db.rpc("partner_accept_terms", { p_version: form.get("version"), p_user_agent: db.userAgent });
+  if (error?.code === "22023") return fail("termsChanged");
+  if (error) return fromDb(error.code, "partner terms");
+  refresh();
+  return { ok: true };
+}
+
+// Cash or credit for ONE reward. Credit is final once it is added.
+export async function chooseRewardAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
+  const auth = await person();
+  if (!auth) return fail("notAllowed");
+  const earning = form.get("earning");
+  const choice = form.get("form");
+  if (!isUuid(earning) || (choice !== "credit" && choice !== "cash")) return fail("badInput");
+  const { error } = await auth.supabase.rpc("partner_choose_reward", { p_earning: earning, p_form: choice });
+  if (error?.code === "23514") return fail("needW9");
+  if (error?.code === "P0002") return fail("rewardLocked");
+  if (error) return fromDb(error.code, "reward choice");
+  refresh();
+  return { ok: true };
+}
+
+// "I am not a U.S. person": every reward becomes MioDio credit.
+export async function notUsPersonAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
+  const auth = await person();
+  if (!auth) return fail("notAllowed");
+  if (form.get("confirm") !== "on") return fail("badInput");
+  const { error } = await auth.supabase.rpc("partner_not_us_person");
+  if (error) return fromDb(error.code, "partner not us");
+  refresh();
+  return { ok: true };
+}
+
+// Standard (free) or instant transfer, once a W-9 is on file.
+export async function payoutMethodAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
+  const auth = await person();
+  if (!auth) return fail("notAllowed");
+  const { error } = await auth.supabase.rpc("partner_set_payout_method", { p_method: form.get("method") });
+  if (error) return fromDb(error.code, "payout method");
   refresh();
   return { ok: true };
 }
@@ -147,22 +172,13 @@ export async function payoutChoiceAction(_prev: PartnerResult | null, form: Form
 // last 4 digits, and takes the signer's address from the signed IP header.
 export async function taxFormAction(_prev: PartnerResult | null, form: FormData): Promise<PartnerResult> {
   const auth = await person();
-  const userId = auth?.claims?.sub;
-  if (!auth || typeof userId !== "string") return fail("notAllowed");
+  if (!auth) return fail("notAllowed");
   const referrer = form.get("referrer");
   const input = parseW9((k) => form.get(k));
   if (!isUuid(referrer) || !input) return fail("badInput");
 
-  const requestHeaders = await headers();
-  const ip = clientIpFrom(requestHeaders);
-  const key = process.env.PORTAL_CLIENT_IP_KEY;
   // The person's own client, with the signed client address on the call.
-  const db: RpcClient = {
-    rpc: (fn, args) => {
-      const call = auth.supabase.rpc(fn, args);
-      return ip && key ? call.setHeader(CLIENT_IP_HEADER, signClientIp(ip, userId, key)) : call;
-    },
-  };
+  const db: RpcClient = await signedCaller(auth);
   const result = await saveTaxForm(db, createAdminClient(), referrer, input);
   if (result.ok) refresh();
   return result;

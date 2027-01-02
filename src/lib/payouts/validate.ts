@@ -3,11 +3,11 @@
 // Pure functions (no database, no network): tests/payouts-rules.test.ts.
 // Each answers the cleaned value, or null meaning "refuse it".
 import { isObject, onlyKeys, readEmail, readToken } from "../capture/validate";
+import { PARTNER_TERMS_VERSION } from "../referrals/terms/versions";
 
-// The partner terms version people accept (the words are in
-// messages/en.json "partners.terms"; the draft for the attorney is
-// docs/partner-terms.md). Change it whenever the words change.
-export const PARTNER_TERMS_VERSION = "2026-12-draft";
+// The partner terms version people accept. The words and the version live
+// together in src/lib/referrals/terms.
+export { PARTNER_TERMS_VERSION };
 
 const text = (v: unknown, max: number, required: boolean): string | null | undefined => {
   if (v === undefined || v === null || v === "") return required ? null : undefined;

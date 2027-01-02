@@ -6,6 +6,14 @@ Choices made while building the partner program and cash payouts
 `/team/affiliates/partners`, `/team/affiliates/payouts`). The lead merges
 these rows into `docs/professional-review.md`.
 
+**Changed on January 2, 2027** by the supplied program terms (`docs/partner-terms.md`, migrations `20270102160000` and `20270102161000`). Where a row below differs, this list is right:
+
+- Cash or credit is chosen for each reward, by partners only. Customers earn credit only. Credit never turns back into cash.
+- Credit needs a company of the partner's own in the portal. Without one, the reward waits; no company is made for them.
+- A refund or lost dispute cancels a reward only when it happened during the 30-day hold. Later, a superadmin takes a reward back only for an error, fraud or a breach, with a written reason.
+- A partner who left is still paid the cash they earned.
+- A W-9 is needed before the bank form and the cash choice, not only before the payout.
+
 | Area | Choice made | Reviewer | Status |
 |------|-------------|----------|--------|
 | Partner terms | A DRAFT text (`docs/partner-terms.md`, version `2026-12-draft`) is shown on the application; the applicant must tick "I accept" and the version and time are stored. It has not been reviewed. It includes the owner's two rules: disclose the commission whenever sharing, and no ads on the MioDio name (including misspellings and domains). | Attorney | To review |

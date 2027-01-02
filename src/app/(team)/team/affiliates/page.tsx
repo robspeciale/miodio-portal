@@ -71,13 +71,13 @@ export default async function AffiliatesPage() {
                 return {
                   key: p.referrer_id,
                   // Sort values: name, type, custom first, form, then the numbers.
-                  sort: [p.name ?? null, type, p.custom ? 0 : 1, p.reward_form, p.clicks, p.referrals, p.revenue_cents, p.earned_cents],
+                  sort: [p.name ?? null, type, p.custom ? 0 : 1, p.type, p.clicks, p.referrals, p.revenue_cents, p.earned_cents],
                   text: `${p.name ?? ""} ${type}`,
                   cells: [
                     `${p.name ?? "?"}${p.status !== "active" ? ` (${t(`people.statuses.${p.status as "paused"}`)})` : ""}`,
                     type,
                     p.custom ? t("people.custom") : t("people.default"),
-                    t(`people.forms.${p.reward_form as "credit"}`),
+                    t(`people.forms.${p.type}`),
                     p.clicks,
                     `${p.referrals} / ${p.clients}`,
                     money(p.revenue_cents),

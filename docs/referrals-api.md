@@ -47,11 +47,11 @@ All errors are `{ "ok": false, "error": "<code>" }`, with no details. Recording 
 | 429 | `rate_limited` | More than 20 visits in 10 minutes from this IP address. |
 | 500 | `server_error` | Something broke on the portal. |
 
-## 2. Keep the cookie (the site's job)
+## 2. Keep the cookie (shared with the portal)
 
-- Name it as you like (for example `miodio_ref`), on the site's own domain, for **90 days**.
-- A new `?ref=` replaces the old code and starts a new 90 days ("last link wins").
-- The portal cannot read this cookie. That is why step 3 exists.
+- Name `miodio_refs`, domain `.miodiollc.com`, path `/`, `SameSite=Lax`, `Secure`, for **90 days**. The portal reads and writes the same cookie (`src/lib/referrals/links.ts`; the site's copy is `lib/referral-cookie.ts`).
+- Value: `code.time.kind`, newest first, joined by `~`, at most ten. `time` is seconds since 1970 in base 36. `kind` is `l` for a link and `t` for a code the visitor typed.
+- Keep the older codes: the last link wins, but when the newest code is not valid the newest earlier valid one does.
 
 ## 3. Pass the code on
 
@@ -70,4 +70,4 @@ The portal records the visit, keeps its own 90-day cookie on its domain, and for
 - Only a **new** company earns a reward for the referrer. A company already talking to MioDio (an account, a chat, or a booked session with the same email) cannot be claimed.
 - One referrer per client. When a client registered a lead by name first, that reservation (90 days) wins over a link.
 - Referring yourself earns nothing. A referred company with the same email domain as the referrer (not Gmail and the like) is held for the team to check.
-- Codes are case-insensitive. A referrer can rename their code; old codes keep working.
+- Codes are case-insensitive. A referrer can choose their own code, at most 3 times in 30 days, after accepting a notice (the accepted words are saved). A dropped code keeps working for them until someone else takes it. That is possible only 90 days after they drop it or leave the program, and only once the team releases it on Affiliates > Program (codes that look like a person's or business's name start blocked); until then others see "Already taken". The old owner can ask that nobody else ever gets the code, only because it is their name, business name, nickname or social media name, or their brand, product or trademark; the team approves or denies. A new code that looks like someone's name or a well-known brand does not work until the team approves it. The team can change or remove any code at any time, and then it stops working in old links too. From then on new referrals made with that code count for the new owner; earlier ones do not move. Names such as "miodio", "admin" and "support", and rude words, are refused.

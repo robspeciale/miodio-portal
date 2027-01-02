@@ -44,6 +44,7 @@ export default async function ProfilePage() {
       <div className="flex flex-col gap-6">
         <ProfileForm name={name ?? ""} email={email} photo={photo} hint={t("hintClient")}
           facts={org && role ? [{ label: t("company"), value: org.name }, { label: t("role"), value: t("roleName", { role }) }] : []} />
+        <Link href="/account/close" className="text-sm text-ink-3 hover:underline">{t("close")}</Link>
         {backHome}
       </div>
     </AccountFrame>

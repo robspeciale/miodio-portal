@@ -9,10 +9,27 @@ export function parseCode(value: unknown): string | null {
   return typeof value === "string" && CODE_PATTERN.test(value.trim()) ? value.trim() : null;
 }
 
-// The cookie the portal sets when someone arrives through /r/<code> (the
-// marketing site keeps its own cookie on its own domain and passes the code
-// along; docs/referrals-api.md). Read once by /auth/callback when the lead
-// account is created. 90 days, like the site's (setting cookie_days).
+// The database's answer about a code someone is typing (referral_check_code).
+export type CodeCheck = {
+  state: "current" | "yours" | "available" | "review" | "taken" | "blocked" | "invalid";
+  suggestions: string[];      // free codes close to a taken one
+  left: number;               // changes left in these 30 days
+  next_at: string | null;     // when the next change opens, if none is left
+  // "review": it looks like a well-known brand, so the team looks first.
+  notice: string;             // the words to accept before saving (legal text, English)
+  promise: string;            // and the words to confirm about names and brands
+  waiting: string | null;     // a code of theirs the team is looking at now
+};
+
+// The only reasons to never let anyone else use a code. To add one, add it
+// here, in the database (private.referral_code_grounds) and its words in
+// messages "referrals.keep.ground".
+export const GROUNDS = ["my_name", "business_name", "nickname", "brand"] as const;
+export type Ground = (typeof GROUNDS)[number];
+
+// The OLDER portal cookie: one code, no time. Still read, so links used
+// before the change keep counting; the one written now is in ./links.ts.
+// Links are remembered 90 days unless the team changes cookie_days.
 export const REF_COOKIE = "miodio_ref";
 export const REF_COOKIE_DAYS = 90;
 

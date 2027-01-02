@@ -60,6 +60,14 @@
       "twoBody": "Messages and approvals without long email chains.",
       "threeTitle": "Start free",
       "threeBody": "Book a Strategy Session whenever you're ready."
+    },
+    "referral": {
+      "title": "Have a referral code?",
+      "label": "Referral code",
+      "help": "Add it before you create your account.",
+      "submit": "Use this code",
+      "saved": "Your referral code is saved. Now create your account.",
+      "invalid": "That code does not look right. Use 3 to 32 letters, digits, - or _."
     }
   },
   "auth": {
@@ -3241,10 +3249,6 @@
         "title": "Your link and code",
         "site": "Link to the MioDio site",
         "portal": "Link straight to sign-up",
-        "code": "Your code",
-        "codeHelp": "People can also type this code when they talk to us. 3 to 32 letters, digits, - or _. Your old code keeps working after a rename.",
-        "rename": "Rename code",
-        "renamed": "Code renamed.",
         "clicks": "{count, plural, =0 {No visits through your link yet} one {# visit through your link} other {# visits through your link}}"
       },
       "rates": {
@@ -3256,15 +3260,16 @@
         "flat": "{amount}",
         "percent": "{percent}% of what they pay",
         "other": "Everything else",
-        "hold": "Each reward is held for 30 days to cover refunds, then added to your credit.",
-        "expenses": "Travel and other expenses never earn a reward."
+        "hold": "Each reward is held for 30 days after the payment clears, then added to your credit.",
+        "expenses": "Travel and other expenses never earn a reward.",
+        "creditPart": "The part of an invoice that is paid with credit does not earn a reward.",
+        "holdPartner": "Each reward is held for 30 days after the payment clears, then you receive it as cash or credit."
       },
       "credit": {
         "title": "Your reward credit",
         "balance": "Credit left",
-        "form": "Rewards are paid as account credit. It comes off your next MioDio invoice.",
-        "cashLater": "Cash payouts come later. When they do, your company's Owner can choose cash instead of credit.",
-        "cashLaterMember": "Cash payouts come later; your company's Owner will be able to choose them."
+        "form": "Rewards are account credit only, with no cash value. Credit comes off your next MioDio invoice.",
+        "endsOn": "Use this credit by {date}. After that, it ends."
       },
       "register": {
         "title": "Register a lead",
@@ -3295,14 +3300,13 @@
       "rewards": {
         "title": "Rewards",
         "empty": "No rewards yet.",
-        "line": "{name} · {offer}",
-        "anyOffer": "a purchase",
+        "line": "{name}",
         "payableOn": "Credit on {date}",
         "status": {
           "pending": "On hold",
           "payable": "Payable",
           "paid": "Added as credit",
-          "reversed": "Reversed (refund)"
+          "reversed": "Cancelled"
         }
       },
       "claims": {
@@ -3313,6 +3317,18 @@
           "declined": "Declined"
         },
         "reason": "Reason: {reason}"
+      },
+      "closeLink": "Close your account",
+      "join": {
+        "title": "Join the referral program",
+        "help": "Read the terms and check the box. You then get your link and code.",
+        "again": "Accept the current terms",
+        "againHelp": "The referral terms are new. Your link works again for new referrals once you accept them. Rewards you already earned stay yours.",
+        "submit": "Accept and join",
+        "ownerOnly": "Ask your company's Owner to open this page and accept the referral terms. Your link appears here after that.",
+        "customersOnly": "The referral program is for current MioDio customers. Not a customer yet?",
+        "partnerLink": "See the partner program",
+        "ended": "The referral program has ended. New referrals no longer earn rewards."
       }
     },
     "team": {
@@ -3337,8 +3353,8 @@
           "partner": "Partner"
         },
         "forms": {
-          "credit": "Credit",
-          "cash": "Cash"
+          "client": "Credit",
+          "partner": "Cash or credit"
         },
         "statuses": {
           "active": "Active",
@@ -3380,12 +3396,12 @@
         "custom": "People who already have custom rates",
         "keep": "Keep their custom rates",
         "replace": "Replace them with these rates",
-        "move": "Also move their existing referrals to the new rates (only later payments use them)",
         "preview": "Preview",
         "apply": "Confirm change",
-        "counts": "{people, plural, =0 {Nobody changes} one {# person changes} other {# people change}}. {custom, plural, =0 {No one has custom rates} one {# has custom rates} other {# have custom rates}}; {kept} kept. {moved, plural, =0 {No existing referrals move} one {# existing referral moves} other {# existing referrals move}}.",
+        "counts": "{people, plural, =0 {Nobody changes} one {# person changes} other {# people change}}. {custom, plural, =0 {No one has custom rates} one {# has custom rates} other {# have custom rates}}; {kept} kept.",
         "applied": "Saved. ",
-        "people": "People"
+        "people": "People",
+        "newOnly": "New rates count only for people referred after the change. Referrals that already exist keep the rates they started with."
       },
       "claims": {
         "title": "Registered leads",
@@ -3436,7 +3452,16 @@
       "tooMany": "Too many leads registered today. Try again tomorrow.",
       "notFound": "That item is no longer waiting for this.",
       "reason": "Please give a reason the referrer will see.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "terms": "Please check the box to accept the terms.",
+      "termsChanged": "The terms just changed. Reload the page and read them again.",
+      "customersOnly": "Only current MioDio customers can join.",
+      "balanceChanged": "Your credit just changed. Reload the page and check the new amount.",
+      "already": "This account is already being closed.",
+      "inPayout": "This reward is in a payout that is not finished. Hold that payout first.",
+      "pickReason": "Please choose a reason.",
+      "alreadyAsked": "You already asked about this code.",
+      "noCode": "There is no such code."
     },
     "done": "Done.",
     "alerts": {
@@ -3452,6 +3477,239 @@
         "title": "A referrer registered a lead",
         "body": "Open Affiliates to review it."
       }
+    },
+    "terms": {
+      "partner": "MioDio Partner Program Terms",
+      "client": "MioDio Customer Referral Terms",
+      "read": "Read the program terms"
+    },
+    "disclosures": {
+      "partnerTitle": "Say that you earn a commission",
+      "clientTitle": "Say that you earn credit",
+      "partnerHelp": "Say it every time you share your link or recommend MioDio, where people can't miss it. You may use these words:",
+      "clientHelp": "Say it every time you share your link, where people can't miss it. You may use these words:"
+    },
+    "close": {
+      "eyebrow": "Account",
+      "title": "Close your account",
+      "subtitle": "Check what happens to your credit first. Nothing closes until you confirm below.",
+      "ownerOnly": "Only your company's Owner can close the account.",
+      "company": "Company account: {name}",
+      "partner": "Partner account",
+      "companyHelp": "When you confirm, your unused credit ends and your referral link stops earning. Our team then contacts you about open work and invoices, and closes the account.",
+      "partnerHelp": "When you confirm, your unused partner credit ends and your link stops earning. Cash you already earned is still paid.",
+      "balance": "Unused credit",
+      "confirm": "I understand that my unused credit of {amount} ends, and I still want to close this account.",
+      "confirmNone": "I have no unused credit, and I want to close this account.",
+      "submitCompany": "Close company account",
+      "submitPartner": "Close partner account",
+      "waiting": "You confirmed closing this account on {date}. Our team is finishing it."
+    },
+    "program": {
+      "names": {
+        "partner": "Partner program",
+        "client": "Customer referrals"
+      },
+      "accepted": "Accepted the current terms",
+      "waiting": "Still have to accept",
+      "version": "Terms version {version}",
+      "ended": "Ended on {date}. Notices about unused credit go out by email.",
+      "note": "Note for the record (optional)",
+      "reason": "Reason",
+      "what": "What happened",
+      "pick": "Choose",
+      "reasons": {
+        "fraud": "Fraud",
+        "breach": "Broke the terms",
+        "other": "Another reason"
+      },
+      "end": {
+        "title": "End this program",
+        "help": "New referrals stop earning right away. Everyone with unused credit gets an email and at least 60 days to use it. Cash that is already earned is still paid. This cannot be undone here.",
+        "typed": "Type END to confirm",
+        "submit": "End the program"
+      },
+      "closings": {
+        "title": "Accounts being closed",
+        "empty": "No accounts are being closed.",
+        "holder": "Closed by the account holder",
+        "done": "Finished {date}",
+        "markDone": "Mark as finished",
+        "credit": {
+          "ended": "{amount} of credit ended",
+          "forfeited": "{amount} of credit forfeited",
+          "notice": "{amount} of credit, 60-day notice"
+        }
+      },
+      "reverse": {
+        "title": "Take back a reward",
+        "help": "A full refund during the 30-day hold cancels a reward by itself. Use this only when a reward was made in error, or for fraud or a breach of the terms. The reason is saved.",
+        "empty": "No rewards yet.",
+        "submit": "Take back this reward",
+        "error": "Made in error",
+        "fraud": "Fraud or breach of the terms",
+        "status": {
+          "pending": "on hold",
+          "payable": "payable",
+          "paid": "paid or credited"
+        }
+      },
+      "close": {
+        "title": "Close an account for MioDio",
+        "help": "For fraud or a breach of the terms, unused credit ends now. For any other reason, the holder gets an email and at least 60 days to use it.",
+        "account": "Account",
+        "companies": "Customers",
+        "partners": "Partners",
+        "confirm": "I checked this account and want to close it.",
+        "submit": "Close account"
+      },
+      "codes": {
+        "title": "Dropped codes",
+        "help": "Codes people stopped using more than 90 days ago. Release only a general word, such as growfast. Keep a code blocked when it could be anyone's name, nickname, social media name, brand, product or trademark. When in doubt, keep it blocked.",
+        "empty": "No codes to decide about.",
+        "since": "{owner} · can be decided since {date}",
+        "noOwner": "Owner's records deleted",
+        "state": {
+          "open": "Blocked until you decide",
+          "name": "Blocked: it looks like a name or a brand",
+          "blocked": "Blocked",
+          "released": "Released: anyone can take it"
+        },
+        "general": "This is a general word. It is not anyone's name, nickname, social media name, brand, product or trademark.",
+        "release": "Release",
+        "block": "Keep blocked"
+      },
+      "requests": {
+        "title": "Requests to never reuse a code",
+        "help": "Approve only when the code is the person's or their business's name, nickname or social media name, or their brand, product or trademark. Then nobody else can ever use it, and this cannot be undone. Deny everything else: the code then follows the normal path.",
+        "by": "{person} · {owner} · asked {date}",
+        "noName": "No name",
+        "match": "Looks like a match with their name or business",
+        "noMatch": "Does not look like their name or business",
+        "checked": "I checked: this is their name, nickname, social media name, brand, product or trademark.",
+        "approve": "Approve",
+        "reason": "Reason they will read",
+        "deny": "Deny"
+      },
+      "chosen": {
+        "title": "New codes to check",
+        "help": "These codes look like a name or a brand. They do not work yet. Approve a code only when the name or brand belongs to the person who asked.",
+        "by": "{owner} · chosen {date}",
+        "matched": {
+          "brand": "Matches a well-known brand",
+          "name": "Matches another company or person in the portal"
+        },
+        "checked": "I checked: this name or brand belongs to them."
+      },
+      "remove": {
+        "title": "Change or remove a code",
+        "help": "The code stops working at once, in old links too. The person gets an email with your reason.",
+        "code": "Code",
+        "next": "New code (optional)",
+        "submit": "Take this code away",
+        "recent": "{count, plural, one {# code chosen} other {# codes chosen}} in the last 30 days"
+      }
+    },
+    "notice": {
+      "subject": "Use your MioDio credit by {date}",
+      "heading": "Your MioDio credit will end",
+      "programEnd": "The MioDio program that gave you this credit has ended.",
+      "accountClosed": "MioDio is closing your account.",
+      "balance": "You have {amount} of unused credit. You can use it until {date}. It comes off your next MioDio invoice.",
+      "after": "Any credit you have not used by {date} ends.",
+      "open": "Open billing"
+    },
+    "code": {
+      "change": "Change my code",
+      "label": "Your new code",
+      "help": "3 to 32 letters, digits, - or _. Your code now, {code}, keeps working for you until someone else takes it.",
+      "checking": "Checking...",
+      "checkFailed": "We could not check this code. Please try again in a moment.",
+      "state": {
+        "current": "This is your code now.",
+        "yours": "Available. You used this code before.",
+        "available": "Available",
+        "taken": "Already taken",
+        "blocked": "This code is not allowed. Try another.",
+        "invalid": "Use 3 to 32 letters, digits, - or _.",
+        "limit": "You have used your 3 changes for now.",
+        "generic": "Something went wrong. Please try again.",
+        "notice": "Please check both boxes first.",
+        "noticeChanged": "This notice just changed. Reload the page and read it again.",
+        "review": "This looks like a brand. You can ask for it, and we check it before it works."
+      },
+      "try": "These are free:",
+      "preview": "Your new link will be:",
+      "left": "{count, plural, one {You can change your code # more time} other {You can change your code # more times}} in the next 30 days.",
+      "next": "You can change your code again on {date}.",
+      "save": "Save my new code",
+      "saved": "Your new code is {code}.",
+      "accept": "I have read this and I accept it.",
+      "dropping": "You are dropping {code}.",
+      "savedReview": "{code} may be a name or a brand, so we check it first. We will email you. Your code now stays the same.",
+      "waiting": "We are still checking {code}. If you save another code, we stop checking this one."
+    },
+    "codeEmail": {
+      "code": {
+        "subject": "Your MioDio referral code changed",
+        "heading": "Your referral code changed",
+        "body": "Your referral code is now {code}. You stopped using {old}. This is what happens to the code you stopped using:"
+      },
+      "left": {
+        "subject": "You are closing your MioDio account",
+        "heading": "We received your closing request",
+        "body": "You confirmed closing your account. This is what happens to your referral code:"
+      },
+      "approved": {
+        "subject": "Your request about your MioDio code",
+        "heading": "Nobody else can use your code",
+        "body": "We approved your request. Nobody else can ever use the code {code}."
+      },
+      "denied": {
+        "subject": "Your request about your MioDio code",
+        "heading": "We did not block your code for good",
+        "body": "We looked at your request about the code {code}. We block a code for good only when it is your name, nickname or social media name, your business's name, or your brand, product or trademark.",
+        "reason": "Our reason: {reason}",
+        "next": "Nothing else changes. Someone else may take a code you stopped using after 90 days."
+      },
+      "chosen": {
+        "subject": "Your new MioDio referral code works",
+        "heading": "Your new code works",
+        "body": "We checked the code you asked for. Your referral code is now {code}.",
+        "old": "You stopped using {old}. This is what happens to the code you stopped using:"
+      },
+      "refused": {
+        "subject": "Your new MioDio referral code",
+        "heading": "You cannot use this code",
+        "body": "We checked the code you asked for, {code}. You cannot use it. Your referral code did not change, and you can choose another one."
+      },
+      "removed": {
+        "subject": "We removed a MioDio referral code",
+        "heading": "We removed your referral code",
+        "body": "The code {code} no longer works, also in links you shared before. Referrals you already made are not affected.",
+        "now": "Your referral code is now {code}. You can choose another one in the portal."
+      }
+    },
+    "keep": {
+      "title": "Codes you stopped using",
+      "titleLeaving": "Is your code your name or brand?",
+      "help": "If a code is your name or brand, you can ask us to never let anyone else use it. We block a code for good only for the reasons listed here. Nobody can take the code while we check.",
+      "ask": "Never reuse this code",
+      "why": "Why should nobody else use it?",
+      "ground": {
+        "my_name": "It's my name",
+        "business_name": "It's my business name",
+        "nickname": "It's my nickname or social media name",
+        "brand": "It's my brand, product or trademark"
+      },
+      "details": "Details (optional)",
+      "send": "Send my request",
+      "state": {
+        "pending": "We are checking your request. Nobody can take this code now.",
+        "approved": "Nobody else can ever use this code.",
+        "denied": "We did not block this code for good."
+      },
+      "answer": "Reason: {reason}"
     }
   },
   "results": {
@@ -4073,18 +4331,18 @@
       "label": "Affiliates sections",
       "overview": "Referrals and rewards",
       "partners": "Partners",
-      "payouts": "Payouts"
+      "payouts": "Payouts",
+      "program": "Program"
     },
     "notSwitchedOn": "Cash payouts are not switched on yet. Stripe still has to open MioDio's payout account. Cash rewards stay safe as payable and go out once payouts start.",
     "apply": {
       "eyebrow": "Partner program",
       "title": "Become a MioDio partner",
-      "intro": "Partners share MioDio with people who need it and earn a reward when a referred company pays. You get your own link and code, see who joined, and are paid by bank transfer on the 1st of each month.",
+      "intro": "Partners share MioDio with people who need it and earn a reward when a referred company pays. You get your own link and code, see who joined, and choose cash or MioDio credit for each reward.",
       "name": "Your name",
       "brand": "Brand or business name (optional)",
       "website": "Website or profile (optional)",
       "promotion": "How will you tell people about MioDio? (optional)",
-      "accept": "I have read and accept the partner terms below.",
       "submit": "Apply",
       "done": "Thanks! The MioDio team will review your application.",
       "waiting": "Your application is waiting for review. We will email you once it is decided.",
@@ -4094,18 +4352,6 @@
       "paused": "Your partner account is paused. Contact sales@miodiollc.com if you have questions.",
       "removed": "Your partner account was closed."
     },
-    "terms": {
-      "title": "Partner terms",
-      "draft": "Draft {version}, waiting for attorney review.",
-      "s1": "Who can join. Partners are people or businesses that MioDio approves. MioDio may pause or close a partner account at any time, for example for breaking these terms. Rewards already earned under these terms stay payable unless they came from a breach.",
-      "s2": "Say that you earn a commission. Whenever you share your link or code, or recommend MioDio, you must clearly say that you earn a reward if people buy, in words people will notice (for example: \"I earn a commission if you sign up through my link\"). The share kit gives you ready wording.",
-      "s3": "No ads on the MioDio name. You may not bid on, buy or run ads on the words MioDio, MioDio Command Center or similar names, misspellings or domains, in search engines or social networks. You may not pretend to be MioDio or make promises on MioDio's behalf.",
-      "s4": "Rewards. You earn the rates shown in your dashboard on what a referred company pays. One company has one referrer. A company already in touch with MioDio cannot be claimed. Self-referrals earn nothing, and a referral that shares your email domain or payment method is held for review.",
-      "s5": "Holds and reversals. A reward is held for 30 days for refunds and disputes. A refund or chargeback later reverses the reward and is taken off your next payout or credit.",
-      "s6": "Payouts. Cash is paid by bank transfer on the 1st of each month once it reaches the minimum (now $50); a smaller balance carries over. A standard transfer is free. An instant transfer costs a fee (now $2.50) taken off the payout. Some payouts wait for approval. You must sign a W-9 before your first cash payout; MioDio files a 1099 where the law requires. Cash payouts go to US bank accounts.",
-      "s7": "Credit instead of cash. You can switch to MioDio credit at any time. Credit has no cash value. Switching never changes rewards already paid or credited.",
-      "s8": "Changes. MioDio may change rates and these terms going forward with notice in your dashboard. Rewards already earned never change. Questions: sales@miodiollc.com."
-    },
     "dashboard": {
       "eyebrow": "Partner program",
       "title": "Your partner dashboard",
@@ -4113,10 +4359,6 @@
       "site": "Website link",
       "portal": "Portal sign-up link",
       "clicks": "{count, plural, =0 {No visits yet} one {# visit} other {# visits}} through your links",
-      "code": "Your code",
-      "codeHelp": "3 to 32 letters, digits, - or _. Your old code keeps working.",
-      "rename": "Save code",
-      "renamed": "Code saved.",
       "disclosure": "Remember to say that you earn a commission whenever you share this link.",
       "registerTitle": "Register a lead",
       "registerHelp": "Know someone who needs MioDio? Register them and the team will reserve them for you for 90 days once approved.",
@@ -4133,8 +4375,7 @@
       "noCity": "City not given",
       "bought": "Bought: {list}",
       "boughtNothing": "Nothing bought yet",
-      "earned": "{amount} earned",
-      "pending": "{amount} on hold",
+      "boughtOther": "Made a purchase",
       "rewardsTitle": "Your rewards",
       "rewardsEmpty": "No rewards yet.",
       "rewardLine": "{name}: {offer}",
@@ -4142,7 +4383,29 @@
       "payableOn": "payable on {date}",
       "ratesTitle": "What you earn",
       "claimsTitle": "Leads you registered",
-      "claimReason": "Reason: {reason}"
+      "claimReason": "Reason: {reason}",
+      "samples": "Ready words you can use",
+      "ended": "The partner program has ended. New referrals no longer earn rewards. Cash you already earned is still paid.",
+      "acceptTitle": "Accept the current partner terms",
+      "acceptHelp": "Your link earns rewards for new referrals once you accept these terms. Rewards you already earned stay yours.",
+      "acceptSubmit": "Accept the terms",
+      "closeLink": "Close your partner account",
+      "choice": {
+        "title": "Cash or credit? Now: {now}",
+        "legend": "How you receive this reward",
+        "none": "not chosen (cash once your W-9 is on file)",
+        "cash": "Cash",
+        "credit": "MioDio credit",
+        "cashNeedsW9": "Sign your W-9 first.",
+        "cashNotUs": "Cash is only for U.S. persons with a W-9.",
+        "final": "You can change this until the reward is paid or added as credit. A reward taken as credit cannot be switched back to cash.",
+        "save": "Save choice"
+      },
+      "onHold": "{amount} on hold",
+      "payable": "{amount} payable",
+      "paid": "{amount} paid",
+      "seeAll": "See all {count} referrals",
+      "seeTable": "Open the full list"
     },
     "status": {
       "registered": "Reserved",
@@ -4160,20 +4423,14 @@
     },
     "payout": {
       "title": "How you are paid",
-      "credit": "MioDio credit",
-      "creditHelp": "Comes off your next MioDio invoice.",
+      "creditHelp": "Credit comes off the next MioDio invoice of your own company. It has no cash value. You need a company account in the portal to use it; until then the reward waits.",
       "creditBonus": "Credit is worth {percent}% more than cash.",
-      "cash": "Cash by bank transfer",
-      "cashHelp": "Paid on the 1st of each month once you have at least {min}.",
       "methodLabel": "Transfer speed",
       "standard": "Standard bank transfer (free, 1 to 3 business days)",
       "instant": "Instant transfer (within minutes, {fee} fee taken off the payout)",
-      "save": "Save choice",
+      "save": "Save speed",
       "saved": "Saved.",
-      "converted": "{count, plural, one {# payable cash reward was} other {# payable cash rewards were}} turned into credit.",
-      "ownerOnly": "Only your company's Owner can choose between credit and cash.",
-      "current": "Now: {form}",
-      "steps": "Before your first cash payout:",
+      "steps": "To be paid in cash:",
       "stepBank": "Add your bank account (Stripe's secure form)",
       "stepBankPending": "Bank account: Stripe is still checking it",
       "stepBankReady": "Bank account added",
@@ -4196,6 +4453,15 @@
         "failed": "Failed: back in your balance",
         "held": "On hold",
         "cancelled": "Carried over"
+      },
+      "perReward": "You choose cash or MioDio credit for each reward, in the list of your rewards.",
+      "noChoice": "Without a choice, a reward is paid in cash once your W-9 is on file. Cash goes out by bank transfer on the 1st of each month once you have at least {min}.",
+      "creditOnly": "You told us you are not a U.S. person, so your rewards are MioDio credit only. If that was a mistake, sign a W-9 below.",
+      "notUs": {
+        "title": "Not a U.S. person?",
+        "help": "Cash is only for U.S. persons with a signed W-9. If you are not a U.S. person, you can stay a partner and earn MioDio credit.",
+        "confirm": "I am not a U.S. person. I understand that my rewards are MioDio credit only.",
+        "submit": "Save"
       }
     },
     "w9": {
@@ -4299,10 +4565,13 @@
       "reason": "Please give a reason.",
       "already": "You already applied or are already a partner.",
       "confirmEmail": "Please confirm your email address first.",
-      "terms": "Please accept the partner terms.",
+      "terms": "Please check the box to accept the partner terms.",
       "notConfigured": "Cash payouts are not switched on yet.",
       "vault": "Tax forms cannot be saved right now. Please try again later.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "termsChanged": "The terms just changed. Reload the page and read them again.",
+      "needW9": "Sign your W-9 first. Cash needs the tax form.",
+      "rewardLocked": "This reward can no longer be changed."
     },
     "alerts": {
       "joined": {
@@ -4311,7 +4580,7 @@
       },
       "earned": {
         "title": "You earned a referral reward",
-        "body": "It is held for 30 days, then becomes payable."
+        "body": "It is held for 30 days, then you receive it as cash or credit."
       },
       "sent": {
         "title": "A referral payout is on its way",
@@ -4332,6 +4601,14 @@
       "statement": {
         "title": "Your monthly referral statement",
         "body": "Your {month} statement is ready."
+      },
+      "closing": {
+        "title": "Someone is closing their account",
+        "body": "Open Affiliates > Program to see who and finish it."
+      },
+      "codeRequest": {
+        "title": "A referral code needs your decision",
+        "body": "Open Affiliates > Program to approve or deny it."
       }
     },
     "email": {
@@ -4351,6 +4628,25 @@
       "approvedHeading": "You are a MioDio partner",
       "approvedBody": "Your application was approved. Your referral code is {code}. Sign in to the portal with this email address to get your link, see your referrals and set up payouts.",
       "approvedOpen": "Open your partner dashboard"
+    },
+    "referrals": {
+      "title": "Your referrals",
+      "back": "Back to your dashboard",
+      "person": "Person",
+      "date": "Date referred",
+      "status": "Status",
+      "bought": "What they bought",
+      "reward": "Your reward",
+      "noReward": "No reward yet",
+      "filterStatus": "Status",
+      "filterReward": "Reward",
+      "all": "All",
+      "rewardState": {
+        "onHold": "On hold",
+        "payable": "Payable",
+        "paid": "Paid",
+        "none": "No reward yet"
+      }
     }
   },
   "translation": {
@@ -4926,6 +5222,7 @@
       "zoom": "Zoom",
       "use": "Use this photo",
       "cancel": "Cancel"
-    }
+    },
+    "close": "Close your account"
   }
 }

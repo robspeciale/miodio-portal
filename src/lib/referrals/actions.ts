@@ -10,9 +10,11 @@ import { refresh } from "next/cache";
 import { getAuth } from "@/lib/auth/session";
 import { alertAfter } from "@/lib/alerts/dispatch";
 import { isUuid } from "@/lib/billing/queries";
-import { parseCode, parseEmail } from "./code";
+import { signedCaller } from "@/lib/supabase/signed-call";
+import { parseEmail } from "./code";
 
-export type ReferralErrorKey = "notAllowed" | "badInput" | "taken" | "self" | "tooMany" | "generic" | "notFound" | "reason";
+export type ReferralErrorKey = "notAllowed" | "badInput" | "taken" | "self" | "tooMany" | "generic" | "notFound" | "reason"
+  | "terms" | "termsChanged" | "customersOnly" | "balanceChanged" | "already" | "inPayout" | "pickReason" | "alreadyAsked" | "noCode";
 export type ReferralResult = { ok: true } | { ok: false; error: ReferralErrorKey };
 
 // A signed-in client (not the team, not viewing as).
@@ -32,16 +34,21 @@ function fromDb(code: string | undefined): ReferralResult {
   return { ok: false, error: "generic" };
 }
 
-// Renames the company's referral code (the old one keeps working).
-export async function renameCodeAction(_prev: ReferralResult | null, form: FormData): Promise<ReferralResult> {
-  const supabase = await client();
-  if (!supabase) return { ok: false, error: "notAllowed" };
+// The Owner accepts the current referral terms for the company. Nothing new
+// is earned, and there is no link to share, until this is done.
+export async function acceptReferralTermsAction(_prev: ReferralResult | null, form: FormData): Promise<ReferralResult> {
+  const auth = await getAuth();
+  if (!auth.state.signedIn || auth.state.staffRole || auth.state.viewingAs) return { ok: false, error: "notAllowed" };
   const org = form.get("org");
-  const code = parseCode(form.get("code"));
-  if (!isUuid(org) || !code) return { ok: false, error: "badInput" };
-  const { data, error } = await supabase.rpc("referral_rename_code", { p_org: org, p_code: code });
+  if (!isUuid(org)) return { ok: false, error: "badInput" };
+  if (form.get("accept") !== "on") return { ok: false, error: "terms" };
+  const db = await signedCaller(auth);
+  // The version comes from the page they read, so a page left open while the
+  // terms changed is refused ("read them again").
+  const { error } = await db.rpc("referral_accept_terms", { p_org: org, p_version: form.get("version"), p_user_agent: db.userAgent });
+  if (error?.code === "22023") return { ok: false, error: "termsChanged" };
+  if (error?.code === "23514") return { ok: false, error: "customersOnly" };
   if (error) return fromDb(error.code);
-  if (data === "taken") return { ok: false, error: "taken" };
   refresh();
   return { ok: true };
 }

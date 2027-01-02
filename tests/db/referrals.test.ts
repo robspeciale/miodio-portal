@@ -63,10 +63,16 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
 
   // Client A's program, created by its Owner inside the rolled-back test.
   const program = `select public.referral_my_program('${ORG.A}')`;
+  // The Owner joins first (the terms checkbox): no link before that.
+  const accept = (org: string = ORG.A) => `select public.referral_accept_terms('${org}', '2027-01-referral', 'Test browser')`;
+  // The same as test setup: as client A's Owner.
+  const joined = `select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","email":"owner.a@example.test","role":"authenticated"}', true);
+    ${accept()}; ${program};`;
 
   describe("the client program", () => {
     it("an Owner or Member opens it (a code is made once); nobody else can", async () => {
       const code = await as("ownerA", "aal1", async (q) => {
+        await q(accept());
         const [{ referral_my_program: a }] = await q(program);
         const [{ referral_my_program: b }] = await q(program);
         return { a, b };
@@ -81,7 +87,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
     });
 
     it("the referrer and the team read the referrer row; other clients and managers do not", async () => {
-      const setup = `select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true); ${program};`;
+      const setup = joined;
       const read = (q: AnyQ) => q("select org_id from public.referrers");
       expect(await as("memberA", "aal1", read, setup)).toEqual([{ org_id: ORG.A }]);
       expect(await as("ownerB", "aal1", read, setup)).toEqual([]);
@@ -98,16 +104,18 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
 
     it("codes are renamed, unique without case, and an old code keeps working", async () => {
       const result = await as("ownerA", "aal1", async (q) => {
+        await q(accept());
         const [{ referral_my_program: first }] = await q(program);
-        const [{ referral_rename_code: r1 }] = await q(`select public.referral_rename_code('${ORG.A}', 'Acme-Co')`);
+        const [{ referral_rename_code: r1 }] = await q(`select public.referral_rename_code('${ORG.A}', 'Acme-Co', public.referral_check_code('any', '${ORG.A}') ->> 'notice', public.referral_check_code('any', '${ORG.A}') ->> 'promise')`);
         const shown = (await q("select code from public.referral_codes where is_primary"))[0].code;
-        const bad = await attempt(q, `select public.referral_rename_code('${ORG.A}', 'no spaces')`);
+        const bad = await attempt(q, `select public.referral_rename_code('${ORG.A}', 'no spaces', public.referral_check_code('any', '${ORG.A}') ->> 'notice', public.referral_check_code('any', '${ORG.A}') ->> 'promise')`);
         // Client B tries to take the same code, in another case.
         await q("reset role");
         await q(`select set_config('request.jwt.claims', '{"sub":"${U.ownerB}","role":"authenticated"}', true)`);
         await q("set local role authenticated");
+        await q(accept(ORG.B));
         await q(`select public.referral_my_program('${ORG.B}')`);
-        const [{ referral_rename_code: r2 }] = await q(`select public.referral_rename_code('${ORG.B}', 'ACME-CO')`);
+        const [{ referral_rename_code: r2 }] = await q(`select public.referral_rename_code('${ORG.B}', 'ACME-CO', public.referral_check_code('any', '${ORG.B}') ->> 'notice', public.referral_check_code('any', '${ORG.B}') ->> 'promise')`);
         // The server resolves the old code and the new one.
         await q("reset role");
         await q("set local role service_role");
@@ -123,6 +131,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
     it("only the server records clicks; referrers see totals, not rows", async () => {
       expect(await as("anon", "aal1", (q) => fails(q("select public.referral_record_click('x', '/')")))).toMatch(/permission denied/);
       const r = await as("ownerA", "aal1", async (q) => {
+        await q(accept());
         const [{ referral_my_program: p }] = await q(program);
         await q("reset role");
         await q("set local role service_role");
@@ -145,13 +154,13 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
       expect(await as("memberA", "aal1", async (q) => {
         await q(program);
         return fails(q(register("OwnerA@example.test")));
-      })).toMatch(/cannot refer yourself/);
+      }, joined)).toMatch(/cannot refer yourself/);
       const flags = await as("memberA", "aal1", async (q) => {
         await q(program);
         await q(register("dana@example.test"));
         await q(register("dana@gmail.com"));
         return (await q("select email, same_domain, status from public.referral_claims order by email")).map((r) => [r.email, r.same_domain, r.status]);
-      });
+      }, joined);
       expect(flags).toEqual([["dana@example.test", true, "in_review"], ["dana@gmail.com", false, "in_review"]]);
     });
 
@@ -183,7 +192,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
           return { claims: await q("select id from public.referral_claims"), list: await attempt(q, `select * from public.referral_my_referrals('${ORG.A}')`) };
         })();
         return { managerTry, res, deal, days, mine, direct, otherClient };
-      });
+      }, joined);
       expect(r.managerTry).toMatch(/Not allowed/);
       expect(r.res.result).toBe("approved");
       expect(r.deal).toEqual([{ source: "referral" }]);
@@ -214,7 +223,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
         await q("set local role authenticated");
         const seen = await q("select status, decline_reason from public.referral_claims order by decline_reason");
         return { noReason, piped, seen };
-      });
+      }, joined);
       expect(r.noReason).toMatch(/reason is needed/);
       expect(r.piped.result).toBe("in_pipeline");
       expect(r.seen).toEqual([
@@ -256,7 +265,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
         await q("reset role");
         const audit = await q("select action, details from public.audit_log where action = 'rewards.change'");
         return { preview, applied, after, retired, audit };
-      }, `select public.referral_my_program('${ORG.A}') from (select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true)) x`);
+      }, joined);
       expect(r.preview).toEqual(r.applied);
       expect(r.applied).toEqual({ people: 1, custom: 0, kept: 0, moved: 0 });
       expect(r.after).toEqual([{ duration: "months", months: 12, cap_cents: 100000 }]);
@@ -273,7 +282,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
         const [{ r: replace }] = await q(target, [false]); // replaced
         const live = await q("select count(*)::int as n from public.reward_rules where scope = 'referrer' and retired_at is null");
         return { first, keep, replace, live: live[0].n };
-      }, `select public.referral_my_program('${ORG.A}') from (select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true)) x`);
+      }, joined);
       expect(r.first).toEqual({ people: 1, custom: 0, kept: 0, moved: 0 });
       expect(r.keep).toEqual({ people: 0, custom: 1, kept: 1, moved: 0 });
       expect(r.replace).toEqual({ people: 1, custom: 1, kept: 0, moved: 0 });
@@ -305,15 +314,14 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
   describe("attribution, release and reversal (server)", () => {
     // Client A's program and code, and a new lead company with its person.
     const setup = (email: string) => `
-      select set_config('request.jwt.claims', '{"sub":"${U.ownerA}","role":"authenticated"}', true);
-      select public.referral_my_program('${ORG.A}');
+      ${joined}
       update public.referral_codes set code = 'acme' where referrer_id = (select id from public.referrers where org_id = '${ORG.A}');
       insert into auth.users (id, email) values ('${NEW_USER}', '${email}');
       insert into public.organizations (id, name, status) values ('${NEW_ORG}', 'New Co', 'lead');
       insert into public.org_members (org_id, user_id, role) values ('${NEW_ORG}', '${NEW_USER}', 'owner');
       insert into public.profiles (user_id, display_name) values ('${NEW_USER}', 'Robin Example');`;
     const attribute = (org = NEW_ORG, user = NEW_USER) =>
-      `select public.referral_attribute_new_lead('${org}', '${user}', 'ACME') as r`;
+      `select public.referral_attribute_new_lead('${org}', '${user}', 'ACME'::text) as r`;
 
     it("links a new lead from the cookie code; a shared domain is held; a self-referral gets nothing", async () => {
       const linked = await as("server", "aal1", async (q) => {
@@ -344,7 +352,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
 
     // A paid invoice line of the new client, a pending reward on it.
     const earned = (payableAt: string) => `${setup("robin@newco.test")}
-      select public.referral_attribute_new_lead('${NEW_ORG}', '${NEW_USER}', 'acme');
+      select public.referral_attribute_new_lead('${NEW_ORG}', '${NEW_USER}', 'acme'::text);
       insert into public.invoices (id, org_id, stripe_invoice_id, status, total_cents, amount_paid_cents, paid_at)
         values ('${INV}', '${NEW_ORG}', 'in_ref1', 'paid', 250000, 250000, now());
       insert into public.invoice_items (id, invoice_id, org_id, stripe_line_id, amount_cents) values ('${ITEM}', '${INV}', '${NEW_ORG}', 'il_ref1', 250000);
@@ -362,7 +370,7 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
       expect(await as("ownerA", "aal1", (q) => fails(q("update public.reward_earnings set status = 'paid'")), earned("now()"))).toMatch(/permission denied/);
     });
 
-    it("after the hold, a reward becomes credit for the referrer's company; a refund takes the unused credit back", async () => {
+    it("after the hold, a reward becomes credit for the referrer's company; a later refund leaves it alone", async () => {
       const early = await as("server", "aal1", async (q) => (await q("select public.referral_release_rewards() as r"))[0].r,
         earned("now() + interval '30 days'"));
       expect(early).toEqual({ credited: 0, payable: 0, ended: 0 });
@@ -373,15 +381,14 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
         const e = await q("select status, form, credit_cents from public.reward_earnings");
         const [{ referral_reverse_invoice: rev }] = await q(`select public.referral_reverse_invoice('${INV}', 'refund')`);
         const after = await q(`select status from public.credits where org_id = '${ORG.A}'`);
-        const e2 = await q("select status, reversal_reason from public.reward_earnings");
-        return { rel, credit, e, rev, after, e2 };
+        return { rel, credit, e, rev, after };
       }, earned("now() - interval '1 day'"));
       expect(done.rel).toEqual({ credited: 1, payable: 0, ended: 0 });
       expect(done.credit).toEqual([{ org_id: ORG.A, kind: "referral", amount_cents: 25000, status: "open" }]);
       expect(done.e).toEqual([{ status: "paid", form: "credit", credit_cents: 25000 }]);
-      expect(done.rev).toEqual({ reversed: 1, credit_used: 0 });
-      expect(done.after).toEqual([{ status: "void" }]);
-      expect(done.e2).toEqual([{ status: "reversed", reversal_reason: "refund" }]);
+      // Terms 5.2: once earned, a refund no longer cancels it.
+      expect(done.rev).toEqual({ reversed: 0, credit_used: 0 });
+      expect(done.after).toEqual([{ status: "open" }]);
     });
 
     it("a referral held for review keeps its rewards pending; reservations run out", async () => {

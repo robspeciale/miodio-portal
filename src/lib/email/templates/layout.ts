@@ -36,9 +36,12 @@ export type LayoutInput = {
   heading: string;      // plain text, escaped here
   html: string;         // the middle part, already safe HTML
   text: string;         // the same middle part, as plain text
+  // An answer to something the person did themselves: it cannot be switched
+  // off and may say the details, so the two lines about alerts are left out.
+  personal?: boolean;
 };
 
-export function renderLayout({ heading, html, text }: LayoutInput): { html: string; text: string } {
+export function renderLayout({ heading, html, text, personal = false }: LayoutInput): { html: string; text: string } {
   const settings = portalUrl("/account/notifications");
   const brand = escapeHtml(t("brand"));
   const footer = `${escapeHtml(n("footer"))} <a href="${escapeHtml(settings)}" style="color:#5b8cff">${escapeHtml(n("settingsLink"))}</a>`;
@@ -52,8 +55,10 @@ export function renderLayout({ heading, html, text }: LayoutInput): { html: stri
     `<p style="margin:0 0 20px;font-size:18px;font-weight:700;letter-spacing:0.02em">${brand}</p>`,
     `<h1 style="margin:0 0 12px;font-size:20px;line-height:1.3">${escapeHtml(heading)}</h1>`,
     html,
-    `<p style="margin:24px 0 0;font-size:12px;color:#5f6673">${escapeHtml(t("privacy"))}</p>`,
-    `<p style="margin:8px 0 0;font-size:12px;color:#5f6673">${footer}</p>`,
+    ...(personal ? [] : [
+      `<p style="margin:24px 0 0;font-size:12px;color:#5f6673">${escapeHtml(t("privacy"))}</p>`,
+      `<p style="margin:8px 0 0;font-size:12px;color:#5f6673">${footer}</p>`,
+    ]),
     `<p style="margin:8px 0 0;font-size:12px;color:#5f6673">${contact}</p>`,
     "</div></body></html>",
   ].join("\n");
@@ -65,8 +70,7 @@ export function renderLayout({ heading, html, text }: LayoutInput): { html: stri
     "",
     text,
     "",
-    t("privacy"),
-    `${n("footer")} ${settings}`,
+    ...(personal ? [] : [t("privacy"), `${n("footer")} ${settings}`]),
     t("contact", { email: CONTACT_EMAIL }),
   ].join("\n");
   return { html: page, text: plain };

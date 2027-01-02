@@ -5,7 +5,7 @@
 // and behavior as the billing forms: the button is disabled while it runs,
 // and the result is announced to screen readers.
 import type { ReactNode } from "react";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useTranslations } from "next-intl";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -28,8 +28,11 @@ const BUTTON = {
 export function ReferralForm<R extends Result>({ action, submitLabel, children, successText, variant = "outline", className = "" }: Props<R>) {
   const t = useTranslations("referrals");
   const [state, run, pending] = useActionState<R | null, FormData>(action, null);
+  // The answer the person has already reacted to: once they change something
+  // in the form, an old error is out of date and disappears.
+  const [seen, setSeen] = useState<R | null>(null);
   return (
-    <form action={run} className={`flex flex-col gap-3 ${className}`}>
+    <form action={run} onChange={() => setSeen(state)} className={`flex flex-col gap-3 ${className}`}>
       {children}
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending}
@@ -37,7 +40,7 @@ export function ReferralForm<R extends Result>({ action, submitLabel, children, 
           {submitLabel}
         </button>
         {state?.ok && <p role="status" className="text-sm text-ice">{successText ?? t("done")}</p>}
-        {state && !state.ok && <p role="alert" className="text-sm text-amber">{t(`errors.${state.error}` as "errors.generic")}</p>}
+        {state && !state.ok && state !== seen && <p role="alert" className="text-sm text-amber">{t(`errors.${state.error}` as "errors.generic")}</p>}
       </div>
     </form>
   );

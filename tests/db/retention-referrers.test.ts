@@ -45,8 +45,8 @@ const KEY = id(28);
 // approved application, a code with 3 clicks, and a custom reward rule.
 const pat = (age: string, payoutAge = age) => `
   insert into auth.users (id, email, email_confirmed_at) values ('${PAT}', 'pat@pat.test', now());
-  insert into public.referrers (id, type, user_id, status, brand_name, reward_form, created_at)
-    values ('${R1}', 'partner', '${PAT}', 'active', 'Pat Media', 'cash', now() - interval '9 years');
+  insert into public.referrers (id, type, user_id, status, brand_name, reward_form, created_at, terms_accepted_at, terms_version, us_person)
+    values ('${R1}', 'partner', '${PAT}', 'active', 'Pat Media', 'cash', now() - interval '9 years', now(), '2027-01-partner', true);
   insert into public.referral_codes (id, referrer_id, code) values ('${id(30)}', '${R1}', 'patmedia');
   insert into public.referral_clicks (code_id, referrer_id, created_at)
     select '${id(30)}', '${R1}', now() - interval '1 year' from generate_series(1, 3);
@@ -80,8 +80,8 @@ const pat = (age: string, payoutAge = age) => `
 // Quinn: a partner who never earned, last signed in `ago`.
 const quinn = (ago: string) => `
   insert into auth.users (id, email, email_confirmed_at, last_sign_in_at) values ('${QUINN}', 'quinn@q.test', now(), now() - interval '${ago}');
-  insert into public.referrers (id, type, user_id, status, brand_name, reward_form, created_at)
-    values ('${R2}', 'partner', '${QUINN}', 'active', 'Quinn Co', 'cash', now() - interval '5 years');
+  insert into public.referrers (id, type, user_id, status, brand_name, reward_form, created_at, terms_accepted_at, terms_version)
+    values ('${R2}', 'partner', '${QUINN}', 'active', 'Quinn Co', 'cash', now() - interval '5 years', now(), '2027-01-partner');
   insert into public.referral_codes (referrer_id, code) values ('${R2}', 'quinnco');`;
 
 // The referrer-records rows of the daily job's answer.
