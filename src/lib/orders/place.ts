@@ -3,13 +3,13 @@
 // anyone, and everything else goes to the team for a price first.
 //
 // What is ordered is read again here from our own records and priced from the
-// catalog. The browser only says what the person SAW (the total and the words
-// next to the box). When that is not what we have now, nothing is placed and
-// the page shows the order again.
+// catalog. The browser only says which total the person SAW. When that is not
+// what we have now, nothing is placed and the page shows the order again.
 //
 // A placed order becomes one agreement, signed and paid on the same page as
-// every MioDio proposal (src/lib/agreements, /o/<code>): 50% or all of it, by
-// bank or by card. The outside world comes in through `deps`:
+// every MioDio proposal (src/lib/agreements, /o/<code>): they read what is and
+// isn't included, tick the boxes, sign, and pay 50% or all of it, by bank or
+// by card. MioDio signs when the payment clears (./signing.ts). The outside world comes in through `deps`:
 // tests/orders-place.test.ts.
 import "server-only";
 import type { Buyer } from "../intake/buy";
@@ -25,7 +25,7 @@ export type OrderRequest = {
   orgId: string | null; // the customer's company: the portal's, or the chat's
   userId: string;
   draft: OrderDraft;
-  seen: { totalCents: number; waiver: string | null }; // waiver: null when the box was not ticked
+  seen: { totalCents: number };
   buyer: Pick<Buyer, "name" | "email"> & Partial<Buyer>;
   ip: string | null;
   userAgent: string | null;
@@ -62,15 +62,13 @@ export async function placeOrder(input: OrderRequest, deps: PlaceDeps): Promise<
     if (view.totalCents !== input.seen.totalCents) return changed;
 
     const buyNow = view.reasons.length === 0;
-    // The proof must hold the words we showed, so old words are shown again.
-    if (buyNow && input.seen.waiver !== list.settings.waiver) return changed;
     if (buyNow && !full(input.buyer)) return { status: "details" };
 
     const saved = await deps.save({
       channel: input.channel, kind: buyNow ? "placed" : "needs_price", session: input.sessionId,
       org: input.channel === "portal" ? input.orgId : null, user: input.userId,
       lines: input.draft.lines, unlisted: view.unlisted, reasons: view.reasons, total_cents: view.totalCents,
-      title: view.lines.length ? orderTitle(view.lines) : null, waiver: buyNow ? list.settings.waiver : null,
+      title: view.lines.length ? orderTitle(view.lines) : null,
       ip: input.ip, user_agent: input.userAgent,
     }, input.buyer, buyNow ? orderWords(view.lines, list.offers, list.settings) : null);
     if (saved === "changed") return { ...changed, order: orderCard(checkOrder(input.draft, (await deps.priceList())?.offers ?? list.offers, owned, list.settings.limitCents), list.settings) };

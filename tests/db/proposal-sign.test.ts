@@ -161,6 +161,24 @@ describe.skipIf(!ADMIN_URL)("proposal signing", () => {
     expect(out.again).toMatch(/not open for signing/);
   });
 
+  it("an online order is signed only with every box ticked, word for word and with its time", async () => {
+    const boxes = (...list: [string, string?][]) => `'${JSON.stringify({ nda: true, terms: true, confirmations: list.map(([text, at]) => ({ text, at })) })}'::jsonb`;
+    const signed = (checks: string) => sign(BODY, checks, "'uploaded'", `'${PNG}'`);
+    const at = "2027-01-02T12:00:00.000Z";
+    const out = await as("server", "aal1", async (q) => {
+      await q(`select public.proposal_consent('${LINK}', '${TOKEN}', 'erd-2026-12-11', ${IP}, 'Browser')`);
+      return {
+        none: await refused(q, signed(CHECKS)),
+        missing: await refused(q, signed(boxes(["Skip.", at]))),
+        untimed: await refused(q, signed(boxes(["Skip.", at], ["Read."]))),
+        other: await refused(q, signed(boxes(["Skip.", at], ["Something else.", at]))),
+        good: await q(signed(boxes(["Skip.", at], ["Read.", at]))),
+      };
+    }, `alter table public.quotes disable trigger user; update public.quotes set confirmations = '["Skip.", "Read."]' where id = '${Q}'; alter table public.quotes enable trigger user;`);
+    for (const k of ["none", "missing", "untimed", "other"] as const) expect(out[k]).toMatch(/every box ticked/);
+    expect(out.good[0].id).toBeTruthy();
+  });
+
   it("browsers cannot run the signing functions", async () => {
     const err = await as("ownerA", "aal1", (q) => fails(q(sign())));
     expect(err).toMatch(/permission denied/);

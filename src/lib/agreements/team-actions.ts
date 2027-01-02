@@ -54,7 +54,7 @@ export async function createQuote(form: FormData) {
 
 // Title, scope, deposit share, agreement and valid-until date, plus the
 // proposal details the client reads on the one-link page (purpose,
-// deliverables, timeline, who signs, the company's legal name and address,
+// what is and isn't included, timeline, who signs, the company's legal name and address,
 // pay in full, test). Saving an AI draft also takes it over as the team's draft.
 export async function saveQuote(form: FormData) {
   const id = text(form, "quote");
@@ -67,6 +67,7 @@ export async function saveQuote(form: FormData) {
   const proposal = {
     purpose: text(form, "purpose"),
     deliverables: text(form, "deliverables"),
+    not_included: text(form, "not_included"),
     timeline: text(form, "timeline"),
     signer_name: text(form, "signer_name"),
     signer_email: text(form, "signer_email").toLowerCase(),
@@ -77,7 +78,7 @@ export async function saveQuote(form: FormData) {
   };
   if (!title || title.length > 200 || scope.length > 20000 || !Number.isInteger(deposit) || deposit < 1 || deposit > 100
       || !KEY.test(templateKey) || (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil))
-      || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.timeline.length > 20000
+      || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.not_included.length > 20000 || proposal.timeline.length > 20000
       || proposal.signer_name.length > 200 || proposal.signer_title.length > 200 || proposal.client_legal_name.length > 300
       || proposal.client_address.length > 1000 || proposal.client_entity.length > 200
       || (proposal.signer_email && (proposal.signer_email.length > 320 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(proposal.signer_email)))) {

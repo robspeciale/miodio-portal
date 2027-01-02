@@ -87,6 +87,6 @@ export function realPlaceDeps(db: SupabaseClient): PlaceDeps {
       to: buyer.email, signerName: buyer.name, proposalNumber: a.proposalNumber, title: a.title, clientName: buyer.company,
       totalCents: a.totalCents, validUntil: a.validUntil, url: a.url, quoteId: a.quoteId,
     })) : "rate_limited"),
-    alertTeam: (orderId, orgId, kind) => alertAfter({ type: "orderPlaced", orderId, orgId, needsPrice: kind === "needs_price" }),
+    alertTeam: (orderId, orgId, kind) => alertAfter({ type: "orderPlaced", orderId, orgId, what: kind }),
   };
 }

@@ -52,10 +52,19 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
   const q = page.quote;
   const pay = page.signed ? await loadPayView(code, typeof paid === "string" ? paid : undefined) : null;
   // When MioDio signed: at issuing, or when it was sent (older proposals).
+  // An online order is signed by MioDio after the payment (null: not yet).
+  const miodioLater = !!q.confirmations?.length && !q.countersigned_at;
   const countersignedAt = q.countersigned_at ?? q.sent_at;
   const date = (d: string) => format.dateTime(new Date(`${d}T00:00:00Z`), { dateStyle: "long", timeZone: "UTC" });
   const text = (title: string, body: string | null) =>
     body ? <Card title={title}><p className="whitespace-pre-wrap text-ink-2">{body}</p></Card> : null;
+  // One item per line. A single line is shown as plain text.
+  const list = (title: string, body: string | null) => {
+    const items = (body ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+    return items.length < 2 ? text(title, body) : (
+      <Card title={title}><ul className="list-disc space-y-1.5 pl-5 text-ink-2">{items.map((l, i) => <li key={i}>{l}</li>)}</ul></Card>
+    );
+  };
   let ndaText: string | null = null;
   try {
     ndaText = fillNda(factsOf(q), todayInNewYork());
@@ -79,28 +88,30 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
         <Card>
           {/* After signing, show the top of the page (the payment choices). */}
           <ScrollTop />
-          <p className="text-ink-2" data-testid="signed-note">{t("signedNote")}</p>
-          {/* The sealed PDF is made a few seconds after signing. */}
-          <p className="mt-2 text-sm">
+          <p className="text-ink-2" data-testid="signed-note">{t(q.cancelled_at ? "cancelledNote" : miodioLater ? "orderSignedNote" : "signedNote")}</p>
+          {/* The sealed PDF is made a few seconds after both sides signed. */}
+          {!miodioLater && <p className="mt-2 text-sm">
             <a href={`/o/${code}/pdf`} className="text-blue hover:underline">{t("downloadPdf")}</a>
             {" · "}
             <a href="/verify" className="text-blue hover:underline">{t("verifyLink")}</a>
-          </p>
+          </p>}
         </Card>
       )}
-      {pay && (
+      {pay && !q.cancelled_at && (
         <Card title={t("pay.title")}>
           <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={await orderBankNote(q)} />
         </Card>
       )}
       {text(t("purpose"), q.purpose)}
       {text(t("scope"), q.scope)}
-      {text(t("deliverables"), q.deliverables)}
       {text(t("timeline"), q.timeline)}
       <Card title={t("price")}>
         <LinesTable lines={q.quote_items ?? []} totalCents={Number(q.total_cents)} depositPercent={q.deposit_percent} />
         {q.allow_pay_in_full && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
       </Card>
+      {/* What they get and what they don't, right above the boxes they tick. */}
+      {list(t("deliverables"), q.deliverables)}
+      {list(t("notIncluded"), q.not_included)}
       {!page.signed && ndaText && (
         <SignSection
           link={code}
@@ -110,11 +121,12 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
           nda={<LegalText source={ndaText} />}
           termsHref={TERMS_PATH}
           termsVersion={TERMS_VERSION}
-          acceptance={acceptanceText()}
+          acceptance={acceptanceText({ confirmations: q.confirmations, signNote: q.sign_note })}
+          confirmations={q.confirmations ?? []}
           signerName={q.signer_name ?? ""}
           signerTitle={q.signer_title}
           today={longDate(todayInNewYork())}
-          countersign={{ image: page.countersign?.image ?? null, date: longDate(countersignedAt ? dayInNewYork(countersignedAt) : todayInNewYork()) }}
+          countersign={miodioLater ? null : { image: page.countersign?.image ?? null, date: longDate(countersignedAt ? dayInNewYork(countersignedAt) : todayInNewYork()) }}
         />
       )}
       {!page.signed && !ndaText && <Card><p className="text-ink-2">{t("unavailable")}</p></Card>}

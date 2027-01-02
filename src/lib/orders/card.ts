@@ -9,7 +9,6 @@ export type OrderCard = Omit<OrderView, "reasons"> & {
   needsPrice: string[];
   delivery: string[]; // when it will be ready
   steps: readonly string[];
-  waiver: string; // the words next to the box they tick
   bankNote: string; // the words next to "pay by bank"
 };
 
@@ -18,6 +17,6 @@ export function orderCard({ reasons, ...view }: OrderView, s: OrderSettings): Or
     ...view,
     needsPrice: reasons.map((r) => REASON_WORDS[r]),
     delivery: view.lines.length ? deliveryLines(view.lines, s) : [],
-    steps: STEPS, waiver: s.waiver, bankNote: s.bankNote,
+    steps: STEPS, bankNote: s.bankNote,
   };
 }

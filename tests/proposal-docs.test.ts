@@ -78,6 +78,13 @@ describe("the signed text", () => {
     expect(text).toContain("Deposit due at signing: $2,500.00 (50%), or the full amount.");
   });
 
+  it("says what is not included, and holds an order's boxes word for word", () => {
+    const order = { ...facts, notIncluded: "Travel", confirmations: ["I skip the call.", "I read it."], signNote: "MioDio signs after the payment." };
+    const { body } = signedBundle(order, "2026-12-13");
+    for (const words of ["## Included", "## Not included\n\nTravel", '"I skip the call." "I read it."', "MioDio signs after the payment."]) expect(body).toContain(words);
+    expect(acceptanceText().join(" ")).not.toContain("each of these boxes");
+  });
+
   it("dates by New York time", () => {
     // 03:00 UTC on Dec 14 is still Dec 13 in New York.
     expect(todayInNewYork(new Date("2026-12-14T03:00:00Z"))).toBe("2026-12-13");

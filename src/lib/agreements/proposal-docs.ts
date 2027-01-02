@@ -52,8 +52,12 @@ export type ProposalFacts = {
   title: string;
   purpose: string | null;
   scope: string | null;
-  deliverables: string | null;
+  deliverables: string | null; // what is included
+  notIncluded?: string | null;
   timeline: string | null;
+  // An online order: the words next to each box, and when MioDio signs.
+  confirmations?: string[] | null;
+  signNote?: string | null;
   totalCents: number;
   depositPercent: number;
   allowPayInFull: boolean;
@@ -118,8 +122,10 @@ export function ndaMissing(p: Pick<ProposalFacts, "signerTitle" | "clientEntity"
 // The Terms of Service, with "Last updated" filled in.
 export const termsText = () => TERMS_OF_SERVICE.split("[date posted]").join(longDate(TERMS_LAST_UPDATED));
 
-// The acceptance block above the signature (miodio-sign's wording).
-export function acceptanceText(): string[] {
+// The acceptance block above the signature (miodio-sign's wording). An
+// online order adds the boxes the client ticked, word for word, and when
+// MioDio signs, so both are part of what was signed.
+export function acceptanceText(p: Pick<ProposalFacts, "confirmations" | "signNote"> = {}): string[] {
   return [
     "By checking the boxes above and signing below, Client:",
     "(a) accepts this Proposal, including its scope, price and payment terms;",
@@ -127,6 +133,8 @@ export function acceptanceText(): string[] {
     `(c) agrees to the MioDio Terms of Service, ${TERMS_VERSION}, linked above;`,
     "(d) confirms that the person signing has authority to bind Client; and",
     "(e) agrees that this one electronic signature signs all three documents, and that electronic signatures and records are valid and binding under 15 U.S.C. 7001 et seq. and Section 668.50, Florida Statutes.",
+    ...(p.confirmations?.length ? [`Client also checked each of these boxes: ${p.confirmations.map((c) => `"${c}"`).join(" ")}`] : []),
+    ...(p.signNote?.trim() ? [p.signNote.trim()] : []),
     "If these documents conflict, the NDA controls confidentiality, this Proposal controls scope, price and schedule, and the Terms of Service control everything else.",
   ];
 }
@@ -158,7 +166,7 @@ export function proposalText(p: ProposalFacts): string {
     .join("\n");
   const deposit = Math.round((p.totalCents * p.depositPercent) / 100);
   return `# Proposal MD-${p.proposalNumber}: ${p.title}\n\nPrepared for ${p.clientLegalName}.\n\n` +
-    part("Purpose", p.purpose) + part("Scope", p.scope) + part("Deliverables", p.deliverables) + part("Timeline", p.timeline) +
+    part("Purpose", p.purpose) + part("Scope", p.scope) + part("Included", p.deliverables) + part("Not included", p.notIncluded ?? null) + part("Timeline", p.timeline) +
     `## Price\n\n${lines}\n\nTotal: ${usd(p.totalCents)}. Deposit due at signing: ${usd(deposit)} (${p.depositPercent}%)` +
     `${p.allowPayInFull ? ", or the full amount" : ""}.\n`;
 }
@@ -170,7 +178,7 @@ export function signedBundle(p: ProposalFacts, effectiveDate: string) {
     proposalText(p),
     `# EXHIBIT A: MioDio Mutual Non-Disclosure Agreement (version ${NDA_VERSION})\n\n${fillNda(p, effectiveDate)}`,
     `# EXHIBIT B: MioDio Terms of Service (${TERMS_VERSION})\n\n${termsText()}`,
-    `# Acceptance and Signature\n\n${acceptanceText().join("\n\n")}`,
+    `# Acceptance and Signature\n\n${acceptanceText(p).join("\n\n")}`,
   ].join("\n\n---\n\n");
   return {
     title: `Proposal MD-${p.proposalNumber}, NDA and Terms of Service`,

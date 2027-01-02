@@ -20,13 +20,13 @@ async function refused(q: Query, run: () => Promise<unknown>) {
   return err;
 }
 const BUYER = { name: "New Person", email: "New.Person@example.test", title: "Owner", company: "New Co LLC", entity: "Florida LLC", address: "1 Main St" };
-const WAIVER = "I skip the free call for now.";
+const BOXES = ["I skip the free call.", "I read my proposal.", "Nothing else is included."];
 let KEY = "";
-const order = { channel: "website", kind: "placed", session: SESSION, user: VISITOR, title: "AI Fiber, Standard and more", waiver: WAIVER, ip: "1.2.3.4",
+const order = { channel: "website", kind: "placed", session: SESSION, user: VISITOR, title: "AI Fiber, Standard and more", ip: "1.2.3.4",
   lines: [{ offer: "fiber_extra_app", quantity: 2 }, { offer: "fiber_standard", quantity: 1 }], total_cents: 275000 };
-const place = (q: Query, change: object = {}, { buyer = BUYER as object, quote = QUOTE, hash = "d" } = {}) =>
+const place = (q: Query, change: object = {}, { buyer = BUYER as object, quote = QUOTE, hash = "d", words = {} } = {}) =>
   one(q, "select public.order_place($1, $2, $3, $4, $5) as r", [JSON.stringify({ ...order, ...change }), JSON.stringify(buyer),
-    JSON.stringify({ purpose: "Build it.", deliverables: "Things", timeline: "Soon" }), quote,
+    JSON.stringify({ purpose: "Build it.", deliverables: "Things", timeline: "Soon", notIncluded: "Travel", confirmations: BOXES, signNote: "Signed after payment.", ...words }), quote,
     JSON.stringify({ hash: hash.repeat(64), sealed: { v: 1, eph: "x", nonce: "x", box: "x" }, vault_key: KEY })]).then((r) => r.r as Record<string, unknown>);
 
 beforeAll(async () => {
@@ -63,16 +63,18 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
       return {
         r,
         quote: await one(q, `select status, total_cents::int as total, deposit_percent, timeline, allow_pay_in_full,
-                                    countersignature_id is not null as signed from public.quotes where id = $1`, [QUOTE]),
+                                    countersignature_id is not null as signed,
+                                    not_included, confirmations, sign_note from public.quotes where id = $1`, [QUOTE]),
         items: await q("select o.key, i.quantity from public.quote_items i join public.offers o on o.id = i.offer_id where i.quote_id = $1 order by i.position", [QUOTE]),
-        proof: await one(q, "select lines, total_cents::int as total, waiver_text, agreed_at is not null as agreed, buyer_email, ip, channel from public.orders"),
+        proof: await one(q, "select lines, total_cents::int as total, buyer_email, ip, channel from public.orders"),
         chat: await one(q, "select org_id from public.intake_sessions where id = $1", [SESSION]),
       };
     }, chat + signature);
     expect(out.r).toMatchObject({ status: "placed", quote_id: QUOTE, total_cents: 275000, fresh: true });
-    expect(out.quote).toEqual({ status: "sent", total: 275000, deposit_percent: 50, timeline: "Soon", allow_pay_in_full: true, signed: true });
+    expect(out.quote).toEqual({ status: "sent", total: 275000, deposit_percent: 50, timeline: "Soon", allow_pay_in_full: true, signed: false,
+      not_included: "Travel", confirmations: BOXES, sign_note: "Signed after payment." });
     expect(out.items).toEqual([{ key: "fiber_standard", quantity: 1 }, { key: "fiber_extra_app", quantity: 2 }]);
-    expect(out.proof).toEqual({ total: 275000, waiver_text: WAIVER, agreed: true, buyer_email: "new.person@example.test", ip: "1.2.3.4", channel: "website",
+    expect(out.proof).toEqual({ total: 275000, buyer_email: "new.person@example.test", ip: "1.2.3.4", channel: "website",
       lines: [{ offer: "fiber_standard", name: "AI Fiber, Standard", quantity: 1, unit_cents: 200000 }, { offer: "fiber_extra_app", name: "Extra app on a Fiber", quantity: 2, unit_cents: 37500 }] });
     expect(out.chat.org_id).toBe(out.r.org_id);
   });
@@ -89,13 +91,13 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
       many: await refused(q, () => place(q, { lines: [{ offer: "software_more_screens", quantity: 3 }], total_cents: 750000 })),
       twice: await refused(q, () => place(q, { lines: [{ offer: "ai_setup", quantity: 1 }, { offer: "ai_setup", quantity: 1 }], total_cents: 50000 })),
       big: await refused(q, () => place(q, { lines: [{ offer: "fiber_advanced", quantity: 4 }], total_cents: 1800000 })),
-      box: await refused(q, () => place(q, { waiver: " " })),
+      box: await refused(q, () => place(q, {}, { words: { confirmations: [] } })),
       buyer: await refused(q, () => place(q, {}, { buyer: { ...BUYER, entity: "" } })),
       company: await refused(q, () => place(q, { org: ORG.A })),
     }), chat + signature);
     for (const k of ["session", "care", "many", "twice"] as const) expect(out[k]).toMatch(/cannot be ordered online/);
     expect(out.big).toMatch(/goes to the team first/);
-    expect(out.box).toMatch(/not ticked/);
+    expect(out.box).toMatch(/confirmations/);
     expect(out.buyer).toMatch(/buyer's details/);
     expect(out.company).toMatch(/Not allowed/);
   });
@@ -125,22 +127,102 @@ describe.skipIf(!ADMIN_URL)("placing an order", () => {
 
   it("an order the team prices first makes no proposal and no company, only the request", async () => {
     const out = await server(async (q) => {
-      const r = await place(q, { kind: "needs_price", waiver: null, unlisted: ["a drone"], reasons: ["unlisted"] }, { buyer: { name: "New Person", email: BUYER.email } });
-      return { r, quotes: await q("select id from public.quotes where id = $1", [QUOTE]), o: await one(q, "select kind, unlisted, waiver_text from public.orders"),
+      const r = await place(q, { kind: "needs_price", unlisted: ["a drone"], reasons: ["unlisted"] }, { buyer: { name: "New Person", email: BUYER.email } });
+      return { r, quotes: await q("select id from public.quotes where id = $1", [QUOTE]), o: await one(q, "select kind, unlisted from public.orders"),
         chat: await one(q, "select org_id, contact_email from public.intake_sessions where id = $1", [SESSION]) };
     }, chat);
     expect(out.r).toMatchObject({ status: "needs_price", quote_id: null, org_id: null });
-    expect(out).toMatchObject({ quotes: [], o: { kind: "needs_price", unlisted: ["a drone"], waiver_text: null }, chat: { org_id: null, contact_email: "new.person@example.test" } });
+    expect(out).toMatchObject({ quotes: [], o: { kind: "needs_price", unlisted: ["a drone"] }, chat: { org_id: null, contact_email: "new.person@example.test" } });
+  });
+});
+
+// An order up to a given point: placed, signed by the customer, and paid.
+const CONTRACT = "53000000-0000-4000-8000-000000000005";
+const accepted = `
+  alter table public.quotes disable trigger user;
+  insert into public.quotes (id, org_id, status, title, source, total_cents, deposit_percent, signer_name, signer_email, client_legal_name, confirmations, sent_at)
+    values ('${QUOTE}', '${ORG.A}', 'accepted', 'Order', 'buy_online', 275000, 50, 'Ann', 'ann@example.com', 'A LLC', '${JSON.stringify(BOXES)}', now());
+  alter table public.quotes enable trigger user;
+  insert into public.contracts (id, org_id, quote_id, template_id, template_key, template_version, title, body, sha256, status, signed_at)
+    select '${CONTRACT}', '${ORG.A}', '${QUOTE}', id, key, version, 'T', 'B', repeat('a', 64), 'signed', now()
+      from public.contract_templates where key = 'miodio_proposal' and status = 'active' limit 1;
+  insert into public.orders (id, org_id, channel, kind, lines, total_cents, buyer_name, buyer_email, quote_id)
+    values ('${QUOTE2}', '${ORG.A}', 'website', 'placed', '[]', 275000, 'Ann', 'ann@example.com', '${QUOTE}');`;
+const payment = (status: string) => `
+  insert into public.proposal_payments (quote_id, org_id, part, method, base_cents, amount_cents, status, paid_at, stripe_checkout_session_id)
+    values ('${QUOTE}', '${ORG.A}', 'deposit', 'ach', 137500, 137500, '${status}', ${status === "paid" ? "now()" : "null"}, 'cs_${status}');`;
+const auto = `update public.settings set value = '{"autoSign": true}' where key = 'orders';`;
+const state = (q: Query) => one(q, "select countersigned_at is not null as signed, cancelled_at is not null as cancelled from public.quotes where id = $1", [QUOTE]);
+
+describe.skipIf(!ADMIN_URL)("MioDio's signature", () => {
+  const paid = (setup: string) => server(async (q) => ({ r: (await one(q, "select public.order_paid($1) as r", [QUOTE])).r, ...(await state(q)) }), setup);
+
+  it("waits for a person until signing by itself is turned on", async () => {
+    expect(await paid(accepted + payment("paid") + signature)).toMatchObject({ r: { status: "waiting", order_id: QUOTE2, org_id: ORG.A }, signed: false });
+  });
+  it("is added by itself once that is on, but only after the payment cleared", async () => {
+    expect(await paid(accepted + payment("paid") + signature + auto)).toMatchObject({ r: { status: "signed", contract_id: CONTRACT }, signed: true });
+    for (const s of ["open", "processing", "failed"]) {
+      expect(await paid(accepted + payment(s) + signature + auto)).toMatchObject({ r: { status: "none" }, signed: false });
+    }
+    // No adopted signature: the order waits, and nothing breaks.
+    expect(await paid(accepted + payment("paid") + auto)).toMatchObject({ r: { status: "waiting" }, signed: false });
+  });
+  it("a second message about the same payment changes nothing", async () => {
+    const out = await server(async (q) => {
+      await q("select public.order_paid($1)", [QUOTE]);
+      return (await one(q, "select public.order_paid($1) as r", [QUOTE])).r;
+    }, accepted + payment("paid") + signature + auto);
+    expect(out).toEqual({ status: "none" });
+  });
+  it("the team adds it to a paid order; a customer can't, and not before the payment", async () => {
+    const sign = (who: Parameters<typeof h.as>[0], setup: string) =>
+      h.as(who, "aal2", async (q) => ({ id: (await one(q, "select public.order_sign($1) as id", [QUOTE])).id, ...(await state(q)) }), setup);
+    expect(await sign("admin", accepted + payment("paid") + signature)).toMatchObject({ id: CONTRACT, signed: true });
+    expect(await fails(sign("ownerA", accepted + payment("paid") + signature))).toMatch(/Not allowed/);
+    expect(await fails(sign("admin", accepted + payment("processing") + signature))).toMatch(/after its first payment/);
+    expect(await fails(sign("admin", accepted + payment("paid")))).toMatch(/Adopt/);
+  });
+  it("only the server hears about payments", async () => {
+    for (const who of ["ownerA", "super1"] as const) expect(await h.as(who, "aal2", (q) => fails(q("select public.order_paid($1)", [QUOTE])))).toMatch(/permission denied/);
+  });
+});
+
+describe.skipIf(!ADMIN_URL)("cancelling an order", () => {
+  const cancel = (who: Parameters<typeof h.as>[0], setup: string) =>
+    h.as(who, "aal2", async (q) => ({ r: (await one(q, "select public.order_cancel($1) as r", [QUOTE])).r, ...(await state(q)) }), setup);
+
+  it("closes open payment pages, and can run again to finish a refund", async () => {
+    const out = await h.as("super1", "aal2", async (q) => {
+      const first = (await one(q, "select public.order_cancel($1) as r", [QUOTE])).r;
+      return { first, again: (await one(q, "select public.order_cancel($1) as r", [QUOTE])).r, ...(await state(q)) };
+    }, accepted + payment("open"));
+    expect(out).toMatchObject({ first: { fresh: true, checkouts: ["cs_open"], payments: [] }, again: { fresh: false, checkouts: [] }, cancelled: true });
+  });
+  it("a cancelled order is not signed afterwards", async () => {
+    const out = await server((q) => one(q, "select public.order_paid($1) as r", [QUOTE]), accepted + payment("paid") + signature + auto
+      + `alter table public.quotes disable trigger user; update public.quotes set cancelled_at = now() where id = '${QUOTE}'; alter table public.quotes enable trigger user;`);
+    expect(out.r).toEqual({ status: "none" });
+  });
+  it("waits while a bank payment clears, and a customer can't", async () => {
+    expect(await fails(cancel("super1", accepted + payment("processing")))).toMatch(/still clearing/);
+    expect(await fails(cancel("ownerA", accepted + payment("paid")))).toMatch(/Not allowed/);
+  });
+  it("the team's order list can read where each order is", async () => {
+    const rows = await h.as("admin", "aal2", (q) => q(`select q.countersigned_at, q.cancelled_at, p.status, s.checks from public.quotes q
+      join public.proposal_payments p on p.quote_id = q.id left join public.contracts c on c.quote_id = q.id
+      left join public.signatures s on s.contract_id = c.id where q.id = $1`, [QUOTE]), accepted + payment("paid"));
+    expect(rows).toHaveLength(1);
   });
 });
 
 describe.skipIf(!ADMIN_URL)("the proof", () => {
-  const made = `insert into public.orders (id, org_id, channel, kind, lines, total_cents, buyer_name, buyer_email, waiver_text, agreed_at, ip)
-    values ('${QUOTE}', '${ORG.A}', 'portal', 'placed', '[]', 5, 'A', 'a@example.test', 'Yes', now(), '1.2.3.4');`;
+  const made = `insert into public.orders (id, org_id, channel, kind, lines, total_cents, buyer_name, buyer_email, ip)
+    values ('${QUOTE}', '${ORG.A}', 'portal', 'placed', '[]', 5, 'A', 'a@example.test', '1.2.3.4');`;
   it("never changes, not even by the server's owner", async () => {
     await h.db.query("begin");
     await h.db.query(made);
-    await expect(h.db.query(`update public.orders set waiver_text = 'Other'`)).rejects.toThrow(/never changes/);
+    await expect(h.db.query(`update public.orders set buyer_name = 'Other'`)).rejects.toThrow(/never changes/);
     await h.db.query("rollback");
   });
   it("is read by that company and the team, without the address; nobody else", async () => {

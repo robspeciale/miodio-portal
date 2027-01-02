@@ -31,7 +31,7 @@ export async function orderFromChat(
   const { name, email, title, company, entity, address } = input;
   const result = await placeOrder({
     channel: "website", sessionId: session.id, orgId: session.org_id, userId: input.userId, draft,
-    seen: { totalCents: input.totalCents, waiver: input.waiver },
+    seen: { totalCents: input.totalCents },
     buyer: { name, email, title: title ?? undefined, company: company ?? undefined, entity: entity ?? undefined, address: address ?? undefined },
     ip: input.ip, userAgent: input.userAgent,
   }, deps);

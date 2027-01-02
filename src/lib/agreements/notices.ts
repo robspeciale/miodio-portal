@@ -9,13 +9,14 @@ export const OK_KEYS = [
   // MCC bots (src/lib/bots/actions.ts).
   "botsAdded", "botSaved", "botApproved", "botRemoved", "botMoved", "standardBotAdded", "standardBotSaved", "standardBotRemoved", "botsSuggested", "botsSuggestedChat", "noNewBots",
   // Online orders (src/lib/orders/actions.ts).
-  "orderSettingsSaved",
+  "orderSettingsSaved", "orderSigned", "orderCancelled",
 ] as const;
 export const ERROR_KEYS = [
   "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",
   "notConfigured", "needsNda", "needsCountersign", "generic", "emailFailed", "amountTooHigh", "noBalance",
   "tooManyBots", "suggestedBots", "duplicateBot",
   "notesUnsupported", "notesTooBig", "notesEmpty", "notesUnreadable", "notMcc", "aiPaused", "noBotsFound", "noChat",
+  "orderClearing", "orderRefundFailed",
 ] as const;
 
 export type OkKey = (typeof OK_KEYS)[number];

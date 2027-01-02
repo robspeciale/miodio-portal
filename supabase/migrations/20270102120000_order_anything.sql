@@ -2,8 +2,8 @@
 -- website and in the portal (Rob approved the plan and every price 2027-01-02).
 --   1. the price list becomes catalog offers, each with its written limits;
 --   2. the texts and numbers Rob may want to change live in one setting;
---   3. public.orders keeps proof of each order: what was ordered, the exact
---      checkbox wording, and when it was ticked;
+--   3. public.orders keeps a record of each order (the boxes the customer
+--      ticks are saved with the signature, 20270102115000_order_signing.sql);
 --   4. order_place() turns an order of several lines into one proposal, which
 --      the buyer signs and pays on the page every proposal already has.
 -- Older code keeps working: it does not know the new columns or functions.
@@ -74,13 +74,20 @@ insert into public.offers (key, name, description, offer_type, pricing, list_pri
 insert into public.settings (key, value, description) values
   ('orders',
    jsonb_build_object(
-     'waiver', 'MioDio offered me a free Clarity Call and I''m choosing to skip it for now. I can still book one later. I''ve reviewed the order above, and it''s what I want to buy.',
+     'confirmations', jsonb_build_array(
+       'I''m choosing to skip the free Clarity Call. I can still book one later.',
+       'I''ve read my proposal, and it lists everything I''m buying.',
+       'Anything not listed is not included and would be a new order with its own price.'),
+     'notIncluded', E'Anything not listed under Included. It would be a new order with its own price.\nFees from other companies, such as AI, apps, hosting and phone services. You pay those directly to them.\nOngoing care after any free first month, unless you order a care plan.',
+     'signNote', 'MioDio signs this agreement once your first payment clears, and then emails you the signed copy. If MioDio can''t deliver this order as written, MioDio can cancel it and refund everything you paid.',
+     -- Off until the legal expert has approved the wording and the automatic signature.
+     'autoSign', false,
      'bankNote', 'Lowest price. Bank payments take up to 4 business days to clear. We''ll email you a link to book, and start any work you''ve ordered, once yours clears. Want to book your call or have us start work today? Pay by card.',
      'starterDays', 10, 'fullDays', 15, 'busyNote', '', 'limitCents', 1500000),
-   'Ordering: the checkbox wording, the bank payment note, build times and the order size that goes to the team first');
+   'Ordering: the checkbox wording, what is not included, when MioDio signs, the bank payment note, build times and the order size that goes to the team first');
 
 -- ---------------------------------------------------------------------
--- 3. Proof of each order
+-- 3. The record of each order
 -- ---------------------------------------------------------------------
 create table public.orders (
   id                uuid primary key default gen_random_uuid(),
@@ -99,15 +106,11 @@ create table public.orders (
   total_cents bigint not null check (total_cents >= 0),
   buyer_name  text not null check (length(btrim(buyer_name)) between 1 and 100),
   buyer_email text not null check (length(buyer_email) <= 320),
-  -- The exact words next to the box they ticked, and when (empty: nothing was bought yet).
-  waiver_text text check (length(waiver_text) <= 2000),
-  agreed_at   timestamptz,
   ip          text check (length(ip) <= 100),
   user_agent  text check (length(user_agent) <= 500),
   reviewed_at timestamptz, -- a team member checked it
   reviewed_by uuid references auth.users (id) on delete set null,
-  created_at  timestamptz not null default now(),
-  check (kind <> 'placed' or (waiver_text is not null and agreed_at is not null))
+  created_at  timestamptz not null default now()
 );
 create index orders_org_idx on public.orders (org_id, created_at desc);
 create index orders_quote_idx on public.orders (quote_id);
@@ -116,7 +119,7 @@ create index orders_user_idx on public.orders (user_id);
 create index orders_reviewed_by_idx on public.orders (reviewed_by);
 create index orders_open_idx on public.orders (created_at desc) where reviewed_at is null;
 
--- It is proof, so what was ordered and agreed to never changes. Links may be
+-- It is a record, so what was ordered never changes. Links may be
 -- emptied when the thing they point to is deleted, and the team marks it as
 -- checked.
 create function private.orders_guard() returns trigger
@@ -145,7 +148,7 @@ revoke all on public.orders from public, anon, authenticated, service_role;
 grant select on public.orders to service_role;
 -- The address and browser are for a dispute, not for a page.
 grant select (id, org_id, quote_id, intake_session_id, channel, kind, lines, unlisted, reasons, total_cents, buyer_name,
-              buyer_email, waiver_text, agreed_at, reviewed_at, reviewed_by, created_at) on public.orders to authenticated;
+              buyer_email, reviewed_at, reviewed_by, created_at) on public.orders to authenticated;
 create policy "orders: read" on public.orders for select to authenticated
   using (
     private.works_on_lead(org_id)
@@ -184,13 +187,14 @@ grant execute on function public.order_reviewed(uuid) to authenticated;
 -- ---------------------------------------------------------------------
 -- 4. Placing an order
 --    p_order: {channel, kind, session?, org?, user, lines: [{offer, quantity}],
---              unlisted, reasons, total_cents, title, waiver?, ip?, user_agent?}
+--              unlisted, reasons, total_cents, title, ip?, user_agent?}
 --      session: the chat it came from (must be this user's own).
 --      org:     set in the portal: the signed-in customer's own company.
 --      total_cents: what they saw. Another total today = refused ("changed").
 --    p_buyer: {name, title, email, company, entity, address}; only name and
 --      email for an order the team prices first.
---    p_words: {purpose, deliverables, timeline}, from our own files.
+--    p_words: {purpose, deliverables, timeline, notIncluded, confirmations,
+--              signNote}, from our own files and settings.
 --    p_link:  {hash, sealed, vault_key} of the sign-and-pay link.
 --    The rules about what goes together are in src/lib/orders/order.ts. This
 --    function makes sure of the money: catalog prices, only what may be
@@ -210,7 +214,6 @@ declare
   v_bad     boolean;
   v_total   bigint;
   v_limit   bigint;
-  v_counter uuid;
   v_new     boolean := false;
   v_fresh   boolean := true;
   v_quote   public.quotes%rowtype;
@@ -260,15 +263,13 @@ begin
     if v_total > coalesce(v_limit, 1500000) then
       raise exception 'An order of this size goes to the team first' using errcode = 'check_violation';
     end if;
-    if coalesce(btrim(p_order ->> 'waiver'), '') = '' then
-      raise exception 'The checkbox was not ticked' using errcode = 'check_violation';
-    end if;
     if exists (select 1 from unnest(array['title', 'company', 'entity', 'address']) k where coalesce(btrim(p_buyer ->> k), '') = '')
-       or coalesce(btrim(p_words ->> 'purpose'), '') = '' then
+       or exists (select 1 from unnest(array['purpose', 'notIncluded', 'signNote']) k where coalesce(btrim(p_words ->> k), '') = '')
+       or jsonb_typeof(p_words -> 'confirmations') is distinct from 'array' then
       raise exception 'The agreement needs the buyer''s details' using errcode = 'check_violation';
     end if;
-    select id into v_counter from public.countersignatures order by adopted_at desc limit 1;
-    if v_counter is null then
+    -- MioDio signs after the payment; no signature to sign with means no sale.
+    if not exists (select 1 from public.countersignatures) then
       raise exception 'Adopt MioDio''s countersignature before selling online' using errcode = 'check_violation';
     end if;
   end if;
@@ -308,6 +309,10 @@ begin
          and (v_old.signer_name, v_old.signer_title, v_old.client_legal_name, v_old.client_entity, v_old.client_address)
              is not distinct from
              (p_buyer ->> 'name', p_buyer ->> 'title', p_buyer ->> 'company', p_buyer ->> 'entity', p_buyer ->> 'address')
+         and (v_old.purpose, v_old.deliverables, v_old.timeline, v_old.not_included, v_old.sign_note, v_old.confirmations)
+             is not distinct from
+             (p_words ->> 'purpose', p_words ->> 'deliverables', p_words ->> 'timeline', p_words ->> 'notIncluded', p_words ->> 'signNote',
+              p_words -> 'confirmations')
          and (select jsonb_agg(jsonb_build_object('offer', o.key, 'name', o.name, 'quantity', i.quantity, 'unit_cents', i.unit_price_cents)
                                order by o.sort_order)
                 from public.quote_items i join public.offers o on o.id = i.offer_id where i.quote_id = v_old.id) = v_lines then
@@ -323,23 +328,21 @@ begin
       -- page, so no contract template is chosen here.
       insert into public.quotes (id, org_id, status, source, title, deposit_percent, valid_until,
                                  purpose, deliverables, timeline, signer_name, signer_email, signer_title,
-                                 client_legal_name, client_entity, client_address)
+                                 client_legal_name, client_entity, client_address, not_included, confirmations, sign_note)
       values (p_quote, v_org, 'draft', 'buy_online', left(p_order ->> 'title', 200), 50,
               current_date + 30, p_words ->> 'purpose', p_words ->> 'deliverables', p_words ->> 'timeline',
-              p_buyer ->> 'name', v_email, p_buyer ->> 'title', p_buyer ->> 'company', p_buyer ->> 'entity', p_buyer ->> 'address');
+              p_buyer ->> 'name', v_email, p_buyer ->> 'title', p_buyer ->> 'company', p_buyer ->> 'entity', p_buyer ->> 'address',
+              p_words ->> 'notIncluded', p_words -> 'confirmations', p_words ->> 'signNote');
       -- Empty price: the line trigger fills in the catalog price in force.
       insert into public.quote_items (org_id, quote_id, offer_id, description, quantity, position)
       select v_org, p_quote, o.id, o.name, (x.line ->> 'quantity')::integer, x.n - 1
         from jsonb_array_elements(v_lines) with ordinality x (line, n)
         join public.offers o on o.key = x.line ->> 'offer';
-      update public.quotes set status = 'sent' where id = p_quote;
+      update public.quotes set status = 'sent' where id = p_quote returning * into v_quote;
     end if;
     perform set_config('app.agreements_server', 'off', true);
 
     if v_fresh then
-      perform set_config('app.proposal_flow', 'on', true);
-      update public.quotes set countersignature_id = v_counter, countersigned_at = now() where id = p_quote returning * into v_quote;
-      perform set_config('app.proposal_flow', 'off', true);
       if v_quote.total_cents is distinct from v_total then
         raise exception 'The order does not add up' using errcode = 'check_violation';
       end if;
@@ -348,13 +351,12 @@ begin
     end if;
   end if;
 
-  -- The proof. Ticking the box again is a new record, also for the same order.
+  -- The record. Ordering again is a new one, also for the same order.
   insert into public.orders (org_id, quote_id, intake_session_id, user_id, channel, kind, lines, unlisted, reasons, total_cents,
-                             buyer_name, buyer_email, waiver_text, agreed_at, ip, user_agent)
+                             buyer_name, buyer_email, ip, user_agent)
   values (v_org, v_quote.id, v_session.id, v_user, p_order ->> 'channel', v_kind, coalesce(v_lines, '[]'),
           coalesce(p_order -> 'unlisted', '[]'), coalesce(p_order -> 'reasons', '[]'), v_total,
-          btrim(p_buyer ->> 'name'), v_email, case when v_kind = 'placed' then p_order ->> 'waiver' end,
-          case when v_kind = 'placed' then now() end, left(p_order ->> 'ip', 100), left(p_order ->> 'user_agent', 500))
+          btrim(p_buyer ->> 'name'), v_email, left(p_order ->> 'ip', 100), left(p_order ->> 'user_agent', 500))
   returning id into v_order;
 
   -- The deal, with a note for the team.

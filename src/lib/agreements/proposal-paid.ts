@@ -26,6 +26,7 @@ import { sendInvitation } from "@/lib/invitations/send";
 import { portalUrl } from "@/lib/email/templates/layout";
 import { formatCents } from "@/lib/billing/money";
 import { callOffer, loadPlacedOrder, nextSteps, type PlacedOrder } from "@/lib/orders/after";
+import { signPaidOrder } from "@/lib/orders/signing";
 import { hashInviteToken, newInviteToken } from "@/lib/invitations/token";
 
 const t = createTranslator({ locale: "en", messages, namespace: "proposal.paidEmail" });
@@ -52,6 +53,9 @@ export type AfterPaidDeps = {
   remaining?: (quoteId: string) => Promise<number | null>;
   // The online order behind the proposal, for "what happens next" (null: the team made it).
   order?: (quoteId: string) => Promise<Pick<PlacedOrder, "timeline"> | null>;
+  // An online order: MioDio's signature is next, now that it is paid.
+  // `first`: false when this payment was recorded before.
+  sign?: (quoteId: string, first: boolean) => Promise<unknown>;
 };
 
 // The "payment received" email to the signer, in the branded frame: what
@@ -111,6 +115,7 @@ export async function afterProposalPaid(deps: AfterPaidDeps, checkoutSessionId: 
 
   // The referral reward (safe to repeat; a failure fails the webhook too).
   await deps.referral(record.invoice_id);
+  await deps.sign?.(record.quote_id, record.newly);
 
   if (record.newly && record.signer_email) {
     if (record.invitation_id) {
@@ -141,6 +146,7 @@ export function realAfterPaidDeps(db: SupabaseClient): AfterPaidDeps {
     email: (email) => sendEmail(email),
     link: (quoteId) => openProposalLink(adminLinkReader(db), quoteId),
     order: (quoteId) => loadPlacedOrder(db, quoteId),
+    sign: (quoteId, first) => signPaidOrder(db, quoteId, first),
     paymentName: async (paymentId) => {
       const { data } = await db.rpc("proposal_payment_label", { p_payment: paymentId });
       return typeof data === "string" ? data : null;

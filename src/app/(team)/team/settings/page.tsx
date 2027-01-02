@@ -102,8 +102,16 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
               <Field label={t("orders.limit")}><input name="limit" type="number" min={0} max={1000000} step="1" required defaultValue={orders.limitCents / 100} className={input} /></Field>
             </div>
             <Field label={t("orders.busyNote")}><input name="busyNote" maxLength={400} defaultValue={orders.busyNote} className={input} /></Field>
-            <Field label={t("orders.waiver")}><textarea name="waiver" rows={4} maxLength={2000} required defaultValue={orders.waiver} className={input} /></Field>
+            {orders.confirmations.map((words, i) => (
+              <Field key={i} label={t("orders.confirmation", { number: i + 1 })}><textarea name="confirmation" rows={2} maxLength={500} required defaultValue={words} className={input} /></Field>
+            ))}
+            <Field label={t("orders.notIncluded")}><textarea name="notIncluded" rows={5} maxLength={4000} required defaultValue={orders.notIncluded} className={input} /></Field>
+            <Field label={t("orders.signNote")}><textarea name="signNote" rows={4} maxLength={1000} required defaultValue={orders.signNote} className={input} /></Field>
             <Field label={t("orders.bankNote")}><textarea name="bankNote" rows={4} maxLength={600} required defaultValue={orders.bankNote} className={input} /></Field>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="autoSign" defaultChecked={orders.autoSign} className="mt-1" />
+              <span>{t("orders.autoSign")}<span className="block text-ink-3">{t("orders.autoSignNote")}</span></span>
+            </label>
             <button type="submit" className={`${buttonPrimary} self-start`}>{t("orders.save")}</button>
           </form>
         </Panel>

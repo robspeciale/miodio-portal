@@ -10,15 +10,35 @@ export type TeamOrder = {
   channel: "website" | "portal"; kind: "placed" | "needs_price";
   lines: { offer: string; name: string; quantity: number; unit_cents: number }[];
   unlisted: string[]; reasons: Reason[]; total_cents: number; buyer_name: string; buyer_email: string;
-  waiver_text: string | null; agreed_at: string | null; reviewed_at: string | null; created_at: string;
+  reviewed_at: string | null; created_at: string;
   organizations: { name: string } | null;
-  quotes: { status: string; proposal_number: number } | null;
+  quotes: {
+    status: string; proposal_number: number; countersigned_at: string | null; cancelled_at: string | null;
+    proposal_payments: { status: string }[];
+    contracts: { status: string; signatures: { checks: { confirmations?: { text: string; at: string }[] } | null }[] }[];
+  } | null;
 };
+
+// Where an order is: waiting for the customer, a payment that clears, MioDio's
+// signature, or done. Null: it needs a price first, so there is no agreement.
+export function orderStep(o: Pick<TeamOrder, "quotes">): "toSign" | "toPay" | "clearing" | "signForMioDio" | "signed" | "cancelled" | "closed" | null {
+  const q = o.quotes;
+  if (!q) return null;
+  if (q.cancelled_at) return "cancelled";
+  if (q.status === "sent") return "toSign";
+  if (q.status !== "accepted") return "closed"; // replaced by another order, or expired
+  if (q.proposal_payments.some((p) => p.status === "paid")) return q.countersigned_at ? "signed" : "signForMioDio";
+  return q.proposal_payments.some((p) => p.status === "processing") ? "clearing" : "toPay";
+}
+
+// The boxes the customer ticked, word for word, each with its time.
+export const ticked = (o: Pick<TeamOrder, "quotes">) =>
+  o.quotes?.contracts.find((c) => c.status === "signed")?.signatures[0]?.checks?.confirmations ?? [];
 
 export async function listOrders(): Promise<TeamOrder[]> {
   const { supabase } = await getAuth();
   const { data, error } = await supabase.from("orders")
-    .select("id, org_id, quote_id, intake_session_id, channel, kind, lines, unlisted, reasons, total_cents, buyer_name, buyer_email, waiver_text, agreed_at, reviewed_at, created_at, organizations(name), quotes(status, proposal_number)")
+    .select("id, org_id, quote_id, intake_session_id, channel, kind, lines, unlisted, reasons, total_cents, buyer_name, buyer_email, reviewed_at, created_at, organizations(name), quotes(status, proposal_number, countersigned_at, cancelled_at, proposal_payments(status), contracts(status, signatures(checks)))")
     .order("created_at", { ascending: false }).limit(200);
   if (error) throw Object.assign(new Error("orders"), { code: error.code });
   return data as unknown as TeamOrder[];

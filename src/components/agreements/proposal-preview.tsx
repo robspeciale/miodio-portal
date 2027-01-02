@@ -25,6 +25,7 @@ export type PreviewData = {
   purpose: string | null;
   scope: string | null;
   deliverables: string | null;
+  notIncluded: string | null;
   timeline: string | null;
   lines: PreviewLine[];
   totalCents: number;
@@ -33,7 +34,7 @@ export type PreviewData = {
 };
 
 // The parts of the page that can light up or be clicked.
-export type PreviewPart = "head" | "purpose" | "scope" | "deliverables" | "timeline" | "price";
+export type PreviewPart = "head" | "purpose" | "scope" | "deliverables" | "notIncluded" | "timeline" | "price";
 export type PreviewDevice = "desktop" | "phone";
 
 export function ProposalPreview({ data, highlight = null, onPick, device = "desktop" }: {
@@ -117,7 +118,6 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
       ))}
       {text("purpose", t("purpose"), data.purpose)}
       {text("scope", t("scope"), data.scope)}
-      {deliverables(data.deliverables)}
       {text("timeline", t("timeline"), data.timeline)}
       {part("price", (
         <>
@@ -153,6 +153,9 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
           {data.allowPayInFull && <p className="mt-3 text-sm text-ink-2">{t("payInFull")}</p>}
         </>
       ), card)}
+      {/* Like the client's page: what they get and don't get, right above signing. */}
+      {deliverables(data.deliverables)}
+      {text("notIncluded", t("notIncluded"), data.notIncluded)}
       {/* Where the signing steps start on the real page (switched off here). */}
       <p className="rounded-2xl border border-dashed border-hair p-4 text-center text-sm text-ink-3">{td("signingHere")}</p>
     </div>

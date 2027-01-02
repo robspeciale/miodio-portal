@@ -136,6 +136,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
     purpose: quote.purpose ?? null,
     scope: quote.scope ?? null,
     deliverables: quote.deliverables ?? null,
+    notIncluded: quote.not_included ?? null,
     timeline: quote.timeline ?? null,
     lines: lines.map((l) => ({
       id: l.id, name: l.offers?.name ?? "", quantity: l.quantity, unitCents: l.unit_price_cents,
@@ -380,7 +381,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 disabled={!editable} readOnly={botsFill} className={`${input} resize-y ${botsFill ? "opacity-70" : ""}`} />
               {botsFill && <span className="text-xs text-ink-3">{tl("bots.deliverablesFromBots")}</span>}
             </Field>
-            <Field label={t("timeline")}>
+            <Field label={t("notIncluded")}>
+              <textarea form={F} name="not_included" rows={5} maxLength={20000} defaultValue={quote.not_included ?? ""} disabled={!editable} className={`${input} resize-y`} />
+            </Field>
+            <Field label={t("timeline")} className="sm:col-span-2">
               <textarea form={F} name="timeline" rows={5} maxLength={20000} defaultValue={quote.timeline ?? ""} disabled={!editable} className={`${input} resize-y`} />
             </Field>
           </div>
@@ -440,6 +444,8 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 proposal's deposit is paid on its link, so once its PDF exists nothing is
                 left for the button to do: it is hidden then (src/lib/agreements/after-sign.ts). */}
             {mayApprove && liveDetail.contract.status === "signed"
+              // An online order waiting for MioDio's signature is signed on the Orders page.
+              && !(quote.confirmations?.length && !quote.countersigned_at)
               && !(liveDetail.contract.template_key === "miodio_proposal" && liveDetail.contract.signed_pdf_file_id) && (
               <form action={finishSigning}>
                 <input type="hidden" name="quote" value={quote.id} />

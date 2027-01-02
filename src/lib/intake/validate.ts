@@ -139,25 +139,23 @@ export function parseBuy(body: unknown): BuyBody | null {
 // they saw, and the words next to the box they ticked. The company details are
 // left out (all four) for an order the team prices first.
 export type OrderBody = {
-  intakeSessionId: string; totalCents: number; waiver: string | null; name: string; email: string;
+  intakeSessionId: string; totalCents: number; name: string; email: string;
   title: string | null; company: string | null; entity: string | null; address: string | null; turnstileToken: string;
 };
 
 export function parseOrder(body: unknown): OrderBody | null {
-  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "totalCents", "waiver", "name", "email", "title", "company", "entity", "address", "turnstileToken"])) return null;
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "totalCents", "name", "email", "title", "company", "entity", "address", "turnstileToken"])) return null;
   const intakeSessionId = readUuid(body.intakeSessionId);
   const totalCents = typeof body.totalCents === "number" && Number.isSafeInteger(body.totalCents) && body.totalCents >= 0 ? body.totalCents : null;
   const optional = (v: unknown, min: number, max: number) => (v === undefined || v === null ? { ok: true, value: null } : { ok: readLine(v, min, max) !== null, value: readLine(v, min, max) });
   // Compared with our own wording as it is, so it may hold any character.
-  const waiver = { ok: body.waiver === undefined || body.waiver === null || (typeof body.waiver === "string" && body.waiver.length <= 2000),
-    value: typeof body.waiver === "string" ? body.waiver : null };
   const name = readLine(body.name, 1, 100);
   const email = readEmail(body.email);
   const [title, company, entity, address] = [optional(body.title, 1, 100), optional(body.company, 1, 200), optional(body.entity, 2, 100), optional(body.address, 5, 300)];
   const turnstileToken = readToken(body.turnstileToken);
   if (!intakeSessionId || totalCents === null || !name || !email || !turnstileToken) return null;
-  if (![waiver, title, company, entity, address].every((f) => f.ok)) return null;
-  return { intakeSessionId, totalCents, waiver: waiver.value, name, email, title: title.value, company: company.value, entity: entity.value, address: address.value, turnstileToken };
+  if (![title, company, entity, address].every((f) => f.ok)) return null;
+  return { intakeSessionId, totalCents, name, email, title: title.value, company: company.value, entity: entity.value, address: address.value, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/contact: who to get in touch with.

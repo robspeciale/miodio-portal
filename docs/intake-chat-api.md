@@ -99,7 +99,7 @@ Offer keys: `mcc_starter`, `mcc_full` (MioDio Command Center), `ai_fibers`, `cus
     "lines": [{ "offer": "fiber_standard", "name": "AI Fiber, Standard", "quantity": 1, "unitCents": 200000, "totalCents": 200000 }],
     "totalCents": 200000, "depositCents": 100000, "unlisted": [], "needsPrice": [],
     "delivery": ["Your order: building takes time, so …"], "steps": ["Planning: …", "Building", "Testing", "Walkthrough: …"],
-    "waiver": "MioDio offered me a free Clarity Call and …", "bankNote": "Lowest price. Bank payments take …"
+    "bankNote": "Lowest price. Bank payments take …"
   }
   ```
 
@@ -233,19 +233,19 @@ POST https://app.miodiollc.com/api/intake/order
 
 ```json
 {
-  "intakeSessionId": "uuid", "totalCents": 200000, "waiver": "<order.waiver, exactly as shown, only when the box is ticked>",
+  "intakeSessionId": "uuid", "totalCents": 200000,
   "name": "Ana Diaz", "email": "ana@example.com", "title": "Owner", "company": "Diaz Plumbing LLC", "entity": "Florida LLC",
   "address": "1 Main St, Tampa, FL 33601", "turnstileToken": "<from the widget>"
 }
 ```
 
-The items are never sent: the portal reads the newest order from the chat it saved. `totalCents` and `waiver` say what the visitor saw. When `needsPrice` holds lines, leave out `waiver`, `title`, `company`, `entity` and `address`. Always show `reply`.
+The items are never sent: the portal reads the newest order from the chat it saved. `totalCents` says what the visitor saw. When `needsPrice` holds lines, leave out `title`, `company`, `entity` and `address`. Always show `reply`.
 
 | `status` | Meaning |
 | --- | --- |
-| `sign` | Send the visitor to `url`, where they get a code by email, sign, and choose 50% or 100%, by bank or card. The order, the words next to the box and the time are saved as proof. |
+| `sign` | Send the visitor to `url`, where they get a code by email, read what is and isn't included, tick three boxes, sign, and choose 50% or 100%, by bank or card. MioDio signs once the payment clears, and then both sides get the signed copy. The words next to each box and the times are saved with the signature. |
 | `needs_price` | The team has the order and will email a price. |
-| `changed` | The price or the words changed, or the box was not ticked. Nothing was ordered: show the new `order`. |
+| `changed` | The price changed. Nothing was ordered: show the new `order`. |
 | `details` | A field is missing. |
 | `unavailable` | Nothing was ordered or charged. |
 

@@ -77,7 +77,10 @@ describe("the words around an order", () => {
     expect(orderWords(view({ fiber_simple: 2 }).lines, OFFERS, s).deliverables).toContain("2 x fiber_simple: About fiber_simple");
   });
   it("a broken setting falls back to the approved one", () => {
-    expect(readOrderSettings({ waiver: "  ", starterDays: 0, limitCents: "a lot" })).toEqual(ORDER_DEFAULTS);
+    expect(readOrderSettings({ confirmations: ["  ", 5], notIncluded: " \n ", signNote: 1, autoSign: "yes", starterDays: 0, limitCents: "a lot" })).toEqual(ORDER_DEFAULTS);
     expect(readOrderSettings(null)).toEqual(ORDER_DEFAULTS);
+    expect(ORDER_DEFAULTS.autoSign).toBe(false); // only the team turns it on
+    expect(readOrderSettings({ confirmations: [null, "I read it."], notIncluded: " Travel \n\n Fees ", autoSign: true }))
+      .toMatchObject({ confirmations: [ORDER_DEFAULTS.confirmations[0], "I read it.", ORDER_DEFAULTS.confirmations[2]], notIncluded: "Travel\nFees", autoSign: true });
   });
 });

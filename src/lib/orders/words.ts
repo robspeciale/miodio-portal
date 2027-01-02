@@ -44,6 +44,7 @@ export function orderWords(lines: OrderLine[], offers: OrderOffer[], s: OrderSet
       ...(build ? ["Free checkups for the first month after hand-off"] : []),
     ].join("\n"),
     timeline: [...deliveryLines(lines, s), ...(build ? ["Steps: planning, building, testing and a walkthrough."] : [])].join("\n"),
+    notIncluded: s.notIncluded, confirmations: s.confirmations, signNote: s.signNote,
   };
 }
 

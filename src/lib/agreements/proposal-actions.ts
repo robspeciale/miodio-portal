@@ -116,13 +116,16 @@ export async function noteProposal(link: string, event: "nda_read" | "terms_open
   });
 }
 
+const isTime = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
+
 export type SignError = "unavailable" | "needsBoxes" | "needsName" | "needsSignature" | "failed";
 export type SignState = { error?: SignError };
 
 // Signs the Proposal, NDA and Terms with one signature. The form sends:
 // link, name, method (typed, drawn or uploaded), style (typed), image (a PNG
-// data URL), nda and terms ("yes" when ticked) and ndaReadAt (when the NDA
-// box reached its end, as an ISO time from the browser).
+// data URL), nda and terms ("yes" when ticked), ndaReadAt (when the NDA
+// box reached its end, as an ISO time from the browser), and for an online
+// order "confirmed": one such time for each of its boxes, in their order.
 export async function signProposal(_prev: SignState, form: FormData): Promise<SignState> {
   const link = String(form.get("link") ?? "");
   const keys = await sessionKeys(link);
@@ -132,7 +135,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   const style = String(form.get("style") ?? "");
   const image = String(form.get("image") ?? "");
   const ndaReadAt = String(form.get("ndaReadAt") ?? "");
-  if (form.get("nda") !== "yes" || form.get("terms") !== "yes" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(ndaReadAt)) {
+  if (form.get("nda") !== "yes" || form.get("terms") !== "yes" || !isTime(ndaReadAt)) {
     return { error: "needsBoxes" };
   }
   if (name.length < 2 || name.length > 120) return { error: "needsName" };
@@ -146,6 +149,11 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   const session = await sessionState(keys);
   const quote = session && !session.signed ? await readQuote(session.quote_id) : null;
   if (!quote) return { error: "unavailable" };
+  // The boxes of an online order: our own words for each, with the time it was ticked.
+  const boxes = quote.confirmations ?? [];
+  const times = form.getAll("confirmed");
+  if (times.length !== boxes.length || !times.every(isTime)) return { error: "needsBoxes" };
+  const confirmations = boxes.map((text, i) => ({ text, at: times[i] as string }));
   let bundle: ReturnType<typeof signedBundle>;
   try {
     bundle = signedBundle(factsOf(quote), todayInNewYork());
@@ -159,7 +167,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
     p_title: bundle.title, p_body: bundle.body, p_sha256: bundle.sha256,
     p_method: method, p_typed_name: name, p_typed_style: method === "typed" ? style : null, p_image_png: image || null,
     // What was ticked and read, with the versions signed (also in the text).
-    p_checks: { nda: true, terms: true, ndaReadAt, documents: bundle.versions },
+    p_checks: { nda: true, terms: true, ndaReadAt, documents: bundle.versions, ...(boxes.length ? { confirmations } : {}) },
     p_ip: ip, p_user_agent: ua,
   });
   if (error) return { error: /not available|not open/.test(error.message) ? "unavailable" : "failed" };

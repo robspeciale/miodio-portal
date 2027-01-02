@@ -28,7 +28,7 @@ const row = (order: OrderDraft | null = DRAFT, extra: Partial<SessionRow> = {}):
 beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
 
 describe("buying the order in the chat", () => {
-  const BODY = { intakeSessionId: SESSION, totalCents: 275000, waiver: ORDER_DEFAULTS.waiver, name: "Ana Ruiz", email: "ana@example.test", title: "Owner",
+  const BODY = { intakeSessionId: SESSION, totalCents: 275000, name: "Ana Ruiz", email: "ana@example.test", title: "Owner",
     company: "Ruiz LLC", entity: "Florida LLC", address: "1 Main St", turnstileToken: "t", userId: "user-1", ip: "1.2.3.4", userAgent: "test" };
   const run = async (change: Partial<Record<keyof typeof BODY, string | number | null>> = {}, { session = row(), deps = {} as Partial<ChatOrderDeps> } = {}) => {
     const save = vi.fn(async (o: Record<string, unknown>) => ({ status: o.kind as "placed", orderId: "o1", orgId: "org", fresh: true,
@@ -43,19 +43,18 @@ describe("buying the order in the chat", () => {
   it("saves our own prices and wording as the proof, tells the team, and opens the agreement", async () => {
     const { result, save, alertTeam, emailLink, saveTurn } = await run();
     expect(result).toMatchObject({ status: "sign", url: "https://app.test/o/abc" });
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ channel: "website", kind: "placed", total_cents: 275000, waiver: ORDER_DEFAULTS.waiver, ip: "1.2.3.4", org: null }),
-      expect.objectContaining({ company: "Ruiz LLC" }), expect.objectContaining({ timeline: expect.stringContaining("building takes time") }));
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ channel: "website", kind: "placed", total_cents: 275000, ip: "1.2.3.4", org: null }),
+      expect.objectContaining({ company: "Ruiz LLC" }), expect.objectContaining({ timeline: expect.stringContaining("building takes time"),
+        confirmations: ORDER_DEFAULTS.confirmations, notIncluded: ORDER_DEFAULTS.notIncluded, signNote: ORDER_DEFAULTS.signNote }));
     expect(alertTeam).toHaveBeenCalledWith("o1", "org", "placed");
     expect(emailLink).toHaveBeenCalledOnce();
     expect(saveTurn).toHaveBeenCalledOnce();
   });
 
-  it("another total, an unticked box or old wording: nothing is placed and the order is shown again", async () => {
-    for (const change of [{ totalCents: 1 }, { waiver: null }, { waiver: "I agree to something else" }]) {
-      const { result, save } = await run(change);
-      expect(result).toMatchObject({ status: "changed", order: { totalCents: 275000, waiver: ORDER_DEFAULTS.waiver } });
-      expect(save).not.toHaveBeenCalled();
-    }
+  it("another total than they saw: nothing is placed and the order is shown again", async () => {
+    const { result, save } = await run({ totalCents: 1 });
+    expect(result).toMatchObject({ status: "changed", order: { totalCents: 275000 } });
+    expect(save).not.toHaveBeenCalled();
   });
 
   it("missing company details are asked for; someone else's chat or a chat without an order is not found", async () => {
@@ -64,11 +63,11 @@ describe("buying the order in the chat", () => {
     expect((await run({}, { session: row(null) })).result).toEqual({ notFound: true });
   });
 
-  it("an order the team prices first needs no box and no company, and never opens an agreement", async () => {
+  it("an order the team prices first needs no company, and never opens an agreement", async () => {
     const session = row({ ...DRAFT, checks: ["protected_data"] });
-    const { result, save, alertTeam } = await run({ waiver: null, title: null, company: null, entity: null, address: null }, { session });
+    const { result, save, alertTeam } = await run({ title: null, company: null, entity: null, address: null }, { session });
     expect(result).toMatchObject({ status: "needs_price", reply: expect.stringContaining("You don't pay anything") });
-    expect(save).toHaveBeenCalledWith(expect.objectContaining({ kind: "needs_price", reasons: ["protected_data"], waiver: null }), expect.anything(), null);
+    expect(save).toHaveBeenCalledWith(expect.objectContaining({ kind: "needs_price", reasons: ["protected_data"] }), expect.anything(), null);
     expect(alertTeam).toHaveBeenCalledWith("o1", "org", "needs_price");
   });
 
@@ -81,7 +80,7 @@ describe("buying the order in the chat", () => {
     const { userId: _u, ip: _i, userAgent: _a, ...body } = BODY;
     void [_u, _i, _a];
     expect(parseOrder(body)).toMatchObject({ totalCents: 275000 });
-    expect(parseOrder({ intakeSessionId: SESSION, totalCents: 0, name: "A", email: "a@example.test", turnstileToken: "t" })).toMatchObject({ waiver: null, company: null });
+    expect(parseOrder({ intakeSessionId: SESSION, totalCents: 0, name: "A", email: "a@example.test", turnstileToken: "t" })).toMatchObject({ company: null });
     for (const bad of [{ lines: [] }, { totalCents: -1 }, { totalCents: "275000" }, { company: "" }]) expect(parseOrder({ ...body, ...bad })).toBeNull();
   });
 });

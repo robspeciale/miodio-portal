@@ -2,6 +2,8 @@
 // The signing part of the proposal link page (step 3), as in miodio-sign:
 //   * "Before you sign": the electronic-records disclosure opens over the
 //     page until the signer reads it to the end and agrees;
+//   * an online order: a few short boxes (they skip the free call, have read
+//     the proposal, and nothing else is included), each saved with its time;
 //   * the NDA in a scroll box: its box can be ticked only once it was
 //     scrolled to the end;
 //   * the Terms box (the link opens the Terms in a new tab);
@@ -32,7 +34,8 @@ type Props = {
   signerName: string;
   signerTitle: string | null;
   today: string; // "December 13, 2026"
-  countersign: { image: string | null; date: string };
+  countersign: { image: string | null; date: string } | null; // null: MioDio signs after the payment
+  confirmations: string[]; // an online order: the words next to each box
 };
 
 // "Before you sign": over the page until agreed.
@@ -87,6 +90,8 @@ export function SignSection(props: Props) {
   const [ndaReadAt, setNdaReadAt] = useState<string | null>(null);
   const [nda, setNda] = useState(false);
   const [terms, setTerms] = useState(false);
+  // When each box of an online order was ticked ("" when it is not).
+  const [confirmed, setConfirmed] = useState<string[]>(() => props.confirmations.map(() => ""));
   const [name, setName] = useState(props.signerName);
   const [signature, setSignature] = useState<PadValue | null>({ method: "typed", style: "classic" });
   const [preparing, setPreparing] = useState(false);
@@ -121,12 +126,26 @@ export function SignSection(props: Props) {
     startTransition(() => action(form));
   };
   const busy = pending || preparing;
-  const ready = nda && terms && !!ndaReadAt && name.trim().length >= 2 && !!signature && !busy;
+  const ready = confirmed.every(Boolean) && nda && terms && !!ndaReadAt && name.trim().length >= 2 && !!signature && !busy;
 
   return (
     <section className="flex flex-col gap-5">
       {!props.consented && <ConsentDialog link={props.link} sections={props.disclosure} statement={props.consentStatement} />}
       <h2 className="font-display text-xl font-semibold">{t("agreeTitle")}</h2>
+
+      {/* An online order: what they confirm, right under the lists above. */}
+      {props.confirmations.length > 0 && (
+        <fieldset className="flex flex-col gap-3 rounded-2xl border border-line p-5" data-testid="confirmations">
+          <legend className="px-1 text-sm font-semibold">{t("confirmTitle")}</legend>
+          {props.confirmations.map((words, i) => (
+            <label key={i} className="flex items-start gap-3">
+              <input type="checkbox" className="mt-1.5" checked={!!confirmed[i]}
+                onChange={(e) => setConfirmed(confirmed.map((was, j) => (j === i ? (e.target.checked ? new Date().toISOString() : "") : was)))} />
+              <span>{words}</span>
+            </label>
+          ))}
+        </fieldset>
+      )}
 
       {/* The NDA, read to its end before its box can be ticked. */}
       <div className="flex flex-col gap-2">
@@ -142,6 +161,7 @@ export function SignSection(props: Props) {
       <form action={submit} className="flex flex-col gap-4">
         <input type="hidden" name="link" value={props.link} />
         <input type="hidden" name="ndaReadAt" value={ndaReadAt ?? ""} />
+        {confirmed.map((at, i) => <input key={i} type="hidden" name="confirmed" value={at} />)}
         <label className={`flex gap-2 text-sm ${ndaReadAt ? "" : "opacity-60"}`}>
           <input type="checkbox" name="nda" value="yes" data-testid="nda-check" checked={nda} disabled={!ndaReadAt}
             onChange={(e) => setNda(e.target.checked)} />
@@ -177,7 +197,8 @@ export function SignSection(props: Props) {
             </dl>
           </div>
 
-          {/* MioDio's signature, applied when the proposal was issued. */}
+          {/* MioDio's signature: applied when the proposal was issued, or after an order is paid. */}
+          {props.countersign ? (
           <div className="flex flex-col gap-3 rounded-md border border-line p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">{t("miodioSigned")}</p>
             <div className="flex h-28 items-center justify-center rounded-md bg-white p-2">
@@ -191,6 +212,12 @@ export function SignSection(props: Props) {
               <dt>{t("miodioDate")}</dt><dd>{props.countersign.date}</dd>
             </dl>
           </div>
+          ) : (
+          <div className="flex flex-col gap-3 rounded-md border border-line p-4">
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-3">{t("miodioLaterTitle")}</p>
+            <p className="text-sm text-ink-2">{t("miodioLater")}</p>
+          </div>
+          )}
         </div>
 
         {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
@@ -198,7 +225,7 @@ export function SignSection(props: Props) {
           {busy ? t("signing") : t("sign")}
         </button>
         <p className="text-xs text-ink-3">
-          {!nda || !terms ? t("hintBoxes") : !signature ? t("hintSignature") : t("hintReady")}
+          {!nda || !terms || !confirmed.every(Boolean) ? t(props.confirmations.length ? "hintAllBoxes" : "hintBoxes") : !signature ? t("hintSignature") : t("hintReady")}
         </p>
       </form>
     </section>

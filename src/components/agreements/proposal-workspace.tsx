@@ -25,12 +25,12 @@ export const sendPreview = (command: Command) => window.dispatchEvent(new Custom
 // Which details field fills which part of the client's page.
 const PART_OF: Record<string, PreviewPart> = {
   title: "head", client_legal_name: "head", valid_until: "head", is_test: "head",
-  purpose: "purpose", scope: "scope", deliverables: "deliverables", timeline: "timeline",
+  purpose: "purpose", scope: "scope", deliverables: "deliverables", not_included: "notIncluded", timeline: "timeline",
   deposit: "price", allow_pay_in_full: "price",
 };
 // And the other way round: the field to jump to when a part is clicked.
 const FIELD_OF: Record<PreviewPart, string> = {
-  head: "title", purpose: "purpose", scope: "scope", deliverables: "deliverables", timeline: "timeline", price: "deposit",
+  head: "title", purpose: "purpose", scope: "scope", deliverables: "deliverables", notIncluded: "not_included", timeline: "timeline", price: "deposit",
 };
 
 // A button that opens, closes or toggles the preview (used by the server page).
@@ -92,6 +92,7 @@ export function ProposalWorkspace({ formId, data, toc, main, side, strip }: {
           case "title": return { ...d, title: String(v) };
           case "client_legal_name": return { ...d, preparedFor: blank(String(v)) };
           case "purpose": case "scope": case "deliverables": case "timeline": return { ...d, [el.name]: blank(String(v)) };
+          case "not_included": return { ...d, notIncluded: blank(String(v)) };
           case "deposit": { const n = Number(v); return Number.isFinite(n) && n >= 1 && n <= 100 ? { ...d, depositPercent: n } : d; }
           case "allow_pay_in_full": return { ...d, allowPayInFull: Boolean(v) };
           case "is_test": return { ...d, isTest: Boolean(v) };

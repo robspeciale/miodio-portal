@@ -2072,7 +2072,9 @@
         "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it.",
         "botsSuggestedChat": "The AI suggested bots from the website chat. Check each one, then approve or remove it.",
         "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are.",
-        "orderSettingsSaved": "Online order settings saved. They count from the next order."
+        "orderSettingsSaved": "Online order settings saved. They count from the next order.",
+        "orderSigned": "Signed for MioDio. The customer gets the signed copy by email.",
+        "orderCancelled": "Order cancelled and refunded in full. We emailed the customer."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -2100,7 +2102,9 @@
         "notMcc": "Add an MCC Starter or MCC Full line first, so the AI knows the bot limit.",
         "aiPaused": "The AI is paused right now (monthly limit or no answer). Add the bots by hand for now.",
         "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
-        "noChat": "There is no website chat with this client's own words to draft from."
+        "noChat": "There is no website chat with this client's own words to draft from.",
+        "orderClearing": "A bank payment for this order is still clearing. Cancel it once that is done, so the money can be refunded.",
+        "orderRefundFailed": "The order is cancelled, but a refund didn't go through. Press \"Cancel and refund\" again to finish it."
       }
     },
     "team": {
@@ -2198,7 +2202,7 @@
       "copied": "Copied",
       "proposalDetails": "Proposal details",
       "purpose": "Purpose",
-      "deliverables": "Deliverables (one per line)",
+      "deliverables": "Included: what they get (one per line)",
       "timeline": "Timeline (one step per line)",
       "signer": "Who signs",
       "signerName": "Signer's full name",
@@ -2314,7 +2318,8 @@
           "notesPaste": "Or paste the notes",
           "notesRun": "Draft the bots"
         }
-      }
+      },
+      "notIncluded": "Not included (one per line)"
     },
     "templates": {
       "notAllowed": "Contract templates are managed by admins and superadmins.",
@@ -4451,7 +4456,7 @@
     "testNote": "Test proposal: it can't be accepted or paid for real.",
     "purpose": "Purpose",
     "scope": "Scope",
-    "deliverables": "Deliverables",
+    "deliverables": "Included",
     "timeline": "Timeline",
     "price": "Price",
     "payInFull": "You can pay the deposit now or pay in full.",
@@ -4515,11 +4520,15 @@
       "hintReady": "One signature covers the Proposal, the NDA and the Terms. We email you the signed PDF.",
       "errors": {
         "unavailable": "This proposal is no longer open for signing.",
-        "needsBoxes": "Read the NDA to its end and check both boxes.",
+        "needsBoxes": "Read the NDA to its end and check every box.",
         "needsName": "Type your full name.",
         "needsSignature": "Add your signature: type, draw or upload it.",
         "failed": "Something went wrong. Please try again."
-      }
+      },
+      "confirmTitle": "Please check each box",
+      "miodioLaterTitle": "MioDio LLC",
+      "miodioLater": "MioDio signs once your first payment clears. We then email you the copy with both signatures.",
+      "hintAllBoxes": "Check every box and add your signature to sign."
     },
     "downloadPdf": "Download the signed PDF",
     "verifyLink": "Check a copy is genuine",
@@ -4592,7 +4601,10 @@
       "openProposal": "Open your proposal",
       "openProposalPay": "Open your proposal",
       "linkNote": "Your proposal page has your signed copy, and is where you pay any balance."
-    }
+    },
+    "notIncluded": "Not included",
+    "orderSignedNote": "Signed. Thank you! Next, pay below. MioDio signs once your first payment clears, and then we email you the signed copy.",
+    "cancelledNote": "MioDio cancelled this order, and refunded everything you paid. You don't owe anything."
   },
   "search": {
     "button": "Search…",
@@ -4729,9 +4741,13 @@
       "fullDays": "Command Center Full: business days",
       "limit": "Largest order without your OK (USD)",
       "busyNote": "Extra line for busy periods (empty: none)",
-      "waiver": "Words next to the checkbox",
       "bankNote": "Words next to \"pay by bank\"",
-      "save": "Save"
+      "save": "Save",
+      "confirmation": "Words next to checkbox {number}",
+      "notIncluded": "\"Not included\" list in the proposal (one per line)",
+      "signNote": "When MioDio signs, and how an order can be cancelled (part of the agreement)",
+      "autoSign": "Add MioDio's signature automatically when the payment clears",
+      "autoSignNote": "Leave this off until your legal expert has approved the wording and the automatic signature. While it is off, you sign each paid order on the Orders page."
     }
   },
   "book": {
@@ -4928,6 +4944,10 @@
       "needsPrice": {
         "title": "An order needs a price from you",
         "body": "A customer put together an order that isn't fully on the price list. Open it and send them a price."
+      },
+      "toSign": {
+        "title": "A paid order needs your signature",
+        "body": "The payment cleared. Check the order and sign it for MioDio."
       }
     },
     "nav": "Orders",
@@ -4945,7 +4965,7 @@
       },
       "noPrice": "Not on the list",
       "total": "Total",
-      "agreed": "They ticked the box on {date}",
+      "agreed": "They ticked {count} boxes before signing",
       "markChecked": "Mark as checked",
       "agreement": "Agreement {label}, {status}",
       "signed": "signed",
@@ -4965,6 +4985,23 @@
         "needs_fiber": "An extra app was ordered without a Fiber.",
         "needs_starter": "The upgrade was ordered, but we have no Starter on record for them.",
         "needs_earlier_build": "A small change was ordered, but we have no earlier build on record for them."
+      },
+      "sign": "Sign for MioDio",
+      "step": {
+        "toSign": "Waiting for the customer to sign.",
+        "toPay": "Signed by the customer. Waiting for the payment.",
+        "clearing": "Signed by the customer. The bank payment is clearing.",
+        "signForMioDio": "Paid. Next: MioDio's signature.",
+        "signed": "Paid and signed by both sides.",
+        "cancelled": "Cancelled by MioDio, refunded in full.",
+        "closed": "Replaced or expired before it was signed."
+      },
+      "cancel": {
+        "title": "We can't deliver this order",
+        "again": "Run the refund again",
+        "intro": "This cancels the order, refunds everything the customer paid, and emails them. It can't be undone.",
+        "sure": "Yes, cancel this order and refund it in full",
+        "button": "Cancel and refund"
       }
     }
   }

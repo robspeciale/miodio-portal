@@ -51,6 +51,12 @@ export type Quote = {
   proposal_number: number;
   purpose: string | null;
   deliverables: string | null;
+  not_included: string | null;
+  // Online orders only: the words next to each box, when MioDio signs, and
+  // when MioDio cancelled and refunded it.
+  confirmations: string[] | null;
+  sign_note: string | null;
+  cancelled_at: string | null;
   timeline: string | null;
   signer_name: string | null;
   signer_email: string | null;
@@ -87,7 +93,7 @@ export type SignatureEvent = {
 
 export const QUOTE_COLUMNS =
   "id, org_id, status, source, title, scope, total_cents, deposit_percent, contract_template_key, valid_until, " +
-  "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, timeline, signer_name, " +
+  "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, not_included, confirmations, sign_note, cancelled_at, timeline, signer_name, " +
   "signer_email, signer_title, client_legal_name, client_address, client_entity, allow_pay_in_full, is_test, countersignature_id, countersigned_at";
 export const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
 const CONTRACT_COLUMNS = "id, quote_id, title, status, signed_at, signed_pdf_file_id, created_at";
