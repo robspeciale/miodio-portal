@@ -65,7 +65,7 @@ export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/
                 {boxes.length > 0 && (
                   <details className="mt-3 text-sm text-ink-2">
                     <summary className="cursor-pointer">{t("agreed", { count: boxes.length })}</summary>
-                    <ul className="mt-2 flex flex-col gap-2 rounded-xl border border-line p-3">
+                    <ul className="mt-2 flex flex-col gap-2 rounded-xl border border-hair p-3">
                       {boxes.map((b) => <li key={b.text}>{b.text} <span className="text-ink-3">{time(b.at)}</span></li>)}
                     </ul>
                   </details>
@@ -93,7 +93,7 @@ export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/
                 {(step === "toPay" || step === "signForMioDio" || step === "signed" || step === "cancelled") && may?.refund && (
                   <details className="mt-4 text-sm text-ink-2">
                     <summary className="cursor-pointer">{t(step === "cancelled" ? "cancel.again" : "cancel.title")}</summary>
-                    <form action={cancelOrder} className="mt-2 flex flex-col items-start gap-3 rounded-xl border border-line p-3">
+                    <form action={cancelOrder} className="mt-2 flex flex-col items-start gap-3 rounded-xl border border-hair p-3">
                       <input type="hidden" name="quote" value={o.quote_id ?? ""} />
                       <p>{t("cancel.intro")}</p>
                       <label className="flex gap-2"><input type="checkbox" name="sure" value="yes" required />{t("cancel.sure")}</label>
