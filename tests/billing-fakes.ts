@@ -42,6 +42,8 @@ export function fakeStripe() {
     taxStatus: "pending", defaultPaymentMethod: null as string | null,
     // What a Checkout Session's line items list returns (when the session itself has none).
     lineItems: [] as unknown[],
+    // Payments the fake knows: id -> its status and how it was paid (a card unless said).
+    paymentIntents: new Map<string, { status: string; type: "card" | "us_bank_account" }>(),
     // Saved payment methods the fake knows: id -> its type and customer.
     paymentMethods: new Map<string, { type: "card" | "us_bank_account"; customer: string }>(),
   };
@@ -180,6 +182,10 @@ export function fakeStripe() {
     }
     if (method === "GET" && path === "/v1/subscriptions") {
       return [200, { object: "list", has_more: false, data: [...subscriptions.values()].filter((x) => !u_customer || x.customer === u_customer) }];
+    }
+    if ((m = path.match(/^\/v1\/payment_intents\/([^/]+)$/))) {
+      const pi = state.paymentIntents.get(m[1]) ?? { status: "succeeded", type: "card" };
+      return [200, { id: m[1], object: "payment_intent", status: pi.status, latest_charge: { id: `ch_${m[1]}`, payment_method_details: { type: pi.type } } }];
     }
     if (method === "POST" && path === "/v1/setup_intents") return [200, { id: next("seti"), client_secret: "seti_secret_x" }];
     if (path === "/v1/tax/settings") return [200, { object: "tax.settings", status: state.taxStatus }];

@@ -19,7 +19,7 @@ import { errorCode, type BillingDeps } from "./deps";
 import { mirrorInvoice } from "./invoices";
 import { adjustDraftRenewal, mirrorSubscription, syncCustomerPlans, syncPlanMethod } from "./subscriptions";
 import { mirrorPaymentMethod } from "./payment-methods";
-import { completeClarityCheckout, expireClarityCheckout } from "./checkout";
+import { completeClarityCheckout, expireClarityCheckout, failClarityCheckout } from "./checkout";
 import type { PaymentRow } from "./store";
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
@@ -27,7 +27,7 @@ const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "s
 // The events this file handles; everything else is answered 200 and ignored.
 export const HANDLED_EVENTS = [
   "checkout.session.completed", "checkout.session.expired",
-  // Bank (ACH) payments of proposal Checkouts clear days later.
+  // Bank (ACH) payments clear days later (proposals and Strategy Sessions).
   "checkout.session.async_payment_succeeded", "checkout.session.async_payment_failed",
   "invoice.finalized", "invoice.paid", "invoice.payment_failed", "invoice.voided", "invoice.marked_uncollectible", "invoice.updated",
   "payment_intent.succeeded", "payment_intent.processing", "payment_intent.payment_failed",
@@ -52,9 +52,10 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
         await deps.proposals?.checkout(session, event.type);
         return;
       }
-      if (event.type === "checkout.session.completed") return completeClarityCheckout(deps, session, event.id);
       if (event.type === "checkout.session.expired") return expireClarityCheckout(deps, session);
-      return;
+      if (event.type === "checkout.session.async_payment_failed") return failClarityCheckout(deps, session);
+      // Completed, or its bank payment arrived (does nothing while it is unpaid).
+      return completeClarityCheckout(deps, session, event.id);
     }
 
     case "invoice.finalized":

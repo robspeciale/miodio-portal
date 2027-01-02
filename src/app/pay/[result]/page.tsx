@@ -1,5 +1,6 @@
 // Where a visitor lands after Stripe Checkout for a Strategy Session
-// (flow 2, part A): /pay/done after paying, /pay/cancelled when they left
+// (flow 2, part A): /pay/done after paying by card, /pay/submitted when they
+// could also pay by bank (that takes days to confirm), /pay/cancelled when they left
 // the payment page, /pay/unavailable when the link cannot be paid (already
 // paid, released, waiting for approval, or billing not set up).
 // Public on purpose (the visitor may have no account yet), and it shows no
@@ -10,7 +11,7 @@ import { getTranslations } from "next-intl/server";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { primaryButton } from "@/components/auth/form-bits";
 
-const RESULTS = ["done", "cancelled", "unavailable"] as const;
+const RESULTS = ["done", "submitted", "cancelled", "unavailable"] as const;
 
 export default async function PayResultPage({ params }: PageProps<"/pay/[result]">) {
   const { result } = await params;

@@ -1891,6 +1891,11 @@
         "body": "The time you picked was held for you but not paid in time, so it is free again. Nothing was charged. Pick a new time whenever you like.",
         "button": "Pick a time"
       },
+      "bankFailed": {
+        "subject": "Your bank payment did not go through",
+        "body": "Your bank did not complete the payment for your Strategy Session, so the time we held for you is free again. Pick a new time whenever you like, and pay by card if you want it confirmed right away.",
+        "button": "Pick a time"
+      },
       "onsite": {
         "subject": "Your on-site Strategy Session is approved",
         "body": "Pay within 24 hours to confirm your time. After that the time is released.",
@@ -1903,6 +1908,10 @@
       "done": {
         "title": "Payment received",
         "body": "Your Strategy Session is confirmed. Your receipt and calendar invite are on their way by email."
+      },
+      "submitted": {
+        "title": "Thank you, your time is saved",
+        "body": "Paid by card? Your Strategy Session is confirmed, and your calendar invite is on its way by email. Paid from your bank? That can take up to 4 business days to clear. We keep your time for you and send the invite as soon as it does."
       },
       "cancelled": {
         "title": "Payment not finished",

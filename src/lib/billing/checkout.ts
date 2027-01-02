@@ -4,7 +4,8 @@
 //   1. The visitor picked a time; the Cal.com webhook saved the booking as
 //      "held" (src/app/api/webhooks/calcom/route.ts).
 //   2. startClarityCheckout() makes a Stripe Checkout Session in payment
-//      mode, cards only (it settles at once), the booking id in metadata,
+//      mode, by card (it settles at once), or also by bank transfer (ACH)
+//      when the session is a week or more away; the booking id in metadata,
 //      expiring 30 minutes ahead (24 hours for an on-site session the team
 //      approved; one picked in the website chat is paid right away, so it
 //      also gets 30 minutes).
@@ -16,6 +17,10 @@
 //      paid record (from the Checkout's lines), the payment, the referral
 //      reward and a Clarity Session credit that ends 30 days after the
 //      session.
+//      A bank payment completes the page unpaid: the time stays held, past the
+//      end of the hold, until checkout.session.async_payment_succeeded (step 3
+//      runs then) or _failed (failClarityCheckout lets the time go). Up to 4
+//      business days: docs.stripe.com/payments/ach-direct-debit#timing.
 //   4. Stripe sends checkout.session.expired, or the hold job finds a hold
 //      past its end: releaseHold() declines it in Cal.com, marks it
 //      "released" and emails the visitor a link to pick a time again. The
@@ -31,7 +36,8 @@ import { priceFor } from "./offers";
 import { checkoutTax } from "./tax";
 import { mirrorInvoice } from "./invoices";
 import { confirmWithRetry } from "./calcom-api";
-import { onsiteLinkEmail, releasedEmail } from "./emails";
+import { checkoutStatusOf } from "@/lib/agreements/proposal-pay";
+import { bankFailedEmail, onsiteLinkEmail, releasedEmail } from "./emails";
 import type { BookingPaidLine, BookingRow } from "./store";
 
 // Stripe accepts expires_at from 30 minutes to 24 hours after creation.
@@ -39,6 +45,9 @@ import type { BookingPaidLine, BookingRow } from "./store";
 // a moment to reach Stripe.
 export const REMOTE_HOLD_MS = 30 * 60_000 + 60_000;
 export const ONSITE_HOLD_MS = 24 * 60 * 60_000 - 60_000;
+// Bank payments need the session to be this far away (Rob, 2027-01-01),
+// counted from the moment the payment page closes: the latest they can pay.
+export const BANK_NOTICE_MS = 7 * 24 * 60 * 60_000;
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
 
@@ -81,15 +90,20 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
   const expires = new Date(deps.now().getTime() + (onsite && booking.cal_event_type_id !== "portal" ? ONSITE_HOLD_MS : REMOTE_HOLD_MS));
   const meta = { booking_id: booking.id, kind: "clarity_session", ...(booking.org_id ? { org_id: booking.org_id } : {}) };
 
+  const bankToo = new Date(booking.starts_at).getTime() - expires.getTime() >= BANK_NOTICE_MS;
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    allowed_payment_method_types: ["card"],
+    allowed_payment_method_types: bankToo ? ["card", "us_bank_account"] : ["card"],
+    // The visitor signs in to their bank. Typing in account numbers instead
+    // would add days, while Stripe checks them with tiny test deposits.
+    ...(bankToo ? { payment_method_options: { us_bank_account: { verification_method: "instant" as const } } } : {}),
     // We pick the payment method ourselves (above). Stripe refuses that while
     // its Managed Payments is on, which is the default for our account, so
     // it is switched off for this page (same as proposal-pay.ts).
     managed_payments: { enabled: false },
-    // Stripe's Link wallet comes along with cards and adds Bank and Klarna to
-    // the page. This page is cards only, so Link is hidden (as in proposal-pay.ts).
+    // Stripe's Link wallet comes along with cards and adds its own Bank and
+    // Klarna to the page, so Link is hidden (as in proposal-pay.ts).
     wallet_options: { link: { display: "never" } },
     line_items: lineItems,
     expires_at: Math.floor(expires.getTime() / 1000),
@@ -101,7 +115,8 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     ...(org?.stripe_customer_id
       ? { customer: org.stripe_customer_id }
       : { customer_email: booking.attendee_email, customer_creation: "always" as const }),
-    success_url: `${origin}/pay/done`,
+    // "done" says the session is confirmed, which a bank payment is not yet.
+    success_url: `${origin}/pay/${bankToo ? "submitted" : "done"}`,
     cancel_url: `${origin}/pay/cancelled`,
     ...checkoutTax(settings.salesTaxEnabled),
   });
@@ -131,7 +146,8 @@ async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<bool
   return false;
 }
 
-// checkout.session.completed with payment_status "paid". Safe to run twice
+// checkout.session.completed with payment_status "paid", or a bank payment
+// that arrived (checkout.session.async_payment_succeeded). Safe to run twice
 // (the hold job may run it for a session whose webhook was late).
 export async function completeClarityCheckout(deps: BillingDeps, session: Stripe.Checkout.Session, eventId: string | null): Promise<void> {
   const { store } = deps;
@@ -169,8 +185,11 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
   // The payment (once, whichever of the webhook or the hold job got here first).
   const pi = idOf(session.payment_intent);
   if (pi && (invoiceId || booking.org_id) && !(await store.hasPayment(pi, "payment", "succeeded"))) {
+    const paid = await deps.stripe.paymentIntents.retrieve(pi, { expand: ["latest_charge"] });
+    const charge = typeof paid.latest_charge === "object" ? paid.latest_charge : null;
     await store.insertPayment({
-      org_id: booking.org_id, invoice_id: invoiceId, kind: "payment", status: "succeeded", method: "card",
+      org_id: booking.org_id, invoice_id: invoiceId, kind: "payment", status: "succeeded",
+      method: charge?.payment_method_details?.type === "us_bank_account" ? "us_bank_account" : "card",
       amount_cents: session.amount_total ?? 0, fee_cents: null, failure_reason: null, note: null,
       stripe_payment_intent_id: pi, stripe_charge_id: null, stripe_refund_id: null, stripe_dispute_id: null,
       stripe_event_id: eventId, recorded_by: null,
@@ -200,13 +219,16 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
 }
 
 // Ends an unpaid hold: declines it in Cal.com, marks it released and
-// emails the visitor a link to pick a time again.
-export async function releaseHold(deps: BillingDeps, booking: BookingRow): Promise<void> {
+// emails the visitor a link to pick a time again. `bankFailed`: they did pay,
+// by bank, but the payment did not go through.
+export async function releaseHold(deps: BillingDeps, booking: BookingRow, bankFailed = false): Promise<void> {
   if (booking.status !== "held" || booking.paid_at) return;
-  const declined = await deps.calcom.decline(booking.cal_booking_uid, "The time was not paid for before the hold ended.");
+  const declined = await deps.calcom.decline(booking.cal_booking_uid,
+    bankFailed ? "The bank payment did not go through." : "The time was not paid for before the hold ended.");
   if (!declined.ok) console.error("clarity decline failed", declined.code);
   await deps.store.updateBooking(booking.id, { status: "released" });
-  await deps.email(releasedEmail(booking.attendee_email, booking.id)).catch((e) => console.error("release email failed", errorCode(e)));
+  const email = bankFailed ? bankFailedEmail : releasedEmail;
+  await deps.email(email(booking.attendee_email, booking.id)).catch((e) => console.error("release email failed", errorCode(e)));
 }
 
 // The visitor picks another time in the chat while a time is still held for
@@ -240,17 +262,22 @@ export async function letGoOfHold(deps: BillingDeps, bookingId: string): Promise
 }
 
 // checkout.session.expired: the visitor did not pay in time.
-export async function expireClarityCheckout(deps: BillingDeps, session: Stripe.Checkout.Session): Promise<void> {
+export const expireClarityCheckout = (deps: BillingDeps, session: Stripe.Checkout.Session) => endCheckout(deps, session, false);
+// checkout.session.async_payment_failed: the bank payment did not go through.
+export const failClarityCheckout = (deps: BillingDeps, session: Stripe.Checkout.Session) => endCheckout(deps, session, true);
+
+async function endCheckout(deps: BillingDeps, session: Stripe.Checkout.Session, bankFailed: boolean): Promise<void> {
   const bookingId = session.metadata?.booking_id;
   const booking = bookingId ? await deps.store.booking(bookingId) : null;
   // Only the booking's current session ends it (an older one may expire later).
   if (!booking || booking.stripe_checkout_session_id !== session.id) return;
-  await releaseHold(deps, booking);
+  await releaseHold(deps, booking, bankFailed);
 }
 
 // The hold job (every 5 minutes): every held booking past its end.
 //   * paid but not confirmed yet: try confirming again;
 //   * its Checkout Session completed (the webhook is late): complete it;
+//   * paid by bank, still on its way: leave it held; failed: release it;
 //   * otherwise: expire the session in Stripe so it can no longer be paid,
 //     then release the hold.
 export async function releaseExpiredHolds(deps: BillingDeps): Promise<{ released: number; confirmed: number }> {
@@ -262,13 +289,16 @@ export async function releaseExpiredHolds(deps: BillingDeps): Promise<{ released
         continue;
       }
       if (booking.stripe_checkout_session_id) {
-        const session = await deps.stripe.checkout.sessions.retrieve(booking.stripe_checkout_session_id);
+        const session = await deps.stripe.checkout.sessions.retrieve(booking.stripe_checkout_session_id, { expand: ["payment_intent"] });
         if (session.status === "complete") {
           if (session.payment_status === "paid") {
             await completeClarityCheckout(deps, session, null);
             confirmed++;
+          } else if (checkoutStatusOf(session) === "failed") {
+            await releaseHold(deps, booking, true);
+            released++;
           }
-          continue; // complete but not paid yet: never release a paid-for time
+          continue; // a bank payment on its way: never release that time
         }
         if (session.status === "open") await deps.stripe.checkout.sessions.expire(session.id);
       }
