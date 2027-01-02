@@ -70,7 +70,7 @@ export type SubscriptionItem = {
   org_id: string;
   offer_id: string | null;
   stripe_subscription_id: string;
-  // The plan's Stripe price: its offer's bank or card price (card fee).
+  // The plan's Stripe price: its offer's bank or card price.
   stripe_price_id: string | null;
   pay_method: "ach" | "card" | null;
   amount_cents: number | null;

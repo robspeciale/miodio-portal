@@ -36,7 +36,7 @@ export const HANDLED_EVENTS = [
   "charge.dispute.created", "charge.dispute.closed",
   "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted",
   "payment_method.attached", "payment_method.detached",
-  // The care plan card fee (subscriptions.ts): the company's default way
+  // Bank or card for care plans (subscriptions.ts): the company's default way
   // to pay changed, and a renewal draft to check before it is charged.
   "customer.updated", "invoice.created",
 ] as const;
@@ -87,7 +87,7 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
 
     case "customer.subscription.created":
     case "customer.subscription.updated":
-      // Copy it, then keep it on its bank or card price (the card fee).
+      // Copy it, then keep it on its bank or card price.
       await mirrorSubscription(deps, event.data.object);
       await syncPlanMethod(deps, event.data.object);
       return;

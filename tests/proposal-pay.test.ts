@@ -1,5 +1,5 @@
 // Paying a signed proposal on its link page (src/lib/agreements/proposal-pay.ts)
-// and the webhook's proposal branch: the card price formula, test mode,
+// and the webhook's proposal branch: test mode,
 // what a Checkout Session's state means, the Checkout we ask Stripe for,
 // and Stripe's news reaching the database. Fake Stripe network, fake database.
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import Stripe from "stripe";
 vi.mock("server-only", () => ({}));
 
 import {
-  applyProposalCheckout, cardCents, checkoutStatusOf, isStripeTestMode, startProposalCheckout,
+  applyProposalCheckout, checkoutStatusOf, isStripeTestMode, startProposalCheckout,
 } from "../src/lib/agreements/proposal-pay";
 import { processWebhook } from "../src/lib/billing/webhook";
 import { fakeDeps, fakeStripe } from "./billing-fakes";
@@ -29,15 +29,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
 const session = (over: Record<string, unknown>) =>
   ({ id: "cs_1", object: "checkout.session", metadata: { kind: "proposal_payment" }, ...over }) as unknown as Stripe.Checkout.Session;
 
-describe("prices and modes", () => {
-  it("card = (bank + $0.30) / 0.971, rounded half up, the same as the database", () => {
-    expect(cardCents(500_000)).toBe(514_964);
-    expect(cardCents(1_000_000)).toBe(1_029_897);
-    expect(cardCents(100)).toBe(134); // 1.30 / 0.971 = 1.3388
-    // The rounding is exact integer math (no floating point drift).
-    for (const base of [1, 99, 12_345, 7_777_777]) expect(cardCents(base)).toBe(Math.round(((base + 30) * 1000) / 971));
-  });
-
+describe("modes and states", () => {
   it("test mode follows the secret key", () => {
     expect(isStripeTestMode("sk_test_abc")).toBe(true);
     expect(isStripeTestMode("rk_test_abc")).toBe(true);
@@ -87,7 +79,7 @@ describe("starting a payment", () => {
       "metadata[proposal_number]": "MD-1001",
       "payment_intent_data[metadata][payment_id]": start.payment_id,
       "managed_payments[enabled]": "false",
-      // Link would add Bank and Klarna at the price with the card fee.
+      // Link would add Bank and Klarna although they picked card.
       "wallet_options[link][display]": "never",
       "branding_settings[display_name]": "MioDio LLC",
     });

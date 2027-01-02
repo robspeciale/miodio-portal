@@ -214,7 +214,7 @@ export default async function TeamBillingPage({ searchParams }: PageProps<"/team
                   {t("carePlan.trialDays")}
                   <input name="trial_days" type="number" min={0} max={90} defaultValue={30} className={inputClass} />
                 </label>
-                {/* Bank (listed price) or card (with the card fee). Only used
+                {/* Bank or card, at the same price. Only used
                     while the client has no saved way to pay. */}
                 <label className="flex flex-col gap-1 text-sm">
                   {t("carePlan.payMethod")}

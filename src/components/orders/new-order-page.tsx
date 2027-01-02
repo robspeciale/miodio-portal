@@ -6,7 +6,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { can } from "@/lib/auth/permissions";
-import { cardCents } from "@/lib/billing/card-fee";
 import { isBillingConfigured } from "@/lib/billing/config";
 import type { Requester } from "@/lib/new-work/requester";
 import type { PriceList } from "@/lib/orders/place";
@@ -36,7 +35,7 @@ export async function NewOrderPage({ who, list, chatId, requests }: {
   // Only their own chat, about this company, can go on.
   const open = chats.find((c) => c.id === chatId && c.own && c.orgId === who.orgId) ?? null;
   const care: PlanChoice[] = await Promise.all(list.offers.filter((o) => o.monthly).map(async (o) => ({
-    key: o.key, name: o.name, description: o.description, bankCents: o.unitCents, cardCents: cardCents(o.unitCents),
+    key: o.key, name: o.name, description: o.description, cents: o.unitCents,
     free: (await freeDays(db, who.orgId, o.key, owned)) > 0,
   })));
   return (

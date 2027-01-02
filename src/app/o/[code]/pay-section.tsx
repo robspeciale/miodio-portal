@@ -1,7 +1,7 @@
 "use client";
 // The pay card on the proposal link page, shown once the proposal is signed.
 //   * Payments so far (paid, clearing, or failed).
-//   * What can be paid now, each with its bank (ACH) and card price: the
+//   * What can be paid now, each by bank (ACH) or card, at the same price: the
 //     deposit and, when allowed, everything at once; after the deposit, the
 //     balance. Picking one and pressing "Continue to payment" opens
 //     Stripe's secure payment page; Stripe sends the client back here.
@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { payProposal, type PayState } from "@/lib/agreements/proposal-actions";
 import type { PayView } from "@/lib/agreements/proposal-server";
 import { formatCents } from "@/lib/billing/money";
+import { BANK_NO_FEE, BANK_NOTICE } from "@/lib/legal/words";
 import { ErrorNote, Notice, primaryButton } from "@/components/auth/form-bits";
 
 // preferred: the way to pay picked in an email; that choice starts selected.
@@ -58,13 +59,12 @@ export function PaySection({ link, view, depositPercent, preferred = "ach", bank
                 <input type="radio" name="choice" value={`${o.part}:${m}`} defaultChecked={i === 0 && m === preferred} className="mt-1" />
                 <span>
                   <span className="font-medium">{partName(o.part, o.label)}, {t(`method.${m}`)}: {formatCents(m === "ach" ? o.ach : o.card)}</span>
-                  <span className="block text-ink-3">{m === "ach" && bankNote ? bankNote : t(`hint.${m}`)}</span>
+                  <span className="block text-ink-3">{m === "ach" ? BANK_NOTICE : t("hint.card")}</span>
                 </span>
               </label>
             )))}
           </fieldset>
-          {/* The card price adds the card fee; the bank price is the agreed price. */}
-          {!bankNote && <p className="text-sm text-ink-2" data-testid="pay-bank-note">{t("bankNote")}</p>}
+          <p className="text-sm text-ink-2" data-testid="pay-bank-note">{BANK_NO_FEE}</p>
           {state.error && <ErrorNote>{t(`errors.${state.error}`)}</ErrorNote>}
           <button type="submit" disabled={pending} className={primaryButton}>{pending ? c("working") : t("continue")}</button>
           <p className="text-xs text-ink-3">{t("secure")}</p>

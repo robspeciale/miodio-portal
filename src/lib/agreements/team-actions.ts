@@ -154,14 +154,14 @@ export async function requestPayment(form: FormData) {
   const { data, error } = await supabase.rpc("proposal_request_payment", {
     p_quote: quoteId, p_amount: amount, p_note: note || null, p_label: name,
   });
-  const row = (data as { request_id: string; amount_cents: number; card_cents: number; remaining_cents: number;
+  const row = (data as { request_id: string; amount_cents: number; remaining_cents: number;
     signer_email: string; signer_name: string | null; proposal_number: number; title: string }[] | null)?.[0];
   if (error || !row) back(quotePath(quoteId), { error: errorFor(error) });
   const url = await openProposalLink(adminLinkReader(createAdminClient()), quoteId);
   if (!url) back(quotePath(quoteId), { error: "notConfigured" });
   const sent = await sendEmail(paymentRequestEmail({
     to: row.signer_email, signerName: row.signer_name, proposalNumber: Number(row.proposal_number), title: row.title,
-    amountCents: Number(row.amount_cents), cardCents: Number(row.card_cents), remainingCents: Number(row.remaining_cents),
+    amountCents: Number(row.amount_cents), remainingCents: Number(row.remaining_cents),
     note: note || null, url, requestId: row.request_id, paymentName: name,
   }));
   back(quotePath(quoteId), sent.status === "sent" ? { ok: "paymentRequested" } : { error: "emailFailed" });

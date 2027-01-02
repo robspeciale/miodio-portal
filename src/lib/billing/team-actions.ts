@@ -167,7 +167,7 @@ export async function startCarePlanAction(_prev: TeamActionResult | null, form: 
     await guard("billing.manage_plan", orgId);
     const trialDays = Number(form.get("trial_days") || 0);
     // How the client will pay when nothing is saved yet: bank (no fee) or
-    // card (with the card fee). A saved way to pay wins over this.
+    // card. A saved way to pay wins over this.
     const payMethod = form.get("pay_method") === "card" ? "card" : "ach";
     await startCarePlan(billingDeps(), { orgId, offerId, trialDays, payMethod });
     refresh();

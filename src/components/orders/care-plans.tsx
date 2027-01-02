@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { startPortalPlan } from "@/lib/orders/portal-actions";
 import { Box, outline, primary, useMoney } from "./ui";
 
-export type PlanChoice = { key: string; name: string; description: string | null; bankCents: number; cardCents: number; free: boolean };
+export type PlanChoice = { key: string; name: string; description: string | null; cents: number; free: boolean };
 
 export function CarePlans({ plans, state }: { plans: PlanChoice[]; state: "open" | "has" | "ownerOnly" }) {
   const t = useTranslations("orderNew");
@@ -32,7 +32,7 @@ export function CarePlans({ plans, state }: { plans: PlanChoice[]; state: "open"
                   <span className="block text-sm text-ink-2">{p.description}</span>
                   {p.free && state === "open" && <span className="block text-sm text-ice">{t("plans.free")}</span>}
                 </span>
-                <span className="tabular-nums">{t("plans.month", { price: money(p.bankCents) })}</span>
+                <span className="tabular-nums">{t("plans.month", { price: money(p.cents) })}</span>
                 {state === "open" && chosen !== p.key && <button type="button" disabled={busy} onClick={() => { setChosen(p.key); setResult(null); }} className={outline}>{t("plans.choose")}</button>}
               </div>
               {chosen === p.key && (
@@ -42,7 +42,7 @@ export function CarePlans({ plans, state }: { plans: PlanChoice[]; state: "open"
                 }}>
                   <fieldset className="flex flex-col gap-2">
                     <legend className="mb-2 font-medium">{t("plans.how")}</legend>
-                    {([["ach", "bank", p.bankCents], ["card", "card", p.cardCents]] as const).map(([value, key, cents]) => (
+                    {([["ach", "bank", p.cents], ["card", "card", p.cents]] as const).map(([value, key, cents]) => (
                       <label key={value} className="flex min-h-9 items-center gap-2.5">
                         <input type="radio" name="pay" value={value} checked={pay === value} onChange={() => setPay(value)} className="size-4 accent-blue" />
                         {t(`plans.${key}`, { price: money(cents) })}

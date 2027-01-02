@@ -10,14 +10,12 @@
 //   syncPlanMethod   keeps a plan on its bank or card price (card-fee.ts)
 //   choosePlanMethod    the client picks which saved method pays the plan
 //
-// The card fee (Rob, 2026-12-14): a plan paid by bank (ACH) costs the
-// listed price; paid by card it costs (price + $0.30) / 0.971. Which one
-// a plan is on follows the way it is paid: the plan's own default payment
-// method, else the company's default, else (nothing saved yet) the way the
-// team picked when starting it. A plan may only be paid the way its price
-// is for, so a card is never charged the bank price. A switch never
-// charges anything at once: like a plan change, it applies from the next
-// renewal (a renewal draft Stripe already made is fixed: fixDraft).
+// Bank or card: the price is the same (card-fee.ts), but a plan is paid one
+// way at a time, and each way has its own Stripe price. Which one a plan is
+// on follows the way it is paid: the plan's own default payment method, else
+// the company's default, else (nothing saved yet) the way picked when it was
+// started. A switch never charges anything at once: like a plan change, it
+// applies from the next renewal (a draft already made follows: fixDraft).
 // Failed renewals are handled in webhook.ts: Stripe retries by itself, the
 // Owner is alerted and sees a banner, and after the last retry the plan is
 // past_due and the manager gets a task. Nothing is switched off by us.
@@ -83,7 +81,7 @@ export async function startCarePlan(
     collection_method: "charge_automatically",
     // The first invoice waits for the Owner to add a way to pay in Billing.
     payment_behavior: "default_incomplete",
-    // Only the way this price is for (bank, or card with the card fee).
+    // Only the way this price is for (bank or card).
     payment_settings: { payment_method_types: stripeTypesFor(method), save_default_payment_method: "on_subscription" },
     ...(trial ? { trial_period_days: trial } : {}),
     metadata: { org_id: input.orgId, offer_id: offer.id, pay_method: method, base_cents: String(currentPriceCents(offer) ?? 0) },
@@ -123,7 +121,7 @@ export async function changeCarePlan(deps: BillingDeps, orgId: string, stripeSub
 }
 
 // ---------------------------------------------------------------------
-// The card fee: keeping each plan on the right price
+// Bank or card: keeping each plan on the matching price
 // ---------------------------------------------------------------------
 const ENDED = ["canceled", "incomplete_expired"];
 
@@ -161,8 +159,8 @@ async function planOffer(deps: BillingDeps, sub: Stripe.Subscription): Promise<O
 // Puts one plan on the price that matches how it is paid. Does nothing when
 // it already is, or when nothing is saved yet. A plan on its offer's
 // current price moves to the offer's other price; a plan still on an older
-// price keeps its own amount (bank: the old price; card: the card price of
-// the old price). Then any renewal draft already made is fixed too
+// price keeps its own amount (the
+// same by bank and by card). Then any renewal draft already made is fixed too
 // (fixDraft). Returns true when it switched. Safe to run again and again
 // (the webhook runs it on every plan and customer change).
 export async function syncPlanMethod(deps: BillingDeps, sub: Stripe.Subscription): Promise<boolean> {
@@ -189,9 +187,9 @@ export async function syncPlanMethod(deps: BillingDeps, sub: Stripe.Subscription
     metadata: { ...(sub.metadata ?? {}), pay_method: method, base_cents: String(now.base) },
   });
   await mirrorSubscription(deps, updated);
-  // A renewal draft Stripe already made still has the old price: fix it.
+  // A renewal draft Stripe already made still asks for the old way to pay: fix it.
   const drafts = await deps.stripe.invoices.list({ subscription: sub.id, status: "draft", limit: 10 });
-  for (const inv of drafts.data) await fixDraft(deps, inv, method, now.base);
+  for (const inv of drafts.data) await fixDraft(deps, inv, method);
   return true;
 }
 
@@ -226,72 +224,24 @@ export async function choosePlanMethod(deps: BillingDeps, orgId: string, stripeP
 
 // invoice.created: Stripe makes a renewal invoice about an hour before it
 // charges it, as a draft. If the way to pay changed after that draft was
-// made, its price is the old one. Fix the draft so the charge is right
-// (fixDraft). syncPlanMethod fixes drafts too, for a switch made after
-// this event. Returns what it did, for tests and logs.
-export async function adjustDraftRenewal(deps: BillingDeps, inv: Stripe.Invoice): Promise<DraftFix> {
-  if (inv.status !== "draft" || inv.billing_reason !== "subscription_cycle") return "none";
+// made, it may still only be paid the old way: let it follow the plan.
+// syncPlanMethod does the same for a switch made after this event.
+export async function adjustDraftRenewal(deps: BillingDeps, inv: Stripe.Invoice): Promise<void> {
+  if (inv.status !== "draft" || inv.billing_reason !== "subscription_cycle") return;
   const subId = idOf(inv.parent?.subscription_details?.subscription ?? null);
-  if (!subId) return "none";
+  if (!subId) return;
   const sub = await deps.stripe.subscriptions.retrieve(subId);
-  const offer = await planOffer(deps, sub);
+  if (!(await planOffer(deps, sub))) return;
   const method = await planMethod(deps, sub);
-  const now = offer ? await planPrice(deps, sub, offer) : null;
-  if (!method || !now) return "none";
-  // The plan itself moves for the next renewals (and fixes this draft).
-  if (await syncPlanMethod(deps, sub)) return method === "card" ? "fee" : "allowBank";
-  return fixDraft(deps, inv, method, now.base);
+  // The plan itself moves for the next renewals, and takes its drafts along.
+  if (method && !(await syncPlanMethod(deps, sub))) await fixDraft(deps, inv, method);
 }
 
-export type DraftFix = "none" | "fee" | "noFee" | "allowBank";
-
-// Makes one renewal draft match how the plan is paid now:
-//   card, priced for bank: add the card fee as its own line (once);
-//   bank, with a card fee line added earlier: take that line off;
-//   bank, priced for card: let the bank account pay it this once (at the
-//     card price; the plan is already moved for the next renewal).
-// The plan line's price tells which: the card amount of the base is card.
-async function fixDraft(deps: BillingDeps, inv: Stripe.Invoice, method: PlanPayMethod, base: number): Promise<DraftFix> {
-  if (inv.status !== "draft" || inv.billing_reason !== "subscription_cycle") return "none";
-  const lines = inv.lines?.has_more
-    ? (await deps.stripe.invoices.listLineItems(inv.id, { limit: 100 })).data : inv.lines?.data ?? [];
-  const feeLines = lines.filter((l) => l.metadata?.card_fee === "true");
-  const planLine = lines.find((l) => l.metadata?.card_fee !== "true" && idOf(l.pricing?.price_details?.price ?? null));
-  if (!planLine) return "none";
-  const card = cardCents(base);
-  const unit = Math.round(planLine.amount / Math.max(1, planLine.quantity ?? 1));
-  const linePaysCard = unit === card && card !== base;
-  const types = (t: ("card" | "us_bank_account")[]) => deps.stripe.invoices.update(inv.id, { payment_settings: { payment_method_types: t } });
-  const dropFees = async () => {
-    for (const l of feeLines) {
-      const item = idOf(l.parent?.invoice_item_details?.invoice_item ?? null);
-      if (item) await deps.stripe.invoiceItems.del(item);
-    }
-  };
-  if (method === "card" && !linePaysCard) {
-    if (feeLines.length === 0 && card > base) {
-      await deps.stripe.invoiceItems.create({
-        customer: idOf(inv.customer)!, invoice: inv.id, amount: card - base, currency: "usd",
-        description: "Card fee", metadata: { card_fee: "true" },
-      });
-    }
-    await types(["card"]);
-    return "fee";
-  }
-  if (method === "ach" && !linePaysCard) {
-    if (feeLines.length === 0) return "none";
-    await dropFees();
-    await types(["us_bank_account"]);
-    return "noFee";
-  }
-  if (method === "ach" && linePaysCard) {
-    await types(["card", "us_bank_account"]);
-    return "allowBank";
-  }
-  // Card, priced for card: card only, and no extra fee line.
-  await dropFees();
-  await types(["card"]);
-  return "none";
+// One renewal draft, paid the way the plan is paid now. The amount is the
+// same either way (card-fee.ts).
+async function fixDraft(deps: BillingDeps, inv: Stripe.Invoice, method: PlanPayMethod): Promise<void> {
+  if (inv.status !== "draft" || inv.billing_reason !== "subscription_cycle") return;
+  await deps.stripe.invoices.update(inv.id, { payment_settings: { payment_method_types: stripeTypesFor(method) } });
 }
 
 // Cancels at the next renewal (true), or takes the cancellation back (false).

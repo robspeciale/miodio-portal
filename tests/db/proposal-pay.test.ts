@@ -1,6 +1,6 @@
 // Database tests for migration 20261213134000_proposal_pay.sql: paying a
 // signed proposal on its link page. Prices are worked out in the database
-// (deposit share, card fee), one Checkout is open at a time, a part is paid
+// (deposit share), one Checkout is open at a time, a part is paid
 // once, Stripe's news only moves a payment forward, and test proposals only
 // take test payments.
 // Harness and sample accounts: tests/db/harness.ts.
@@ -55,13 +55,13 @@ describe.skipIf(!ADMIN_URL)("paying a signed proposal", () => {
   }, 120_000);
   afterAll(() => h.teardown());
 
-  it("offers the deposit and paying in full, bank and card prices, even past the expiry date", async () => {
+  it("offers the deposit and paying in full, the same by bank and card, even past the expiry date", async () => {
     const [s] = await as("server", "aal1", (q) => q(state()));
     expect(s.total_cents).toBe("1000000");
-    // Card = (bank + $0.30) / 0.971, rounded to the cent.
+    // The same by bank and by card (the legal expert's answer A10).
     expect(s.payable).toEqual([
-      { part: "deposit", ach: 500000, card: 514964, label: null },
-      { part: "full", ach: 1000000, card: 1029897, label: null },
+      { part: "deposit", ach: 500000, card: 500000, label: null },
+      { part: "full", ach: 1000000, card: 1000000, label: null },
     ]);
     expect(s.payments).toEqual([]);
   });
@@ -75,7 +75,7 @@ describe.skipIf(!ADMIN_URL)("paying a signed proposal", () => {
       const rows = await q(`select part, method, status, amount_cents from public.proposal_payments where quote_id = '${Q}' order by created_at`);
       return { first, second, rows };
     });
-    expect(out.first).toMatchObject({ base_cents: "500000", amount_cents: "514964", title: "Website build", expired_sessions: [] });
+    expect(out.first).toMatchObject({ base_cents: "500000", amount_cents: "500000", title: "Website build", expired_sessions: [] });
     expect(out.second).toMatchObject({ base_cents: "1000000", amount_cents: "1000000", expired_sessions: ["cs_first"] });
     expect(out.rows.map((r) => r.status)).toEqual(["expired", "open"]);
   });
@@ -118,9 +118,9 @@ describe.skipIf(!ADMIN_URL)("paying a signed proposal", () => {
     expect(out.paid[0].quote).toBe(Q);
     expect(out.back[0].quote).toBeNull();
     expect(out.unknown[0].quote).toBeNull();
-    expect(out.after.payable).toEqual([{ part: "balance", ach: 500000, card: 514964, label: null }]);
+    expect(out.after.payable).toEqual([{ part: "balance", ach: 500000, card: 500000, label: null }]);
     expect(out.after.payments).toMatchObject([{ part: "deposit", method: "ach", amount: 500000, status: "paid" }]);
-    expect(out.bal).toMatchObject({ base_cents: "500000", amount_cents: "514964" });
+    expect(out.bal).toMatchObject({ base_cents: "500000", amount_cents: "500000" });
   });
 
   it("a test proposal pays its 40% deposit in test mode", async () => {

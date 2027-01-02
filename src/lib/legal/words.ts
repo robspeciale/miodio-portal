@@ -1,10 +1,11 @@
 // The exact words customers read, tick and agree to when they buy (the legal
-// expert's answers A2, A7 to A15 and C4, 2027-01-02). Don't reword them:
+// expert's answers A2, A7 to A15 and C4, and Rob's second answers file, points
+// 8 and 9, both 2027-01-02). Don't reword them:
 // change them only when the legal expert or Rob gives new text, and change
 // LEGAL_WORDS_VERSION with them. Every purchase saves the text it showed.
 // Words in [BRACKETS] in the expert's text are the functions' arguments here.
 // Pure: pages, the server, emails and tests share it.
-export const LEGAL_WORDS_VERSION = "2027-01-02";
+export const LEGAL_WORDS_VERSION = "2027-01-02.2";
 
 export const MIODIO_ADDRESS = "MioDio LLC, 755 Monroe Rd, Unit 470067, Sanford, FL 32747";
 export const LEGAL_EMAIL = "corp@miodiollc.com";
@@ -12,12 +13,15 @@ export const LEGAL_EMAIL = "corp@miodiollc.com";
 // ---------------------------------------------------------------- A2: refunds
 // Directly above the boxes and the pay button, in bold.
 export const BUILD_REFUND_SUMMARY =
-  "FINAL SALE AFTER WORK STARTS. If you cancel a build before MioDio starts work, MioDio keeps 25% of the order price or $500, whichever is more, and refunds the rest. After work starts, payments are non-refundable if you cancel. MioDio refunds any item that MioDio cancels or cannot deliver, and refunds whenever the law requires it.";
+  "FINAL SALE AFTER WORK STARTS. If you cancel a build before MioDio starts work, MioDio keeps 25% of the order price or $500, whichever is more, but never more than half the order price, and refunds the rest. After work starts, payments are non-refundable if you cancel, and the full price is due. MioDio refunds any item that MioDio cancels or cannot deliver, and refunds whenever the law requires it.";
 export const BUILD_REFUND_BOX =
-  "I understand the refund rules for this build: if I cancel before work starts, MioDio keeps 25% of the order price or $500, whichever is more; after work starts, there is no refund if I cancel.";
+  "I understand the refund rules for this build: if I cancel before work starts, MioDio keeps 25% of the order price or $500, whichever is more, but never more than half the order price; after work starts, there is no refund if I cancel, and the full price is due.";
 // Shown before someone confirms a cancellation.
 export const cancelBeforeWork = (fee: string, refund: string) => `If you cancel now, MioDio keeps ${fee} and refunds ${refund}.`;
-export const cancelAfterWork = (started: string) => `Work on this order started on ${started}. If you cancel now, there is no refund.`;
+export const cancelAfterWork = (started: string, unpaid?: { amount: string; due: string }) => 
+  `Work on this order started on ${started}. If you cancel now, there is no refund`
+  // The Terms' own sentence (4.8), only when something is still unpaid.
+  + (unpaid ? `, and the unpaid balance of ${unpaid.amount} is due by ${unpaid.due}. MioDio delivers the work that is finished now once you have paid in full.` : ".");
 
 export const SESSION_REFUND_SUMMARY =
   "Your Strategy Session is fully non-refundable if you cancel, including before the session. MioDio refunds you only if MioDio cancels or cannot hold the session, or if the law requires it.";

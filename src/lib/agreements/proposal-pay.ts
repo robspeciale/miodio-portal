@@ -2,7 +2,7 @@
 // the sign-and-pay flow.
 //
 //   1. The client picks what to pay (the deposit, everything, or later the
-//      balance) and how (bank / ACH, or card with the card fee).
+//      balance) and how (bank / ACH, or card; the price is the same).
 //   2. startProposalCheckout() asks the database for the price (migration
 //      20261213134000_proposal_pay.sql works it out from the saved quote,
 //      never from the browser), then makes a Stripe Checkout Session for
@@ -27,13 +27,6 @@ export type PayStatus = "open" | "processing" | "paid" | "failed" | "expired";
 // What the Checkout carries in its metadata, so the webhook knows it is a
 // proposal payment (and which one) without guessing.
 export const PROPOSAL_PAYMENT_KIND = "proposal_payment";
-
-// The card price of a bank price: (base + $0.30) / 0.971, rounded half up
-// to the cent, in whole-number math (the same as the database's
-// private.proposal_card_cents and miodio-sign's formula).
-export function cardCents(baseCents: number): number {
-  return Math.floor((2 * (baseCents + 30) * 1000 + 971) / (2 * 971));
-}
 
 // Stripe's test keys start with sk_test_ (or rk_test_ for a restricted key).
 // Test proposals may only be paid in test mode, and real ones only live.
@@ -129,7 +122,7 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
       // Payments stays off for this page.
       managed_payments: { enabled: false },
       // Stripe's Link wallet comes along with cards and adds Bank and Klarna
-      // to the page. The card price includes the card fee, so Link is hidden.
+      // to the page. They picked card or bank on our page, so Link is hidden.
       ...(args.method === "card" ? { wallet_options: { link: { display: "never" as const } } } : {}),
       // MioDio's look on Stripe's page (Stripe has no Geist; Inter is closest).
       branding_settings: {

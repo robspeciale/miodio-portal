@@ -1721,9 +1721,8 @@
       "cancel": "Cancel at next renewal",
       "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
       "resume": "Keep my plan",
-      "prices": "{bank} a month by bank transfer (ACH), or {card} a month by card. The card price covers the card processing fee.",
-      "paidByCard": "Paid by card ({amount} a month, with the card fee).",
-      "paidByBank": "Paid by bank transfer ({amount} a month, no card fee)."
+      "paidByCard": "Paid by card ({amount} a month).",
+      "paidByBank": "Paid by bank transfer ({amount} a month)."
     },
     "planStatus": {
       "incomplete": "Waiting for first payment",
@@ -1742,7 +1741,7 @@
       "remove": "Remove",
       "removeConfirm": "Remove this payment method?",
       "usePlan": "Use for care plan",
-      "usePlanCardConfirm": "Pay the care plan with this card? From the next renewal the plan costs the card price, which includes the card processing fee.",
+      "usePlanCardConfirm": "Pay the care plan with this card from now on?",
       "usePlanSaved": "Done. The care plan uses it from the next renewal.",
       "card": "{brand} card ending {last4}",
       "bank": "{bank} account ending {last4}",
@@ -1834,9 +1833,9 @@
         "offer": "Plan",
         "trialDays": "Free days first (0 for none)",
         "payMethod": "How they will pay (if nothing is saved yet)",
-        "payBank": "Bank transfer (ACH), no card fee",
-        "payCard": "Card, with the card fee",
-        "payNote": "Card price: (price + $0.30) / 0.971. Once the client saves a way to pay, the plan follows it.",
+        "payBank": "Bank transfer (ACH)",
+        "payCard": "Card",
+        "payNote": "Bank and card cost the same. Once the client saves a way to pay, the plan follows it.",
         "start": "Start plan",
         "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
       }
@@ -2163,7 +2162,7 @@
         "balance": "Balance left: {amount}",
         "openRequest": "A payment request for {amount} is waiting. Sending a new one replaces it.",
         "amount": "Amount to request (USD)",
-        "amountHint": "Up to {amount}. Ask for less to take a part payment. The card price adds the card fee.",
+        "amountHint": "Up to {amount}. Ask for less to take a part payment.",
         "name": "Payment name (the title in the email)",
         "nameHint": "Typical payment names",
         "names": {
@@ -4554,8 +4553,7 @@
         "card": "card"
       },
       "hint": {
-        "ach": "Lowest price, with no fee. Takes up to 4 business days to clear.",
-        "card": "Includes the card processing fee. Clears right away."
+        "card": "Clears right away."
       },
       "continue": "Continue to payment",
       "secure": "You'll pay on Stripe's secure page, then come back here.",
@@ -4563,7 +4561,6 @@
       "clearing": "Your bank payment is on its way. This page shows when it arrives, usually within 4 business days.",
       "paidUp": "Paid in full. Thank you!",
       "remaining": "Balance left to pay: {amount}",
-      "bankNote": "Card payments include the card processing fee. Don't want to pay by card? Choose bank transfer (ACH) to pay the agreed price with no fee.",
       "status": {
         "paid": "{part} paid by {method}: {amount}",
         "processing": "{part} by {method} on its way: {amount}",
@@ -5027,7 +5024,7 @@
       "free": "Your first month is free.",
       "choose": "Choose this plan",
       "how": "How would you like to pay?",
-      "bank": "Bank account: {price} a month (lowest price)",
+      "bank": "Bank account: {price} a month",
       "card": "Card: {price} a month",
       "saved": "If you already have a saved way to pay, we use that one.",
       "start": "Start this plan",

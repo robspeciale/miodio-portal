@@ -18,7 +18,6 @@ import {
   clientRights, getBillingAddress, listCredits, listInvoices, listMethods, listOffers, listSubscriptions,
 } from "@/lib/billing/queries";
 import { cancelPlanAction, changePlanAction, removeMethodAction, saveAddressAction, startAddMethod, choosePlanMethodAction } from "@/lib/billing/actions";
-import { cardCents } from "@/lib/billing/card-fee";
 import { currentPriceCents } from "@/lib/billing/offers";
 import { InvoiceStatus, Money, NotSetUp, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ActionForm } from "@/components/billing/action-form";
@@ -205,31 +204,17 @@ export default async function BillingPage() {
   );
 }
 
-// What the care plan costs: how it is paid now and what it really costs a
-// month (from Stripe: a plan keeps its price when the catalog changes),
-// and both prices for its base (bank transfer has no card fee; card is
-// (price + $0.30) / 0.971).
+// What the care plan costs a month and how it is paid now, from Stripe: a
+// plan keeps its price when the catalog changes. Bank and card cost the same.
 function PlanPrice({ plan, offer, usd, tb }: {
   plan: { pay_method: "ach" | "card" | null; amount_cents: number | null; status: string };
   offer: { list_price_cents: number | null; founding_price_cents: number | null } | undefined;
   usd: (cents: number) => string;
-  tb: (key: "plan.prices" | "plan.paidByCard" | "plan.paidByBank", values: Record<string, string>) => string;
+  tb: (key: "plan.paidByCard" | "plan.paidByBank", values: Record<string, string>) => string;
 }) {
-  if (plan.status === "canceled") return null;
-  const byCard = plan.pay_method === "card";
-  const catalog = offer ? currentPriceCents(offer) : null;
-  // The plan's own bank price: its amount when paid by bank. A card-paid
-  // plan's bank price is the catalog price only if its card amount matches.
-  const base = !byCard ? plan.amount_cents ?? catalog
-    : catalog !== null && (plan.amount_cents === null || cardCents(catalog) === plan.amount_cents) ? catalog : null;
-  const paid = plan.amount_cents ?? (base === null ? null : byCard ? cardCents(base) : base);
-  if (paid === null) return null;
-  return (
-    <div className="text-sm text-ink-2">
-      <p className="font-medium text-ink">{byCard ? tb("plan.paidByCard", { amount: usd(paid) }) : tb("plan.paidByBank", { amount: usd(paid) })}</p>
-      {base !== null && <p className="text-xs text-ink-3">{tb("plan.prices", { bank: usd(base), card: usd(cardCents(base)) })}</p>}
-    </div>
-  );
+  const paid = plan.amount_cents ?? (offer ? currentPriceCents(offer) : null);
+  if (plan.status === "canceled" || paid === null) return null;
+  return <p className="text-sm font-medium">{tb(plan.pay_method === "card" ? "plan.paidByCard" : "plan.paidByBank", { amount: usd(paid) })}</p>;
 }
 
 function AddressField({ name, label, value, required, autoComplete, maxLength = 200 }: {

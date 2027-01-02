@@ -14,7 +14,7 @@
 //   * Quoted offers (AI Fibers, custom software) get a product but no
 //     price: each invoice line carries its own amount.
 //   * A care plan gets a SECOND monthly price for paying by card:
-//     (price + $0.30) / 0.971 (card-fee.ts). Its id is kept in
+//     the same amount (card-fee.ts). Its id is kept in
 //     stripe_card_price_id; stripe_price_id stays the bank price.
 import "server-only";
 import type Stripe from "stripe";

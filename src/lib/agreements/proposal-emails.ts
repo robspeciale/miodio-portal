@@ -10,6 +10,7 @@ import "server-only";
 import { brandedEmail } from "@/lib/email/templates/brand";
 import type { Email } from "@/lib/email/resend";
 import { formatCents } from "@/lib/billing/money";
+import { BANK_NO_FEE } from "../legal/words";
 
 const label = (n: number) => `MD-${n}`;
 const hello = (name: string | null | undefined) => (name ? `Hi ${name.trim().split(/\s+/)[0]},` : "Hi,");
@@ -59,19 +60,16 @@ export function proposalEmail(input: {
 // on that way to pay.
 const withPay = (url: string, pay: "ach" | "card") => `${url}${url.includes("?") ? "&" : "?"}pay=${pay}`;
 
-// A payment request. Rob (2026-12-15): the card price is the agreed price
-// plus the card processing fee, so the email shows the agreed amount, the
-// fee and the card total, a button to pay by card, and under it a text link
-// to pay just the agreed amount by bank transfer (ACH), with no fee.
+// A payment request: a button to pay by card, and under it a text link to pay
+// by bank transfer (ACH). Both cost the same (the legal expert's answer A10).
 export function paymentRequestEmail(input: {
   to: string; signerName: string | null; proposalNumber: number; title: string;
-  amountCents: number; cardCents: number; remainingCents: number; note: string | null; url: string; requestId: string;
+  amountCents: number; remainingCents: number; note: string | null; url: string; requestId: string;
   // The payment's name, such as "Second installment" (the team picks it).
   paymentName?: string | null;
 }): Email {
   const partial = input.amountCents < input.remainingCents;
   const amount = formatCents(input.amountCents);
-  const card = formatCents(input.cardCents);
   const { html, text } = brandedEmail({
     preview: `${input.paymentName ? `${input.paymentName}: ` : ""}${amount} is due on MioDio proposal ${label(input.proposalNumber)}.`,
     eyebrow: `Proposal ${label(input.proposalNumber)}`,
@@ -83,17 +81,17 @@ export function paymentRequestEmail(input: {
       ...(partial ? [`After this payment, ${formatCents(input.remainingCents - input.amountCents)} of the balance is left.`] : []),
       "We'll email you a one-time code to open your proposal page.",
     ],
-    // Rob's layout: one centered box with the card price and its button,
-    // then one line to pay the agreed price by bank instead.
+    // Rob's layout: one centered box with the price and the card button,
+    // then one line to pay by bank instead.
     payBox: {
       title: input.paymentName || undefined,
       label: partial ? "Payment due" : "Balance due",
-      amount: card,
+      amount,
       caption: "Pay by card",
       button: { label: "Click to Pay", url: withPay(input.url, "card") },
     },
     alternative: {
-      text: "Prefer to pay by bank transfer (ACH)?",
+      text: BANK_NO_FEE,
       linkLabel: `Pay ${amount} by ACH here`,
       url: withPay(input.url, "ach"),
     },
