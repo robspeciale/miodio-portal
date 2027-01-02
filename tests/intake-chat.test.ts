@@ -110,7 +110,7 @@ describe("answer format", () => {
     expect(data).toEqual({
       recommendations: [{ offer: "ai_fibers", reason: "Built for you" }],
       alternatives: [{ offer: "custom_software", reason: "" }],
-      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true, plan: null, soFar: undefined,
+      budget: { lowCents: 300000, highCents: 600000 }, askBudget: false, offerBooking: true, plan: null, order: null, soFar: undefined,
     });
     expect(readBudget({ low: 5000, high: null })).toEqual({ lowCents: 500000, highCents: null });
     expect(readBudget({ low: 5000, high: 100 })).toBeNull();
@@ -211,7 +211,7 @@ describe("one chat turn", () => {
     // The fixed instructions lead; the transcript follows.
     expect(calls[0]).toMatchObject({ job: "intake_chat", intakeSessionId: SESSION, messages: [{ role: "user", content: "We drown in invoices" }, { role: "user", content: expect.stringContaining(paceNote(1)!) }] });
     // Nothing can be paid for here, so the AI must not send them to a paid session.
-    expect(calls[0].messages.at(-1)?.content).toContain("nothing can be paid for or booked online here except the free plan review");
+    expect(calls[0].messages.at(-1)?.content).toContain("nothing can be paid for or booked online here except the free Clarity Call");
     expect(calls[0].instructions.startsWith("FIT RULES")).toBe(true);
     // The visitor is watching: a silent model must give way to the backup soon.
     expect(calls[0].someoneWaits).toBe(true);
@@ -270,7 +270,7 @@ describe("one chat turn", () => {
     expect(result).toMatchObject({ reply: CHAT_PRICE_FALLBACK, recommendations: [{ offer: "custom_software", reason: "" }] });
     expect(saved[0].entries[1].text).toBe(CHAT_PRICE_FALLBACK);
     // The next step is the free review, never the paid session.
-    expect(CHAT_PRICE_FALLBACK).toMatch(/free plan review/);
+    expect(CHAT_PRICE_FALLBACK).toMatch(/free Clarity Call/);
     expect(CHAT_PRICE_FALLBACK).not.toMatch(/Strategy Session/);
     expect(audits).toEqual([{ action: "ai.price_fallback", details: { job: "intake_chat", amounts: 2 } }]);
   });

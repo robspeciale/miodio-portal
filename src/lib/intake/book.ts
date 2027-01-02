@@ -1,4 +1,4 @@
-// The visitor picks a time for the free plan review (Rob, 2026-12-23). The
+// The visitor picks a time for the free Clarity Call (Rob, 2026-12-23). The
 // AI has no part in this: the portal checks the time is still open, books it
 // on the team's own calendar (src/lib/calendar/), and only then says "You're
 // all set". So the chat can never promise a time that is not booked.
@@ -117,14 +117,14 @@ export async function bookPlanReview(input: BookRequest & { userId: string }, de
   }
 
   // 4. It is booked. From here on the answer is "booked", whatever else fails.
-  const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free ${talked ? "plan review" : "call"} is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
+  const reply = `You're all set, ${input.name.split(/\s+/)[0]}! Your free ${talked ? "Clarity Call" : "call"} is booked for ${timeWords(result.booking.starts, input.timeZone)}. ` +
     `The invitation is on its way to ${input.email}. ` + (talked
       ? "Someone on our team will go over your plan with you and verify everything before anything gets set up."
       : "Someone on our team will talk through your business with you and answer your questions.");
   try {
     await say(reply);
   } catch (error) {
-    console.error("plan review chat lines failed", (error as { code?: string })?.code ?? "unknown");
+    console.error("Clarity Call chat lines failed", (error as { code?: string })?.code ?? "unknown");
   }
   if (talked) deps.scheduleBrief(session.id); // the booking made the chat a lead (nothing happens if not)
   return { status: "booked", startsAt: result.booking.starts, reply };

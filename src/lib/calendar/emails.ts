@@ -13,10 +13,10 @@ export function reminderEmail(call: Call, which: "day" | "hour"): Email {
   const when = timeWords(call.starts, call.timeZone);
   const manage = portalUrl(`/book/${call.uid}`);
   const session = isSession(call.kind);
-  const what = session ? "Strategy Session" : "plan review";
+  const what = session ? "Strategy Session" : "Clarity Call";
   const { html, text } = brandedEmail({
     preview: `Your ${what} is ${when}.`,
-    eyebrow: session ? "Strategy Session" : "Plan review",
+    eyebrow: session ? "Strategy Session" : "Clarity Call",
     heading: session ? "Your Strategy Session is coming up" : "Your call is coming up",
     greeting: `Hi ${call.name.trim().split(/\s+/)[0]},`,
     paragraphs: [session

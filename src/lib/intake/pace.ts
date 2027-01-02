@@ -27,7 +27,7 @@ export const LAST_AI_MESSAGE = 25;
 // What the visitor sees once the chat has used up its AI replies.
 export const CHAT_CLOSING =
   "We've covered a lot, and the best next step is a real person. " +
-  "Pick a time for a free plan review and your answers go straight to our team, or email sales@miodiollc.com with anything else.";
+  "Pick a time for a free Clarity Call and your answers go straight to our team, or email sales@miodiollc.com with anything else.";
 
 // The same moment when they can pay online: their two choices are below it.
 export const CHAT_CLOSING_PAY =
@@ -38,16 +38,16 @@ export const CHAT_CLOSING_PAY =
 // short name and email form instead of times.
 export const CHAT_CLOSING_CONTACT =
   "We've covered a lot, and the best next step is a real person. " +
-  "Leave your name and email below and someone on our team will get in touch to find a time for your free plan review.";
+  "Leave your name and email below and someone on our team will get in touch to find a time for your free Clarity Call.";
 
 // And when they already filled in that form.
 export const CHAT_CLOSING_DONE =
   "We've covered a lot, and the team has your details, so they'll take it from here. " +
   "Email sales@miodiollc.com if anything comes up before then.";
 
-// The same moment when their plan review is already booked.
+// The same moment when their Clarity Call is already booked.
 export const CHAT_CLOSING_BOOKED =
-  "We've covered a lot, and your plan review is booked, so the team will take it from here. " +
+  "We've covered a lot, and your Clarity Call is booked, so the team will take it from here. " +
   "Email sales@miodiollc.com if anything comes up before then.";
 
 // And when they paid for a Strategy Session.
@@ -59,7 +59,7 @@ export const CHAT_CLOSING_SESSION =
 // is still deciding, so it points to the free call, not to the paid session.
 export const CHAT_PRICE_FALLBACK =
   "I can't put a number on that one: the price depends on what gets built, and the team fixes it before any work starts. " +
-  "The easiest way to find out is the free plan review, a 30-minute call with our team. What else would you like that call to answer?";
+  "The easiest way to find out is the free Clarity Call, a 30-minute call with our team. What else would you like that call to answer?";
 
 const NOTE_START = "(Note from the MioDio portal, not from the visitor: ";
 

@@ -864,7 +864,7 @@
         "clarity_remote": "Strategy Session (remote)",
         "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call",
-        "plan_review": "Free plan review"
+        "plan_review": "Free Clarity Call"
       }
     },
     "lead": {
@@ -1715,15 +1715,14 @@
       "renews": "Renews {date}",
       "trialEnds": "Free month ends {date}",
       "endsAt": "Ends {date}",
-      "choose": "Choose a plan",
-      "change": "Change plan",
+      "change": "Change to another plan",
       "changeNote": "Changes take effect at the next renewal.",
-      "cancel": "Cancel at next renewal",
-      "cancelConfirm": "Cancel the care plan at the next renewal? It keeps running until then.",
+      "cancel": "Cancel plan",
       "resume": "Keep my plan",
-      "prices": "{bank} a month by bank transfer (ACH), or {card} a month by card. The card price covers the card processing fee.",
-      "paidByCard": "Paid by card ({amount} a month, with the card fee).",
-      "paidByBank": "Paid by bank transfer ({amount} a month, no card fee)."
+      "paidByCard": "Paid by card ({amount} a month).",
+      "paidByBank": "Paid by bank transfer ({amount} a month).",
+      "offered": "MioDio set up a care plan for you. It starts once you agree to it.",
+      "offeredLink": "See the plan"
     },
     "planStatus": {
       "incomplete": "Waiting for first payment",
@@ -1742,7 +1741,7 @@
       "remove": "Remove",
       "removeConfirm": "Remove this payment method?",
       "usePlan": "Use for care plan",
-      "usePlanCardConfirm": "Pay the care plan with this card? From the next renewal the plan costs the card price, which includes the card processing fee.",
+      "usePlanCardConfirm": "Pay the care plan with this card from now on?",
       "usePlanSaved": "Done. The care plan uses it from the next renewal.",
       "card": "{brand} card ending {last4}",
       "bank": "{bank} account ending {last4}",
@@ -1784,7 +1783,9 @@
       "taxNotConfirmed": "Tick the box to confirm the state registrations are added in Stripe.",
       "badInput": "Check the fields and try again.",
       "stripe": "Stripe did not answer as expected. Try again.",
-      "generic": "Something went wrong. Try again."
+      "generic": "Something went wrong. Try again.",
+      "hasPlan": "This company already has a care plan.",
+      "consent": "Please tick the box for the bank payment first."
     },
     "team": {
       "eyebrow": "Money",
@@ -1830,15 +1831,12 @@
         "sent": "Approved. The visitor has 24 hours to pay:"
       },
       "carePlan": {
-        "title": "Start a care plan",
+        "title": "Set up a care plan",
         "offer": "Plan",
         "trialDays": "Free days first (0 for none)",
-        "payMethod": "How they will pay (if nothing is saved yet)",
-        "payBank": "Bank transfer (ACH), no card fee",
-        "payCard": "Card, with the card fee",
-        "payNote": "Card price: (price + $0.30) / 0.971. Once the client saves a way to pay, the plan follows it.",
-        "start": "Start plan",
-        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first."
+        "start": "Send to the client",
+        "noOffer": "No active care plan offer. Set its price and turn it on in Billing settings first.",
+        "note": "It starts only after the client's Owner agrees to the price and the monthly renewal in the portal. They choose how to pay there."
       }
     },
     "settings": {
@@ -1861,7 +1859,7 @@
         "title": "Offer catalog",
         "note": "Saving copies the offer to Stripe. A new price makes a new Stripe price; care plans already running keep theirs.",
         "listPrice": "Price (USD)",
-        "foundingPrice": "Founding price (optional)",
+        "foundingPrice": "Founding price (optional, ends March 31, 2027)",
         "taxCode": "Stripe tax code (optional)",
         "active": "Active",
         "save": "Save and sync to Stripe",
@@ -1883,6 +1881,20 @@
       "confirmFailed": {
         "title": "A paid Strategy Session needs confirming",
         "body": "The visitor paid, but Cal.com did not confirm the booking. Please confirm it by hand."
+      },
+      "planOffered": {
+        "title": "Your care plan is ready to start",
+        "body": "MioDio set up a care plan for you. Take a look and start it when you're ready."
+      },
+      "paymentReturned": {
+        "client": {
+          "title": "Your bank took back a payment",
+          "body": "A payment to MioDio was returned or disputed, so that amount is due again. We may pause your services until it is paid."
+        },
+        "team": {
+          "title": "A client's payment was taken back",
+          "body": "Their bank returned or disputed a payment that had cleared. Decide whether to pause their work."
+        }
       }
     },
     "email": {
@@ -1993,7 +2005,8 @@
       "downloadPdf": "Download the signed PDF",
       "pdfPreparing": "The signed PDF is being prepared. It will also arrive by email.",
       "ownerSigns": "Only your company's Owner can sign this agreement.",
-      "trailTitle": "Signing record"
+      "trailTitle": "Signing record",
+      "orderPage": "See, pay or cancel this order"
     },
     "errors": {
       "notAllowed": "You can't do that here. Only the company's Owner can accept quotes and sign agreements.",
@@ -2059,6 +2072,7 @@
         "templateDeleted": "Draft deleted.",
         "issued": "Proposal issued. Email it to the signer, or copy its link below.",
         "countersignAdopted": "Countersignature adopted. New proposals will carry it.",
+        "countersignRevoked": "Signature taken back. Nothing new is signed for MioDio until you adopt one again.",
         "proposalEmailed": "Proposal emailed to the signer.",
         "paymentRequested": "Payment request emailed to the signer.",
         "botsAdded": "Bots added to the proposal.",
@@ -2071,7 +2085,14 @@
         "standardBotRemoved": "Standard bot deleted. Proposals that already have it keep their copy.",
         "botsSuggested": "The AI suggested bots from the notes. Check each one, then approve or remove it.",
         "botsSuggestedChat": "The AI suggested bots from the website chat. Check each one, then approve or remove it.",
-        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are."
+        "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are.",
+        "orderSettingsSaved": "Online order settings saved. They count from the next order.",
+        "orderSigned": "Signed for MioDio. The customer gets the signed copy by email.",
+        "orderCancelled": "Order cancelled and refunded in full. We emailed the customer.",
+        "workStarted": "Work started. The time is saved.",
+        "readySent": "Ready notice sent to the customer.",
+        "handedOver": "Marked as handed over.",
+        "customerCancelled": "Cancellation recorded. We emailed the customer."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -2099,7 +2120,14 @@
         "notMcc": "Add an MCC Starter or MCC Full line first, so the AI knows the bot limit.",
         "aiPaused": "The AI is paused right now (monthly limit or no answer). Add the bots by hand for now.",
         "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
-        "noChat": "There is no website chat with this client's own words to draft from."
+        "noChat": "There is no website chat with this client's own words to draft from.",
+        "orderClearing": "A bank payment for this order is still clearing. Cancel it once that is done, so the money can be refunded.",
+        "orderRefundFailed": "The order is cancelled, but a refund didn't go through or a payment page couldn't be closed. Press \"Cancel and refund\" again to finish it.",
+        "orderChanged": "This order changed since you opened the page, so nothing was cancelled. Check the amounts and try again.",
+        "readyEmailFailed": "The ready notice is saved and shows on the customer's page, but the email could not be sent. Please email them yourself.",
+        "needsPreview": "Add a link to the preview first. The customer has to see the work before they pay the rest.",
+        "unpaidRest": "Part of the price is still unpaid, so this can't be handed over yet.",
+        "startsAfterPayment": "Work can start once the first payment has cleared and both sides have signed."
       }
     },
     "team": {
@@ -2157,7 +2185,7 @@
         "balance": "Balance left: {amount}",
         "openRequest": "A payment request for {amount} is waiting. Sending a new one replaces it.",
         "amount": "Amount to request (USD)",
-        "amountHint": "Up to {amount}. Ask for less to take a part payment. The card price adds the card fee.",
+        "amountHint": "Up to {amount}. Ask for less to take a part payment.",
         "name": "Payment name (the title in the email)",
         "nameHint": "Typical payment names",
         "names": {
@@ -2197,7 +2225,7 @@
       "copied": "Copied",
       "proposalDetails": "Proposal details",
       "purpose": "Purpose",
-      "deliverables": "Deliverables (one per line)",
+      "deliverables": "Included: what they get (one per line)",
       "timeline": "Timeline (one step per line)",
       "signer": "Who signs",
       "signerName": "Signer's full name",
@@ -2313,7 +2341,8 @@
           "notesPaste": "Or paste the notes",
           "notesRun": "Draft the bots"
         }
-      }
+      },
+      "notIncluded": "Not included (one per line)"
     },
     "templates": {
       "notAllowed": "Contract templates are managed by admins and superadmins.",
@@ -2354,10 +2383,18 @@
       "adopting": "Saving...",
       "back": "Back to quotes",
       "errors": {
-        "needsStatement": "Tick the adoption statement.",
+        "needsStatement": "Tick the box to accept the authorization.",
         "needsPicture": "Draw or upload the signature first.",
         "notAllowed": "Only a superadmin, after two-factor, can adopt it.",
         "generic": "Something went wrong. Please try again."
+      },
+      "last": "Last one",
+      "revokedAt": "You took it back on {date}. Nothing new is signed for MioDio until you adopt one again.",
+      "oldStatement": "This one doesn't allow the portal to sign online orders by itself. Adopt a new one below to allow it.",
+      "revoke": {
+        "title": "Take it back",
+        "intro": "Nothing new will be signed for MioDio, by you or by the portal, until you adopt a signature again. Agreements that are already signed stay signed.",
+        "button": "Take back my signature"
       }
     }
   },
@@ -2615,6 +2652,7 @@
     "notice": {
       "language": "Language of this notice",
       "declinedMessages": "No problem. What you write here goes to MioDio's team, and a person will answer. The AI assistant won't.",
+      "declinedOrder": "No problem. You can pick from the price list yourself, or talk to a person. Nothing you do here goes to the AI.",
       "declinedNewWork": "No problem. You answer a few plain questions on a form instead, and nothing you type here goes to the AI.",
       "reopen": "Use the AI assistant",
       "failed": "That didn't save. Please try again."
@@ -2790,7 +2828,7 @@
       "anonymous": "No name yet",
       "status": {
         "waiting": "Wants to hear from us",
-        "booked": "Plan review booked",
+        "booked": "Clarity Call booked",
         "lead": "Lead account",
         "open": "Chatting",
         "done": "Finished"
@@ -2804,7 +2842,7 @@
       "email": "Email",
       "phone": "Phone",
       "asked": "Asked on",
-      "review": "Plan review",
+      "review": "Clarity Call",
       "noContact": "They have not left any contact details.",
       "unconfirmed": "This email address is not confirmed yet.",
       "lead": "Open the lead",
@@ -2884,7 +2922,7 @@
     }
   },
   "newWork": {
-    "nav": "New work",
+    "nav": "Order something new",
     "status": {
       "interviewing": "In progress",
       "submitted": "Sent to the team",
@@ -3557,7 +3595,7 @@
         "clarity_remote": "Strategy Session (remote)",
         "clarity_onsite": "Strategy Session (on site)",
         "kickoff": "Kickoff call",
-        "plan_review": "Free plan review"
+        "plan_review": "Free Clarity Call"
       }
     },
     "workload": {
@@ -4477,7 +4515,7 @@
     "testNote": "Test proposal: it can't be accepted or paid for real.",
     "purpose": "Purpose",
     "scope": "Scope",
-    "deliverables": "Deliverables",
+    "deliverables": "Included",
     "timeline": "Timeline",
     "price": "Price",
     "payInFull": "You can pay the deposit now or pay in full.",
@@ -4520,11 +4558,13 @@
       "saving": "Saving...",
       "agreeTitle": "Agree and sign",
       "ndaTitle": "MioDio Mutual Non-Disclosure Agreement",
-      "ndaScroll": "Scroll to the end of the NDA to check its box.",
+      "ndaScroll": "Scroll to the end of the NDA to check the boxes below.",
       "ndaRead": "You reached the end of the NDA.",
-      "ndaCheck": "I have read and agree to the MioDio Mutual Non-Disclosure Agreement above. It takes effect when I sign, whether or not I pay.",
-      "termsCheckBefore": "I have read and agree to the",
       "termsName": "MioDio Terms of Service",
+      "documents": "Your documents, to read or save",
+      "proposalName": "Your proposal (PDF)",
+      "version": "version {version}",
+      "pdf": "PDF",
       "clientSignature": "Client signature",
       "fullName": "Your full name",
       "signer": "Signer",
@@ -4536,16 +4576,19 @@
       "miodioDate": "Date signed by MioDio LLC:",
       "sign": "Sign",
       "signing": "Signing...",
-      "hintBoxes": "Check both boxes and add your signature to sign.",
       "hintSignature": "Add your signature above to sign.",
       "hintReady": "One signature covers the Proposal, the NDA and the Terms. We email you the signed PDF.",
       "errors": {
         "unavailable": "This proposal is no longer open for signing.",
-        "needsBoxes": "Read the NDA to its end and check both boxes.",
+        "needsBoxes": "Read the NDA to its end and check every box.",
         "needsName": "Type your full name.",
         "needsSignature": "Add your signature: type, draw or upload it.",
         "failed": "Something went wrong. Please try again."
-      }
+      },
+      "confirmTitle": "Please check each box",
+      "miodioLaterTitle": "MioDio LLC",
+      "miodioLater": "MioDio signs once your first payment clears. We then email you the copy with both signatures.",
+      "hintAllBoxes": "Check every box and add your signature to sign."
     },
     "downloadPdf": "Download the signed PDF",
     "verifyLink": "Check a copy is genuine",
@@ -4562,8 +4605,7 @@
         "card": "card"
       },
       "hint": {
-        "ach": "No fee. Takes about 4 business days to clear.",
-        "card": "Includes the card processing fee. Clears right away."
+        "card": "Clears right away."
       },
       "continue": "Continue to payment",
       "secure": "You'll pay on Stripe's secure page, then come back here.",
@@ -4571,7 +4613,6 @@
       "clearing": "Your bank payment is on its way. This page shows when it arrives, usually within 4 business days.",
       "paidUp": "Paid in full. Thank you!",
       "remaining": "Balance left to pay: {amount}",
-      "bankNote": "Card payments include the card processing fee. Don't want to pay by card? Choose bank transfer (ACH) to pay the agreed price with no fee.",
       "status": {
         "paid": "{part} paid by {method}: {amount}",
         "processing": "{part} by {method} on its way: {amount}",
@@ -4583,8 +4624,15 @@
         "notSetUp": "Online payment isn't open yet.",
         "notOpen": "That payment isn't open any more. Please reload the page.",
         "tooMany": "Too many tries. Please wait a while and try again.",
-        "failed": "We couldn't open the payment page just now. Please try again."
-      }
+        "failed": "We couldn't open the payment page just now. Please try again.",
+        "consent": "Please tick the box for the bank payment first."
+      },
+      "orderPart": {
+        "deposit": "Pay {percent}% now and {rest}% on delivery",
+        "full": "Pay 100% now",
+        "balance": "The rest, due on delivery"
+      },
+      "orderClearing": "Your bank payment is on its way. Bank payments take up to 4 business days to clear. We'll email you as soon as yours does, and start the work you've ordered then."
     },
     "paidEmail": {
       "subject": "Payment received for MioDio proposal {label}",
@@ -4612,6 +4660,34 @@
       "openProposal": "Open your proposal",
       "openProposalPay": "Open your proposal",
       "linkNote": "Your proposal page has your signed copy, and is where you pay any balance."
+    },
+    "notIncluded": "Not included",
+    "orderSignedNote": "Signed. Thank you! Next, pay below. MioDio signs once your first payment clears, and then we email you the signed copy.",
+    "cancelledNote": "MioDio cancelled this order, and refunded everything you paid. You don't owe anything.",
+    "customerCancelledNote": "You cancelled this order.",
+    "life": {
+      "title": "Your order",
+      "started": "Work on your order started on {date}.",
+      "ready": "Your work has been ready since {date}. We'll hand it over within 2 business days after your payment clears.",
+      "readyOwes": "Your work has been ready since {date}. Pay the rest of the price above, and we hand it over within 2 business days after that payment clears.",
+      "report": "Does something not match the \"Included\" list? Tell us which items by {date}, here in the portal or by email to {email}.",
+      "preview": "See your work",
+      "handedOver": "We handed over your work on {date}.",
+      "cancelled": "Cancelled on {date}.",
+      "refunded": "MioDio keeps {fee} and refunds {refund}. Banks usually take 5 to 10 business days to show a refund.",
+      "nothingToRefund": "You hadn't paid anything, so there is nothing to refund.",
+      "dueBy": "{amount} is due by {date}.",
+      "paidUp": "You've paid in full. We'll hand over whatever work was finished.",
+      "cancel": {
+        "title": "Cancel this order",
+        "nothingPaid": "You haven't paid anything yet. If you cancel now, you owe nothing.",
+        "button": "Cancel my order",
+        "error": {
+          "changed": "Something changed since you opened this page, so nothing was cancelled. Please read the words above again before you decide.",
+          "clearing": "Your bank payment is still clearing. You can cancel once that is done.",
+          "failed": "That didn't work. Please try again, or write to us."
+        }
+      }
     }
   },
   "search": {
@@ -4721,7 +4797,7 @@
         "verify": "Someone on our team will verify everything with you before anything gets set up."
       },
       "review": {
-        "title": "Free 30-minute plan review",
+        "title": "Free 30-minute Clarity Call",
         "intro": "Pick a time that works. This books the real calendar and sends a real invitation.",
         "name": "Your name",
         "email": "Your email",
@@ -4741,10 +4817,21 @@
         "phone": "Phone (optional)",
         "send": "Have someone reach out"
       }
+    },
+    "orders": {
+      "title": "Online orders",
+      "intro": "How long you need, and the largest order that customers can place without you. Change the days or add a note in a busy period. Orders already placed keep what the customer agreed to.",
+      "starterDays": "Command Center Starter: business days",
+      "fullDays": "Command Center Full: business days",
+      "limit": "Largest order without your OK (USD, at most 15,000)",
+      "busyNote": "Extra line for busy periods (empty: none)",
+      "save": "Save",
+      "autoSign": "Add MioDio's signature automatically when the payment clears",
+      "autoSignNote": "Leave this off until your legal expert has approved the wording and the automatic signature. While it is off, you sign each paid order on the Orders page."
     }
   },
   "book": {
-    "metaTitle": "Book your free plan review | MioDio",
+    "metaTitle": "Book your free Clarity Call | MioDio",
     "title": "Let’s go over your plan",
     "lead": "Pick a time that works. Someone on our team will walk through your plan with you and verify everything before anything gets set up.",
     "length": "{minutes} minutes, free",
@@ -4822,7 +4909,7 @@
     "openThisWeek": "{count, plural, =0 {No times are open to visitors this week.} one {One time is open to visitors this week.} other {# times are open to visitors this week.}} The blue areas are your open hours.",
     "with": "with {name}",
     "kind": {
-      "plan_review": "Free plan review",
+      "plan_review": "Free Clarity Call",
       "clarity_remote": "Strategy Session, remote",
       "clarity_onsite": "Strategy Session, on site",
       "kickoff": "Kickoff call"
@@ -4926,6 +5013,394 @@
       "zoom": "Zoom",
       "use": "Use this photo",
       "cancel": "Cancel"
+    }
+  },
+  "orderNew": {
+    "title": "Order something new",
+    "summary": "Pick from the price list, or tell our AI assistant what you need and it puts the order together for you.",
+    "homeTitle": "Need something new?",
+    "homeText": "Tell us what you'd like to hand over or fix next. You always see the price before you decide.",
+    "chat": {
+      "title": "Ask the AI assistant",
+      "intro": "It knows your company and what we've built for you. Tell it what you'd like to hand over or fix.",
+      "placeholder": "For example: I want every new lead to get a text back right away",
+      "label": "Your message",
+      "send": "Send",
+      "thinking": "Thinking…",
+      "you": "You",
+      "ai": "AI assistant",
+      "new": "Start a new chat",
+      "updated": "Your order is updated.",
+      "see": "See your order",
+      "paused": "The AI assistant is resting right now. Pick from the price list, or talk to a person: your message is saved."
+    },
+    "list": {
+      "title": "Price list",
+      "intro": "These are the prices you pay. Anything else, we price for you first.",
+      "each": "each",
+      "less": "One less: {name}",
+      "more": "One more: {name}",
+      "other": "Something that isn't on the list",
+      "otherPlaceholder": "Describe it in a few words",
+      "add": "Add to my order",
+      "included": "What's included",
+      "teamFirst": "The team writes down exactly what you get and confirms it with you before you pay.",
+      "groups": {
+        "command_center": "MioDio Command Center",
+        "ai_fibers": "AI Fibers",
+        "custom_software": "Custom Software",
+        "support": "Small changes",
+        "care_plan": "Care plans"
+      }
+    },
+    "bots": {
+      "title": "Pick your bots",
+      "hint": "{count} of {max} picked. Your proposal lists them by name.",
+      "needed": "Pick at least one bot first."
+    },
+    "order": {
+      "title": "Your order",
+      "empty": "Nothing in your order yet. Pick from the price list, or ask the AI assistant.",
+      "total": "Total",
+      "half": "Pay it all now, or {half} now and the rest before we hand it over.",
+      "toPrice": "To be priced",
+      "remove": "Remove {name}",
+      "needsPrice": "The team prices this one first",
+      "clear": "Clear my order",
+      "review": "Review and sign",
+      "details": "For your agreement",
+      "detailsHint": "Next, you read your proposal, sign it, and choose how to pay. Nothing is charged before that.",
+      "sendIntro": "You don't pay anything until you've seen the price and said yes.",
+      "send": "Send to the team for a price",
+      "sending": "Sending…",
+      "name": "Your full name",
+      "jobTitle": "Your title",
+      "company": "Company's legal name",
+      "entity": "Type of company",
+      "entityPlaceholder": "For example: a Florida limited liability company",
+      "address": "Company address",
+      "sent": "Sent. The team has your order and will email you a price.",
+      "changed": "A price changed while you were looking at it. Please check your order once more."
+    },
+    "person": {
+      "title": "Talk to a person",
+      "intro": "The team gets a summary of your chat, so you don't have to explain it again.",
+      "call": "Book a free call",
+      "message": "Send a message",
+      "loading": "Looking for open times…",
+      "noTimes": "There are no open times to show right now. Send a message and the team will find you one.",
+      "pick": "Pick a time",
+      "book": "Book this time",
+      "booking": "Booking…",
+      "label": "What would you like to ask?",
+      "summaryNote": "A short summary of your chat is added to your message.",
+      "send": "Send to the team",
+      "sent": "Sent. The team answers under Messages.",
+      "open": "Open the conversation",
+      "subject": "A question about a new order"
+    },
+    "plans": {
+      "intro": "Ongoing help, billed every month. You can change or cancel it in Billing. If you cancel, it stops at the end of the month you've paid for.",
+      "month": "{price} a month",
+      "free": "Your first month is free.",
+      "choose": "Choose this plan",
+      "billing": "Open Billing",
+      "has": "You have a care plan. Change or cancel it in Billing.",
+      "ownerOnly": "Your company's Owner can start a care plan."
+    },
+    "chats": {
+      "title": "Your chats",
+      "intro": "Every chat you've had with us, also from before you had a login.",
+      "continue": "Continue this chat",
+      "back": "Order something new",
+      "notFound": "This chat was not found."
+    },
+    "requests": "Your earlier requests",
+    "errors": {
+      "notAllowed": "Only your company's Owners and Members can do this.",
+      "tooMany": "That's a lot at once. Please wait a few minutes and try again.",
+      "invalid": "Please check what you filled in and try again.",
+      "details": "Please fill in every field: your agreement needs them.",
+      "unavailable": "We couldn't open your agreement just now, and nothing was charged. Please try again in a minute.",
+      "failed": "That didn't work, and nothing was charged. Please try again in a moment.",
+      "hasPlan": "You already have a care plan. Change it in Billing."
+    },
+    "session": {
+      "title": "Strategy Session",
+      "text": "Not sure what to build next? We map how your business runs and recommend what to do first. {remote} by video, {onsite} at your business.",
+      "button": "Get a Strategy Session",
+      "opening": "Opening…"
+    }
+  },
+  "orders": {
+    "alerts": {
+      "placed": {
+        "title": "New order to check",
+        "body": "A customer ordered without a call. Check the order before anything is built."
+      },
+      "needsPrice": {
+        "title": "An order needs a price from you",
+        "body": "A customer put together an order that isn't fully on the price list. Open it and send them a price."
+      },
+      "toSign": {
+        "title": "A paid order needs your signature",
+        "body": "The payment cleared. Check the order and sign it for MioDio."
+      },
+      "unbooked": {
+        "title": "A paid Strategy Session has no time yet",
+        "body": "A customer paid 3 days ago and hasn't picked a time. We sent them a reminder. A quick call or email may help."
+      },
+      "sessionToSign": {
+        "title": "A paid Strategy Session needs your signature",
+        "body": "The payment cleared. Open Orders and sign the agreement for MioDio."
+      },
+      "signedCopyFailed": {
+        "title": "A signed copy didn't go out",
+        "body": "A customer's Strategy Session is paid, but the signed agreement couldn't be made or emailed. The portal tries again every 5 minutes."
+      },
+      "cancelled": {
+        "title": "A customer cancelled an order",
+        "body": "Open it to see what MioDio keeps or what is still due. Any refund goes out by itself."
+      }
+    },
+    "nav": "Orders",
+    "team": {
+      "eyebrow": "Clients",
+      "title": "Orders",
+      "summary": "{count, plural, =0 {Every order is checked.} one {# order to check.} other {# orders to check.}}",
+      "none": "No orders yet.",
+      "checked": "Checked",
+      "toCheck": "Check this order",
+      "needsPrice": "Needs a price from you",
+      "from": {
+        "website": "Ordered on the website by {name} ({email}), {date}",
+        "portal": "Ordered in the portal by {name} ({email}), {date}"
+      },
+      "noPrice": "Not on the list",
+      "total": "Total",
+      "agreed": "They ticked {count} boxes before signing",
+      "markChecked": "Mark as checked",
+      "agreement": "Agreement {label}, {status}",
+      "signed": "signed",
+      "notSigned": "not signed yet",
+      "company": "Open the company",
+      "reasons": {
+        "unlisted": "Part of it isn't on the price list.",
+        "over_total": "It's over the largest order allowed online.",
+        "over_limit": "It's over a limit in the price list.",
+        "protected_data": "It involves protected data, such as medical records or card numbers.",
+        "store_app": "They want an app in the Apple or Google store.",
+        "replaces_system": "It replaces an existing system or moves a lot of data.",
+        "no_official_connection": "One of the apps may have no official way to connect.",
+        "rush_or_discount": "They asked for a rush date or a special price.",
+        "two_sizes": "They picked more than one size of the Command Center.",
+        "needs_small_app": "Parts of an app were ordered without the app.",
+        "needs_fiber": "An extra app was ordered without a Fiber.",
+        "needs_starter": "The upgrade was ordered, but we have no Starter on record for them.",
+        "needs_earlier_build": "A small change was ordered, but we have no earlier build on record for them."
+      },
+      "sign": "Sign for MioDio",
+      "step": {
+        "toSign": "Waiting for the customer to sign.",
+        "toPay": "Signed by the customer. Waiting for the payment.",
+        "clearing": "Signed by the customer. The bank payment is clearing.",
+        "signForMioDio": "Paid. Next: MioDio's signature.",
+        "signed": "Paid and signed by both sides.",
+        "cancelled": "Cancelled by MioDio, refunded in full.",
+        "closed": "Replaced or expired before it was signed.",
+        "working": "Work has started.",
+        "ready": "The ready notice went out.",
+        "handedOver": "Done and handed over.",
+        "customerCancelled": "Cancelled by the customer."
+      },
+      "cancel": {
+        "title": "We can't deliver this order",
+        "again": "Run the refund again",
+        "intro": "This cancels the order, refunds everything the customer paid, and emails them. It can't be undone.",
+        "sure": "Yes, cancel this order and refund it in full",
+        "button": "Cancel and refund"
+      },
+      "sessions": {
+        "title": "Strategy Sessions to sign",
+        "remote": "{company}: Strategy Session by video for {name} ({email}), paid {date}",
+        "onsite": "{company}: onsite Strategy Session for {name} ({email}), paid {date}"
+      }
+    },
+    "life": {
+      "title": "The work",
+      "started": "Work started {date}.",
+      "ready": "Ready notice sent {date}.",
+      "handedOver": "Handed over {date}.",
+      "cancelled": "The customer cancelled {date}.",
+      "kept": "MioDio keeps {fee} and refunds {refund}. The refund goes out by itself.",
+      "due": "{amount} is due by {date}.",
+      "startIntro": "Press this when you really start. From then on, a customer who cancels gets no refund and owes the full price. The time is saved and can't be changed.",
+      "start": "Start work",
+      "startLater": "Work can start once the first payment has cleared and both sides have signed.",
+      "readyIntro": "This emails the customer that everything in the proposal is ready.",
+      "readyIntroOwes": "This emails the customer that everything in the proposal is ready, and asks for the rest of the price. They must be able to look at it without copying or downloading it.",
+      "preview": "Link to the preview",
+      "sendReady": "Send the ready notice",
+      "handOverLater": "Hand the work over once everything is paid, within 2 business days after the payment clears.",
+      "handOver": "Mark as handed over",
+      "clearing": "A bank payment is clearing. The order can be cancelled after that.",
+      "inWriting": "The customer cancelled by email or letter",
+      "inWritingIntro": "Record it here. They get an email, and the same rules apply as when they press the button themselves.",
+      "sure": "Yes, the customer wrote to us to cancel this order",
+      "record": "Record the cancellation"
+    }
+  },
+  "session": {
+    "metaTitle": "Your Strategy Session",
+    "eyebrow": "Strategy Session",
+    "title": "Your Strategy Session",
+    "lead": "We map how your business runs and recommend what to build first. Choose how to pay, and pick your time.",
+    "call": {
+      "title": "Want to talk first?",
+      "text": "A free 30-minute Clarity Call explains what a Strategy Session is and whether you need one. Most people start there.",
+      "button": "Book a free Clarity Call",
+      "skip": "Or skip the call and buy your session now, below."
+    },
+    "form": {
+      "where": "Where should we meet?",
+      "remote": "By video",
+      "remoteHint": "{length} on Google Meet",
+      "onsite": "At your business",
+      "onsiteHint": "{length} in person. {travel} of the price is travel, which isn't credited toward a build.",
+      "address": "Address for the session",
+      "who": "Who is it for?",
+      "name": "Your full name",
+      "email": "Email address",
+      "emailLocked": "We use the email address you sign in with.",
+      "how": "How would you like to pay?",
+      "bank": "Bank account",
+      "card": "Card",
+      "cardHint": "Pick your time and book it right now.",
+      "when": "Pick your time",
+      "pick": "Choose a time",
+      "noTimes": "There are no open times to show right now. Pay by bank and pick your time later, or write to {email}.",
+      "yourZone": "Times are in your time zone.",
+      "pickLater": "You pick your time once the payment clears. We'll email you the link.",
+      "prep": "Get ready",
+      "prepNeeded": "Please read the preparation page and answer a few short questions before you pay. Everyone who buys a session does this.",
+      "prepDone": "Done. You've read the preparation page.",
+      "prepOpen": "Open the preparation page",
+      "prepAgain": "Read it again",
+      "total": "Total",
+      "paying": "Opening the secure page…",
+      "secure": "Next, you pay on Stripe's secure page.",
+      "business": "For your agreement",
+      "businessHint": "Your Proposal and Nondisclosure Agreement name the business you sign for.",
+      "jobTitle": "Your title",
+      "company": "Business's legal name",
+      "entity": "Type of business",
+      "entityPlaceholder": "For example: a Florida limited liability company",
+      "businessAddress": "Business address",
+      "documents": "Read before you sign",
+      "documentsHint": "Your Proposal, the Nondisclosure Agreement and the Terms of Service, exactly as you'd sign them. They open in a new tab, where you can download them.",
+      "openDocuments": "Open my documents (PDF)",
+      "documentsFirst": "Fill in everything above and choose how to pay first.",
+      "agree": "Check and sign",
+      "signature": "Type your full name to sign",
+      "sign": "Sign and pay {price}",
+      "terms": "Terms of Service",
+      "termsPdf": "Terms (PDF)"
+    },
+    "prep": {
+      "questions": "A few short questions",
+      "questionsHint": "Your answers go to the person who runs your session.",
+      "optional": "optional",
+      "scroll": "Read to the end to unlock the box.",
+      "answer": "Answer the questions above to unlock the box.",
+      "save": "I'm ready",
+      "saving": "Saving…",
+      "close": "Close"
+    },
+    "confirming": {
+      "title": "Confirming your payment",
+      "text": "This usually takes a few seconds. You don't need to do anything.",
+      "slow": "It's taking longer than usual. You can close this page: we'll email you as soon as it's confirmed. Please don't pay again."
+    },
+    "clearing": {
+      "title": "Your bank payment is on its way",
+      "text": "Bank payments take up to 4 business days to clear. We'll email you a link to book your time once yours does.",
+      "call": "Want to talk to us first? You can book a free Clarity Call any time."
+    },
+    "bankFailed": "Your last bank payment didn't go through, so you haven't paid. You can try again, or pay by card.",
+    "paid": {
+      "title": "You're paid. Pick your time",
+      "text": "Your payment cleared. Thank you! Pick the time that suits you.",
+      "noTimes": "There are no open times to show right now. Write to {email} and we'll find one together.",
+      "book": "Book this time",
+      "booking": "Booking…"
+    },
+    "booked": {
+      "title": "Your session is booked",
+      "text": "We sent the invitation to {email}. We also emailed you the preparation page.",
+      "manage": "See or change your booking",
+      "problem": "We have your payment, but your time isn't confirmed. We'll contact you, or you can write to {email}."
+    },
+    "refunded": {
+      "title": "This session was refunded",
+      "text": "We gave your payment back. You can start again any time from our website."
+    },
+    "gone": {
+      "title": "This page isn't available",
+      "text": "Check the link in your email, or write to {email}."
+    },
+    "unavailable": "Strategy Sessions can't be bought online right now. Write to {email} and we'll set it up for you.",
+    "errors": {
+      "invalid": "Please check what you filled in and try again.",
+      "busy": "That's a lot of tries at once. Please wait a while and try again.",
+      "prep": "Please read the preparation page first.",
+      "changed": "The price changed while you were on this page. Please check the new total.",
+      "taken": "That time was just taken, and nothing was charged. Please pick another one.",
+      "moved": "Something changed on this page. Please look again.",
+      "failed": "That didn't work, and nothing was charged. Please try again in a minute.",
+      "unsigned": "Please tick every box and type your full name exactly as you wrote it above."
+    },
+    "signedCopy": "See the agreement you signed (PDF)"
+  },
+  "carePlan": {
+    "eyebrow": "Care plan",
+    "title": "Care plan",
+    "back": "Back to Billing",
+    "change": "Change plan",
+    "refused": {
+      "notAllowed": "Only your company's Owner can start or change a care plan.",
+      "notFound": "This care plan is not on sale right now.",
+      "hasPlan": "You already have this care plan.",
+      "notNow": "You can't change your plan right now. First pay what is open, or choose \"Keep my plan\" in Billing."
+    },
+    "form": {
+      "who": "Who is it for?",
+      "whoHint": "The documents below need these details.",
+      "name": "Your name",
+      "title": "Your job title",
+      "company": "Legal name of your business",
+      "entity": "Type of business and state",
+      "entityPlaceholder": "Florida LLC",
+      "address": "Business address",
+      "how": "How would you like to pay?",
+      "bank": "Bank account",
+      "card": "Card",
+      "saved": "This is the way you already pay. To pay another way, change it in Billing first.",
+      "agree": "Please read and agree",
+      "documents": "Open my documents",
+      "terms": "Terms of Service",
+      "termsPdf": "Terms (PDF)",
+      "working": "One moment…"
+    },
+    "errors": {
+      "notAllowed": "Only your company's Owner can start or change a care plan.",
+      "notFound": "This care plan is not on sale right now.",
+      "hasPlan": "You already have this care plan.",
+      "notNow": "You can't change your plan right now. Please check Billing.",
+      "tooMany": "That's a lot at once. Please wait a few minutes and try again.",
+      "invalid": "Please fill in every field and choose how to pay.",
+      "unticked": "Please tick every box first.",
+      "changed": "The price or date changed since you opened this page. Please read it again and agree once more.",
+      "failed": "We couldn't start your plan just now. Please try again in a minute."
     }
   }
 }

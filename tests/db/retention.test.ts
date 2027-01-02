@@ -482,6 +482,14 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       expect(r.counts).toEqual({ intake_sessions: 3 });
     });
 
+    it("keeps a chat that an order or a paid Strategy Session came from", async () => {
+      const session = (chatName: string, code: string, status: string) => `insert into public.session_orders (code, intake_session_id, channel, status)
+        select '${code.repeat(32)}', id, 'website', '${status}' from public.intake_sessions where referral_code = '${chatName}';`;
+      const r = await purge(`insert into auth.users (id) values ('${ANON}');` + chat("unpaid", said("hello")) + chat("paid", said("hello")) + chat("clearing", said("hello"))
+        + session("unpaid", "a", "open") + session("paid", "b", "paid") + session("clearing", "c", "clearing") + ON);
+      expect(r.left).toEqual(["clearing", "paid"]);
+    });
+
     it("contact details, confirmed or not: kept until 2 years after the last message or contact form", async () => {
       const r = await purge(`insert into auth.users (id) values ('${ANON}');` + [
         chat("old-typed-email", said("I am at pat@shop.example"), {}, 731),

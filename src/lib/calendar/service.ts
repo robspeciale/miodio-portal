@@ -140,7 +140,7 @@ export function bookingCalendar({ store, google, sendEmail, now = Date.now }: Ca
       const words = isSession(call.kind)
         ? { title: `MioDio Strategy Session: ${call.name}`, description: "Your working session with the MioDio team, to fine-tune your plan to exactly what you need.\n\n"
             + `You can move it once, up to ${SESSION_MOVE_HOURS} hours before: ${link}` }
-        : { title: `MioDio plan review: ${call.name}`, description: "A free call to go over your plan with someone on the MioDio team.\n\n"
+        : { title: `MioDio Clarity Call: ${call.name}`, description: "A free call to go over your plan with someone on the MioDio team.\n\n"
             + `Need another time, or can't make it? ${link}` };
       const event = await api.put({
         uid: call.uid, starts: call.starts, ends: call.ends, email: call.email, name: call.name, ...words,

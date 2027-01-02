@@ -1,4 +1,4 @@
-// POST /api/intake/book: the visitor picks a time for the free plan review.
+// POST /api/intake/book: the visitor picks a time for the free Clarity Call.
 // The contract is in docs/intake-chat-api.md. Same protections as the chat
 // (allowed sites, JSON only, size cap, rate limit, strict checks, Turnstile,
 // the visitor's own sign-in and chat); the work is in src/lib/intake/book.ts.

@@ -115,7 +115,7 @@ export async function recordBooking(
   };
 }
 
-// A plan review the website chat booked: saved and tied to its chat, also when
+// A Clarity Call the website chat booked: saved and tied to its chat, also when
 // the chat's own save failed. Null when that chat is unknown (then save it as
 // any other booking). A repeat changes nothing. See intake_plan_review_save.
 export async function recordChatReview(
@@ -131,7 +131,7 @@ export async function recordChatReview(
   return { result: "created", ...saved };
 }
 
-// A plan review booked on Cal.com itself, without a chat: the person becomes a
+// A Clarity Call booked on Cal.com itself, without a chat: the person becomes a
 // lead, as on our own booking page. A repeat changes nothing. See calendar_record_call.
 export async function recordPlanReview(
   db: SupabaseClient,

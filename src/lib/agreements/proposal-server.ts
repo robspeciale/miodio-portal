@@ -9,6 +9,7 @@
 // All database calls use the server key, through functions that only the
 // server may run (migrations 20261213131000 and 20261213132000).
 import "server-only";
+import { BINDING_NOTE, NOT_INCLUDED_LIST, orderBoxes } from "../legal/words";
 import { cookies, headers } from "next/headers";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIpFrom } from "@/lib/supabase/client-ip";
@@ -19,6 +20,7 @@ import type { ProposalFacts } from "./proposal-docs";
 import { applyProposalCheckout } from "./proposal-pay";
 import { afterProposalPaid, realAfterPaidDeps } from "./proposal-paid";
 import { getStripe, isBillingConfigured } from "@/lib/billing/config";
+import { orderPaymentMoved } from "@/lib/orders/after";
 
 export type ProposalPage =
   | { state: "unavailable" }
@@ -64,14 +66,19 @@ export async function readQuote(quoteId: string): Promise<Quote | null> {
   return quote;
 }
 
-// What the documents need, from the quote.
-export function factsOf(q: Quote): ProposalFacts {
+// What the documents need, from the quote. A proposal the team made says the
+// same as an online order: what is not included, the same boxes and when it
+// binds (the legal expert's answers A7, A8 and A12: every customer, every channel).
+export function factsOf(q: Quote): ProposalFacts & { confirmations: string[]; notIncluded: string } {
   return {
     proposalNumber: Number(q.proposal_number),
     title: q.title,
     purpose: q.purpose,
     scope: q.scope,
-    deliverables: q.deliverables,
+    deliverables: q.deliverables?.trim() || (q.quote_items ?? []).map((l) => `${l.description || l.offers?.name || ""} (quantity: ${l.quantity})`).join("\n"),
+    notIncluded: q.not_included?.trim() || NOT_INCLUDED_LIST.join("\n"),
+    confirmations: q.confirmations ?? orderBoxes(false),
+    signNote: q.sign_note ?? BINDING_NOTE,
     timeline: q.timeline,
     totalCents: Number(q.total_cents),
     depositPercent: q.deposit_percent,
@@ -80,6 +87,7 @@ export function factsOf(q: Quote): ProposalFacts {
       description: l.description || l.offers?.name || "",
       quantity: l.quantity,
       unitPriceCents: Number(l.unit_price_cents ?? 0),
+      items: l.price_items,
     })),
     signerName: q.signer_name ?? "",
     signerTitle: q.signer_title,
@@ -138,7 +146,8 @@ export async function loadPayView(code: string, returnedSession?: string): Promi
   if (configured && returnedSession && /^cs_[A-Za-z0-9_]{1,200}$/.test(returnedSession)) {
     try {
       const session = await getStripe().checkout.sessions.retrieve(returnedSession, { expand: ["payment_intent"] });
-      await applyProposalCheckout(db, session, undefined, (id) => afterProposalPaid(realAfterPaidDeps(db), id));
+      await applyProposalCheckout(db, session, undefined, (id) => afterProposalPaid(realAfterPaidDeps(db), id),
+        (move) => orderPaymentMoved(db, move));
     } catch {
       // Stripe is slow or the id is not ours: the webhook will record it.
     }

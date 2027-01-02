@@ -66,8 +66,8 @@ describe.skipIf(!ADMIN_URL)("payment requests for a signed proposal", () => {
     expect(out.tooMuch).toMatch(/no more than the balance/);
     expect(out.zero).toMatch(/no more than the balance/);
     expect(out.noName).toMatch(/payment a name/);
-    // Card = (bank + $0.30) / 0.971.
-    expect(out.first).toMatchObject({ amount_cents: "200000", card_cents: "206004", remaining_cents: "500000",
+    // The same by bank and by card.
+    expect(out.first).toMatchObject({ amount_cents: "200000", card_cents: "200000", remaining_cents: "500000",
                                       signer_email: "ann@example.com", client_name: "Ann Co LLC",
                                       label: "Second installment" });
     // A new request replaces the open one.
@@ -103,10 +103,10 @@ describe.skipIf(!ADMIN_URL)("payment requests for a signed proposal", () => {
                              where quote_id = '${Q}' and part = 'balance' order by created_at`);
       return { before, p1, label, mid, p2, end, reqs, tied };
     }, setup);
-    expect(out.before.payable).toEqual([{ part: "balance", ach: 200000, card: 206004, label: "Second installment" }]);
+    expect(out.before.payable).toEqual([{ part: "balance", ach: 200000, card: 200000, label: "Second installment" }]);
     expect(out.label.label).toBe("Second installment");
     expect(out.p1).toMatchObject({ base_cents: "200000" });
-    expect(out.mid).toMatchObject({ remaining_cents: "300000", payable: [{ part: "balance", ach: 300000, card: 308991, label: null }] });
+    expect(out.mid).toMatchObject({ remaining_cents: "300000", payable: [{ part: "balance", ach: 300000, card: 300000, label: null }] });
     expect(out.p2).toMatchObject({ base_cents: "300000" });
     expect(out.end).toMatchObject({ remaining_cents: "0", payable: [] });
     expect(out.reqs).toEqual([{ status: "paid" }]);

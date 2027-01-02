@@ -8,6 +8,7 @@
 // where orgId is the thread row's own company. Nothing here ever takes a
 // company id from a message.
 import "server-only";
+import { sayableCents } from "@/lib/billing/founding";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { AssistantStore, HistoryMessage, ThreadRow } from "./answer";
 import type { AssistantContext } from "./context";
@@ -97,7 +98,7 @@ export function supabaseAssistantStore(db: SupabaseClient): AssistantStore {
     async listedPriceCents() {
       const rows = must(await db.from("offers").select("list_price_cents, founding_price_cents")
         .eq("pricing", "listed").eq("active", true)) as { list_price_cents: number | null; founding_price_cents: number | null }[] | null;
-      return (rows ?? []).flatMap((r) => [r.list_price_cents, r.founding_price_cents]).filter((c): c is number => c !== null);
+      return (rows ?? []).flatMap((r) => sayableCents(r));
     },
 
     async findConversation(threadId) {

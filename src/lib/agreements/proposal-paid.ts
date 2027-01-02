@@ -25,6 +25,8 @@ import { supabaseReferralStore } from "@/lib/referrals/store";
 import { sendInvitation } from "@/lib/invitations/send";
 import { portalUrl } from "@/lib/email/templates/layout";
 import { formatCents } from "@/lib/billing/money";
+import { callOffer, loadPlacedOrder, nextSteps, type PlacedOrder } from "@/lib/orders/after";
+import { signPaidOrder } from "@/lib/orders/signing";
 import { hashInviteToken, newInviteToken } from "@/lib/invitations/token";
 
 const t = createTranslator({ locale: "en", messages, namespace: "proposal.paidEmail" });
@@ -49,13 +51,18 @@ export type AfterPaidDeps = {
   paymentName?: (paymentId: string) => Promise<string | null>;
   // The bank price still unpaid on the proposal, for the email.
   remaining?: (quoteId: string) => Promise<number | null>;
+  // The online order behind the proposal, for "what happens next" (null: the team made it).
+  order?: (quoteId: string) => Promise<Pick<PlacedOrder, "timeline"> | null>;
+  // An online order: MioDio's signature is next, now that it is paid.
+  // `first`: false when this payment was recorded before.
+  sign?: (quoteId: string, first: boolean) => Promise<unknown>;
 };
 
 // The "payment received" email to the signer, in the branded frame: what
 // was paid, how, what is left, the proposal link (to pay the rest or
 // download the signed copy) and where to see it in the portal.
 export function paidEmail(r: PaidRecord, invited: boolean,
-  extra: { link?: string | null; remainingCents?: number | null; paymentName?: string | null } = {}): Email {
+  extra: { link?: string | null; remainingCents?: number | null; paymentName?: string | null; order?: Pick<PlacedOrder, "timeline"> | null } = {}): Email {
   const label = `MD-${r.proposal_number}`;
   const amount = formatCents(Number(r.amount_cents));
   const subject = t("subject", { label });
@@ -63,6 +70,8 @@ export function paidEmail(r: PaidRecord, invited: boolean,
   const left = extra.remainingCents ?? null;
   // The part paid, in words: the request's name when it had one.
   const part = extra.paymentName || t(`part.${r.part}`);
+  // Only after the first payment of an online order; the balance comes at the end.
+  const order = r.part === "balance" ? null : extra.order;
   const { html, text } = brandedEmail({
     preview: t("body", { amount, part, label, title: r.title }),
     eyebrow: `Proposal ${label}`,
@@ -72,7 +81,9 @@ export function paidEmail(r: PaidRecord, invited: boolean,
       t("body", { amount, part, label, title: r.title }),
       r.method === "ach" ? t("bank") : t("card"),
       invited ? t("invited") : t("portal"),
+      ...(order ? nextSteps(order) : []),
     ],
+    ...(order ? { alternative: callOffer() } : {}),
     summary: [
       { label: t("paidLabel"), value: amount },
       { label: t("methodLabel"), value: r.method === "ach" ? t("methodAch") : t("methodCard") },
@@ -104,6 +115,7 @@ export async function afterProposalPaid(deps: AfterPaidDeps, checkoutSessionId: 
 
   // The referral reward (safe to repeat; a failure fails the webhook too).
   await deps.referral(record.invoice_id);
+  await deps.sign?.(record.quote_id, record.newly);
 
   if (record.newly && record.signer_email) {
     if (record.invitation_id) {
@@ -112,12 +124,13 @@ export async function afterProposalPaid(deps: AfterPaidDeps, checkoutSessionId: 
       }).catch((e) => console.error("proposal invite failed", e instanceof Error ? e.name : "error"));
     }
     // The extras are nice to have: a failure leaves them out of the email.
-    const [link, remainingCents, paymentName] = await Promise.all([
+    const [link, remainingCents, paymentName, order] = await Promise.all([
       deps.link?.(record.quote_id).catch(() => null) ?? null,
       deps.remaining?.(record.quote_id).catch(() => null) ?? null,
       deps.paymentName?.(record.payment_id).catch(() => null) ?? null,
+      deps.order?.(record.quote_id).catch(() => null) ?? null,
     ]);
-    await deps.email(paidEmail(record, Boolean(record.invitation_id), { link, remainingCents, paymentName }))
+    await deps.email(paidEmail(record, Boolean(record.invitation_id), { link, remainingCents, paymentName, order }))
       .catch((e) => console.error("proposal paid email failed", e instanceof Error ? e.name : "error"));
   }
   return record;
@@ -132,6 +145,8 @@ export function realAfterPaidDeps(db: SupabaseClient): AfterPaidDeps {
     invite: (invite) => sendInvitation(invite),
     email: (email) => sendEmail(email),
     link: (quoteId) => openProposalLink(adminLinkReader(db), quoteId),
+    order: (quoteId) => loadPlacedOrder(db, quoteId),
+    sign: (quoteId, first) => signPaidOrder(db, quoteId, first),
     paymentName: async (paymentId) => {
       const { data } = await db.rpc("proposal_payment_label", { p_payment: paymentId });
       return typeof data === "string" ? data : null;

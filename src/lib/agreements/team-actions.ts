@@ -23,6 +23,7 @@ import { afterContractSigned, realAfterSignDeps } from "./after-sign";
 import { parseDollars, unknownFields } from "./merge";
 import { ERROR_KEYS, OK_KEYS, errorFor, type ErrorKey, type OkKey } from "./notices";
 import { isUuid } from "./queries";
+import { AUTHORIZATION, AUTHORIZATION_VERSION } from "@/lib/legal/words";
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
 const quotePath = (id: string) => `/team/quotes/${id}`;
@@ -54,7 +55,7 @@ export async function createQuote(form: FormData) {
 
 // Title, scope, deposit share, agreement and valid-until date, plus the
 // proposal details the client reads on the one-link page (purpose,
-// deliverables, timeline, who signs, the company's legal name and address,
+// what is and isn't included, timeline, who signs, the company's legal name and address,
 // pay in full, test). Saving an AI draft also takes it over as the team's draft.
 export async function saveQuote(form: FormData) {
   const id = text(form, "quote");
@@ -67,6 +68,7 @@ export async function saveQuote(form: FormData) {
   const proposal = {
     purpose: text(form, "purpose"),
     deliverables: text(form, "deliverables"),
+    not_included: text(form, "not_included"),
     timeline: text(form, "timeline"),
     signer_name: text(form, "signer_name"),
     signer_email: text(form, "signer_email").toLowerCase(),
@@ -77,7 +79,7 @@ export async function saveQuote(form: FormData) {
   };
   if (!title || title.length > 200 || scope.length > 20000 || !Number.isInteger(deposit) || deposit < 1 || deposit > 100
       || !KEY.test(templateKey) || (validUntil && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil))
-      || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.timeline.length > 20000
+      || proposal.purpose.length > 2000 || proposal.deliverables.length > 20000 || proposal.not_included.length > 20000 || proposal.timeline.length > 20000
       || proposal.signer_name.length > 200 || proposal.signer_title.length > 200 || proposal.client_legal_name.length > 300
       || proposal.client_address.length > 1000 || proposal.client_entity.length > 200
       || (proposal.signer_email && (proposal.signer_email.length > 320 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(proposal.signer_email)))) {
@@ -152,14 +154,14 @@ export async function requestPayment(form: FormData) {
   const { data, error } = await supabase.rpc("proposal_request_payment", {
     p_quote: quoteId, p_amount: amount, p_note: note || null, p_label: name,
   });
-  const row = (data as { request_id: string; amount_cents: number; card_cents: number; remaining_cents: number;
+  const row = (data as { request_id: string; amount_cents: number; remaining_cents: number;
     signer_email: string; signer_name: string | null; proposal_number: number; title: string }[] | null)?.[0];
   if (error || !row) back(quotePath(quoteId), { error: errorFor(error) });
   const url = await openProposalLink(adminLinkReader(createAdminClient()), quoteId);
   if (!url) back(quotePath(quoteId), { error: "notConfigured" });
   const sent = await sendEmail(paymentRequestEmail({
     to: row.signer_email, signerName: row.signer_name, proposalNumber: Number(row.proposal_number), title: row.title,
-    amountCents: Number(row.amount_cents), cardCents: Number(row.card_cents), remainingCents: Number(row.remaining_cents),
+    amountCents: Number(row.amount_cents), remainingCents: Number(row.remaining_cents),
     note: note || null, url, requestId: row.request_id, paymentName: name,
   }));
   back(quotePath(quoteId), sent.status === "sent" ? { ok: "paymentRequested" } : { error: "emailFailed" });
@@ -319,16 +321,25 @@ export async function deleteTemplateDraft(form: FormData) {
 }
 
 // A superadmin adopts MioDio's countersignature (a drawn or uploaded
-// picture) after ticking the adoption statement. The database checks the
-// role and two-factor again and keeps every adoption.
+// picture) after accepting the written authorization (the legal expert's
+// answer A7). The text and its version are ours, never the form's, and are
+// kept with the time. The database checks the role and two-factor again.
 export type AdoptState = { error?: "needsStatement" | "needsPicture" | "notAllowed" | "generic" };
 export async function adoptCountersignature(_prev: AdoptState, form: FormData): Promise<AdoptState> {
   const image = text(form, "image");
-  const statement = text(form, "statement");
-  if (form.get("agree") !== "yes" || statement.length < 20 || statement.length > 1000) return { error: "needsStatement" };
+  // They must have read this version, not an older page.
+  if (form.get("agree") !== AUTHORIZATION_VERSION) return { error: "needsStatement" };
   if (!image.startsWith("data:image/png;base64,") || image.length > 600_000) return { error: "needsPicture" };
   const { supabase } = await getAuth();
-  const { error } = await supabase.rpc("adopt_countersignature", { p_image_png: image, p_adoption_text: statement });
+  const { error } = await supabase.rpc("adopt_countersignature", { p_image_png: image, p_adoption_text: AUTHORIZATION, p_authorization_version: AUTHORIZATION_VERSION });
   if (error) return { error: error.code === "42501" ? "notAllowed" : "generic" };
   back("/team/quotes/countersignature", { ok: "countersignAdopted" });
+}
+
+// Taking it back: nothing new is signed with it, by a person or by the portal.
+// Agreements already signed stay signed.
+export async function revokeCountersignature() {
+  const { supabase } = await getAuth();
+  const { error } = await supabase.rpc("revoke_countersignature");
+  back("/team/quotes/countersignature", error ? { error: errorFor(error) } : { ok: "countersignRevoked" });
 }

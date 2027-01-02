@@ -15,7 +15,7 @@ import { can } from "@/lib/auth/permissions";
 import { isBillingConfigured } from "@/lib/billing/config";
 import { listOffers, listOnsiteRequests, listPayments, listTeamInvoices, orgNames } from "@/lib/billing/queries";
 import {
-  approveOnsiteAction, createInvoiceAction, recordOfflineAction, refundAction, sendInvoiceAction, startCarePlanAction, voidInvoiceAction,
+  approveOnsiteAction, createInvoiceAction, recordOfflineAction, refundAction, sendInvoiceAction, offerCarePlanAction, voidInvoiceAction,
 } from "@/lib/billing/team-actions";
 import type { InvoiceStatus as Status } from "@/lib/billing/store";
 import { InvoiceStatus, Money, NotSetUp, PageHeader, Panel, inputClass } from "@/components/billing/parts";
@@ -196,7 +196,7 @@ export default async function TeamBillingPage({ searchParams }: PageProps<"/team
         {startPlan && (
           <Panel title={t("carePlan.title")}>
             {carePlans.length === 0 ? <p className="text-ink-2">{t("carePlan.noOffer")}</p> : (
-              <ActionForm action={startCarePlanAction} submitLabel={t("carePlan.start")} variant="primary">
+              <ActionForm action={offerCarePlanAction} submitLabel={t("carePlan.start")} variant="primary">
                 <label className="flex flex-col gap-1 text-sm">
                   {t("new.client")}
                   <select name="org" required defaultValue="" className={inputClass}>
@@ -214,16 +214,7 @@ export default async function TeamBillingPage({ searchParams }: PageProps<"/team
                   {t("carePlan.trialDays")}
                   <input name="trial_days" type="number" min={0} max={90} defaultValue={30} className={inputClass} />
                 </label>
-                {/* Bank (listed price) or card (with the card fee). Only used
-                    while the client has no saved way to pay. */}
-                <label className="flex flex-col gap-1 text-sm">
-                  {t("carePlan.payMethod")}
-                  <select name="pay_method" defaultValue="ach" className={inputClass}>
-                    <option value="ach">{t("carePlan.payBank")}</option>
-                    <option value="card">{t("carePlan.payCard")}</option>
-                  </select>
-                  <span className="text-xs text-ink-3">{t("carePlan.payNote")}</span>
-                </label>
+                <p className="text-xs text-ink-3">{t("carePlan.note")}</p>
               </ActionForm>
             )}
           </Panel>

@@ -173,6 +173,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
       // fixed lists (status, kind, role...), team settings and toolkit content.
       // A new table must add its columns here or to private.audit_redacted_columns.
       const SAFE = new Set([
+        "countersignatures.authorization_version",
         "audit_log.*", "permissions.key", "permissions.description", "role_permissions.role", "role_permissions.permission_key",
         "org_members.status", "permission_overrides.permission_key", "projects.status", "project_milestones.status",
         "files.mime_type", "files.sha256", "approval_items.type", "approval_items.status", "approval_decisions.decision",
@@ -284,6 +285,17 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // English source, keys, fixed lists, language codes and SHA-256 hashes of English text.
         "ui_translations.language", "ui_translations.key", "ui_translations.text", "ui_translations.source_text",
         "ui_translations.source_hash", "ui_translations.status", "help_articles.source_hash",
+        // 20270102120000 orders: fixed lists, catalog names with prices, and our own words next
+        // to the checkbox. (The buyer, their address and what they typed are redacted.)
+        "offers.order_group", "orders.channel", "orders.kind", "orders.lines", "orders.reasons", "orders.bots", "orders.price_list_version", "order_progress.preview_url", "order_progress.refunds",
+        "offers.order_spec", "quote_items.price_items", "quotes.confirmations", "quotes.sign_note",
+        // 20270102140000 session orders: fixed lists, catalog names with prices, our own words next
+        // to the checkbox and a Stripe id. (The buyer and their answers are redacted.)
+        // 20270102154000 care plan agreements: fixed lists, the words MioDio showed, Stripe's ids
+        "care_plan_agreements.status", "care_plan_agreements.method", "care_plan_agreements.disclosure", "care_plan_agreements.stripe_subscription_id",
+        "bank_authorizations.subject", "bank_authorizations.words", "bank_authorizations.stripe_payment_intent_id", "bank_authorizations.stripe_mandate_id",
+        "session_orders.channel", "session_orders.status", "session_orders.method", "session_orders.place",
+        "session_orders.time_zone", "session_orders.lines", "session_orders.terms", "session_orders.stripe_checkout_session_id",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

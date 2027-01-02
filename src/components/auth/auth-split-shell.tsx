@@ -78,7 +78,7 @@ export async function AuthSplitShell({ eyebrow, title, subtitle, children, foote
           <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-4">
             <p className="font-mono text-xs uppercase tracking-[0.2em] text-ice">{eyebrow}</p>
             <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight sm:text-4xl">{title}</h1>
-            {subtitle && <p className="mt-2 text-ink-2">{subtitle}</p>}
+            {subtitle && <p className="mt-2 break-words text-ink-2">{subtitle}</p>}
             <div className="mt-7">{children}</div>
             {footer && <div className="mt-6">{footer}</div>}
           </div>

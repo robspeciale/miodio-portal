@@ -38,6 +38,12 @@ export async function LinesTable({ lines, totalCents, depositPercent }: { lines:
               <td className="py-2 pr-3">
                 <span className="font-medium">{l.offers?.name}</span>
                 {l.description && l.description !== l.offers?.name && <span className="block text-ink-2">{l.description}</span>}
+                {/* A package: the price of each part. */}
+                {l.price_items && l.price_items.length > 0 && (
+                  <span className="mt-1 flex flex-col text-ink-2">
+                    {l.price_items.map((i) => <span key={i.name} className="flex justify-between gap-3"><span>{i.name}</span><span className="font-mono">{formatCents(i.cents)}</span></span>)}
+                  </span>
+                )}
               </td>
               {/* Quantity and unit price are left out on phones, so the table fits. */}
               <td className="hidden py-2 pr-3 font-mono sm:table-cell">{l.quantity}</td>

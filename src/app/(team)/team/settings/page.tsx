@@ -11,6 +11,8 @@ import { testToolsOn } from "@/lib/bots/test-tools";
 import Link from "next/link";
 import { addStandardBot, deleteStandardBot, saveStandardBot } from "@/lib/bots/actions";
 import { readNotices } from "@/lib/agreements/notices";
+import { saveOrderSettings } from "@/lib/orders/actions";
+import { loadOrderSettings } from "@/lib/orders/team";
 import { AgreementNotices } from "@/components/agreements/notices";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 
@@ -18,7 +20,7 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
   await guardPage("/team/settings");
   const notices = readNotices(await searchParams);
   const t = await getTranslations("teamSettings");
-  const [bots, mayEdit] = await Promise.all([listStandardBots(), can("settings.manage")]);
+  const [bots, mayEdit, orders] = await Promise.all([listStandardBots(), can("settings.manage"), loadOrderSettings()]);
 
   return (
     <>
@@ -84,6 +86,27 @@ export default async function TeamSettingsPage({ searchParams }: PageProps<"/tea
             <button type="submit" className={buttonPrimary}>{t("bots.add")}</button>
           </form>
           <p className="mt-3 text-xs text-ink-3">{t("bots.addHint")}</p>
+        </Panel>
+      )}
+
+      {/* The build times and limit of online orders. Change them in a busy
+          period; orders already placed keep what the customer agreed to. */}
+      {mayEdit && (
+        <Panel id="orders" title={t("orders.title")} className="mt-5">
+          <p className="mb-4 max-w-3xl text-sm text-ink-2">{t("orders.intro")}</p>
+          <form action={saveOrderSettings} className="flex max-w-3xl flex-col gap-4">
+            <div className="grid gap-4 sm:grid-cols-3">
+              <Field label={t("orders.starterDays")}><input name="starterDays" type="number" min={1} max={120} required defaultValue={orders.starterDays} className={input} /></Field>
+              <Field label={t("orders.fullDays")}><input name="fullDays" type="number" min={1} max={120} required defaultValue={orders.fullDays} className={input} /></Field>
+              <Field label={t("orders.limit")}><input name="limit" type="number" min={0} max={15000} step="1" required defaultValue={orders.limitCents / 100} className={input} /></Field>
+            </div>
+            <Field label={t("orders.busyNote")}><input name="busyNote" maxLength={400} defaultValue={orders.busyNote} className={input} /></Field>
+            <label className="flex items-start gap-2 text-sm">
+              <input type="checkbox" name="autoSign" defaultChecked={orders.autoSign} className="mt-1" />
+              <span>{t("orders.autoSign")}<span className="block text-ink-3">{t("orders.autoSignNote")}</span></span>
+            </label>
+            <button type="submit" className={`${buttonPrimary} self-start`}>{t("orders.save")}</button>
+          </form>
         </Panel>
       )}
     </>

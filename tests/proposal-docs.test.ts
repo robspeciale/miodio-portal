@@ -3,9 +3,10 @@
 // acceptance words, and the one signed text with its fingerprint.
 import { describe, expect, it } from "vitest";
 import {
-  TERMS_VERSION, acceptanceText, adoptionStatement, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
+  TERMS_VERSION, acceptanceText, dayInNewYork, fillNda, ndaMissing, proposalText, sha256Hex, signedBundle, termsText, todayInNewYork,
   type ProposalFacts,
 } from "@/lib/agreements/proposal-docs";
+import { AUTHORIZATION } from "@/lib/legal/words";
 
 const facts: ProposalFacts = {
   proposalNumber: 1001,
@@ -78,6 +79,13 @@ describe("the signed text", () => {
     expect(text).toContain("Deposit due at signing: $2,500.00 (50%), or the full amount.");
   });
 
+  it("says what is not included, and holds an order's boxes word for word", () => {
+    const order = { ...facts, notIncluded: "Travel", confirmations: ["I skip the call.", "I read it."], signNote: "MioDio signs after the payment." };
+    const { body } = signedBundle(order, "2026-12-13");
+    for (const words of ["## Included", "## Not included\n\nTravel", '"I skip the call." "I read it."', "MioDio signs after the payment."]) expect(body).toContain(words);
+    expect(acceptanceText().join(" ")).not.toContain("each of these boxes");
+  });
+
   it("dates by New York time", () => {
     // 03:00 UTC on Dec 14 is still Dec 13 in New York.
     expect(todayInNewYork(new Date("2026-12-14T03:00:00Z"))).toBe("2026-12-13");
@@ -95,9 +103,8 @@ describe("the signed text", () => {
 
 describe("MioDio's own signature", () => {
   it("authorizes the portal's address, not the old payment site", () => {
-    const words = adoptionStatement("January 1, 2027");
+    const words = AUTHORIZATION;
     expect(words).toContain("app.miodiollc.com");
     expect(words).not.toContain("pay.miodiollc.com");
-    expect(words).toContain("Date: January 1, 2027.");
   });
 });

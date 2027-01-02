@@ -2,7 +2,8 @@
 // interviews them about it (Build spec flow 5 step 1). This page lists the
 // company's requests and holds the box to start a new one. Starting needs
 // newwork.request (Owners and Members of a client company); anyone in the
-// company may read the list. The client never sees a price here.
+// company may read the list. Once the price list is on sale, whoever may start
+// one gets "Order something new" instead (src/components/orders), with prices.
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { getAuth, guardPage } from "@/lib/auth/session";
@@ -11,10 +12,14 @@ import { getCurrentOrg } from "@/lib/client/queries";
 import { listOrgRequests } from "@/lib/new-work/queries";
 import { readNotice } from "@/lib/new-work/notices";
 import { startNewWorkAction } from "@/lib/new-work/actions";
+import { requester } from "@/lib/new-work/requester";
+import { loadPriceList } from "@/lib/orders/store";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { agreedToAiNotice } from "@/lib/ai-notice/agreement";
 import type { Locale } from "@/i18n/locales";
 import { AiNotice, AiSavedLabel } from "@/components/assistant/ai-notice";
 import { Card } from "@/components/client/parts";
+import { NewOrderPage } from "@/components/orders/new-order-page";
 import { SubmitButton } from "@/components/new-work/submit-button";
 import { NoticeBar, RequestStatusPill } from "@/components/new-work/parts";
 
@@ -22,7 +27,8 @@ export default async function NewWorkPage({ searchParams }: PageProps<"/new-work
   await guardPage("/new-work");
   const t = await getTranslations("newWork.client");
   const format = await getFormatter();
-  const notice = readNotice(await searchParams);
+  const search = await searchParams;
+  const notice = readNotice(search);
   const org = await getCurrentOrg();
   if (!org) return <Card><p className="text-ink-2">{t("noOrg")}</p></Card>;
 
@@ -30,6 +36,29 @@ export default async function NewWorkPage({ searchParams }: PageProps<"/new-work
   const [requests, mayRequest, agreed] = await Promise.all([listOrgRequests(org.id), can("newwork.request", org.id), agreedToAiNotice()]);
   const tn = await getTranslations("assistant.notice");
   const locale = (await getLocale()) as Locale;
+  const list = (
+    <Card title={t("listTitle")}>
+      {requests.length === 0 ? <p className="text-ink-2">{t("none")}</p> : (
+        <ul className="flex flex-col divide-y divide-hair">
+          {requests.map((r) => (
+            <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
+              <Link href={`/new-work/${r.id}`} className="font-medium text-blue hover:underline">
+                {r.scope.title || t("untitled")}
+              </Link>
+              <RequestStatusPill status={r.status} />
+              <span className="ml-auto text-sm text-ink-3">{format.dateTime(new Date(r.createdAt), { dateStyle: "medium" })}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+
+  const who = await requester();
+  const prices = who && await loadPriceList(createAdminClient());
+  if (who && prices) return (
+    <NewOrderPage who={who} agreed={agreed} list={prices} chatId={typeof search.chat === "string" ? search.chat : null} requests={requests.length > 0 && list} />
+  );
 
   const startForm = (
     <form action={startNewWorkAction} className="flex flex-col gap-3">
@@ -64,21 +93,7 @@ export default async function NewWorkPage({ searchParams }: PageProps<"/new-work
           ) : <p className="text-ink-2">{t("notAllowed")}</p>}
         </Card>
 
-        <Card title={t("listTitle")}>
-          {requests.length === 0 ? <p className="text-ink-2">{t("none")}</p> : (
-            <ul className="flex flex-col divide-y divide-hair">
-              {requests.map((r) => (
-                <li key={r.id} className="flex flex-wrap items-center gap-3 py-3">
-                  <Link href={`/new-work/${r.id}`} className="font-medium text-blue hover:underline">
-                    {r.scope.title || t("untitled")}
-                  </Link>
-                  <RequestStatusPill status={r.status} />
-                  <span className="ml-auto text-sm text-ink-3">{format.dateTime(new Date(r.createdAt), { dateStyle: "medium" })}</span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+        {list}
       </div>
     </>
   );

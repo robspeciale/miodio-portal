@@ -15,6 +15,11 @@ import { isCallUid } from "@/lib/calendar/store";
 import { rewardsAfterDispute, rewardsAfterRefund, rewardsForPaidInvoice } from "@/lib/referrals/earn";
 import { supabaseReferralStore } from "@/lib/referrals/store";
 import { applyProposalCheckout } from "@/lib/agreements/proposal-pay";
+import { orderPaymentMoved } from "@/lib/orders/after";
+import { sessionOrderStore, type SessionOrderStore } from "@/lib/session-orders/store";
+import { planStore, type PlanStore } from "@/lib/care-plans/life";
+import { tellBuyer } from "./returned";
+import { saveMandate, type BankSubject } from "./bank-consent";
 import { afterProposalPaid, realAfterPaidDeps } from "@/lib/agreements/proposal-paid";
 
 // What the webhook tells the referral program (src/lib/referrals/earn.ts).
@@ -40,6 +45,15 @@ export type BillingDeps = {
   // Proposal link payments (src/lib/agreements/proposal-pay.ts): records
   // what a proposal's Checkout Session says. Optional for the unit tests.
   proposals?: { checkout: (session: Stripe.Checkout.Session, event: string) => Promise<unknown> };
+  // Strategy Sessions bought on their own page (src/lib/session-orders/pay.ts).
+  // Optional for the unit tests.
+  sessionOrders?: SessionOrderStore;
+  // What customers agreed to before a care plan (src/lib/care-plans/life.ts),
+  // and Stripe's ids of a bank payment (bank-consent.ts). Optional for the tests.
+  plans?: PlanStore;
+  // The bank took a payment back: tells a buyer who has no account yet.
+  tellBuyer?: (invoiceId: string, disputeId: string) => Promise<void>;
+  saveMandate?: (subject: BankSubject, subjectId: string, intentId: string) => Promise<void>;
 };
 
 // Confirms or lets go of a held session where it was booked. A time on our own
@@ -77,10 +91,14 @@ export function billingDeps(): BillingDeps {
       refunded: (id) => rewardsAfterRefund(referralDeps, id),
       disputeLost: (id) => rewardsAfterDispute(referralDeps, id),
     },
+    sessionOrders: sessionOrderStore(db),
+    plans: planStore(db),
+    tellBuyer: (invoice, dispute) => tellBuyer(db, sendEmail, invoice, dispute),
+    saveMandate: (subject, id, intent) => saveMandate(getStripe(), db, subject, id, intent),
     proposals: {
       checkout: (session, event) => {
         const after = realAfterPaidDeps(db);
-        return applyProposalCheckout(db, session, event, (id) => afterProposalPaid(after, id));
+        return applyProposalCheckout(db, session, event, (id) => afterProposalPaid(after, id), (move) => orderPaymentMoved(db, move));
       },
     },
   };
@@ -90,7 +108,7 @@ export function billingDeps(): BillingDeps {
 // words from messages/en.json ("billing.errors.<key>").
 export type BillingErrorKey =
   | "notConfigured" | "notAllowed" | "needsAddress" | "badAddress" | "notFound" | "notPayable"
-  | "noPrice" | "taxNotActive" | "taxNotConfirmed" | "badInput" | "stripe" | "generic";
+  | "noPrice" | "taxNotActive" | "taxNotConfirmed" | "badInput" | "hasPlan" | "consent" | "stripe" | "generic";
 
 export class BillingError extends Error {
   constructor(public readonly key: BillingErrorKey) {

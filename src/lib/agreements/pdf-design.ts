@@ -467,8 +467,12 @@ async function acceptancePage(w: Writer, input: PdfInput, words: string[]) {
   w.gap(8);
   w.rich("The signer ticked each box below before signing. The time of signing is in the signing record at the end of this file.", { size: 7.8, color: C.grey, after: 4 });
   for (const statement of [
-    "I have read and agree to the MioDio Mutual Non-Disclosure Agreement (Exhibit A), which takes effect when I sign.",
-    `I have read and agree to the MioDio Terms of Service${p.termsVersion ? `, ${p.termsVersion}` : ""} (Exhibit B).`,
+    ...(p.confirmations ?? []).map((c) => `${c.text} (Checked at ${nyTime(c.at)}, ${nyDate(c.at)}.)`),
+    // Their boxes cover all three documents; older ones had a box for each.
+    ...(p.boxesCoverAll ? [] : [
+      "I have read and agree to the MioDio Mutual Non-Disclosure Agreement (Exhibit A), which takes effect when I sign.",
+      `I have read and agree to the MioDio Terms of Service${p.termsVersion ? `, ${p.termsVersion}` : ""} (Exhibit B).`,
+    ]),
   ]) {
     w.need(16);
     const top = w.y;
@@ -526,9 +530,10 @@ async function drawBody(w: Writer, input: PdfInput) {
   let mode: Mode = input.proposal ? "proposal" : "plain";
   let section = 0;
   let inPrice = false;
-  // Deliverables and Timeline are typed one item per line: drawn as a list.
+  // Included ("Deliverables" on older proposals), Not included and Timeline are
+  // typed one item per line: drawn as a list.
   let listSection = false;
-  let gridSection = false; // Deliverables: a grid when there is more than one
+  let gridSection = false; // Included: a grid when there is more than one
   let priceRows: { name: string; amount: string }[] = [];
   const flushPrice = () => {
     if (priceRows.length) priceTable(w, priceRows);
@@ -569,7 +574,7 @@ async function drawBody(w: Writer, input: PdfInput) {
         w.rich(exhibit[2], { size: 8.2, color: C.grey, after: 8 });
         continue;
       }
-      const proposalTitle = /^Proposal (MD-\d+):\s*(.*)$/.exec(text);
+      const proposalTitle = /^Proposal (MD-\d+|SS-[0-9A-F]+):\s*(.*)$/.exec(text);
       if (mode === "proposal" && proposalTitle) {
         w.eyebrow(`PROPOSAL ${proposalTitle[1]}`);
         heading(w, proposalTitle[2], 20, 2);
@@ -582,8 +587,8 @@ async function drawBody(w: Writer, input: PdfInput) {
       if (mode === "proposal") {
         section++;
         inPrice = /^Price$/i.test(h[2].trim());
-        listSection = /^(Deliverables|Timeline)$/i.test(h[2].trim());
-        gridSection = /^Deliverables$/i.test(h[2].trim());
+        listSection = /^(Deliverables|Included|Not included|Timeline)$/i.test(h[2].trim());
+        gridSection = /^(Deliverables|Included)$/i.test(h[2].trim());
         // The Price heading stays with its table and total box.
         const priceLines = inPrice ? lines.slice(i + 1).findIndex((l) => /^Total:/.test(l)) : 0;
         w.need(inPrice ? 175 + Math.max(0, priceLines) * 12 : 100);
@@ -615,7 +620,7 @@ async function drawBody(w: Writer, input: PdfInput) {
       totalBox(w, total[1], total[2]);
       continue;
     }
-    // Deliverables: all the lines up to the next heading, as a grid.
+    // Included: all the lines up to the next heading, as a grid.
     if (gridSection && mode === "proposal") {
       const items: string[] = [];
       let j = i;

@@ -14,14 +14,19 @@
 // Answers carry an error KEY (words in messages/en.json "billing.errors"),
 // never raw text.
 import { refresh } from "next/cache";
+import { headers } from "next/headers";
 import { getAuth } from "@/lib/auth/session";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { clientIpFrom } from "@/lib/supabase/client-ip";
+import { saveBankConsent, tickedAt, type BankTick } from "./bank-consent";
 import { billingDeps, BillingError, errorCode, type BillingErrorKey } from "./deps";
 import { isBillingConfigured } from "./config";
-import { clientRights, getInvoice, isUuid, listSubscriptions } from "./queries";
+import { cancelledEmail } from "@/lib/care-plans/life";
+import { clientRights, getInvoice, isUuid, invoiceBankBox, isRunning, listMethods, listSubscriptions, planBankBox, planEndsOn } from "./queries";
 import { parseAddress, saveBillingAddress } from "./customers";
 import { preparePayment } from "./invoices";
 import { removeMethod, startSetup } from "./payment-methods";
-import { changeCarePlan, setCancelAtPeriodEnd, choosePlanMethod } from "./subscriptions";
+import { setCancelAtPeriodEnd, choosePlanMethod } from "./subscriptions";
 
 export type ActionResult = { ok: true } | { ok: false; error: BillingErrorKey };
 
@@ -72,6 +77,41 @@ export async function startInvoicePayment(invoiceId: string): Promise<
   }
 }
 
+// The box beside a bank payment, saved before the payment: for one invoice
+// (one debit) or for the care plan (every month). The words are made here
+// again; anything else on the page is refused (the legal answer A14).
+async function keepConsent(orgId: string, tick: BankTick, words: string, subject: "invoice" | "care_plan", subjectId: string) {
+  const at = tickedAt(tick, words);
+  if (!at) throw new BillingError("consent");
+  const [{ claims, email }, h] = [await getAuth(), await headers()];
+  await saveBankConsent(createAdminClient(), {
+    subject, subjectId, orgId, userId: typeof claims?.sub === "string" ? claims.sub : null, email, words, tickedAt: at, ip: clientIpFrom(h), userAgent: h.get("user-agent"),
+  });
+}
+export async function saveInvoiceConsent(invoiceId: string, tick: BankTick): Promise<ActionResult> {
+  try {
+    const invoice = await getInvoice(invoiceId); // read as this person: null if not theirs
+    if (!invoice?.org_id) throw new BillingError("notFound");
+    if (!(await guard(invoice.org_id)).canPay) throw new BillingError("notAllowed");
+    await keepConsent(invoice.org_id, tick, invoiceBankBox(invoice), "invoice", invoice.id);
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+export async function savePlanConsent(orgId: string, tick: BankTick): Promise<ActionResult> {
+  try {
+    if (!(await guard(orgId)).canManageMethods) throw new BillingError("notAllowed");
+    const plan = (await listSubscriptions(orgId)).find(isRunning);
+    const words = plan && planBankBox(plan);
+    if (!plan || !words) throw new BillingError("notFound");
+    await keepConsent(orgId, tick, words, "care_plan", plan.id);
+    return { ok: true };
+  } catch (error) {
+    return fail(error);
+  }
+}
+
 // Gets what the Payment Element needs to save a new card or bank account.
 export async function startAddMethod(orgId: string): Promise<{ ok: true; clientSecret: string } | { ok: false; error: BillingErrorKey }> {
   try {
@@ -108,6 +148,13 @@ export async function choosePlanMethodAction(_prev: ActionResult | null, form: F
     const rights = await guard(orgId);
     if (!rights.canManageMethods) throw new BillingError("notAllowed");
     if (!/^pm_[A-Za-z0-9_]{1,200}$/.test(pm)) throw new BillingError("badInput");
+    // A bank account also needs their OK for the monthly debit.
+    const bank = (await listMethods(orgId as string)).some((m) => m.stripe_payment_method_id === pm && m.type !== "card");
+    const words = form.get("bank_words");
+    if (bank) {
+      const saved = await savePlanConsent(orgId as string, { text: form.get("bank_ok") === "on" && typeof words === "string" ? words : "", at: new Date().toISOString() });
+      if (!saved.ok) return saved;
+    }
     await choosePlanMethod(billingDeps(), orgId as string, pm);
     refresh();
     return { ok: true };
@@ -118,25 +165,9 @@ export async function choosePlanMethodAction(_prev: ActionResult | null, form: F
 
 // The plan must be one of this company's own (read as this person).
 async function ownPlan(orgId: string, stripeSubscriptionId: string) {
-  const plans = await listSubscriptions(orgId);
-  if (!plans.some((p) => p.stripe_subscription_id === stripeSubscriptionId)) throw new BillingError("notFound");
-}
-
-export async function changePlanAction(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
-  try {
-    const orgId = form.get("org");
-    const sub = String(form.get("subscription") ?? "");
-    const offer = form.get("offer");
-    const rights = await guard(orgId);
-    if (!rights.canManagePlan) throw new BillingError("notAllowed");
-    if (!isUuid(offer)) throw new BillingError("badInput");
-    await ownPlan(orgId as string, sub);
-    await changeCarePlan(billingDeps(), orgId as string, sub, offer);
-    refresh();
-    return { ok: true };
-  } catch (error) {
-    return fail(error);
-  }
+  const plan = (await listSubscriptions(orgId)).find((p) => p.stripe_subscription_id === stripeSubscriptionId);
+  if (!plan) throw new BillingError("notFound");
+  return plan;
 }
 
 // cancel=true: the plan ends at the next renewal; cancel=false: keep it.
@@ -146,8 +177,20 @@ export async function cancelPlanAction(_prev: ActionResult | null, form: FormDat
     const sub = String(form.get("subscription") ?? "");
     const rights = await guard(orgId);
     if (!rights.canManagePlan) throw new BillingError("notAllowed");
-    await ownPlan(orgId as string, sub);
-    await setCancelAtPeriodEnd(billingDeps(), orgId as string, sub, form.get("cancel") === "true");
+    const plan = await ownPlan(orgId as string, sub);
+    const cancel = form.get("cancel") === "true";
+    const deps = billingDeps();
+    await setCancelAtPeriodEnd(deps, orgId as string, sub, cancel);
+    if (cancel && !plan.cancel_at_period_end) {
+      // The confirmation goes to who cancelled, and to who agreed to the plan.
+      // The plan is cancelled either way, so a failed email doesn't undo it.
+      const endsOn = planEndsOn(plan);
+      const { email } = await getAuth();
+      const agreed = await deps.plans?.newest(sub).catch(() => null);
+      for (const to of new Set([email?.toLowerCase(), agreed?.email])) {
+        if (to) await deps.email(cancelledEmail(to, sub, endsOn)).catch((e) => console.error("care plan cancelled email failed", errorCode(e)));
+      }
+    }
     refresh();
     return { ok: true };
   } catch (error) {

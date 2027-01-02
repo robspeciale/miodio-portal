@@ -22,6 +22,12 @@ const seed = `
   alter table public.quotes disable trigger quote_guard;
   insert into public.quotes (id, org_id, status, title, signer_name, signer_email, client_legal_name, valid_until, sent_at)
     values ('${Q}', '${ORG.A}', 'sent', 'Proposal', 'Ann Owner', 'ann@example.com', 'A LLC', current_date + 10, now());
+  -- One line with its price: a proposal without prices can't be signed.
+  alter table public.quote_items disable trigger user;
+  insert into public.quote_items (org_id, quote_id, offer_id, description, quantity, unit_price_cents, position)
+    select '${ORG.A}', '${Q}', id, 'Lead form', 1, 100000, 1 from public.offers where key = 'fiber_simple';
+  alter table public.quote_items enable trigger user;
+  update public.quotes set total_cents = 100000 where id = '${Q}';
   alter table public.quotes enable trigger quote_guard;
   insert into public.proposal_links (quote_id, org_id, code_hash, code_sealed, vault_key)
     values ('${Q}', '${ORG.A}', '${LINK}', '{}'::jsonb, '${"6".repeat(64)}');
@@ -74,6 +80,22 @@ describe.skipIf(!ADMIN_URL)("proposal signing", () => {
     });
     expect(out.sha).toBe(sha(PNG));
     expect(out.edit).toBeTruthy();
+  });
+
+  it("only a superadmin takes it back; then none is in use, also not an older one, until a new one is adopted", async () => {
+    const adopt = `select public.adopt_countersignature('${PNG}', 'I adopt this image as my signature.', '2027-01-02') as id`;
+    expect(await as("admin", "aal2", (q) => fails(q("select public.revoke_countersignature()")))).toMatch(/Only a superadmin/);
+    const out = await as("super1", "aal2", async (q) => {
+      const inUse = async () => { await q("reset role"); const [r] = await q("select public.countersignature_in_use() as id"); await q("set local role authenticated"); return r.id; };
+      await q(adopt);
+      const none = [(await q("select public.revoke_countersignature() as done"))[0].done, await inUse(), (await q("select public.revoke_countersignature() as done"))[0].done];
+      const edit = await refused(q, "delete from public.countersignature_revocations");
+      await q("reset role");
+      await q("update public.countersignature_revocations set revoked_at = revoked_at"); // still there
+      return { none, edit };
+    });
+    expect(out.none).toEqual([true, null, false]);
+    expect(out.edit).toMatch(/permission denied/);
   });
 
   it("a real proposal needs an adopted countersignature; a test one does not", async () => {
@@ -159,6 +181,24 @@ describe.skipIf(!ADMIN_URL)("proposal signing", () => {
     expect(out.trail.map((e) => e.event)).toEqual(["sent", "consented", "signed"]);
     expect(out.events.map((e) => e.event)).toEqual(["consented", "nda_read", "signed"]);
     expect(out.again).toMatch(/not open for signing/);
+  });
+
+  it("an online order is signed only with every box ticked, word for word and with its time", async () => {
+    const boxes = (...list: [string, string?][]) => `'${JSON.stringify({ nda: true, terms: true, confirmations: list.map(([text, at]) => ({ text, at })) })}'::jsonb`;
+    const signed = (checks: string) => sign(BODY, checks, "'uploaded'", `'${PNG}'`);
+    const at = "2027-01-02T12:00:00.000Z";
+    const out = await as("server", "aal1", async (q) => {
+      await q(`select public.proposal_consent('${LINK}', '${TOKEN}', 'erd-2026-12-11', ${IP}, 'Browser')`);
+      return {
+        none: await refused(q, signed(CHECKS)),
+        missing: await refused(q, signed(boxes(["Skip.", at]))),
+        untimed: await refused(q, signed(boxes(["Skip.", at], ["Read."]))),
+        other: await refused(q, signed(boxes(["Skip.", at], ["Something else.", at]))),
+        good: await q(signed(boxes(["Skip.", at], ["Read.", at]))),
+      };
+    }, `alter table public.quotes disable trigger user; update public.quotes set confirmations = '["Skip.", "Read."]' where id = '${Q}'; alter table public.quotes enable trigger user;`);
+    for (const k of ["none", "missing", "untimed", "other"] as const) expect(out[k]).toMatch(/every box ticked/);
+    expect(out.good[0].id).toBeTruthy();
   });
 
   it("browsers cannot run the signing functions", async () => {

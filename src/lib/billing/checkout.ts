@@ -3,9 +3,11 @@
 //
 //   1. The visitor picked a time; the Cal.com webhook saved the booking as
 //      "held" (src/app/api/webhooks/calcom/route.ts).
+//      Today that happens on its own page, /strategy-session/<code>
+//      (src/lib/session-orders), which also sells it by bank transfer: that is
+//      paid first and booked later, so it never holds a time.
 //   2. startClarityCheckout() makes a Stripe Checkout Session in payment
-//      mode, by card (it settles at once), or also by bank transfer (ACH)
-//      when the session is a week or more away; the booking id in metadata,
+//      mode, by card (it settles at once); the booking id in metadata,
 //      expiring 30 minutes ahead (24 hours for an on-site session the team
 //      approved; one picked in the website chat is paid right away, so it
 //      also gets 30 minutes).
@@ -17,7 +19,8 @@
 //      paid record (from the Checkout's lines), the payment, the referral
 //      reward and a Clarity Session credit that ends 30 days after the
 //      session.
-//      A bank payment completes the page unpaid: the time stays held, past the
+//      (Bank payments for a held time, offered until 2027-01-02, may still be
+//      on their way:) one completes the page unpaid: the time stays held, past the
 //      end of the hold, until checkout.session.async_payment_succeeded (step 3
 //      runs then) or _failed (failClarityCheckout lets the time go). Up to 4
 //      business days: docs.stripe.com/payments/ach-direct-debit#timing.
@@ -29,6 +32,7 @@
 //      approved it (approveOnsite below), optionally with the travel line.
 // The portal never refunds by itself.
 import "server-only";
+import { currentPriceCents } from "@/lib/billing/founding";
 import type Stripe from "stripe";
 import type { BillingDeps } from "./deps";
 import { BillingError, errorCode } from "./deps";
@@ -38,6 +42,10 @@ import { mirrorInvoice } from "./invoices";
 import { confirmWithRetry } from "./calcom-api";
 import { checkoutStatusOf } from "@/lib/agreements/proposal-pay";
 import { bankFailedEmail, onsiteLinkEmail, releasedEmail } from "./emails";
+import { paidLines } from "@/lib/session-orders/order";
+import { miodioLook, sendPrep, sessionLineItem } from "@/lib/session-orders/shared";
+import { signSession } from "../session-orders/sign";
+import { orderUrl } from "@/lib/session-orders/store";
 import type { BookingPaidLine, BookingRow } from "./store";
 
 // Stripe accepts expires_at from 30 minutes to 24 hours after creation.
@@ -45,9 +53,6 @@ import type { BookingPaidLine, BookingRow } from "./store";
 // a moment to reach Stripe.
 export const REMOTE_HOLD_MS = 30 * 60_000 + 60_000;
 export const ONSITE_HOLD_MS = 24 * 60 * 60_000 - 60_000;
-// Bank payments need the session to be this far away (Rob, 2027-01-01),
-// counted from the moment the payment page closes: the latest they can pay.
-export const BANK_NOTICE_MS = 7 * 24 * 60 * 60_000;
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
 
@@ -76,13 +81,18 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     if (booking.hold_expires_at && new Date(booking.hold_expires_at) <= deps.now()) throw new BillingError("notPayable");
   }
 
-  const offer = await store.offerByKey(booking.booking_type);
-  if (!offer) throw new BillingError("noPrice");
-  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [{ price: await priceFor(deps, offer.id), quantity: 1 }];
-  if (onsite && booking.travel_included) {
-    const travel = await store.offerByKey("onsite_travel");
-    if (!travel) throw new BillingError("noPrice");
-    lineItems.push({ price: await priceFor(deps, travel.id), quantity: 1 });
+  // Bought on its own page: the price they saw there. Otherwise the catalog's.
+  const order = await deps.sessionOrders?.ofBooking(booking.id) ?? null;
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = order?.lines ? [sessionLineItem(order)] : [];
+  if (!lineItems.length) {
+    const offer = await store.offerByKey(booking.booking_type);
+    if (!offer) throw new BillingError("noPrice");
+    lineItems.push({ price: await priceFor(deps, offer.id), quantity: 1 });
+    if (onsite && booking.travel_included) {
+      const travel = await store.offerByKey("onsite_travel");
+      if (!travel) throw new BillingError("noPrice");
+      lineItems.push({ price: await priceFor(deps, travel.id), quantity: 1 });
+    }
   }
 
   const settings = await store.settings();
@@ -90,14 +100,9 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
   const expires = new Date(deps.now().getTime() + (onsite && booking.cal_event_type_id !== "portal" ? ONSITE_HOLD_MS : REMOTE_HOLD_MS));
   const meta = { booking_id: booking.id, kind: "clarity_session", ...(booking.org_id ? { org_id: booking.org_id } : {}) };
 
-  const bankToo = new Date(booking.starts_at).getTime() - expires.getTime() >= BANK_NOTICE_MS;
-
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
-    allowed_payment_method_types: bankToo ? ["card", "us_bank_account"] : ["card"],
-    // The visitor signs in to their bank. Typing in account numbers instead
-    // would add days, while Stripe checks them with tiny test deposits.
-    ...(bankToo ? { payment_method_options: { us_bank_account: { verification_method: "instant" as const } } } : {}),
+    allowed_payment_method_types: ["card"],
     // We pick the payment method ourselves (above). Stripe refuses that while
     // its Managed Payments is on, which is the default for our account, so
     // it is switched off for this page (same as proposal-pay.ts).
@@ -115,9 +120,9 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
     ...(org?.stripe_customer_id
       ? { customer: org.stripe_customer_id }
       : { customer_email: booking.attendee_email, customer_creation: "always" as const }),
-    // "done" says the session is confirmed, which a bank payment is not yet.
-    success_url: `${origin}/pay/${bankToo ? "submitted" : "done"}`,
-    cancel_url: `${origin}/pay/cancelled`,
+    success_url: order ? `${orderUrl(order.code)}?paid={CHECKOUT_SESSION_ID}` : `${origin}/pay/done`,
+    cancel_url: order ? orderUrl(order.code) : `${origin}/pay/cancelled`,
+    ...(order ? { branding_settings: miodioLook(origin) } : {}),
     ...checkoutTax(settings.salesTaxEnabled),
   });
   await store.updateBooking(booking.id, { stripe_checkout_session_id: session.id, hold_expires_at: expires.toISOString() });
@@ -127,7 +132,7 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
 
 // Confirms a paid booking (in Cal.com, or on our own calendar: deps.ts). On failure the booking stays held
 // but paid (paid_at), the hold job tries again, and the host is alerted.
-async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<boolean> {
+export async function confirmPaid(deps: BillingDeps, booking: BookingRow): Promise<boolean> {
   if (booking.status === "confirmed") return true;
   if (booking.status !== "held") {
     // Paid, but the time was let go or cancelled meanwhile: a person must sort it out.
@@ -162,14 +167,15 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
   // The paid record. A Checkout made before 2026-12-14 still had Stripe
   // make an invoice: copy that one. Otherwise the portal records its own,
   // from the Checkout's lines matched to their offers.
+  const order = await deps.sessionOrders?.ofBooking(booking.id) ?? null;
   const stripeInvoiceId = idOf(session.invoice);
   let invoiceId: string | null;
   if (stripeInvoiceId) {
     invoiceId = await mirrorInvoice(deps, await deps.stripe.invoices.retrieve(stripeInvoiceId), { bookingId: booking.id });
   } else {
-    const items = await deps.stripe.checkout.sessions.listLineItems(session.id, { limit: 20 });
-    const lines: BookingPaidLine[] = [];
-    for (const item of items.data) {
+    const lines: BookingPaidLine[] = order?.lines ? paidLines(order.lines, session.amount_total ?? 0) : [];
+    const items = lines.length ? [] : (await deps.stripe.checkout.sessions.listLineItems(session.id, { limit: 20 })).data;
+    for (const item of items) {
       const offer = item.price?.id ? await store.offerByPrice(item.price.id) : null;
       lines.push({
         offer_id: offer?.id ?? null, description: (item.description || offer?.name || "Strategy Session").slice(0, 500),
@@ -182,28 +188,48 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
     if (invoiceId) await deps.referrals?.invoicePaid(invoiceId);
   }
 
-  // The payment (once, whichever of the webhook or the hold job got here first).
-  const pi = idOf(session.payment_intent);
-  if (pi && (invoiceId || booking.org_id) && !(await store.hasPayment(pi, "payment", "succeeded"))) {
-    const paid = await deps.stripe.paymentIntents.retrieve(pi, { expand: ["latest_charge"] });
-    const charge = typeof paid.latest_charge === "object" ? paid.latest_charge : null;
-    await store.insertPayment({
-      org_id: booking.org_id, invoice_id: invoiceId, kind: "payment", status: "succeeded",
-      method: charge?.payment_method_details?.type === "us_bank_account" ? "us_bank_account" : "card",
-      amount_cents: session.amount_total ?? 0, fee_cents: null, failure_reason: null, note: null,
-      stripe_payment_intent_id: pi, stripe_charge_id: null, stripe_refund_id: null, stripe_dispute_id: null,
-      stripe_event_id: eventId, recorded_by: null,
-    });
-  }
+  await recordSessionPayment(deps, session, booking.org_id, invoiceId, eventId);
+  await creditSession(deps, booking, invoiceId);
 
-  // The Clarity Session credit: the session fee without travel, ending N
-  // days after the session (30 at launch). One per booking.
+  // Remember the Stripe customer Checkout used for this company.
+  const customer = idOf(session.customer);
+  if (booking.org_id && customer) await store.setOrgCustomer(booking.org_id, customer);
+
+  // Bought on its own page: that page now says it is booked, and they get the
+  // preparation page by email (once: only the first time the purchase moves on).
+  if (order && await deps.sessionOrders?.update(order.id, ["open"], { status: "booked", method: "card", paid_at: deps.now().toISOString() })) {
+    await sendPrep(deps, order, booking);
+    await signSession(deps, order.id, true);
+  }
+}
+
+// The payment of a Strategy Session (once, whichever of the webhook or the hold job got here first).
+export async function recordSessionPayment(
+  deps: BillingDeps, session: Stripe.Checkout.Session, orgId: string | null, invoiceId: string | null, eventId: string | null,
+): Promise<void> {
+  const pi = idOf(session.payment_intent);
+  if (!pi || !(invoiceId || orgId) || await deps.store.hasPayment(pi, "payment", "succeeded")) return;
+  const paid = await deps.stripe.paymentIntents.retrieve(pi, { expand: ["latest_charge"] });
+  const charge = typeof paid.latest_charge === "object" ? paid.latest_charge : null;
+  await deps.store.insertPayment({
+    org_id: orgId, invoice_id: invoiceId, kind: "payment", status: "succeeded",
+    method: charge?.payment_method_details?.type === "us_bank_account" ? "us_bank_account" : "card",
+    amount_cents: session.amount_total ?? 0, fee_cents: null, failure_reason: null, note: null,
+    stripe_payment_intent_id: pi, stripe_charge_id: null, stripe_refund_id: null, stripe_dispute_id: null,
+    stripe_event_id: eventId, recorded_by: null,
+  });
+}
+
+// The Clarity Session credit: the session fee without travel, ending N
+// days after the session (30 at launch). One per booking.
+export async function creditSession(deps: BillingDeps, booking: BookingRow, invoiceId: string | null): Promise<void> {
+  const { store } = deps;
   let creditCents = 0;
   if (invoiceId) {
     creditCents = (await store.invoiceItems(invoiceId)).filter((i) => !i.is_expense).reduce((s, i) => s + i.amount_cents, 0);
   } else {
     const offer = await store.offerByKey(booking.booking_type);
-    creditCents = offer?.founding_price_cents ?? offer?.list_price_cents ?? 0;
+    creditCents = (offer && currentPriceCents(offer)) ?? 0;
   }
   if (creditCents > 0) {
     const { clarityCreditDays } = await store.settings();
@@ -212,10 +238,6 @@ export async function completeClarityCheckout(deps: BillingDeps, session: Stripe
       org_id: booking.org_id, booking_id: booking.id, kind: "clarity_session", amount_cents: creditCents, ends_at: ends.toISOString(),
     });
   }
-
-  // Remember the Stripe customer Checkout used for this company.
-  const customer = idOf(session.customer);
-  if (booking.org_id && customer) await store.setOrgCustomer(booking.org_id, customer);
 }
 
 // Ends an unpaid hold: declines it in Cal.com, marks it released and
@@ -228,7 +250,8 @@ export async function releaseHold(deps: BillingDeps, booking: BookingRow, bankFa
   if (!declined.ok) console.error("clarity decline failed", declined.code);
   await deps.store.updateBooking(booking.id, { status: "released" });
   const email = bankFailed ? bankFailedEmail : releasedEmail;
-  await deps.email(email(booking.attendee_email, booking.id)).catch((e) => console.error("release email failed", errorCode(e)));
+  const order = await deps.sessionOrders?.ofBooking(booking.id) ?? null;
+  await deps.email(email(booking.attendee_email, booking.id, order ? orderUrl(order.code) : undefined)).catch((e) => console.error("release email failed", errorCode(e)));
 }
 
 // The visitor picks another time in the chat while a time is still held for

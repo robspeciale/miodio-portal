@@ -7,7 +7,7 @@ const h = createHarness("portal_test_booking_calendar");
 const server = <T>(fn: (q: Query) => Promise<T>, setup?: string) => h.as("server", "aal2", fn, setup);
 const T = (time: string) => `2027-01-05T${time}:00Z`;
 
-// Books one free plan review the way the booking page does.
+// Books one free Clarity Call the way the booking page does.
 const book = (q: Query, uid: string, from: string, to: string, host = "m1@example.test") =>
   q(`select public.capture_record_booking('BOOKING_CREATED', $1, null, 'plan_review', 'portal', $2, $3,
        'New Person', 'new.person@example.test', $4, 'Host') as r`, [uid, T(from), T(to), host])

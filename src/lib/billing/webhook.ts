@@ -15,11 +15,13 @@
 //   * refunds are only recorded here, never started (refunds.ts).
 import "server-only";
 import type Stripe from "stripe";
+import { planMoved } from "../care-plans/life";
 import { errorCode, type BillingDeps } from "./deps";
 import { mirrorInvoice } from "./invoices";
 import { adjustDraftRenewal, mirrorSubscription, syncCustomerPlans, syncPlanMethod } from "./subscriptions";
 import { mirrorPaymentMethod } from "./payment-methods";
 import { completeClarityCheckout, expireClarityCheckout, failClarityCheckout } from "./checkout";
+import { SESSION_ORDER_KIND, sessionOrderCheckout } from "@/lib/session-orders/pay";
 import type { PaymentRow } from "./store";
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
@@ -35,7 +37,7 @@ export const HANDLED_EVENTS = [
   "charge.dispute.created", "charge.dispute.closed",
   "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted",
   "payment_method.attached", "payment_method.detached",
-  // The care plan card fee (subscriptions.ts): the company's default way
+  // Bank or card for care plans (subscriptions.ts): the company's default way
   // to pay changed, and a renewal draft to check before it is charged.
   "customer.updated", "invoice.created",
 ] as const;
@@ -52,6 +54,8 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
         await deps.proposals?.checkout(session, event.type);
         return;
       }
+      // A Strategy Session paid by bank, before a time is picked.
+      if (session.metadata?.kind === SESSION_ORDER_KIND) return sessionOrderCheckout(deps, session, event.type, event.id);
       if (event.type === "checkout.session.expired") return expireClarityCheckout(deps, session);
       if (event.type === "checkout.session.async_payment_failed") return failClarityCheckout(deps, session);
       // Completed, or its bank payment arrived (does nothing while it is unpaid).
@@ -84,9 +88,10 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
 
     case "customer.subscription.created":
     case "customer.subscription.updated":
-      // Copy it, then keep it on its bank or card price (the card fee).
+      // Copy it, then keep it on its bank or card price.
       await mirrorSubscription(deps, event.data.object);
       await syncPlanMethod(deps, event.data.object);
+      await planMoved(deps, event.data.object); // "Your care plan is active", once
       return;
     case "customer.subscription.deleted":
       return mirrorSubscription(deps, event.data.object);
@@ -114,6 +119,13 @@ async function invoicePaid(deps: BillingDeps, inv: Stripe.Invoice): Promise<void
   if (!invoiceId) return;
   const row = await deps.store.invoice(invoiceId);
   const sub = idOf(inv.parent?.subscription_details?.subscription ?? null);
+  // A plan paid by bank: Stripe's authorization, kept with what they ticked.
+  const plan = sub && deps.saveMandate ? await deps.store.subscriptionByStripeId(sub) : null;
+  if (plan?.pay_method === "ach" && inv.id) {
+    const paid = await deps.stripe.invoicePayments.list({ invoice: inv.id, status: "paid", limit: 1 });
+    const intent = idOf(paid.data[0]?.payment.payment_intent ?? null);
+    if (intent) await deps.saveMandate!("care_plan", plan.id, intent);
+  }
   if (sub) await deps.store.updateSubscription(sub, { payment_failed_at: null, retries_exhausted_at: null });
   if (row?.kind === "deposit" && row.org_id) await deps.store.markOrgClient(row.org_id);
   // Referral rewards for this payment, line by line (flow 8, step 5). A
@@ -160,7 +172,15 @@ const methodOf = (type: string | null | undefined): PaymentRow["method"] =>
 // A payment attempt moved: succeeded, on its way (a bank transfer), or failed.
 async function paymentIntent(deps: BillingDeps, pi: Stripe.PaymentIntent, eventId: string): Promise<void> {
   // A proposal link payment is recorded by its own steps (proposal-paid.ts).
-  if (pi.metadata?.kind === "proposal_payment") return;
+  // So is a Strategy Session paid by bank (src/lib/session-orders/pay.ts).
+  // Only Stripe's ids of a bank payment are kept here (bank-consent.ts).
+  const ownId = pi.metadata?.kind === "proposal_payment" ? pi.metadata.payment_id : pi.metadata?.kind === SESSION_ORDER_KIND ? pi.metadata.order_id : null;
+  if (ownId) {
+    if (pi.status === "succeeded" || pi.status === "processing") {
+      await deps.saveMandate?.(pi.metadata.kind === SESSION_ORDER_KIND ? "session_order" : "proposal_payment", ownId, pi.id);
+    }
+    return;
+  }
   const invoiceId = await invoiceOfPayment(deps, pi.id);
   const invoice = invoiceId ? await deps.store.invoice(invoiceId) : null;
   const customer = idOf(pi.customer);
@@ -199,6 +219,7 @@ async function paymentIntent(deps: BillingDeps, pi: Stripe.PaymentIntent, eventI
   });
   // "On its way" while a bank transfer clears.
   if (invoiceId) await deps.store.setInvoiceProcessing(invoiceId, status === "processing");
+  if (invoiceId && status !== "failed") await deps.saveMandate?.("invoice", invoiceId, pi.id);
 }
 
 // A refund was created or changed (only ever started by a person).
@@ -222,6 +243,7 @@ async function dispute(deps: BillingDeps, d: Stripe.Dispute, eventId: string): P
   const pi = idOf(d.payment_intent);
   const original = pi ? await deps.store.paymentByIntent(pi) : null;
   if (!original) return;
+  const seen = pi ? await deps.store.hasPayment(pi, "dispute", "open") || await deps.store.hasPayment(pi, "dispute", "lost") : false;
   const status: PaymentRow["status"] = d.status === "won" ? "won" : d.status === "lost" ? "lost" : "open";
   await deps.store.insertPayment({
     org_id: original.org_id, invoice_id: original.invoice_id, kind: "dispute", status, method: original.method,
@@ -229,6 +251,11 @@ async function dispute(deps: BillingDeps, d: Stripe.Dispute, eventId: string): P
     stripe_payment_intent_id: pi, stripe_charge_id: idOf(d.charge), stripe_refund_id: null, stripe_dispute_id: d.id,
     stripe_event_id: eventId, recorded_by: null,
   });
+  // Said once, when the bank takes the money back.
+  if (!seen && status !== "won" && original.org_id) {
+    deps.alert({ type: "billingPaymentReturned", orgId: original.org_id, invoiceId: original.invoice_id });
+    if (original.invoice_id) await deps.tellBuyer?.(original.invoice_id, d.id);
+  }
   // A lost dispute takes back the invoice's referral rewards too.
   if (status === "lost" && original.invoice_id) await deps.referrals?.disputeLost(original.invoice_id);
 }

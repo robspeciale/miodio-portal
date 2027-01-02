@@ -2,7 +2,7 @@
 // the sign-and-pay flow.
 //
 //   1. The client picks what to pay (the deposit, everything, or later the
-//      balance) and how (bank / ACH, or card with the card fee).
+//      balance) and how (bank / ACH, or card; the price is the same).
 //   2. startProposalCheckout() asks the database for the price (migration
 //      20261213134000_proposal_pay.sql works it out from the saved quote,
 //      never from the browser), then makes a Stripe Checkout Session for
@@ -19,6 +19,9 @@
 import "server-only";
 import type Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { saveBankConsent, tickedAt } from "../billing/bank-consent";
+import { formatCents } from "../billing/money";
+import { bankOnceBox } from "../legal/words";
 
 export type PayPart = "full" | "deposit" | "balance";
 export type PayMethod = "ach" | "card";
@@ -27,13 +30,6 @@ export type PayStatus = "open" | "processing" | "paid" | "failed" | "expired";
 // What the Checkout carries in its metadata, so the webhook knows it is a
 // proposal payment (and which one) without guessing.
 export const PROPOSAL_PAYMENT_KIND = "proposal_payment";
-
-// The card price of a bank price: (base + $0.30) / 0.971, rounded half up
-// to the cent, in whole-number math (the same as the database's
-// private.proposal_card_cents and miodio-sign's formula).
-export function cardCents(baseCents: number): number {
-  return Math.floor((2 * (baseCents + 30) * 1000 + 971) / (2 * 971));
-}
 
 // Stripe's test keys start with sk_test_ (or rk_test_ for a restricted key).
 // Test proposals may only be paid in test mode, and real ones only live.
@@ -69,10 +65,12 @@ export type StartCheckout = {
   origin: string;
   ip: string | null;
   userAgent: string;
+  // By bank: the box they ticked ({text, at}), checked here word for word.
+  bankBox?: unknown;
 };
 
 export class ProposalPayError extends Error {
-  constructor(public readonly key: "notOpen" | "stripe") {
+  constructor(public readonly key: "notOpen" | "consent" | "stripe") {
     super(`proposal pay: ${key}`);
   }
 }
@@ -97,6 +95,14 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
 
   const label = `MD-${row.proposal_number}`;
   const part = PART_NAMES[args.part];
+  // Their permission to take this amount from the bank account (the legal
+  // answer A14), saved before Stripe's page opens.
+  if (args.method === "ach") {
+    const words = bankOnceBox(formatCents(Number(row.amount_cents)), label);
+    const at = tickedAt(args.bankBox, words);
+    if (!at) throw new ProposalPayError("consent");
+    await saveBankConsent(db, { subject: "proposal_payment", subjectId: row.payment_id, orgId: null, email: row.signer_email, words, tickedAt: at, ip: args.ip, userAgent: args.userAgent });
+  }
   // The same facts on the Checkout and on the payment itself, for Stripe's
   // dashboard, receipts and the webhook.
   const metadata = {
@@ -129,7 +135,7 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
       // Payments stays off for this page.
       managed_payments: { enabled: false },
       // Stripe's Link wallet comes along with cards and adds Bank and Klarna
-      // to the page. The card price includes the card fee, so Link is hidden.
+      // to the page. They picked card or bank on our page, so Link is hidden.
       ...(args.method === "card" ? { wallet_options: { link: { display: "never" as const } } } : {}),
       // MioDio's look on Stripe's page (Stripe has no Geist; Inter is closest).
       branding_settings: {
@@ -156,6 +162,8 @@ export async function startProposalCheckout(stripe: Stripe, db: SupabaseClient, 
 export async function applyProposalCheckout(
   db: SupabaseClient, session: Stripe.Checkout.Session, event?: string,
   afterPaid?: (checkoutSessionId: string) => Promise<unknown>,
+  // The payment moved on for the first time (src/lib/orders/after.ts).
+  moved?: (move: { status: string; quoteId: string; checkoutId: string }) => Promise<unknown>,
 ): Promise<string | null> {
   if (session.metadata?.kind !== PROPOSAL_PAYMENT_KIND) return null;
   const status = checkoutStatusOf(session, event);
@@ -166,5 +174,6 @@ export async function applyProposalCheckout(
   });
   if (error) throw new Error(`proposal_pay_update: ${error.code ?? "failed"}`);
   if (status === "paid" && afterPaid) await afterPaid(session.id);
+  if (typeof data === "string" && moved) await moved({ status, quoteId: data, checkoutId: session.id });
   return (data as string | null) ?? null;
 }

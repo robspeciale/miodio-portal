@@ -205,7 +205,7 @@ describe("Cal.com webhook", () => {
       },
     });
   });
-  it("a plan review booked in the website chat names its chat", () => {
+  it("a Clarity Call booked in the website chat names its chat", () => {
     const chat = "50000000-0000-4000-8000-000000000001";
     const read = (metadata: unknown) => parseCalWebhook(event("BOOKING_CREATED", { ...created, eventTypeId: 9004, metadata }), eventTypeMap("9004=plan_review"));
     expect(read({ intakeSessionId: chat })).toMatchObject({ booking: { bookingType: "plan_review", chatId: chat } });

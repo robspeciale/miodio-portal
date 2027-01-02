@@ -1,5 +1,5 @@
 // The chat's door to the team's own booking calendar (src/lib/calendar/).
-// The chat only needs two things: the open times (for the free plan review and
+// The chat only needs two things: the open times (for the free Clarity Call and
 // for a paid Strategy Session), and booking one of them.
 import "server-only";
 import { realCalendar } from "../calendar/real";
@@ -55,7 +55,7 @@ export function reviewCalendar(calendar: Pick<BookingCalendar, "openFor" | "book
         const done = await calendar.book(review.start, review, save, kind);
         return done.ok ? { ok: true, booking: done.call, saved: done.saved } : { ok: false, reason: "refused" };
       } catch (error) {
-        console.error("plan review booking failed", (error as { code?: string })?.code ?? "unknown");
+        console.error("Clarity Call booking failed", (error as { code?: string })?.code ?? "unknown");
         return { ok: false, reason: "unsure" };
       }
     },

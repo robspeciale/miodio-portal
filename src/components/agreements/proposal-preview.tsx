@@ -13,7 +13,7 @@ import { formatCents } from "@/lib/agreements/money";
 import { Logo } from "@/components/logo";
 
 // One line of the quote, as the client sees it.
-export type PreviewLine = { id: string; name: string; description: string | null; quantity: number; unitCents: number | null };
+export type PreviewLine = { id: string; name: string; description: string | null; quantity: number; unitCents: number | null; items?: { name: string; cents: number }[] | null }; // items: the price of each part
 
 // Everything the preview shows. Text fields are null when blank.
 export type PreviewData = {
@@ -25,6 +25,7 @@ export type PreviewData = {
   purpose: string | null;
   scope: string | null;
   deliverables: string | null;
+  notIncluded: string | null;
   timeline: string | null;
   lines: PreviewLine[];
   totalCents: number;
@@ -33,7 +34,7 @@ export type PreviewData = {
 };
 
 // The parts of the page that can light up or be clicked.
-export type PreviewPart = "head" | "purpose" | "scope" | "deliverables" | "timeline" | "price";
+export type PreviewPart = "head" | "purpose" | "scope" | "deliverables" | "notIncluded" | "timeline" | "price";
 export type PreviewDevice = "desktop" | "phone";
 
 export function ProposalPreview({ data, highlight = null, onPick, device = "desktop" }: {
@@ -117,8 +118,10 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
       ))}
       {text("purpose", t("purpose"), data.purpose)}
       {text("scope", t("scope"), data.scope)}
-      {deliverables(data.deliverables)}
       {text("timeline", t("timeline"), data.timeline)}
+      {/* Like the client's page: what they get and don't get, then the price. */}
+      {deliverables(data.deliverables)}
+      {text("notIncluded", t("notIncluded"), data.notIncluded)}
       {part("price", (
         <>
           <h2 className="mb-2 font-display text-base font-semibold">{t("price")}</h2>
@@ -135,6 +138,7 @@ export function ProposalPreview({ data, highlight = null, onPick, device = "desk
                   <td className="py-2 pr-3">
                     <span className="font-medium">{l.name}</span>
                     {l.description && <span className="block text-ink-2">{l.description}</span>}
+                    {l.items?.map((i) => <span key={i.name} className="flex justify-between gap-3 text-xs text-ink-2"><span>{i.name}</span><span className="font-mono">{formatCents(i.cents)}</span></span>)}
                   </td>
                   <td className="py-2 pr-3 font-mono">{l.quantity}</td>
                   <td className="py-2 pr-3 text-right font-mono">{l.unitCents === null ? tl("toBePriced") : formatCents(l.unitCents)}</td>

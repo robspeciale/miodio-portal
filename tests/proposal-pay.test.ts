@@ -1,5 +1,5 @@
 // Paying a signed proposal on its link page (src/lib/agreements/proposal-pay.ts)
-// and the webhook's proposal branch: the card price formula, test mode,
+// and the webhook's proposal branch: test mode,
 // what a Checkout Session's state means, the Checkout we ask Stripe for,
 // and Stripe's news reaching the database. Fake Stripe network, fake database.
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +8,7 @@ import Stripe from "stripe";
 vi.mock("server-only", () => ({}));
 
 import {
-  applyProposalCheckout, cardCents, checkoutStatusOf, isStripeTestMode, startProposalCheckout,
+  applyProposalCheckout, checkoutStatusOf, isStripeTestMode, startProposalCheckout,
 } from "../src/lib/agreements/proposal-pay";
 import { processWebhook } from "../src/lib/billing/webhook";
 import { fakeDeps, fakeStripe } from "./billing-fakes";
@@ -22,6 +22,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
       calls.push({ fn, args });
       return { data: answers[fn]?.data ?? null, error: answers[fn]?.error ?? null };
     },
+    from: (table: string) => ({ insert: async (row: Record<string, unknown>) => { calls.push({ fn: `insert ${table}`, args: row }); return { error: null }; } }),
   } as unknown as SupabaseClient;
   return { db, calls };
 }
@@ -29,15 +30,7 @@ function fakeDb(answers: Record<string, { data?: unknown; error?: unknown }> = {
 const session = (over: Record<string, unknown>) =>
   ({ id: "cs_1", object: "checkout.session", metadata: { kind: "proposal_payment" }, ...over }) as unknown as Stripe.Checkout.Session;
 
-describe("prices and modes", () => {
-  it("card = (bank + $0.30) / 0.971, rounded half up, the same as the database", () => {
-    expect(cardCents(500_000)).toBe(514_964);
-    expect(cardCents(1_000_000)).toBe(1_029_897);
-    expect(cardCents(100)).toBe(134); // 1.30 / 0.971 = 1.3388
-    // The rounding is exact integer math (no floating point drift).
-    for (const base of [1, 99, 12_345, 7_777_777]) expect(cardCents(base)).toBe(Math.round(((base + 30) * 1000) / 971));
-  });
-
+describe("modes and states", () => {
   it("test mode follows the secret key", () => {
     expect(isStripeTestMode("sk_test_abc")).toBe(true);
     expect(isStripeTestMode("rk_test_abc")).toBe(true);
@@ -87,7 +80,7 @@ describe("starting a payment", () => {
       "metadata[proposal_number]": "MD-1001",
       "payment_intent_data[metadata][payment_id]": start.payment_id,
       "managed_payments[enabled]": "false",
-      // Link would add Bank and Klarna at the price with the card fee.
+      // Link would add Bank and Klarna although they picked card.
       "wallet_options[link][display]": "never",
       "branding_settings[display_name]": "MioDio LLC",
     });
@@ -97,10 +90,16 @@ describe("starting a payment", () => {
     expect(calls[1]).toMatchObject({ fn: "proposal_pay_session", args: { p_payment: start.payment_id, p_checkout_session: "cs_1" } });
   });
 
-  it("a bank payment offers ACH only", async () => {
+  it("a bank payment offers ACH only, and needs the box for exactly this amount, saved first", async () => {
     const s = fakeStripe();
-    const { db } = fakeDb({ proposal_pay_start: { data: [{ ...start, amount_cents: 500_000, expired_sessions: [] }] } });
-    await startProposalCheckout(s.stripe, db, { ...args, method: "ach" });
+    const { db, calls } = fakeDb({ proposal_pay_start: { data: [{ ...start, amount_cents: 500_000, expired_sessions: [] }] } });
+    const box = (amount: string) => ({ text: `I am authorized to use this bank account, and I authorize a one time debit of ${amount} for order MD-1001 by MioDio LLC through Stripe.`, at: "2027-01-02T12:00:00.000Z" });
+    for (const bankBox of [undefined, null, box("$50.00")]) {
+      await expect(startProposalCheckout(s.stripe, db, { ...args, method: "ach", bankBox })).rejects.toMatchObject({ key: "consent" });
+    }
+    expect(s.requests).toEqual([]);
+    await startProposalCheckout(s.stripe, db, { ...args, method: "ach", bankBox: box("$5,000.00") });
+    expect(calls.find((c) => c.fn === "insert bank_authorizations")!.args).toMatchObject({ subject: "proposal_payment", subject_id: start.payment_id, words: box("$5,000.00").text, ip: "192.0.2.1" });
     const create = s.requests.find((r) => r.path === "/v1/checkout/sessions")!;
     expect(create.body["allowed_payment_method_types[0]"]).toBe("us_bank_account");
     expect(create.body["line_items[0][price_data][unit_amount]"]).toBe("500000");

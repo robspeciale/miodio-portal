@@ -18,6 +18,8 @@ import { hashLinkCode, isLinkCode } from "./proposal-link";
 import {
   SESSION_COOKIE, SESSION_SECONDS, cleanOneTimeCode, hashOneTimeCode, hashSessionToken, makeOneTimeCode, makeSessionToken,
 } from "./proposal-access";
+import { getLocale } from "next-intl/server";
+import { BINDING_NOTE, BUILD_REFUND_SUMMARY, LEGAL_WORDS_VERSION, SIGNING_NOTICE, SPANISH_BOX, SPANISH_NOTICE } from "../legal/words";
 import { factsOf, readQuote, sessionKeys, sessionState, visitor } from "./proposal-server";
 import { DISCLOSURE_VERSION, signedBundle, todayInNewYork } from "./proposal-docs";
 import { ProposalPayError, startProposalCheckout, type PayMethod, type PayPart } from "./proposal-pay";
@@ -116,13 +118,16 @@ export async function noteProposal(link: string, event: "nda_read" | "terms_open
   });
 }
 
+const isTime = (v: unknown): v is string => typeof v === "string" && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v);
+
 export type SignError = "unavailable" | "needsBoxes" | "needsName" | "needsSignature" | "failed";
 export type SignState = { error?: SignError };
 
 // Signs the Proposal, NDA and Terms with one signature. The form sends:
 // link, name, method (typed, drawn or uploaded), style (typed), image (a PNG
-// data URL), nda and terms ("yes" when ticked) and ndaReadAt (when the NDA
-// box reached its end, as an ISO time from the browser).
+// data URL), ndaReadAt (when the NDA box reached its end, as an ISO time from
+// the browser), "confirmed": one such time for each box, in their order, and
+// in the Spanish portal "spanish": when its extra box was ticked.
 export async function signProposal(_prev: SignState, form: FormData): Promise<SignState> {
   const link = String(form.get("link") ?? "");
   const keys = await sessionKeys(link);
@@ -132,7 +137,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   const style = String(form.get("style") ?? "");
   const image = String(form.get("image") ?? "");
   const ndaReadAt = String(form.get("ndaReadAt") ?? "");
-  if (form.get("nda") !== "yes" || form.get("terms") !== "yes" || !/^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(ndaReadAt)) {
+  if (!isTime(ndaReadAt)) {
     return { error: "needsBoxes" };
   }
   if (name.length < 2 || name.length > 120) return { error: "needsName" };
@@ -146,9 +151,19 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
   const session = await sessionState(keys);
   const quote = session && !session.signed ? await readQuote(session.quote_id) : null;
   if (!quote) return { error: "unavailable" };
+  // Our own words for each box, with the time it was ticked. One of them
+  // agrees to the NDA and the Terms too.
+  const facts = factsOf(quote);
+  const boxes = facts.confirmations;
+  const times = form.getAll("confirmed");
+  if (times.length !== boxes.length || !times.every(isTime)) return { error: "needsBoxes" };
+  const confirmations = boxes.map((text, i) => ({ text, at: times[i] as string }));
+  const language = await getLocale();
+  const spanishAt = form.get("spanish");
+  if (language === "es" && !isTime(spanishAt)) return { error: "needsBoxes" };
   let bundle: ReturnType<typeof signedBundle>;
   try {
-    bundle = signedBundle(factsOf(quote), todayInNewYork());
+    bundle = signedBundle(facts, todayInNewYork());
   } catch {
     return { error: "failed" }; // an NDA blank is missing (issuing checks this, so it should not happen)
   }
@@ -159,7 +174,11 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
     p_title: bundle.title, p_body: bundle.body, p_sha256: bundle.sha256,
     p_method: method, p_typed_name: name, p_typed_style: method === "typed" ? style : null, p_image_png: image || null,
     // What was ticked and read, with the versions signed (also in the text).
-    p_checks: { nda: true, terms: true, ndaReadAt, documents: bundle.versions },
+    p_checks: {
+      nda: true, terms: true, ndaReadAt, documents: bundle.versions, confirmations, boxesCoverAll: true, language,
+      notices: { version: LEGAL_WORDS_VERSION, shown: [BUILD_REFUND_SUMMARY, SIGNING_NOTICE, BINDING_NOTE, ...(language === "es" ? [SPANISH_NOTICE] : [])] },
+      ...(language === "es" ? { spanish: { text: SPANISH_BOX, at: spanishAt } } : {}),
+    },
     p_ip: ip, p_user_agent: ua,
   });
   if (error) return { error: /not available|not open/.test(error.message) ? "unavailable" : "failed" };
@@ -180,7 +199,7 @@ export async function signProposal(_prev: SignState, form: FormData): Promise<Si
 // Step 5: paying
 // ---------------------------------------------------------------------------
 
-export type PayError = "unavailable" | "choose" | "notSetUp" | "notOpen" | "tooMany" | "failed";
+export type PayError = "unavailable" | "choose" | "consent" | "notSetUp" | "notOpen" | "tooMany" | "failed";
 export type PayState = { error?: PayError };
 
 // "Pay now": the form sends link and choice ("deposit:ach", "full:card",
@@ -206,12 +225,15 @@ export async function payProposal(_prev: PayState, form: FormData): Promise<PayS
   const origin = h.get("origin") ?? `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
   let url: string;
   try {
+    let bankBox: unknown = null;
+    try { bankBox = JSON.parse(String(form.get("bank_box") || "null")); } catch { /* not ticked */ }
     url = await startProposalCheckout(getStripe(), db, {
+      bankBox,
       linkHash: keys.linkHash, tokenHash: keys.tokenHash, part: part as PayPart, method: method as PayMethod,
       pageUrl: `${origin}/o/${link}`, origin, ip, userAgent: ua,
     });
   } catch (e) {
-    return { error: e instanceof ProposalPayError && e.key === "notOpen" ? "notOpen" : "failed" };
+    return { error: e instanceof ProposalPayError && e.key !== "stripe" ? e.key : "failed" };
   }
   redirect(url);
 }

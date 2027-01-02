@@ -104,19 +104,27 @@ export function parseBook(body: unknown): BookBody | null {
   return { intakeSessionId, ...origin, start, name, email, timeZone, turnstileToken };
 }
 
-// What the site sends to POST /api/intake/session: a time for a paid Strategy
-// Session. "agreed" is their tick under the terms (no refunds, one move).
-export type SessionBody = Omit<BookBody, "turnstileToken"> & { place: "remote" | "onsite"; address: string | null; turnstileToken: string };
+// What the site sends to POST /api/intake/session: they want a paid Strategy
+// Session. The rest is asked on the page they go to. Older copies of the site
+// also send what they asked already (a time, who and where, and "agreed"):
+// the page then starts filled in.
+export type SessionBody = Origin & {
+  intakeSessionId: string | null; place: "remote" | "onsite" | null; address: string | null;
+  start: string | null; name: string | null; email: string | null; timeZone: string | null; turnstileToken: string;
+};
 
 export function parseSession(body: unknown): SessionBody | null {
-  if (!isObject(body)) return null;
-  const { place, address: rawAddress, agreed, ...rest } = body;
-  const base = parseBook(rest);
-  const address = rawAddress === undefined ? null : readLine(rawAddress, 5, 300);
-  if (!base || agreed !== true || (place !== "remote" && place !== "onsite")) return null;
-  // An address belongs to an onsite session, and only to one.
-  if ((place === "onsite") !== (address !== null) || (rawAddress !== undefined && !address)) return null;
-  return { ...base, place, address };
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "place", "address", "agreed", "start", "name", "email", "timeZone", "referralCode", "trafficSource", "turnstileToken"])) return null;
+  const intakeSessionId = body.intakeSessionId === undefined ? null : readUuid(body.intakeSessionId);
+  const origin = readOrigin(body, intakeSessionId);
+  const turnstileToken = readToken(body.turnstileToken);
+  if ((body.intakeSessionId !== undefined && !intakeSessionId) || !origin || !turnstileToken) return null;
+  const place = body.place === "remote" || body.place === "onsite" ? body.place : null;
+  const given = { address: readLine(body.address, 5, 300), start: readStart(body.start), name: readPersonName(body.name), email: readEmail(body.email), timeZone: readTimeZone(body.timeZone) };
+  // Left out is fine, wrong is not. An address belongs to an onsite session.
+  if ((body.place !== undefined && !place) || (given.address && place !== "onsite")) return null;
+  for (const [key, value] of Object.entries(given)) if (body[key] !== undefined && value === null) return null;
+  return { intakeSessionId, ...origin, place, ...given, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/buy: the service, and who signs.
@@ -138,6 +146,32 @@ export function parseBuy(body: unknown): BuyBody | null {
   const turnstileToken = readToken(body.turnstileToken);
   if (!intakeSessionId || !offer || !name || !title || !email || !company || !entity || !address || !turnstileToken) return null;
   return { intakeSessionId, offer, name, title, email, company, entity, address, turnstileToken };
+}
+
+// What the site sends to POST /api/intake/order: who is ordering, the total
+// they saw, and the words next to the box they ticked. The company details are
+// left out (all four) for an order the team prices first.
+export type OrderBody = {
+  intakeSessionId: string; totalCents: number; name: string; email: string;
+  title: string | null; company: string | null; entity: string | null; address: string | null; turnstileToken: string;
+  bots: string[] | null; // the bots they ticked for a Command Center; null: as the chat has them
+};
+
+export function parseOrder(body: unknown): OrderBody | null {
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "totalCents", "name", "email", "title", "company", "entity", "address", "bots", "turnstileToken"])) return null;
+  const bots = body.bots ?? null;
+  if (bots !== null && !(Array.isArray(bots) && bots.length <= 100 && bots.every((b) => typeof b === "string" && b.length <= 120))) return null;
+  const intakeSessionId = readUuid(body.intakeSessionId);
+  const totalCents = typeof body.totalCents === "number" && Number.isSafeInteger(body.totalCents) && body.totalCents >= 0 ? body.totalCents : null;
+  const optional = (v: unknown, min: number, max: number) => (v === undefined || v === null ? { ok: true, value: null } : { ok: readLine(v, min, max) !== null, value: readLine(v, min, max) });
+  // Compared with our own wording as it is, so it may hold any character.
+  const name = readLine(body.name, 1, 100);
+  const email = readEmail(body.email);
+  const [title, company, entity, address] = [optional(body.title, 1, 100), optional(body.company, 1, 200), optional(body.entity, 2, 100), optional(body.address, 5, 300)];
+  const turnstileToken = readToken(body.turnstileToken);
+  if (!intakeSessionId || totalCents === null || !name || !email || !turnstileToken) return null;
+  if (![title, company, entity, address].every((f) => f.ok)) return null;
+  return { intakeSessionId, totalCents, name, email, title: title.value, company: company.value, entity: entity.value, address: address.value, bots, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/contact: who to get in touch with.

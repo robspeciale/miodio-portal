@@ -33,11 +33,12 @@ function build(to: string, subject: string, line: string, button: string, url: s
   return { to, subject, html, text, idempotencyKey: key };
 }
 
-export const releasedEmail = (to: string, bookingId: string) =>
-  build(to, t("released.subject"), t("released.body"), t("released.button"), bookingPageUrl(), `released-${bookingId}`);
+// url: the page they bought it on, when there is one.
+export const releasedEmail = (to: string, bookingId: string, url = bookingPageUrl()) =>
+  build(to, t("released.subject"), t("released.body"), t("released.button"), url, `released-${bookingId}`);
 
-export const bankFailedEmail = (to: string, bookingId: string) =>
-  build(to, t("bankFailed.subject"), t("bankFailed.body"), t("bankFailed.button"), bookingPageUrl(), `bank-failed-${bookingId}`);
+export const bankFailedEmail = (to: string, bookingId: string, url = bookingPageUrl()) =>
+  build(to, t("bankFailed.subject"), t("bankFailed.body"), t("bankFailed.button"), url, `bank-failed-${bookingId}`);
 
 export const onsiteLinkEmail = (to: string, bookingId: string, payUrl: string) =>
   build(to, t("onsite.subject"), t("onsite.body"), t("onsite.button"), payUrl, `onsite-${bookingId}`);

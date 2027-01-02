@@ -19,11 +19,12 @@ import { can } from "@/lib/auth/permissions";
 import { portalUrl } from "@/lib/email/templates/layout";
 import { billingDeps, BillingError, errorCode, type BillingErrorKey } from "./deps";
 import { isBillingConfigured } from "./config";
-import { getInvoice, isUuid } from "./queries";
+import { getInvoice, isUuid, listSubscriptions } from "./queries";
 import { createInvoice, mirrorInvoice, recordOfflinePayment, sendInvoice, voidInvoice } from "./invoices";
 import { issueRefund } from "./refunds";
 import { approveOnsite } from "./checkout";
-import { applyTaxToRunningPlans, startCarePlan } from "./subscriptions";
+import { applyTaxToRunningPlans } from "./subscriptions";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { syncOffer } from "./offers";
 import { canTurnOnSalesTax } from "./tax";
 import { parseDollars } from "./money";
@@ -159,17 +160,26 @@ export async function approveOnsiteAction(_prev: TeamActionResult | null, form: 
   }
 }
 
-export async function startCarePlanAction(_prev: TeamActionResult | null, form: FormData): Promise<TeamActionResult> {
+// Sets a care plan up for a client. It starts only once their Owner agrees to
+// the price, the renewal and the documents in the portal (the legal answer A9).
+export async function offerCarePlanAction(_prev: TeamActionResult | null, form: FormData): Promise<TeamActionResult> {
   try {
     const orgId = form.get("org");
     const offerId = form.get("offer");
     if (!isUuid(orgId) || !isUuid(offerId)) throw new BillingError("badInput");
-    await guard("billing.manage_plan", orgId);
+    const userId = await guard("billing.manage_plan", orgId);
     const trialDays = Number(form.get("trial_days") || 0);
-    // How the client will pay when nothing is saved yet: bank (no fee) or
-    // card (with the card fee). A saved way to pay wins over this.
-    const payMethod = form.get("pay_method") === "card" ? "card" : "ach";
-    await startCarePlan(billingDeps(), { orgId, offerId, trialDays, payMethod });
+    const deps = billingDeps();
+    const offer = await deps.store.offer(offerId);
+    if (!offer?.key || offer.offer_type !== "care_plan" || !offer.active) throw new BillingError("notFound");
+    if (!Number.isInteger(trialDays) || trialDays < 0 || trialDays > 90) throw new BillingError("badInput");
+    if ((await listSubscriptions(orgId)).some((p) => !["canceled", "incomplete_expired"].includes(p.status))) throw new BillingError("hasPlan");
+    // The newest offer replaces an older one they have not agreed to.
+    const db = createAdminClient();
+    const old = await db.from("care_plan_agreements").delete().eq("org_id", orgId).eq("status", "offered");
+    const made = old.error ? old : await db.from("care_plan_agreements").insert({ org_id: orgId, offer_id: offerId, status: "offered", trial_days: trialDays, offered_by: userId });
+    if (made.error) throw made.error;
+    deps.alert({ type: "billingPlanOffered", orgId, offerKey: offer.key });
     refresh();
     return { ok: true };
   } catch (error) {

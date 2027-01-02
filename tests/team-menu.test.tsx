@@ -32,7 +32,7 @@ describe("side menu", () => {
     expect(links(html)).toEqual([
       "/team", "/team/dashboard",
       "/team/leads", "/team/pipeline", "/team/calendar", "/team/quotes",
-      "/team/clients", "/team/messages", "/team/new-work", "/team/billing",
+      "/team/clients", "/team/messages", "/team/orders", "/team/new-work", "/team/billing",
       "/team/templates", "/team/content", "/team/ai", "/team/affiliates",
     ]);
     for (const heading of ["Overview", "Sales", "Clients", "Tools"]) expect(html).toContain(`>${heading}</span>`);

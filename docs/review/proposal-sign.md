@@ -15,8 +15,9 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
 - **Countersignature**: a superadmin adopts an image once (Team > Quotes >
   Countersignature) with an adoption statement; it is applied to each real
   proposal when issued. Test proposals may go out with a SAMPLE mark.
-- **Card surcharge** (card price = (ACH + $0.30) / 0.971): Rob says already
-  checked; confirm state rules where clients are.
+- **No card fee** (2027-01-02, the legal expert's answer A10): bank and card
+  cost the same. A fee for credit cards only may come later, as its own line,
+  after Stripe has had 30 days' notice.
 - **Sealed PDF** (step 4): the signed PDF (Proposal + NDA + Terms, both
   signatures, signing record) is sealed with a PAdES signature using a
   self-made MioDio certificate, plus an RFC 3161 timestamp from DigiCert,
@@ -26,7 +27,7 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   other services or `off`. Anyone can check a copy at `/verify`.
 - **Paying** (step 5): after signing, the same page offers the deposit
   (the quote's deposit percent), or paying in full when the quote allows,
-  by bank (ACH, no fee) or card (with the card fee above), through Stripe
+  by bank (ACH) or card, at the same price, through Stripe
   Checkout. The balance is paid later from the same link; nothing is ever
   charged automatically. Prices are worked out by the database from the
   saved quote. Test proposals can only be paid with Stripe test keys.
@@ -36,7 +37,7 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
 - **After payment** (step 6): no Stripe invoices (Rob, 2026-12-14, to avoid
   Stripe's invoice fees). The portal keeps its own paid record of each
   payment (Billing shows it; number MD-<proposal>-<n>), with the quote's
-  lines at their share and the card fee as its own line (never earns a
+  lines at their share (never earns a
   referral reward). A lead company becomes a client, the CRM deal is marked
   won, the referral reward is worked out, and the signer is invited as an
   Owner. Strategy Session checkouts also stopped asking Stripe for an

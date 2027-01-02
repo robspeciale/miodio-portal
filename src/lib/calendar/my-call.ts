@@ -3,7 +3,7 @@ import type { Call } from "./store";
 
 // What the visitor's page needs to know about their call.
 // session: a paid Strategy Session, which can't be cancelled here and may be
-// moved once (canMove). A plan review can always be moved or cancelled.
+// moved once (canMove). A Clarity Call can always be moved or cancelled.
 export type MyCall = {
   uid: string; starts: string; ends: string; name: string; email: string; meetUrl: string | null;
   session: boolean; canMove: boolean; address: string | null;

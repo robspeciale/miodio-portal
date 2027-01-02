@@ -5,7 +5,7 @@ type ForCalendar = { uid: string; starts: string; ends: string; meetUrl: string 
 
 // 2027-01-05T15:00:00.000Z -> 20270105T150000Z, the way both want it.
 const stamp = (iso: string) => iso.replace(/[-:]|\.\d{3}/g, "");
-const title = (call: ForCalendar) => (call.session ? "MioDio Strategy Session" : "MioDio plan review");
+const title = (call: ForCalendar) => (call.session ? "MioDio Strategy Session" : "MioDio Clarity Call");
 const details = (call: ForCalendar, manageUrl: string) =>
   [call.meetUrl && `Video call: ${call.meetUrl}`, `${call.session ? "See or move it" : "Change or cancel"}: ${manageUrl}`].filter(Boolean).join("\n");
 const place = (call: ForCalendar) => call.address ?? call.meetUrl;

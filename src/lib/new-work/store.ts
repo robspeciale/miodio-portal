@@ -5,6 +5,7 @@
 // the person's rights again themselves. Database errors are thrown with
 // their code only (never row data, which holds the client's words).
 import "server-only";
+import { sayableCents } from "@/lib/billing/founding";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createAdminClient } from "../supabase/admin";
 import { runAiJob } from "../ai/run";
@@ -39,6 +40,8 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
     async loadOffers(): Promise<OfferInfo[]> {
       const rows = check(await db.from("offers")
         .select("key, name, description, pricing, list_price_cents, founding_price_cents")
+        // Only whole services: the parts on the price list are ordered, not chatted about.
+        .or("order_group.is.null,buy_online.is.true")
         .eq("active", true).order("sort_order")) as {
           key: string; name: string; description: string | null; pricing: "listed" | "quoted";
           list_price_cents: number | null; founding_price_cents: number | null;
@@ -46,7 +49,7 @@ function supabaseNewWorkStore(db: SupabaseClient): NewWorkStore & QuoteDraftStor
       return rows.map((o) => ({
         key: o.key, name: o.name, description: o.description, pricing: o.pricing,
         allowedCents: o.pricing === "listed"
-          ? [o.list_price_cents, o.founding_price_cents].filter((c): c is number => c !== null) : [],
+          ? sayableCents(o) : [],
       }));
     },
     async loadPrompt(key) {

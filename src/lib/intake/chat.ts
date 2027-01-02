@@ -32,7 +32,9 @@ import {
   type ChatData, type OfferInfo, type PlanItem,
 } from "./format";
 import { CHAT_CLOSING, CHAT_CLOSING_BOOKED, CHAT_CLOSING_CONTACT, CHAT_CLOSING_DONE, CHAT_CLOSING_PAY, CHAT_CLOSING_SESSION, CHAT_PRICE_FALLBACK, chatIsOver, askedNote, paceNote } from "./pace";
-import { checkoutFor, type Checkout, type Shop } from "./checkout";
+import { checkoutFor, orderFor, viewOf, type Checkout, type Shop } from "./checkout";
+import type { OrderDraft } from "../orders/order";
+import { allDelivery } from "../orders/words";
 import { planCardText, type PlanCard } from "./plan-card";
 import { soFarNote, updateSoFar, type SoFar } from "./so-far";
 import type { ChatRequest } from "./validate";
@@ -49,6 +51,7 @@ export type TranscriptEntry = {
   at: string;
   plan?: PlanCard; // "Your plan", shown under this reply
   soFar?: SoFar; // the live card beside the chat, when this reply changed it
+  order?: OrderDraft; // what they would buy, as this reply left it
   offerBooking?: true; // their choices (pay, book, or the open times) were shown under this reply
 };
 
@@ -61,7 +64,7 @@ export type SessionRow = {
   ai_conversation_id: string | null;
   transcript: TranscriptEntry[];
   has_budget: boolean;
-  review_starts_at: string | null; // when their free plan review is, once booked
+  review_starts_at: string | null; // when their free Clarity Call is, once booked
   paid_session_at?: string | null; // when their paid Strategy Session is, once paid
   contact_left: boolean; // they left their name and email for the team
   consented?: boolean; // their consent to the AI notice is saved on this chat
@@ -96,7 +99,11 @@ export type ChatDeps = {
   scheduleBrief: (sessionId: string) => void; // rewrite the brief after the response
   // What can be paid for online right now; null or left out: nothing (see checkout.ts).
   shop?: () => Promise<Shop | null>;
-  openTimes: () => Promise<string[] | null>; // plan review times to show (null: calendar not available)
+  owned?: (orgId: string) => Promise<string[]>; // what this customer already bought from us (catalog keys)
+  openTimes: () => Promise<string[] | null>; // Clarity Call times to show (null: calendar not available)
+  // The chat on the portal's order page (src/lib/orders/portal.ts): a signed-in
+  // customer's company, and what we already know about them.
+  customer?: { orgId: string; about: string };
   now?: () => Date;
 };
 
@@ -133,28 +140,35 @@ export function toMessages(entries: TranscriptEntry[]): AiMessage[] {
 // What the visitor has on screen besides the words, so the AI does not show
 // the same plan twice, offer times after one is booked, or invite the visitor
 // to pick a time when the page has none to show.
-function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean): string | null {
+function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean, canOrder: boolean, customer?: ChatDeps["customer"]): string | null {
   const portal = (text: string) => `(Note from the MioDio portal, not from the visitor: ${text})`;
+  if (customer) {
+    const seen = session.transcript.some((e) => e.order) ? "Their order is on their screen already. Send \"order\" again only if it changes." : "";
+    return portal(`this is not a website visitor but an existing customer, signed in to their own MioDio portal on the page "Order something new". Talk to them as someone you know, and never ask for what is written here. ${customer.about} They don't need a free Clarity Call to order, so don't steer them to one. When you send "order", it appears beside the chat with its prices, and they can review and buy it there right away. Also on the page: the price list, the care plans (they start those there, never in "order"), and a "Talk to a person" button for a free call or a message to the team. Point them to that button when they want a person or you can't help. ${seen}`.trim());
+  }
   if (session.paid_session_at) {
     return portal("their Strategy Session is paid, booked and confirmed. Do not offer times or payment again. Answer what they ask, briefly.");
   }
   if (session.review_starts_at) {
-    return portal("their free plan review is booked and confirmed. Do not offer times again. Answer what they ask, briefly.");
+    return portal("their free Clarity Call is booked and confirmed. Do not offer times again. Answer what they ask, briefly.");
   }
   const card = session.transcript.findLast((e) => e.plan)?.plan;
   const plan = card ? `They can already see their plan. It says: ${planCardText(card)}. Send "plan" again only if it changes.` : "";
+  if (canOrder) {
+    return portal(`they can order online. When you show the plan or set "offerBooking": true, their choices appear under your reply: a button to book a free Clarity Call first, and under it a small link to skip the call, which shows their order with its prices and lets them buy it right away. A Strategy Session has its own page, where they pay and pick a time. ${card ? `Those choices are on their screen already. ${plan} Send "order" again only if it changes.` : ""}`.trim());
+  }
   if (canPay) {
-    return portal(`they can pay online. When you show the plan or set "offerBooking": true, their choices appear under your reply: start now (only for a service with a listed price that is on their plan), book and pay for a Strategy Session, and a small link for the free plan review. ${card ? `Those choices are on their screen already. ${plan}` : ""}`.trim());
+    return portal(`they can pay online. When you show the plan or set "offerBooking": true, their choices appear under your reply: start now (only for a service with a listed price that is on their plan), book and pay for a Strategy Session, and a small link for the free Clarity Call. ${card ? `Those choices are on their screen already. ${plan}` : ""}`.trim());
   }
   // Without this, the AI sent visitors to a paid session the page cannot sell
   // them, or told them that online payment is off (test chats, 2026-12-31).
   if (hasTimes) {
-    return portal(`nothing can be paid for or booked online here except the free plan review. When you set "offerBooking": true, its open times appear under your reply, so that call is the next step to invite them to, whatever the service. You may explain what a Strategy Session is, but do not tell them to book or pay for one below. Never mention that something is switched off. ${card ? `The open times are on their screen already. ${plan}` : ""}`.trim());
+    return portal(`nothing can be paid for or booked online here except the free Clarity Call. When you set "offerBooking": true, its open times appear under your reply, so that call is the next step to invite them to, whatever the service. You may explain what a Strategy Session is, but do not tell them to book or pay for one below. Never mention that something is switched off. ${card ? `The open times are on their screen already. ${plan}` : ""}`.trim());
   }
   if (session.contact_left) {
-    return portal(`they already left their name and email, and someone on the team will get in touch to find a time for their free plan review. Do not ask for their details again and do not offer times. ${plan}`.trim());
+    return portal(`they already left their name and email, and someone on the team will get in touch to find a time for their free Clarity Call. Do not ask for their details again and do not offer times. ${plan}`.trim());
   }
-  return portal(`the calendar has no open times to show right now, so do not say times are below or ask them to pick one. When you would do that, still set "offerBooking": true: a short form for their name and email then appears under your reply. Ask them to fill it in so someone on the team can get in touch and find a time for the free plan review. ${plan}`.trim());
+  return portal(`the calendar has no open times to show right now, so do not say times are below or ask them to pick one. When you would do that, still set "offerBooking": true: a short form for their name and email then appears under your reply. Ask them to fill it in so someone on the team can get in touch and find a time for the free Clarity Call. ${plan}`.trim());
 }
 
 // Everything the visitor typed: amounts in it may be repeated to them.
@@ -176,6 +190,7 @@ function forSite(items: PlanItem[] | null, offers: OfferInfo[]) {
 // The note added for the one retry after a bad answer. It reads as the
 // portal speaking, not the visitor.
 const RETRY_NOTE = {
+  order: "(Note from the MioDio portal, not from the visitor: your last reply stated a dollar amount that is not in the price list, not the exact total of the \"order\" you sent, and not a figure the visitor typed. Write the reply again without that amount, and send the order again. Keep the same answer format.)",
   price: "(Note from the MioDio portal, not from the visitor: your last reply stated a dollar amount that is not a listed catalog price or a figure the visitor typed. Write the reply again without it. AI Fibers and Custom Software are quoted by the team. Keep the same answer format.)",
   format: "(Note from the MioDio portal, not from the visitor: your last reply was empty or missing its text. Write the reply again in the required answer format.)",
 } as const;
@@ -204,12 +219,14 @@ export async function chatTurn(
   if (input.intakeSessionId) {
     session = await store.loadSession(input.intakeSessionId);
     if (!session || session.user_id !== input.userId) return { notFound: true };
+    // On the order page, only the chats of the company they are ordering for.
+    if (deps.customer && session.org_id !== deps.customer.orgId) return { notFound: true };
     // Chats from before the notice existed: save the consent before anything
     // goes to the AI.
     if (input.consent && !session.consented) await store.saveConsent(session.id, input.userId, input.consent);
   } else {
     const id = await store.startSession(input.userId, input.referralCode, input.trafficSource, input.consent ?? null);
-    session = { id, user_id: input.userId, org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false };
+    session = { id, user_id: input.userId, org_id: deps.customer?.orgId ?? null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false, review_starts_at: null, contact_left: false };
   }
   const visitor: TranscriptEntry = { role: "user", text: input.message, at: now() };
   const base: TurnChanges = {
@@ -241,20 +258,22 @@ export async function chatTurn(
   if (session.chat_mode === "scripted") return scripted();
   // The open times are looked up BEFORE the AI answers, so its words always
   // match what the page shows under them. Nothing to look up once it is booked.
-  const booked = !!session.review_starts_at || !!session.paid_session_at;
+  // (A customer can order all the same, also with a call coming up.)
+  const booked = !deps.customer && (!!session.review_starts_at || !!session.paid_session_at);
   const [rules, open, shop] = await Promise.all([rulesSoon, booked ? [] : openSoon, booked ? null : shopSoon]);
   if (!rules) return scripted();
   const times = open ?? [];
   // What they can pay for, for the plan they see (the newest one).
-  const checkout = (plan: PlanCard | null) => {
-    const card = plan ?? session.transcript.findLast((e) => e.plan)?.plan;
-    return shop && checkoutFor(shop, offers, card?.items.map((i) => i.offer) ?? []);
-  };
-  const canPay = checkout(null) !== null;
+  const list = shop?.list?.offers ?? [];
+  const owned = list.length && session.org_id && deps.owned ? await deps.owned(session.org_id) : [];
+  const plannedKeys = (plan: PlanCard | null) => (plan ?? session.transcript.findLast((e) => e.plan)?.plan)?.items.map((i) => i.offer) ?? [];
+  const lastOrder = session.transcript.findLast((e) => e.order)?.order ?? null;
+  const checkout = (plan: PlanCard | null, order: OrderDraft | null) => shop && checkoutFor(shop, offers, plannedKeys(plan), order, owned);
+  const canPay = checkout(null, lastOrder) !== null;
   // Is there still something to offer? A payment or times, or else the name and email form (once).
   const canOffer = !booked && (canPay || times.length > 0 || !session.contact_left);
-  const choices = (plan: PlanCard | null) => {
-    const pay = checkout(plan);
+  const choices = (plan: PlanCard | null, order: OrderDraft | null) => {
+    const pay = checkout(plan, order);
     return { offerBooking: true as const, bookingTimes: times, ...(pay ? { checkout: pay } : {}) };
   };
 
@@ -270,21 +289,21 @@ export async function chatTurn(
     });
     return {
       mode: "ai", intakeSessionId: session.id, livePlanId: await store.planId(session.id), reply,
-      ...(canOffer ? choices(null) : {}),
+      ...(canOffer ? choices(null, lastOrder) : {}),
     };
   }
 
   //    Otherwise ask the AI, with a reminder about length when it is time.
   const card = session.transcript.findLast((e) => e.soFar)?.soFar ?? null;
   const asked = askedNote(session.transcript.filter((e) => e.role === "assistant").map((e) => e.text));
-  const note = [paceNote(visitorMessages), asked, shownNote(session, times.length > 0, canPay), card && soFarNote(card)].filter(Boolean).join("\n") || null;
+  const note = [paceNote(visitorMessages), asked, shownNote(session, times.length > 0, canPay, list.length > 0, deps.customer), card && soFarNote(card)].filter(Boolean).join("\n") || null;
   const typed = personText(transcript);
   const request: RunAiJobInput = {
     job: "intake_chat",
     conversationId: session.ai_conversation_id ?? undefined,
     orgId: session.org_id,
     intakeSessionId: session.id,
-    instructions: chatInstructions(rules.body, offers),
+    instructions: chatInstructions(rules.body, offers, list, shop?.list ? allDelivery(shop.list.settings) : [], shop?.list?.bots),
     messages: [...toMessages(transcript), ...(note ? [{ role: "user" as const, content: note }] : [])],
     // Room for the reply AND its data block. Thinking models spend part of
     // this on thinking, and 800 cut replies off mid-JSON on the test site.
@@ -301,12 +320,18 @@ export async function chatTurn(
   let attempt = await ask();
   if ("paused" in attempt) return scripted();
   let { reply, json } = splitAnswer(attempt.text);
-  let data: ChatData = readChatData(json, offers);
-  let check = priceCheck(reply, data, offers, typed);
+  let data: ChatData = readChatData(json, offers, list);
+  // The order on screen after this answer, and the guard that knows its total.
+  const orderNow = (d: ChatData) => d.order ?? (d.plan && shop ? orderFor(shop, null, d.plan.items.map((i) => i.offer)) : null) ?? lastOrder;
+  const guard = () => {
+    const order = orderNow(data);
+    return priceCheck(reply, data, offers, typed, list, shop?.list && order ? viewOf(shop.list, order, owned) : null);
+  };
+  let check = guard();
 
   // 4. One more try for an empty reply or an amount that is not allowed.
   if (!reply || !check.ok) {
-    const retry = !reply ? RETRY_NOTE.format : RETRY_NOTE.price;
+    const retry = !reply ? RETRY_NOTE.format : list.length ? RETRY_NOTE.order : RETRY_NOTE.price;
     const second = await ask(
       [{ role: "assistant", content: attempt.text || "(empty)" }, { role: "user", content: retry }],
       attempt.conversationId,
@@ -316,8 +341,8 @@ export async function chatTurn(
       if (split.reply) {
         attempt = second;
         ({ reply, json } = split);
-        data = readChatData(json, offers);
-        check = priceCheck(reply, data, offers, typed);
+        data = readChatData(json, offers, list);
+        check = guard();
       }
     }
     // Still nothing to show: the scripted chat takes over.
@@ -340,6 +365,10 @@ export async function chatTurn(
   // A plan always comes with the times (or the form); a booked review is not offered again.
   const offerBooking = (data.offerBooking || data.plan !== null) && canOffer;
 
+  // A new order is saved with the reply: what they buy later is read from there.
+  const order = orderNow(data);
+  const newOrder = order !== null && order !== lastOrder ? order : null;
+
   const soFar = updateSoFar(card, data.soFar);
 
   // 5. Save the turn and the plan. Without a new plan, its id is looked up meanwhile.
@@ -350,6 +379,7 @@ export async function chatTurn(
     entries: [visitor, {
       role: "assistant", text: reply, at: now(),
       ...(data.plan ? { plan: data.plan } : {}),
+      ...(newOrder ? { order: newOrder } : {}),
       ...(soFar ? { soFar } : {}),
       ...(offerBooking ? { offerBooking: true as const } : {}),
     }],
@@ -373,6 +403,6 @@ export async function chatTurn(
     ...(data.askBudget && !hasBudget ? { askBudget: true as const } : {}),
     ...(data.plan ? { plan: data.plan } : {}),
     ...(soFar ? { soFar } : {}),
-    ...(offerBooking ? choices(data.plan) : {}),
+    ...(offerBooking ? choices(data.plan, order) : {}),
   };
 }

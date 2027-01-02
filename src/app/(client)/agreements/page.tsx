@@ -10,6 +10,8 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { getAuth, guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { getCurrentOrg } from "@/lib/client/queries";
+import { loadPriceList } from "@/lib/orders/store";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { listBuyOnlineOffers, listClientAgreements } from "@/lib/agreements/queries";
 import { formatCents } from "@/lib/agreements/merge";
 import { Card } from "@/components/client/parts";
@@ -31,7 +33,8 @@ export default async function AgreementsPage() {
     can("offers.buy", org.id),
     supabase.rpc("can_as_owner", { perm: "contracts.sign", target_org: org.id }).then((r) => r.data === true),
   ]);
-  const offers = mayBuy && isOwner ? await listBuyOnlineOffers() : [];
+  // Not where the price list is on sale: "Order something new" sells it all there.
+  const offers = mayBuy && isOwner && !(await loadPriceList(createAdminClient())) ? await listBuyOnlineOffers() : [];
   const day = (iso: string) => format.dateTime(new Date(iso), { dateStyle: "medium" });
 
   return (

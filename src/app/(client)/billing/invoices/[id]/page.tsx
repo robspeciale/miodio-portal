@@ -11,8 +11,8 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { isBillingConfigured, publishableKey } from "@/lib/billing/config";
-import { clientRights, getInvoice } from "@/lib/billing/queries";
-import { startInvoicePayment } from "@/lib/billing/actions";
+import { clientRights, getInvoice, invoiceBankBox } from "@/lib/billing/queries";
+import { saveInvoiceConsent, startInvoicePayment } from "@/lib/billing/actions";
 import { InvoiceStatus, Money, NotSetUp, PageHeader, Panel } from "@/components/billing/parts";
 import { StripeForm } from "@/components/billing/stripe-form";
 
@@ -96,7 +96,8 @@ export default async function InvoicePage({ params }: PageProps<"/billing/invoic
             <Panel title={tb("pay.title")}>
               {!rights.canPay ? <p className="text-sm text-ink-2">{tb("pay.ownerOnly")}</p> : key && (
                 <StripeForm mode="pay" publishableKey={key} start={startInvoicePayment.bind(null, invoice.id)}
-                  openLabel={tb("pay.button", { amount: usd(invoice.amount_due_cents) })} returnPath={`/billing/invoices/${invoice.id}`} />
+                  openLabel={tb("pay.button", { amount: usd(invoice.amount_due_cents) })} returnPath={`/billing/invoices/${invoice.id}`}
+                  bank={{ box: invoiceBankBox(invoice), save: saveInvoiceConsent.bind(null, invoice.id) }} />
               )}
             </Panel>
           )}

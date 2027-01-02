@@ -152,6 +152,6 @@ describe.skipIf(!ADMIN_URL)("buying a service", () => {
   it("the new chat instructions are in place, with no price written into them", async () => {
     const { rows } = await h.db.query("select body from public.ai_prompts where key = 'intake_chat.fit_rules' order by version desc limit 1");
     expect(rows[0].body).toContain("THE NEXT STEP");
-    expect(rows[0].body).toContain("free plan review");
+    expect(rows[0].body).toContain("free Clarity Call");
   });
 });

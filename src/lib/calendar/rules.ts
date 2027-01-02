@@ -22,7 +22,7 @@ export type CalendarRules = {
   onsiteMinutes: number;     // or at the client's place
   onsiteNoticeHours: number; // the shortest notice for an onsite one (someone has to get there)
 };
-// What can be booked: the free plan review, or a paid Strategy Session. The
+// What can be booked: the free Clarity Call, or a paid Strategy Session. The
 // names are the booking types in the database.
 export type CallKind = "plan_review" | "clarity_remote" | "clarity_onsite";
 export const isSession = (kind: CallKind): boolean => kind !== "plan_review";

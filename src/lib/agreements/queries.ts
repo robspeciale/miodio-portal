@@ -6,6 +6,7 @@
 // team gets the companies they reach, after two-factor. A failed query
 // throws instead of showing an empty list that would look like "none".
 import "server-only";
+import { currentPriceCents } from "@/lib/billing/founding";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth/session";
 
@@ -29,7 +30,9 @@ export type QuoteLine = {
   quantity: number;
   unit_price_cents: number | null;
   position: number;
-  offers: { name: string; key: string } | null;
+  // A package: the price of each part. They add up to unit_price_cents.
+  price_items: { name: string; cents: number }[] | null;
+  offers: { name: string; key: string; list_price_cents?: number | null; founding_price_cents?: number | null } | null;
 };
 
 export type Quote = {
@@ -51,6 +54,12 @@ export type Quote = {
   proposal_number: number;
   purpose: string | null;
   deliverables: string | null;
+  not_included: string | null;
+  // Online orders only: the words next to each box, when MioDio signs, and
+  // when MioDio cancelled and refunded it.
+  confirmations: string[] | null;
+  sign_note: string | null;
+  cancelled_at: string | null;
   timeline: string | null;
   signer_name: string | null;
   signer_email: string | null;
@@ -87,9 +96,9 @@ export type SignatureEvent = {
 
 export const QUOTE_COLUMNS =
   "id, org_id, status, source, title, scope, total_cents, deposit_percent, contract_template_key, valid_until, " +
-  "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, timeline, signer_name, " +
+  "approved_at, sent_at, accepted_at, created_at, proposal_number, purpose, deliverables, not_included, confirmations, sign_note, cancelled_at, timeline, signer_name, " +
   "signer_email, signer_title, client_legal_name, client_address, client_entity, allow_pay_in_full, is_test, countersignature_id, countersigned_at";
-export const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, offers(name, key)";
+export const LINE_COLUMNS = "id, offer_id, pricing, description, quantity, unit_price_cents, position, price_items, offers(name, key, list_price_cents, founding_price_cents)";
 const CONTRACT_COLUMNS = "id, quote_id, title, status, signed_at, signed_pdf_file_id, created_at";
 
 const sortLines = (q: Quote): Quote => ({ ...q, quote_items: [...(q.quote_items ?? [])].sort((a, b) => a.position - b.position) });
@@ -153,7 +162,7 @@ export const listBuyOnlineOffers = cache(async () => {
     .eq("buy_online", true).eq("active", true).not("contract_template_key", "is", null).order("sort_order")) as
     { key: string; name: string; description: string | null; list_price_cents: number; founding_price_cents: number | null;
       deposit_percent: number; contract_template_key: string }[];
-  return rows.map((o) => ({ ...o, price_cents: o.founding_price_cents ?? o.list_price_cents }));
+  return rows.map((o) => ({ ...o, price_cents: currentPriceCents(o)! }));
 });
 
 // ---------------------------------------------------------------------------

@@ -5,6 +5,7 @@
 //   * the offer catalog (offers.manage): price, founding price, active and
 //     Stripe tax code. Saving copies the offer to Stripe; a changed price
 //     makes a NEW Stripe price, because Stripe prices cannot be edited.
+import { currentPriceCents } from "@/lib/billing/founding";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
@@ -71,7 +72,7 @@ export default async function BillingSettingsPage() {
                     {o.key} · {o.stripe_price_id || (o.pricing === "quoted" && o.stripe_product_id) ? t("offers.synced") : t("offers.notSynced")}
                     {o.offer_type === "care_plan" ? ` · ${t("offers.perMonth")}` : ""}
                     {o.pricing === "listed" && o.list_price_cents !== null
-                      ? ` · ${format.number((o.founding_price_cents ?? o.list_price_cents) / 100, { style: "currency", currency: "USD" })}` : ""}
+                      ? ` · ${format.number(currentPriceCents(o)! / 100, { style: "currency", currency: "USD" })}` : ""}
                   </p>
                   <ActionForm action={saveOfferAction} submitLabel={t("offers.save")}>
                     <input type="hidden" name="offer" value={o.id} />

@@ -170,7 +170,9 @@ describe("Strategy Session Checkout", () => {
 });
 
 // A bank (ACH) payment completes the Checkout at once, but the money takes up
-// to 4 business days and can still fail (Rob, 2027-01-01: hold the time meanwhile).
+// to 4 business days and can still fail. Until 2027-01-02 the time was held
+// meanwhile, and such payments may still be on their way. Now they pay first
+// and pick a time later: tests/session-orders.test.ts.
 describe("paying a Strategy Session by bank", () => {
   // A bank payment Stripe has accepted, still on its way.
   const onItsWay = (w: ReturnType<typeof fakeDeps>) => {
@@ -187,25 +189,13 @@ describe("paying a Strategy Session by bank", () => {
   };
   const bodyOf = (w: ReturnType<typeof fakeDeps>) => w.stripe.requests.find((r) => r.path === "/v1/checkout/sessions" && r.method === "POST")!.body;
 
-  it("is offered next to cards when the session is still a week away after the payment page closes", async () => {
-    const w = fakeDeps(); // now: January 1, 12:00; the page closes at 12:31
-    w.db.bookings[0].starts_at = "2027-01-08T12:31:00.000Z";
+  it("is never offered for a held time any more: those are paid by card", async () => {
+    const w = fakeDeps();
+    w.db.bookings[0].starts_at = "2027-03-08T12:31:00.000Z";
     await startClarityCheckout(w.deps, BOOKING_ID, "https://x.test");
     expect(bodyOf(w)["allowed_payment_method_types[0]"]).toBe("card");
-    expect(bodyOf(w)["allowed_payment_method_types[1]"]).toBe("us_bank_account");
-    // Typing in account numbers would add days of checking: bank sign-in only.
-    expect(bodyOf(w)["payment_method_options[us_bank_account][verification_method]"]).toBe("instant");
-    // Link would still add Klarna.
-    expect(bodyOf(w)["wallet_options[link][display]"]).toBe("never");
-    // The page after paying must not promise a confirmed session.
-    expect(bodyOf(w).success_url).toBe("https://x.test/pay/submitted");
-  });
-
-  it("is not offered a minute short of that", async () => {
-    const w = fakeDeps();
-    w.db.bookings[0].starts_at = "2027-01-08T12:30:00.000Z";
-    await startClarityCheckout(w.deps, BOOKING_ID, "https://x.test");
     expect(bodyOf(w)["allowed_payment_method_types[1]"]).toBeUndefined();
+    expect(bodyOf(w)["wallet_options[link][display]"]).toBe("never"); // Link would add Klarna and Bank
     expect(bodyOf(w).success_url).toBe("https://x.test/pay/done");
   });
 

@@ -1,7 +1,6 @@
-// The care plan card fee (Rob, 2026-12-14): a care plan paid by bank (ACH)
-// costs its listed price; paid by card it costs (price + $0.30) / 0.971,
-// the same rule as proposal payments. Each care plan offer has two Stripe
-// prices, and a plan moves between them when the way it is paid changes.
+// A care plan costs the same by bank and by card (the legal expert's answer
+// A10). Each care plan offer still has two Stripe prices, one per way to pay,
+// and a plan moves between them when the way it is paid changes.
 import type Stripe from "stripe";
 import { describe, expect, it, vi } from "vitest";
 
@@ -16,9 +15,8 @@ import {
 import { handleStripeEvent } from "../src/lib/billing/webhook";
 import { OFFER_CARE, OFFER_MCC, ORG_A, fakeDeps } from "./billing-fakes";
 
-// The test care plan costs $299.00 (29,900 cents): by card $308.24.
-const BANK = 29_900;
-const CARD = 30_824;
+// The test care plan costs $299.00 a month.
+const PRICE = 29_900;
 
 // A world with the care plan synced and client A's Stripe customer made.
 async function setup() {
@@ -34,19 +32,18 @@ function savePm(w: Awaited<ReturnType<typeof setup>>, id: string, type: "card" |
   w.stripe.state.paymentMethods.set(id, { type, customer: w.customer });
 }
 
+// How a renewal draft may be paid, as last asked of Stripe.
+const draftTypes = (w: Awaited<ReturnType<typeof setup>>, id: string) => {
+  const body = w.stripe.requests.findLast((r) => r.method === "POST" && r.path === `/v1/invoices/${id}`)?.body ?? {};
+  return Object.entries(body).filter(([k]) => k.startsWith("payment_settings[payment_method_types]")).map(([, v]) => v);
+};
+
 const lastSubUpdate = (w: Awaited<ReturnType<typeof setup>>, sub: string) =>
   w.stripe.requests.findLast((r) => r.method === "POST" && r.path === `/v1/subscriptions/${sub}`);
 
-describe("card price math", () => {
-  it("is (price + $0.30) / 0.971, rounded half up to the cent", () => {
-    expect(cardCents(10_000)).toBe(10_330); // $100.00 -> $103.30
-    expect(cardCents(BANK)).toBe(CARD);
-    expect(cardCents(0)).toBe(31);
-    // Always covers Stripe's 2.9% + $0.30 on the card price.
-    for (const base of [1, 999, 4_900, 29_900, 123_456]) {
-      const card = cardCents(base);
-      expect(card - Math.round(card * 0.029) - 30).toBeGreaterThanOrEqual(base - 1);
-    }
+describe("the way to pay", () => {
+  it("never changes the price", () => {
+    for (const base of [0, 999, PRICE]) expect(cardCents(base)).toBe(base);
   });
 
   it("maps Stripe's types to bank or card", () => {
@@ -62,9 +59,9 @@ describe("care plan prices in Stripe", () => {
     const w = await setup();
     expect(w.offer.stripe_price_id).toBeTruthy();
     expect(w.offer.stripe_card_price_id).toBeTruthy();
-    expect(w.stripe.prices.get(w.offer.stripe_price_id!)!.unit_amount).toBe(BANK);
-    expect(w.stripe.prices.get(w.offer.stripe_card_price_id!)!.unit_amount).toBe(CARD);
-    const card = w.stripe.requests.find((r) => r.path === "/v1/prices" && r.body.unit_amount === String(CARD))!;
+    expect(w.stripe.prices.get(w.offer.stripe_price_id!)!.unit_amount).toBe(PRICE);
+    expect(w.stripe.prices.get(w.offer.stripe_card_price_id!)!.unit_amount).toBe(PRICE);
+    const card = w.stripe.requests.findLast((r) => r.path === "/v1/prices" && r.body["metadata[pay_method]"] === "card")!;
     expect(card.body["recurring[interval]"]).toBe("month");
     expect(card.body["metadata[pay_method]"]).toBe("card");
     const mcc = await syncOffer(w.deps, OFFER_MCC);
@@ -192,7 +189,7 @@ describe("webhook", () => {
     expect(lastSubUpdate(w, sub)!.body["items[0][price]"]).toBe(w.offer.stripe_card_price_id);
   });
 
-  it("a renewal draft priced for bank gets the card fee line when a card now pays", async () => {
+  it("a renewal draft is paid by card when a card now pays, for the same price", async () => {
     const w = await setup();
     const sub = await startCarePlan(w.deps, { orgId: ORG_A, offerId: OFFER_CARE });
     savePm(w, "pm_card1", "card");
@@ -200,18 +197,19 @@ describe("webhook", () => {
     const draft = w.stripe.invoice("in_renew", {
       customer: w.customer, billing_reason: "subscription_cycle",
       parent: { subscription_details: { subscription: sub } },
-      lines: { object: "list", has_more: false, data: [{ id: "il_1", amount: BANK, pricing: { price_details: { price: w.offer.stripe_price_id } } }] },
+      lines: { object: "list", has_more: false, data: [{ id: "il_1", amount: PRICE, pricing: { price_details: { price: w.offer.stripe_price_id } } }] },
     });
     w.stripe.invoices.set("in_renew", draft);
-    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBe("fee");
-    const fee = w.stripe.requests.findLast((r) => r.path === "/v1/invoiceitems")!;
-    expect(fee.body.amount).toBe(String(CARD - BANK));
-    expect(fee.body.invoice).toBe("in_renew");
+    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBeUndefined();
+    expect(draftTypes(w, "in_renew")).toEqual(["card"]);
+    expect(w.stripe.requests.some((r) => r.path === "/v1/invoiceitems")).toBe(false);
     // Not a renewal draft: left alone.
-    expect(await adjustDraftRenewal(w.deps, { ...draft, status: "open" } as unknown as Stripe.Invoice)).toBe("none");
+    const before = w.stripe.requests.length;
+    await adjustDraftRenewal(w.deps, { ...draft, status: "open" } as unknown as Stripe.Invoice);
+    expect(w.stripe.requests).toHaveLength(before);
   });
 
-  it("a renewal draft priced for card lets the bank account pay it when a bank account now pays", async () => {
+  it("and by bank when a bank account now pays", async () => {
     const w = await setup();
     const sub = await startCarePlan(w.deps, { orgId: ORG_A, offerId: OFFER_CARE, payMethod: "card" });
     savePm(w, "pm_bank1", "us_bank_account");
@@ -219,10 +217,11 @@ describe("webhook", () => {
     const draft = w.stripe.invoice("in_renew2", {
       customer: w.customer, billing_reason: "subscription_cycle",
       parent: { subscription_details: { subscription: sub } },
-      lines: { object: "list", has_more: false, data: [{ id: "il_2", amount: CARD, pricing: { price_details: { price: w.offer.stripe_card_price_id } } }] },
+      lines: { object: "list", has_more: false, data: [{ id: "il_2", amount: PRICE, pricing: { price_details: { price: w.offer.stripe_card_price_id } } }] },
     });
     w.stripe.invoices.set("in_renew2", draft);
-    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBe("allowBank");
+    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBeUndefined();
+    expect(draftTypes(w, "in_renew2")).toEqual(["us_bank_account"]);
   });
 
   it("a switch made after the renewal draft exists fixes that draft too, both ways", async () => {
@@ -230,25 +229,17 @@ describe("webhook", () => {
     const sub = await startCarePlan(w.deps, { orgId: ORG_A, offerId: OFFER_CARE });
     w.stripe.subscriptions.get(sub)!.status = "active";
     const draft = w.stripe.invoice("in_renew3", {
-      customer: w.customer, billing_reason: "subscription_cycle", total: BANK,
+      customer: w.customer, billing_reason: "subscription_cycle", total: PRICE,
       parent: { subscription_details: { subscription: sub } },
-      lines: { object: "list", has_more: false, data: [{ id: "il_3", amount: BANK, quantity: 1, metadata: {}, pricing: { price_details: { price: w.offer.stripe_price_id } } }] },
+      lines: { object: "list", has_more: false, data: [{ id: "il_3", amount: PRICE, quantity: 1, metadata: {}, pricing: { price_details: { price: w.offer.stripe_price_id } } }] },
     });
     w.stripe.invoices.set("in_renew3", draft);
-    // invoice.created already ran: nothing to do while bank pays.
-    expect(await adjustDraftRenewal(w.deps, draft as unknown as Stripe.Invoice)).toBe("none");
-    // Now the client picks a card: the draft gets the card fee line.
     savePm(w, "pm_card1", "card");
     await choosePlanMethod(w.deps, ORG_A, "pm_card1");
-    const lines = () => (w.stripe.invoices.get("in_renew3")!.lines as { data: { metadata: Record<string, string>; amount: number }[] }).data;
-    expect(lines().filter((l) => l.metadata.card_fee === "true").map((l) => l.amount)).toEqual([CARD - BANK]);
-    // Running it again adds no second fee line.
-    await adjustDraftRenewal(w.deps, w.stripe.invoices.get("in_renew3") as unknown as Stripe.Invoice);
-    expect(lines().filter((l) => l.metadata.card_fee === "true")).toHaveLength(1);
-    // And back to the bank account: the fee line comes off.
+    expect(draftTypes(w, "in_renew3")).toEqual(["card"]);
     savePm(w, "pm_bank1", "us_bank_account");
     await choosePlanMethod(w.deps, ORG_A, "pm_bank1");
-    expect(lines().filter((l) => l.metadata.card_fee === "true")).toHaveLength(0);
+    expect(draftTypes(w, "in_renew3")).toEqual(["us_bank_account"]);
   });
 
   it("a plan still on an older price keeps its own amount when the way to pay changes", async () => {
@@ -261,20 +252,20 @@ describe("webhook", () => {
     savePm(w, "pm_card1", "card");
     await choosePlanMethod(w.deps, ORG_A, "pm_card1");
     let req = lastSubUpdate(w, sub)!;
-    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(CARD));
+    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(PRICE));
     expect(req.body["payment_settings[payment_method_types][0]"]).toBe("card");
     // The mirror still knows the plan's offer, and what it really costs.
     const row = () => w.db.subscriptions.find((r) => r.stripe_subscription_id === sub)!;
     expect(row().offer_id).toBe(OFFER_CARE);
     expect(row().pay_method).toBe("card");
-    expect(row().amount_cents).toBe(CARD);
+    expect(row().amount_cents).toBe(PRICE);
     // Back to bank: $299 again, bank only.
     savePm(w, "pm_bank1", "us_bank_account");
     await choosePlanMethod(w.deps, ORG_A, "pm_bank1");
     req = lastSubUpdate(w, sub)!;
-    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(BANK));
+    expect(req.body["items[0][price_data][unit_amount]"]).toBe(String(PRICE));
     expect(req.body["payment_settings[payment_method_types][0]"]).toBe("us_bank_account");
     expect(row().pay_method).toBe("ach");
-    expect(row().amount_cents).toBe(BANK);
+    expect(row().amount_cents).toBe(PRICE);
   });
 });

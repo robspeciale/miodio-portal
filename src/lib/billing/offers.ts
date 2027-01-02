@@ -14,7 +14,7 @@
 //   * Quoted offers (AI Fibers, custom software) get a product but no
 //     price: each invoice line carries its own amount.
 //   * A care plan gets a SECOND monthly price for paying by card:
-//     (price + $0.30) / 0.971 (card-fee.ts). Its id is kept in
+//     the same amount (card-fee.ts). Its id is kept in
 //     stripe_card_price_id; stripe_price_id stays the bank price.
 import "server-only";
 import type Stripe from "stripe";
@@ -22,11 +22,9 @@ import type { BillingDeps } from "./deps";
 import { BillingError } from "./deps";
 import type { OfferRow } from "./store";
 import { cardCents, type PlanPayMethod } from "./card-fee";
+import { currentPriceCents } from "./founding";
 
-// The price a buyer pays today: the founding price while it is set.
-export function currentPriceCents(offer: Pick<OfferRow, "founding_price_cents" | "list_price_cents">): number | null {
-  return offer.founding_price_cents ?? offer.list_price_cents;
-}
+export { currentPriceCents };
 
 // The Stripe price this offer needs, or null when it needs none.
 // method "card" asks for a care plan's card price (null for anything else).

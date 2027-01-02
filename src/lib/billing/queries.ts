@@ -11,6 +11,9 @@
 // when the real answer is unknown would be misleading about money.
 import "server-only";
 import { cache } from "react";
+import { bankMonthlyBox, bankOnceBox } from "@/lib/legal/words";
+import { formatCents } from "./money";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuth } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { creditRemaining } from "./money";
@@ -70,7 +73,7 @@ export type SubscriptionItem = {
   org_id: string;
   offer_id: string | null;
   stripe_subscription_id: string;
-  // The plan's Stripe price: its offer's bank or card price (card fee).
+  // The plan's Stripe price: its offer's bank or card price.
   stripe_price_id: string | null;
   pay_method: "ach" | "card" | null;
   amount_cents: number | null;
@@ -148,6 +151,17 @@ export const listSubscriptions = cache(async (orgId: string): Promise<Subscripti
     .eq("org_id", orgId).order("created_at", { ascending: false })) as SubscriptionItem[];
 });
 
+// The box beside a bank payment, for one invoice and for a care plan.
+export const invoiceBankBox = (i: { number: string | null; id: string; amount_due_cents: number }) =>
+  bankOnceBox(formatCents(i.amount_due_cents), i.number ?? i.id.slice(0, 8).toUpperCase());
+export const isRunning = (p: Pick<SubscriptionItem, "status">) => p.status !== "canceled" && p.status !== "incomplete_expired";
+export const planBankBox = (p: Pick<SubscriptionItem, "amount_cents">) => (p.amount_cents ? bankMonthlyBox(formatCents(p.amount_cents)) : null);
+
+// The day a plan ends when it is cancelled now: the end of the free month or
+// of the month they paid for; today when it was never paid.
+export const planEndsOn = (p: Pick<SubscriptionItem, "status" | "trial_end" | "current_period_end">): string =>
+  (p.status === "incomplete" ? null : p.status === "trialing" ? p.trial_end : p.current_period_end) ?? new Date().toISOString();
+
 export const listMethods = cache(async (orgId: string): Promise<MethodItem[]> => {
   const { supabase } = await getAuth();
   return must(await supabase.from("payment_methods").select("id, stripe_payment_method_id, type, brand, last4, exp_month, exp_year")
@@ -206,3 +220,11 @@ export const salesTaxEnabled = cache(async (): Promise<boolean> => {
   const row = must(await supabase.from("settings").select("value").eq("key", "sales_tax_enabled").maybeSingle()) as { value: unknown } | null;
   return row?.value === true;
 });
+
+// The key of the care plan the team set up for this company, waiting for the
+// Owner's OK. The table is for the server only, so ask only after checking
+// that this person belongs to the company and may see its billing.
+export async function offeredPlan(orgId: string): Promise<string | null> {
+  const row = must(await createAdminClient().from("care_plan_agreements").select("offers(key)").eq("org_id", orgId).eq("status", "offered").maybeSingle());
+  return (row as { offers: { key: string | null } | null } | null)?.offers?.key ?? null;
+}

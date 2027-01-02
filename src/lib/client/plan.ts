@@ -15,7 +15,7 @@ export async function getMyPlan(orgId: string): Promise<PlanCardItem[]> {
   return (data as { items: PlanCardItem[] } | null)?.items ?? [];
 }
 
-// Their next free plan review, from now until it is over.
+// Their next free Clarity Call, from now until it is over.
 export async function getMyCall(orgId: string): Promise<MyCall | null> {
   const { supabase } = await getAuth();
   const { data, error } = await supabase.from("bookings").select("starts_at, meet_url, cal_booking_uid, cal_event_type_id")

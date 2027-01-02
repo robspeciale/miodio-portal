@@ -20,6 +20,7 @@
 //     buttons to rebuild an unsigned agreement or finish the signing steps.
 // Buttons are only hidden for people who cannot use them; the database
 // checks every action again.
+import { currentPriceCents } from "@/lib/billing/founding";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
@@ -30,6 +31,8 @@ import { addLine, finishSigning, issueQuote, moveQuote, rebuildContract, removeL
 import { proposalLabel } from "@/lib/agreements/proposal-link";
 import { ndaMissing } from "@/lib/agreements/proposal-docs";
 import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
+import type { OrderLife } from "@/lib/orders/life";
+import { OrderSteps } from "@/components/agreements/order-steps";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CopyLink } from "@/components/agreements/copy-link";
 import { ProposalSend, type ProposalBalance } from "@/components/agreements/proposal-send";
@@ -77,6 +80,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   // the same link, so the team may need to send it again.
   const linkShown = (quote.status === "sent" || quote.status === "accepted") && mayApprove;
   const link = linkShown ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
+  // The work on it (start, ready notice, hand over), once it is signed.
+  const life = linkShown && quote.status === "accepted" && !!quote.sent_at
+    ? (await supabase.rpc("order_team_state", { p_quote: quote.id })).data as OrderLife | null : null;
+  const mayRefund = life ? await can("refunds.issue", quote.org_id) : false;
   // After signing: what is left to pay, for the payment request form.
   const balance = linkShown && quote.status === "accepted"
     ? ((await supabase.rpc("proposal_balance", { p_quote: quote.id })).data as ProposalBalance[] | null)?.[0] ?? null
@@ -85,8 +92,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   const signerReady = Boolean(quote.signer_name && quote.signer_email && quote.client_legal_name)
     && ndaMissing({ signerTitle: quote.signer_title, clientEntity: quote.client_entity, clientAddress: quote.client_address, purpose: quote.purpose }).length === 0;
   // MioDio's adopted countersignature (a real proposal needs one to be issued).
-  const { data: counter } = await createAdminClient().from("countersignatures").select("adopted_at")
-    .order("adopted_at", { ascending: false }).limit(1).maybeSingle();
+  const { data: counter } = await createAdminClient().rpc("countersignature_in_use");
 
   // A status step button (one small form each).
   const step = (move: "approve" | "reopen" | "void", label: string, look = buttonSecondary) => (
@@ -136,9 +142,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
     purpose: quote.purpose ?? null,
     scope: quote.scope ?? null,
     deliverables: quote.deliverables ?? null,
+    notIncluded: quote.not_included ?? null,
     timeline: quote.timeline ?? null,
     lines: lines.map((l) => ({
-      id: l.id, name: l.offers?.name ?? "", quantity: l.quantity, unitCents: l.unit_price_cents,
+      id: l.id, name: l.offers?.name ?? "", quantity: l.quantity, unitCents: l.unit_price_cents, items: l.price_items,
       description: l.description && l.description !== l.offers?.name ? l.description : null,
     })),
     totalCents: Number(quote.total_cents),
@@ -348,7 +355,7 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 <select name="offer" required className={input}>
                   {catalog.map((o) => (
                     <option key={o.id} value={o.id}>
-                      {o.name} · {o.pricing === "quoted" ? t("pricing.quoted") : formatCents(o.founding_price_cents ?? o.list_price_cents ?? 0)}
+                      {o.name} · {o.pricing === "quoted" ? t("pricing.quoted") : formatCents(currentPriceCents(o) ?? 0)}
                     </option>
                   ))}
                 </select>
@@ -380,7 +387,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 disabled={!editable} readOnly={botsFill} className={`${input} resize-y ${botsFill ? "opacity-70" : ""}`} />
               {botsFill && <span className="text-xs text-ink-3">{tl("bots.deliverablesFromBots")}</span>}
             </Field>
-            <Field label={t("timeline")}>
+            <Field label={t("notIncluded")}>
+              <textarea form={F} name="not_included" rows={5} maxLength={20000} defaultValue={quote.not_included ?? ""} disabled={!editable} className={`${input} resize-y`} />
+            </Field>
+            <Field label={t("timeline")} className="sm:col-span-2">
               <textarea form={F} name="timeline" rows={5} maxLength={20000} defaultValue={quote.timeline ?? ""} disabled={!editable} className={`${input} resize-y`} />
             </Field>
           </div>
@@ -440,6 +450,8 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
                 proposal's deposit is paid on its link, so once its PDF exists nothing is
                 left for the button to do: it is hidden then (src/lib/agreements/after-sign.ts). */}
             {mayApprove && liveDetail.contract.status === "signed"
+              // An online order waiting for MioDio's signature is signed on the Orders page.
+              && !(quote.confirmations?.length && !quote.countersigned_at)
               && !(liveDetail.contract.template_key === "miodio_proposal" && liveDetail.contract.signed_pdf_file_id) && (
               <form action={finishSigning}>
                 <input type="hidden" name="quote" value={quote.id} />
@@ -463,6 +475,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
             <button type="submit" className={buttonPrimary}>{t("buildAgreement")}</button>
           </form>
         </Panel>
+      )}
+
+      {life && liveDetail?.contract.status === "signed" && (
+        <OrderSteps quoteId={quote.id} life={life} bothSigned={quote.source !== "buy_online" || !!quote.countersigned_at} mayRefund={mayRefund} />
       )}
 
       {/* History: when each step happened. */}

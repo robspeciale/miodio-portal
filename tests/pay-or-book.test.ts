@@ -8,8 +8,8 @@ vi.mock("server-only", () => ({}));
 import { chatTurn, type SessionRow, type TranscriptEntry } from "@/lib/intake/chat";
 import { checkoutFor, type Shop } from "@/lib/intake/checkout";
 import { buyService, BUY_WORDS, type BuyDeps, type Purchase } from "@/lib/intake/buy";
-import { holdSession, type CurrentSession, type SessionDeps } from "@/lib/intake/session";
-import type { BookedReview, SessionTimes } from "@/lib/intake/calendar";
+import { startSession, type SessionDeps } from "@/lib/intake/session";
+import type { SessionTimes } from "@/lib/intake/calendar";
 import { catalogText, listedCents, type OfferInfo } from "@/lib/intake/format";
 import { CHAT_CLOSING_PAY, LAST_AI_MESSAGE } from "@/lib/intake/pace";
 import { parseBuy, parseSession } from "@/lib/intake/validate";
@@ -26,7 +26,7 @@ const OFFERS = [
 const TIMES: SessionTimes = { remote: [T1, T2], onsite: [T2] };
 const SHOP: Shop = {
   canBuy: true, buyable: [{ key: "mcc_starter", depositPercent: 50 }, { key: "mcc_full", depositPercent: 50 }],
-  minutes: { remote: 90, onsite: 180 }, times: TIMES,
+  minutes: { remote: 90, onsite: 180 }, times: TIMES, list: null,
 };
 const row = (extra: Partial<SessionRow> = {}): SessionRow => ({
   id: SESSION, user_id: "user-1", org_id: null, chat_mode: "ai", ai_conversation_id: null, transcript: [], has_budget: false,
@@ -37,6 +37,7 @@ beforeEach(() => { vi.spyOn(console, "error").mockImplementation(() => {}); });
 describe("what the page may offer", () => {
   it("a Command Center plan: both sizes with their deposit, the planned one marked, and the session at Rob's prices", () => {
     expect(checkoutFor(SHOP, OFFERS, ["mcc_starter"])).toEqual({
+      order: null,
       buy: [
         { offer: "mcc_starter", name: "MioDio Command Center Starter", listedPriceCents: 250000, depositCents: 125000, recommended: true },
         { offer: "mcc_full", name: "MioDio Command Center Full", listedPriceCents: 500000, depositCents: 250000, recommended: false },
@@ -111,89 +112,41 @@ describe("a chat turn", () => {
   });
 });
 
-describe("holding a Strategy Session", () => {
+describe("starting a Strategy Session", () => {
   const input = {
-    intakeSessionId: SESSION, start: T1, place: "remote" as const, address: null, name: "Ana Diaz", email: "ana@example.test",
-    timeZone: "America/New_York", userId: "user-1",
+    intakeSessionId: SESSION, start: null, place: null, address: null, name: null, email: null, timeZone: null,
+    referralCode: null, trafficSource: null, userId: "user-1",
   };
-  const booking: BookedReview = { uid: "a".repeat(32), eventTypeId: "portal", starts: T1, ends: "2027-01-05T16:30:00.000Z", hostEmail: "h@example.test", hostName: "Host" };
-  function setup({ session = row(), current = null as CurrentSession | null, times = TIMES as SessionTimes | null } = {}) {
+  const setup = ({ session = row(), sale = true } = {}) => {
     const lines: TranscriptEntry[] = [];
     const deps = {
-      store: {
-        loadSession: vi.fn(async (): Promise<SessionRow | null> => session),
-        saveTurn: vi.fn(async (_s: string, _u: string, c: { entries: TranscriptEntry[] }) => { lines.push(...c.entries); }),
-        current: vi.fn(async () => current), hold: vi.fn(async () => "booking-1"),
-      },
-      calendar: {
-        sessionTimes: vi.fn(async () => times),
-        book: vi.fn(async (_r: unknown, save: (b: BookedReview) => Promise<unknown>) => ({ ok: true as const, booking, saved: await save(booking) })) as never as SessionDeps["calendar"]["book"],
-      },
-      payUrl: vi.fn(async (id: string) => `https://checkout.stripe.test/${id}`), letGo: vi.fn(async () => true), scheduleBrief: vi.fn(),
+      loadSession: vi.fn(async (): Promise<SessionRow | null> => session),
+      saveTurn: vi.fn(async (_s: string, _u: string, c: { entries: TranscriptEntry[] }) => { lines.push(...c.entries); }),
+      start: vi.fn<SessionDeps["start"]>(async () => "https://app.example.test/strategy-session/abc"), forSale: vi.fn(async () => sale),
     } satisfies SessionDeps;
     return { deps, lines };
-  }
-  const held: CurrentSession = { bookingId: "old", place: "remote", starts: T1, email: input.email, name: input.name, address: null, paid: false };
+  };
 
-  it("holds the time, opens Stripe's page and never says it is booked", async () => {
+  it("gives the page to pay and pick a time, and never says it is booked", async () => {
     const { deps, lines } = setup();
-    const out = await holdSession(input, deps);
-    expect(out).toMatchObject({ status: "pay", startsAt: T1, payUrl: "https://checkout.stripe.test/booking-1" });
-    expect(vi.mocked(deps.calendar.book).mock.calls[0][2]).toBe("clarity_remote");
-    expect(lines[1].text).toContain("Tuesday, January 5 at 10:00 AM EST");
+    expect(await startSession(input, deps)).toMatchObject({ status: "pay", payUrl: "https://app.example.test/strategy-session/abc" });
+    expect(deps.start).toHaveBeenCalledWith(SESSION, "user-1", {});
     expect(lines[1].text).not.toMatch(/booked|all set/i);
   });
 
-  it("the same time again is the same payment, not a second hold", async () => {
-    const { deps } = setup({ current: held });
-    expect(await holdSession(input, deps)).toMatchObject({ status: "pay", payUrl: "https://checkout.stripe.test/old" });
-    expect(deps.store.hold).not.toHaveBeenCalled();
-    expect(deps.letGo).not.toHaveBeenCalled();
+  it("an older copy of the site asked more already: the page starts filled in", async () => {
+    const { deps } = setup();
+    const out = await startSession({ ...input, start: T1, place: "remote", name: "Ana Diaz", email: "Ana@example.test", timeZone: "America/New_York" }, deps);
+    expect(out).toMatchObject({ status: "pay", startsAt: T1 });
+    expect(deps.start.mock.calls[0][2]).toEqual({ place: "remote", address: null, name: "Ana Diaz", email: "ana@example.test", time_zone: "America/New_York", wanted_start: T1 });
   });
 
-  it("another time lets the old one go first; one that was just paid stays", async () => {
-    const { deps } = setup({ current: held });
-    expect(await holdSession({ ...input, start: T2 }, deps)).toMatchObject({ status: "pay" });
-    expect(deps.letGo).toHaveBeenCalledWith("old");
-    const paid = setup({ current: held });
-    paid.deps.letGo.mockResolvedValue(false);
-    expect(await holdSession({ ...input, start: T2 }, paid.deps)).toMatchObject({ status: "booked", startsAt: T1 });
-    expect(paid.deps.store.hold).not.toHaveBeenCalled();
-  });
-
-  it("a bank payment on its way is not called booked, and is not asked for again", async () => {
-    const { deps } = setup({ current: held });
-    deps.payUrl.mockRejectedValue(new Error("notPayable"));
-    deps.letGo.mockResolvedValue(false);
-    const out = await holdSession(input, deps);
-    expect(out).toMatchObject({ status: "booked", startsAt: T1 });
-    expect((out as { reply: string }).reply).toContain("up to 4 business days");
-    expect((out as { reply: string }).reply).not.toMatch(/paid and booked/);
-    expect(deps.store.hold).not.toHaveBeenCalled();
-  });
-
-  it("a paid session is never sold twice", async () => {
-    const { deps } = setup({ current: { ...held, paid: true } });
-    expect(await holdSession(input, deps)).toMatchObject({ status: "booked", startsAt: T1 });
-    expect(deps.payUrl).not.toHaveBeenCalled();
-  });
-
-  it("a time that is gone, no calendar, someone else's chat: nothing is held", async () => {
-    const gone = setup({ times: { remote: [T2], onsite: [] } });
-    expect(await holdSession(input, gone.deps)).toMatchObject({ status: "taken", times: { remote: [T2] } });
-    const down = setup({ times: null });
-    expect(await holdSession(input, down.deps)).toMatchObject({ status: "unavailable" });
+  it("not for sale, or someone else's chat: nothing is started", async () => {
+    const off = setup({ sale: false });
+    expect(await startSession(input, off.deps)).toMatchObject({ status: "unavailable" });
     const other = setup({ session: row({ user_id: "someone-else" }) });
-    expect(await holdSession(input, other.deps)).toEqual({ notFound: true });
-    for (const s of [gone, down, other]) expect(s.deps.calendar.book).not.toHaveBeenCalled();
-  });
-
-  it("no payment page: the time is let go again", async () => {
-    const { deps, lines } = setup();
-    deps.payUrl.mockRejectedValue(new Error("stripe down"));
-    expect(await holdSession(input, deps)).toMatchObject({ status: "unsure" });
-    expect(deps.letGo).toHaveBeenCalledWith("booking-1");
-    expect(lines[1].text).toContain("nothing was charged");
+    expect(await startSession(input, other.deps)).toEqual({ notFound: true });
+    for (const s of [off, other]) expect(s.deps.start).not.toHaveBeenCalled();
   });
 });
 
@@ -240,10 +193,12 @@ describe("buying a service", () => {
 
 describe("what the site may send", () => {
   const session = { intakeSessionId: SESSION, start: T1, place: "remote", name: "Ana", email: "ana@example.test", timeZone: "America/Chicago", agreed: true, turnstileToken: "t".repeat(20) };
-  it("a session needs the ticked terms, and an address only when onsite", () => {
-    expect(parseSession(session)).toMatchObject({ place: "remote", address: null });
+  it("a session needs only the chat; what an older site sends as well is checked", () => {
+    expect(parseSession({ intakeSessionId: SESSION, turnstileToken: "t".repeat(20) })).toMatchObject({ intakeSessionId: SESSION, place: null, start: null });
+    expect(parseSession({ turnstileToken: "t".repeat(20), place: "onsite" })).toMatchObject({ intakeSessionId: null, place: "onsite" });
+    expect(parseSession(session)).toMatchObject({ place: "remote", address: null, start: T1 });
     expect(parseSession({ ...session, place: "onsite", address: "1 Main St,\nTampa" })).toMatchObject({ address: "1 Main St, Tampa" });
-    for (const bad of [{ agreed: false }, { agreed: undefined }, { place: "home" }, { place: "onsite" }, { address: "1 Main St" }, { extra: 1 }]) {
+    for (const bad of [{ place: "home" }, { address: "1 Main St" }, { email: "x" }, { start: "soon" }, { turnstileToken: undefined }, { extra: 1 }]) {
       expect(parseSession({ ...session, ...bad })).toBeNull();
     }
   });

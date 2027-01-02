@@ -201,7 +201,7 @@ export function realAfterSignDeps(): AfterSignDeps {
     async load(contractId) {
       const { data: c } = await admin
         .from("contracts")
-        .select("id, org_id, quote_id, template_key, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(deposit_percent, client_legal_name, countersignature_id, countersigned_at, proposal_number, title, signer_name, signer_title, signer_email, client_entity, total_cents, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
+        .select("id, org_id, quote_id, template_key, title, body, sha256, status, signed_pdf_file_id, organizations(name), quotes(source, deposit_percent, client_legal_name, countersignature_id, countersigned_at, proposal_number, title, signer_name, signer_title, signer_email, client_entity, total_cents, quote_items(offer_id, description, quantity, unit_price_cents, position, offers(name)))")
         .eq("id", contractId)
         .maybeSingle();
       if (!c || c.status !== "signed") return null;
@@ -214,12 +214,15 @@ export function realAfterSignDeps(): AfterSignDeps {
       if (!sig) return null;
       const s = sig as SignatureRow;
       const quote = c.quotes as unknown as {
-        deposit_percent: number; client_legal_name: string | null; countersignature_id: string | null;
+        source: string; deposit_percent: number; client_legal_name: string | null; countersignature_id: string | null;
         countersigned_at: string | null; quote_items: ItemRow[];
         proposal_number: number | null; title: string; signer_name: string | null; signer_title: string | null;
         signer_email: string | null; client_entity: string | null; total_cents: number;
       };
       const kind = c.template_key === "miodio_proposal" ? "proposal" : "portal";
+      // An online order is finished once MioDio signed it too, after the
+      // payment (src/lib/orders/signing.ts), so its copy carries both signatures.
+      if (quote.source === "buy_online" && kind === "proposal" && !quote.countersignature_id) return null;
       // A proposal's countersignature: the adopted picture, or none for a
       // test proposal issued before one was adopted (printed as SAMPLE).
       let countersign: SignedBundle["countersign"];
@@ -331,6 +334,7 @@ type Documents = {
   terms?: { version?: string; sha256?: string };
 };
 export function proposalFacts(q: ProposalQuote, s: { typed_name: string; signer_email: string | null; checks?: unknown }): NonNullable<PdfInput["proposal"]> {
+  const ticked = (s.checks as { confirmations?: { text: string; at: string }[] } | null)?.confirmations;
   const docs = ((s.checks as { documents?: Documents } | null)?.documents ?? {}) as Documents;
   const number = proposalLabel(q.proposal_number);
   const documents: { title: string; version: string; sha256: string }[] = [];
@@ -344,6 +348,8 @@ export function proposalFacts(q: ProposalQuote, s: { typed_name: string; signer_
     client: { name: q.client_legal_name ?? "Client", entity: q.client_entity },
     totalCents: Number(q.total_cents),
     termsVersion: docs.terms?.version ?? TERMS_VERSION,
+    ...(Array.isArray(ticked) && ticked.length ? { confirmations: ticked } : {}),
+    boxesCoverAll: (s.checks as { boxesCoverAll?: boolean } | null)?.boxesCoverAll === true,
     documents,
   };
 }

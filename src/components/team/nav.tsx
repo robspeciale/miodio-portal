@@ -14,7 +14,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
-  AiIcon, AuditIcon, BellIcon, CalendarIcon, ChatIcon, ClientsIcon, DashboardIcon, GlobeIcon, LeadsIcon, PeopleIcon,
+  AiIcon, AuditIcon, BellIcon, CalendarIcon, ChatIcon, ClientsIcon, DashboardIcon, GlobeIcon, LeadsIcon, OrdersIcon, PeopleIcon,
   PersonIcon, QuotesIcon, SettingsIcon, TemplatesIcon, ViewAsIcon,
 } from "./icons";
 import { BillingIcon } from "@/components/billing/icons";
@@ -43,6 +43,8 @@ export const ITEMS = [
 
   { href: "/team/clients", key: "clients", group: "clients", Icon: ClientsIcon },
   { href: "/team/messages", key: "messages", group: "clients", Icon: ChatIcon },
+  // Orders placed without a call: someone checks each before it is built.
+  { href: "/team/orders", key: "orders", group: "clients", Icon: OrdersIcon },
   // New-work requests from clients.
   { href: "/team/new-work", key: "newWork", group: "clients", Icon: NewWorkIcon },
   { href: "/team/billing", key: "billing", group: "clients", Icon: BillingIcon },
@@ -84,6 +86,7 @@ export function useNavEntries(show: NavShow) {
   const billing = useTranslations("billing");
   const agreements = useTranslations("agreements.nav");
   const newWork = useTranslations("newWork");
+  const orders = useTranslations("orders");
   const toolkit = useTranslations("toolkit.nav");
   const referrals = useTranslations("referrals");
   const ops = useTranslations("ops");
@@ -101,6 +104,7 @@ export function useNavEntries(show: NavShow) {
       case "billing": return billing("nav");
       case "quotes": case "templates": return agreements(key);
       case "newWork": return newWork("nav");
+      case "orders": return orders("nav");
       case "content": return toolkit("content");
       case "language": return translation("language");
       default: return t(key);

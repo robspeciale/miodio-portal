@@ -1,5 +1,5 @@
 // The end of the chat (Rob, 2026-12-23): "Your plan", the real open times,
-// and booking the free plan review. Everything outside the portal (the AI,
+// and booking the free Clarity Call. Everything outside the portal (the AI,
 // the calendar, the database) is a stand-in here; the database part is tested
 // in tests/db/plan-review.test.ts and the calendar in tests/booking-calendar.test.ts.
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -140,7 +140,7 @@ describe("the chat's door to the calendar", () => {
   });
 });
 
-describe("booking the plan review", () => {
+describe("booking the Clarity Call", () => {
   const input = { intakeSessionId: SESSION, start: T1, name: "Ana Diaz", email: "ana@example.test", timeZone: "America/New_York", userId: "user-1" };
   const booking = { uid: "a".repeat(32), eventTypeId: "portal" as const, starts: T1, ends: "2027-01-05T15:20:00.000Z", hostEmail: "h@example.test", hostName: "Host" };
   type No = Extract<BookResult, { ok: false }>;
@@ -167,7 +167,7 @@ describe("booking the plan review", () => {
     const out = await bookPlanReview({ ...input, timeZone: "America/Chicago" }, deps);
     expect(out).toMatchObject({ status: "booked", startsAt: T1 });
     expect(lines[0]).toMatchObject({ role: "user", text: "Tuesday, January 5 at 9:00 AM CST works for me." });
-    expect(lines[1].text).toMatch(/^You're all set, Ana! Your free plan review is booked for Tuesday, January 5 at 9:00 AM CST\. The invitation is on its way to ana@example\.test\./);
+    expect(lines[1].text).toMatch(/^You're all set, Ana! Your free Clarity Call is booked for Tuesday, January 5 at 9:00 AM CST\. The invitation is on its way to ana@example\.test\./);
     expect(deps.store.saveReview).toHaveBeenCalledOnce();
     expect(deps.scheduleBrief).toHaveBeenCalledWith(SESSION);
   });
