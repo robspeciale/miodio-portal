@@ -13,9 +13,10 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { guardPage } from "@/lib/auth/session";
 import { can } from "@/lib/auth/permissions";
 import { readRetentionNotices } from "@/lib/retention/notices";
-import { chatCleanup, isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listReferrers, listRuns } from "@/lib/retention/queries";
+import { chatCleanup, isPaused, listCompanies, listExports, listHolds, listNotices, listPeriods, listReferrers, listRuns, listTaxFilings,
+  recordsOverview } from "@/lib/retention/queries";
 import { liftHoldAction, requestEarlyAction, runNowAction, setChatCleanupAction, setHoldAction, setPausedAction, setPeriodAction,
-  setReferrerHoldAction } from "@/lib/retention/actions";
+  setReferrerHoldAction, setTaxFilingAction } from "@/lib/retention/actions";
 import { ExportPanel } from "@/components/retention/export-panel";
 import { Empty, Field, PageHeader, Panel, Pill, buttonDanger, buttonPrimary, buttonSecondary, input } from "@/components/team/parts";
 import { SettingsHead } from "@/components/team/settings-head";
@@ -50,8 +51,9 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
   const format = await getFormatter();
   const day = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", year: "numeric" });
   const dateTime = (iso: string) => format.dateTime(new Date(iso), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-  const [periods, { pending, recent }, holds, runs, paused, companies, exports, referrers, chats] = await Promise.all([
+  const [periods, { pending, recent }, holds, runs, paused, companies, exports, referrers, chats, filings, records] = await Promise.all([
     listPeriods(), listNotices(), listHolds(), listRuns(), isPaused(), listCompanies(), listExports(), listReferrers(), chatCleanup(),
+    listTaxFilings(), recordsOverview(),
   ]);
   const held = new Set(holds.flatMap((h) => [h.org_id, h.referrer_id]));
   const referrersNotHeld = referrers.filter((r) => !held.has(r.id));
@@ -94,7 +96,7 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
                   {pending.map((n) => (
                     <tr key={n.id} data-testid="retention-upcoming">
                       <td className="py-2">{n.org_name ?? t("someCompany")}{n.early && <> <Pill tone="ice">{t("upcoming.early")}</Pill></>}</td>
-                      <td>{t(`classes.${n.class as "records"}.name`)}</td>
+                      <td>{t(`classes.${n.class as "records"}.name`)}{n.item_name && <span className="text-ink-3"> · {n.item_name}</span>}</td>
                       <td className="font-mono">{day(n.delete_after)}</td>
                       <td>{n.sent_at ? <Pill tone="mint">{t("upcoming.sent", { date: day(n.sent_at) })}</Pill>
                         : <Pill tone="amber">{t("upcoming.notSent")}</Pill>}</td>
@@ -184,6 +186,53 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
             </Panel>
           )}
 
+          {/* Our own tax filing dates: records wait for them. */}
+          <Panel title={t("filings.title")} id="filings">
+            <p className="text-sm text-ink-2">{t("filings.rule")}</p>
+            {records.length > 0 && (
+              <ul className="mt-3 flex flex-col divide-y divide-hair text-sm">
+                {records.map((r) => (
+                  <li key={r.org_id} data-testid="records-row" className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium">{r.org_name}</p>
+                      <p className="text-xs text-ink-3">
+                        {t("filings.ended", { date: day(r.work_ended_at) })}{" · "}
+                        {r.last_payment_at ? t("filings.lastPayment", { date: day(r.last_payment_at) }) : t("filings.noPayment")}
+                      </p>
+                    </div>
+                    {r.due_at ? <span className="font-mono">{t("filings.due", { date: day(r.due_at) })}</span>
+                      : <Pill tone="amber">{t("filings.missing", { year: String(r.tax_year) })}</Pill>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {filings.length > 0 && (
+              <ul className="mt-3 flex flex-col divide-y divide-hair border-t border-hair text-sm">
+                {filings.map((f) => (
+                  <li key={f.tax_year} data-testid="tax-filing" className="flex items-center gap-3 py-2">
+                    {/* A plain date (no time), so it is read as UTC and never slips a day. */}
+                    <span className="flex-1">{t("filings.filed", { year: String(f.tax_year),
+                      date: format.dateTime(new Date(f.filed_on), { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) })}</span>
+                    <form action={setTaxFilingAction}>
+                      <input type="hidden" name="year" value={f.tax_year} />
+                      <input type="hidden" name="on" value="" />
+                      <button type="submit" aria-label={t("filings.removeLabel", { year: String(f.tax_year) })} className={buttonSecondary}>{t("filings.remove")}</button>
+                    </form>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <form action={setTaxFilingAction} className="mt-4 flex flex-col gap-3">
+              <Field label={t("filings.year")}>
+                <input name="year" required inputMode="numeric" pattern="[0-9]{4}" maxLength={4} className={`${input} font-mono`} />
+              </Field>
+              <Field label={t("filings.on")}>
+                <DateField name="on" required className={input} />
+              </Field>
+              <div><button type="submit" className={buttonPrimary}>{t("filings.save")}</button></div>
+            </form>
+          </Panel>
+
           {/* Clients on hold. */}
           <Panel title={t("holds.title")} pill={holds.length ? <Pill tone="amber">{holds.length}</Pill> : undefined}>
             {holds.length === 0 ? <Empty>{t("holds.none")}</Empty> : (
@@ -194,7 +243,7 @@ export default async function DataRetentionPage({ searchParams }: PageProps<"/te
                       <p className="font-medium">{h.name ?? t("someCompany")}
                         {h.referrer_id && <> <Pill tone="ice">{t("holds.referrerPill")}</Pill></>}</p>
                       <p className="text-ink-2">{h.reason}</p>
-                      <p className="text-xs text-ink-3">{t("holds.since", { date: day(h.set_at) })}</p>
+                      <p className="text-xs text-ink-3">{h.set_by_name ? t("holds.sinceBy", { date: day(h.set_at), name: h.set_by_name }) : t("holds.since", { date: day(h.set_at) })}</p>
                     </div>
                     <form action={liftHoldAction}>
                       {/* A company's hold or a referrer's: the action picks by the field's name. */}

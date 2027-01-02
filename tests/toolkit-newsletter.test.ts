@@ -322,7 +322,7 @@ describe("Resend webhook", () => {
 });
 
 describe("consent details on the signup forms", () => {
-  const ok = { email: "ana@example.com", consent: true, consentVersion: "2026-12-v1", turnstileToken: "TOKEN" };
+  const ok = { email: "ana@example.com", consent: true, consentVersion: "2027-01-v1", turnstileToken: "TOKEN" };
   it("stores what was shown: pre-ticked or not, and the country", () => {
     expect(parseSubscribe({ ...ok, consentPrechecked: true, country: "us", source: "exit_offer" }))
       .toMatchObject({ prechecked: true, country: "US", source: "exit_offer" });

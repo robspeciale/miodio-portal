@@ -33,7 +33,7 @@ const MAILPIT = process.env.E2E_MAILPIT_URL ?? "http://127.0.0.1:54324";
 const CAL_SECRET = process.env.CALCOM_WEBHOOK_SECRET ?? "";
 // The token Cloudflare's test widget produces; the test secret accepts it.
 const TOKEN = "XXXX.DUMMY.TOKEN.XXXX";
-const CONSENT = "2026-12-v1";
+const CONSENT = "2027-01-v1";
 
 // The newest email to an address, from Mailpit's API.
 async function latestEmailHtml(to: string): Promise<string> {

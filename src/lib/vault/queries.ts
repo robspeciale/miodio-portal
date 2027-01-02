@@ -21,6 +21,8 @@ export type VaultItem = {
   username_hint: string | null;
   type: VaultType;
   last_replaced_at: string;
+  project_id: string | null;  // the project it is for; null = all of the work
+  delete_on: string | null;   // the day it will be deleted; null = no day yet
 };
 
 // One "opened" line: who, when and why.
@@ -37,13 +39,29 @@ function must<T>(result: { data: T | null; error: { message: string } | null }):
   return result.data as T;
 }
 
-// The company's saved logins, by name.
+// The company's saved logins, by name, each with the day it will be deleted
+// (public.vault_item_dates works the day out: 30 days after its work ends).
 export async function listVaultItems(orgId: string): Promise<VaultItem[]> {
   const { supabase } = await getAuth();
-  return must(
-    await supabase.from("vault_items").select("id, system_name, username_hint, type, last_replaced_at")
+  const [items, dates] = await Promise.all([
+    supabase.from("vault_items").select("id, system_name, username_hint, type, last_replaced_at, project_id")
       .eq("org_id", orgId).order("system_name"),
-  ) as VaultItem[];
+    supabase.rpc("vault_item_dates", { p_org: orgId }),
+  ]);
+  const days = new Map((must(dates) as { item_id: string; delete_on: string | null }[]).map((d) => [d.item_id, d.delete_on]));
+  return (must(items) as Omit<VaultItem, "delete_on">[]).map((i) => {
+    const day = days.get(i.id) ?? null;
+    // A day already behind us means the 30-day warning is not written yet:
+    // the next daily run sets the real day, so none is shown until then.
+    return { ...i, delete_on: day && Date.parse(day) > Date.now() ? day : null };
+  });
+}
+
+// The company's projects, for "Which project is it for?" in the login form.
+export async function listVaultProjects(orgId: string): Promise<{ id: string; name: string }[]> {
+  const { supabase } = await getAuth();
+  return must(await supabase.from("projects").select("id, name").eq("org_id", orgId).order("created_at", { ascending: false })) as
+    { id: string; name: string }[];
 }
 
 // The newest "opened" entry of each saved login (people without
@@ -102,7 +120,7 @@ export async function getVaultOrg(orgId: string): Promise<{ id: string; name: st
 }
 
 // Every line of the company's vault access log (add, replace, reveal,
-// delete, and the 30-day clean-up), newest first. Only people with
+// delete, and the daily clean-up), newest first. Only people with
 // vault.view_log get rows: the database shows nobody else any.
 export type TeamLogEntry = {
   action: "add" | "replace" | "reveal" | "delete" | "expired";

@@ -100,9 +100,23 @@ export function chunks<T>(list: T[], size: number): T[][] {
   return out;
 }
 
+// The warnings to send, in groups. Every saved login has its own warning
+// row; those of one company that go on the same day are told in one email.
+// Every other warning is a group of one.
+export function groupNotices<T extends { notice_id: string; org_id: string; class: string; delete_after: string }>(rows: T[]): T[][] {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const key = row.class === "saved_logins" ? `${row.org_id} ${new Date(row.delete_after).toISOString().slice(0, 10)}` : row.notice_id;
+    groups.set(key, [...(groups.get(key) ?? []), row]);
+  }
+  return [...groups.values()];
+}
+
 // The warning to a company's Owners: what goes, when, and where to get the
 // export. Records and the audit trail have no client left to tell.
-async function sendNotice(deps: RetentionDeps, row: DueRow): Promise<number> {
+// `rows` is one group from groupNotices: same company, kind and day.
+async function sendNotice(deps: RetentionDeps, rows: DueRow[]): Promise<void> {
+  const row = rows[0];
   const owners = await call<{ user_id: string }[]>(deps.db, "retention_notice_recipients", { p_org: row.org_id });
   const day = new Date(row.delete_after).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   // Leads hold no export right (data.export is a client Owner's), so their
@@ -115,8 +129,7 @@ async function sendNotice(deps: RetentionDeps, row: DueRow): Promise<number> {
       link: key === "projectData" ? "/files#export" : key === "leadData" ? "/home" : "/files", orgId: row.org_id,
     });
   }
-  await call(deps.db, "retention_notice_sent", { p_notice: row.notice_id });
-  return owners?.length ?? 0;
+  for (const { notice_id } of rows) await call(deps.db, "retention_notice_sent", { p_notice: notice_id });
 }
 
 // One company's deletion: files, cards, rows (in batches), then accounts.
@@ -214,13 +227,14 @@ export async function runRetention(deps: RetentionDeps, options: RunOptions): Pr
   // 1 and 2: warnings and company deletions.
   await step("due", async () => {
     const rows = (await call<DueRow[]>(deps.db, "retention_due")) ?? [];
+    for (const group of groupNotices(rows.filter((r) => r.action === "notice"))) {
+      await step("notice", async () => {
+        await sendNotice(deps, group);
+        summary.notices++;
+      });
+    }
     for (const row of rows) {
-      if (row.action === "notice") {
-        await step("notice", async () => {
-          await sendNotice(deps, row);
-          summary.notices++;
-        });
-      } else if (row.action === "delete" && !paused) {
+      if (row.action === "delete" && !paused) {
         await step("delete", () => deleteOne(deps, row, batch, summary));
       } else if (row.action === "users") {
         await step("user", () => removeUsers(deps, row.notice_id, row.user_ids ?? [], summary));

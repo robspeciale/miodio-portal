@@ -26,14 +26,16 @@ export type VaultFormState = { error?: VaultErrorCode; done?: "add" | "replace" 
 const text = (form: FormData, name: string) => String(form.get(name) ?? "");
 
 // Add a saved login, or replace one (when the form carries "item").
-// The form sends: org, item (to replace), systemName, type, username, secret.
+// The form sends: org, item (to replace), project (or empty), systemName,
+// type, username, secret.
 // On an error only the error word comes back: the form keeps what was typed
 // in the browser, and the secret never makes a round trip.
 export async function saveLoginAction(_prev: VaultFormState, form: FormData): Promise<VaultFormState> {
   const orgId = text(form, "org");
   const itemId = text(form, "item");
+  const projectId = text(form, "project");
   const type = text(form, "type") as VaultType;
-  if (!isUuid(orgId) || (itemId && !isUuid(itemId)) || !VAULT_TYPES.includes(type)) return { error: "invalid" };
+  if (!isUuid(orgId) || (projectId && !isUuid(projectId)) || (itemId && !isUuid(itemId)) || !VAULT_TYPES.includes(type)) return { error: "invalid" };
 
   let admin: RpcClient;
   try {
@@ -46,6 +48,7 @@ export async function saveLoginAction(_prev: VaultFormState, form: FormData): Pr
   const result = await saveLogin(supabase, admin, {
     orgId,
     itemId: itemId || undefined,
+    projectId: projectId || null,
     systemName: text(form, "systemName"),
     type,
     username: text(form, "username"),

@@ -1,5 +1,5 @@
 // The vault's server code: save, reveal and delete a saved login, archive a
-// client, and the 30-day clean-up. Server actions and jobs call these; the
+// client, and the daily clean-up. Server actions and jobs call these; the
 // browser never does, and never receives a sealed secret.
 //
 // Each function takes the Supabase client to use:
@@ -66,7 +66,9 @@ export async function ensureKeyRegistered(admin: RpcClient, publicKey: string, f
 export async function saveLogin(
   db: RpcClient,
   admin: RpcClient,
-  input: LoginInput & { orgId: string; itemId?: string },
+  // projectId: the project the login is for (null = all of the work). It
+  // decides when the login is deleted (docs/review/retention.md).
+  input: LoginInput & { orgId: string; itemId?: string; projectId?: string | null },
 ): Promise<VaultResult<{ itemId: string; action: "add" | "replace" }>> {
   const clean = checkLoginInput(input);
   if (!clean) return fail("invalid");
@@ -91,6 +93,7 @@ export async function saveLogin(
     p_type: clean.type,
     p_key: keys.fingerprint,
     p_sealed: sealed,
+    p_project: input.projectId ?? null,
   });
   if (error) return fail(codeFor(error));
   return { ok: true, value: { itemId, action: data === "replace" ? "replace" : "add" } };
@@ -135,16 +138,17 @@ export async function deleteLogin(db: RpcClient, itemId: string): Promise<VaultR
 }
 
 // An admin's "archive client" action: the organization becomes past and its
-// work ends now, which starts the 30-day clock for its saved logins.
+// work ends now. Its saved logins go 30 days later, or 30 days after an
+// active care plan ends.
 // Needs clients.manage.
 export async function archiveOrganization(db: RpcClient, orgId: string): Promise<VaultResult<null>> {
   const { error } = await db.rpc("archive_organization", { p_org: orgId });
   return error ? fail(codeFor(error)) : { ok: true, value: null };
 }
 
-// For a scheduled job (not scheduled yet): deletes the saved logins of every
-// organization whose work ended more than 30 days ago. The database checks
-// the dates itself. Returns how many logins were deleted.
+// For the daily job (/api/jobs/vault-purge): deletes every saved login whose
+// own end date has passed and whose 30-day warning was sent and has run out.
+// The database checks the dates itself. Returns how many logins were deleted.
 export async function purgeExpiredLogins(admin: RpcClient): Promise<VaultResult<number>> {
   const { data, error } = await admin.rpc("vault_purge_expired");
   return error ? fail("failed") : { ok: true, value: Number(data) || 0 };

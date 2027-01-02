@@ -5,7 +5,7 @@
 //     "intakeSessionId": "<uuid>",     // the chat, and/or
 //     "livePlanId": "<uuid>",          // the Live plan (at least one of the two)
 //     "newsletter": true,              // optional: the newsletter box was ticked
-//     "consentVersion": "2026-12-v1",  // required when newsletter is true
+//     "consentVersion": "2027-01-v1",  // required when newsletter is true
 //     "turnstileToken": "<from the Turnstile widget>" }
 // Answers:
 //   200 { "ok": true }   the email is saved on the chat and, for a new
