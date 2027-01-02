@@ -84,6 +84,10 @@ export async function startClarityCheckout(deps: BillingDeps, bookingId: string,
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
+    // We pick the payment method ourselves (above). Stripe refuses that while
+    // its Managed Payments is on, which is the default for our account, so
+    // it is switched off for this page (same as proposal-pay.ts).
+    managed_payments: { enabled: false },
     line_items: lineItems,
     expires_at: Math.floor(expires.getTime() / 1000),
     metadata: meta,
