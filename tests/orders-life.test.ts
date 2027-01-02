@@ -48,7 +48,7 @@ describe("the refund after a cancellation", () => {
   it("a second try finds the refund Stripe already made", async () => {
     const create = vi.fn(async () => ({ id: "re_new" }));
     const stripe = { refunds: { create, list: async () => ({ data: [{ id: "re_1", metadata: { once: "order-cancel-q1" } }] }) } };
-    const deps = { stripe, store: { payment: async () => ({ id: "p1", kind: "payment", status: "succeeded", amount_cents: 200, stripe_payment_intent_id: "pi_1" }) } };
+    const deps = { stripe, store: { payment: async () => ({ id: "p1", kind: "payment", status: "succeeded", amount_cents: 200, stripe_payment_intent_id: "pi_1" }), audit: async () => {} } };
     const ask = { paymentId: "p1", amountCents: 50, reason: "x", requestedBy: "customer" };
     expect(await issueRefund(deps as never, { ...ask, once: "order-cancel-q1" })).toBe("re_1");
     expect(create).not.toHaveBeenCalled();

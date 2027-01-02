@@ -161,8 +161,37 @@ describe.skipIf(!SUPABASE_URL)("an online order, end to end", () => {
     await expect.poll(() => order.getByTestId("order-step").textContent(), { timeout: 20_000 }).toContain("signed by both sides");
     const q = (await db.query("select countersignature_id as id from public.quotes where id = $1", [quoteId])).rows[0];
     expect(q.id).toBe(counter);
+
+    // The work: start it, then send the ready notice with a preview.
+    await page.goto(`${APP}/team/quotes/${quoteId}`);
+    const steps = page.getByTestId("order-steps");
+    await steps.getByRole("button", { name: "Start work" }).click();
+    await steps.getByText(/Work started/).waitFor();
+    await steps.getByLabel("Link to the preview").fill("https://preview.example.test/work");
+    await steps.getByRole("button", { name: "Send the ready notice" }).click();
+    await steps.getByText(/Ready notice sent/).waitFor();
+    await steps.screenshot({ path: join(SHOTS, "team-order-steps-phone.png") });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
     await page.goto(`${APP}/team/settings`);
     await savePicture(page, { path: join(SHOTS, "team-settings-phone.png"), fullPage: true });
+    await context.close();
+  }, 90_000);
+
+  it("the customer sees the work, then cancels: the rest stays due", async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await context.addCookies([{ name: "miodio_proposal", value: token, domain: new URL(APP).hostname, path: `/o/${code}` }]);
+    const page = await context.newPage();
+    await page.goto(`${APP}/o/${code}`);
+    const card = page.getByTestId("order-life");
+    expect(await card.getByRole("link", { name: "See your work" }).getAttribute("href")).toBe("https://preview.example.test/work");
+    await card.getByText("Cancel this order").click();
+    expect(await card.innerText()).toMatch(/Work on this order started on .+\. If you cancel now, there is no refund, and the remaining balance of \$1,000\.00 is due by .+\./);
+    await savePicture(page, { path: join(SHOTS, "order-cancel-phone.png"), fullPage: true });
+    await card.getByRole("button", { name: "Cancel my order" }).click();
+    await expect.poll(() => page.getByTestId("signed-note").textContent(), { timeout: 20_000 }).toContain("You cancelled this order.");
+    expect(await card.innerText()).toContain("$1,000.00 is due by");
+    await savePicture(page, { path: join(SHOTS, "order-cancelled-phone.png"), fullPage: true });
     await context.close();
   }, 60_000);
 });

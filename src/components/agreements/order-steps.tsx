@@ -34,7 +34,7 @@ export async function OrderSteps({ quoteId, life, bothSigned, mayRefund }: {
     <Panel id="work" title={t("title")}>
       <div className="flex flex-col items-start gap-4 text-sm" data-testid="order-steps">
         {done.length > 0 && <ul className="flex flex-col gap-1 text-ink-2">{done.map((l) => <li key={l}>{l}</li>)}</ul>}
-        {running && !life.startedAt && (bothSigned && life.paid > 0 ? (
+        {running && !life.startedAt && (bothSigned ? (
           <form action={startWork} className="flex flex-col items-start gap-3">
             {quote}<p className="text-ink-2">{t("startIntro")}</p>
             <button type="submit" className={buttonPrimary}>{t("start")}</button>
