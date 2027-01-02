@@ -4242,6 +4242,7 @@
       "noCity": "City not given",
       "bought": "Bought: {list}",
       "boughtNothing": "Nothing bought yet",
+      "boughtOther": "Made a purchase",
       "earned": "{amount} earned",
       "pending": "{amount} not paid yet",
       "rewardsTitle": "Your rewards",

@@ -117,7 +117,9 @@ export default async function PartnerPage() {
                         {r.first_name ?? t("dashboard.someone")} · <span className="font-normal text-ink-2">{r.city ?? t("dashboard.noCity")}</span>
                       </span>
                       <span className="block text-xs text-ink-3">
-                        {date(r.joined_at)} · {r.bought.length ? t("dashboard.bought", { list: r.bought.join(", ") }) : t("dashboard.boughtNothing")}
+                        {date(r.joined_at)} · {r.bought.length ? t("dashboard.bought", { list: r.bought.join(", ") })
+                          // Custom work has no name in the catalog, so the list is empty. A reward still proves a purchase.
+                          : t(r.earned_cents + r.pending_cents > 0 ? "dashboard.boughtOther" : "dashboard.boughtNothing")}
                       </span>
                     </span>
                     <span className="text-sm text-ink-2">

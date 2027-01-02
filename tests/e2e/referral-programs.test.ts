@@ -176,6 +176,9 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
 
     await page.goto(`${APP}/partner`);
     await page.getByRole("heading", { name: "Your link and code" }).waitFor();
+    // The made-up invoice lines have no catalog name; the list must still say they bought something.
+    await page.getByText(/Made a purchase/).waitFor();
+    expect(await page.getByText(/Nothing bought yet/).count()).toBe(0);
     await page.getByText("Ready words you can use").click();
     await page.getByText("“Ad: I'm a MioDio partner and earn a commission if you buy through my link.”").waitFor();
 
