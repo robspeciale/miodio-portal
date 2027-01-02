@@ -9,9 +9,13 @@ import { RETENTION_CLASSES, type RetentionClass } from "./notices";
 
 export type Period = { class: RetentionClass; days: number | null; next: { days: number; from: string } | null };
 export type NoticeRow = { id: string; org_id: string; org_name: string | null; class: string; status: string; due_at: string;
-  delete_after: string; sent_at: string | null; early: boolean; done_at: string | null; counts: Record<string, number> };
+  delete_after: string; sent_at: string | null; early: boolean; done_at: string | null;
+  // The saved login's name, when the warning is about one login.
+  item_name: string | null; counts: Record<string, number> };
 // A hold is on a company (org_id) or on a referrer (referrer_id), never both.
-export type HoldRow = { org_id: string | null; referrer_id: string | null; reason: string; set_at: string; name: string | null };
+export type HoldRow = { org_id: string | null; referrer_id: string | null; reason: string; set_at: string; name: string | null;
+  // The superadmin who set it, or null when that account is gone.
+  set_by_name: string | null };
 export type ReferrerOption = { id: string; name: string };
 export type RunRow = { id: string; started_at: string; finished_at: string | null; trigger: string; status: string;
   notices: number; counts: Record<string, number>; errors: { step: string; code: string }[] };
@@ -34,7 +38,7 @@ export async function listPeriods(now = new Date()): Promise<Period[]> {
 // Warnings still counting down, and the latest finished ones.
 export async function listNotices(): Promise<{ pending: NoticeRow[]; recent: NoticeRow[] }> {
   const supabase = await createClient();
-  const cols = "id, org_id, org_name, class, status, due_at, delete_after, sent_at, early, done_at, counts";
+  const cols = "id, org_id, org_name, class, status, due_at, delete_after, sent_at, early, done_at, item_name, counts";
   const [pending, recent] = await Promise.all([
     supabase.from("retention_notices").select(cols).eq("status", "pending").order("delete_after").limit(100),
     supabase.from("retention_notices").select(cols).eq("status", "done").order("done_at", { ascending: false }).limit(10),
@@ -45,14 +49,16 @@ export async function listNotices(): Promise<{ pending: NoticeRow[]; recent: Not
 // Clients and referrers on hold, with their names.
 export async function listHolds(): Promise<HoldRow[]> {
   const supabase = await createClient();
-  const { data } = await supabase.from("retention_holds").select("org_id, referrer_id, reason, set_at").order("set_at", { ascending: false });
-  const holds = (data ?? []) as Omit<HoldRow, "name">[];
-  const [names, referrers] = await Promise.all([
+  const { data } = await supabase.from("retention_holds").select("org_id, referrer_id, reason, set_at, set_by").order("set_at", { ascending: false });
+  const holds = (data ?? []) as (Omit<HoldRow, "name" | "set_by_name"> & { set_by: string | null })[];
+  const [staff, names, referrers] = await Promise.all([
+    supabase.from("staff_members").select("user_id, full_name").in("user_id", holds.flatMap((h) => (h.set_by ? [h.set_by] : []))),
     orgNames(holds.flatMap((h) => (h.org_id ? [h.org_id] : []))),
     listReferrers(),
   ]);
   const refNames = new Map(referrers.map((r) => [r.id, r.name]));
-  return holds.map((h) => ({ ...h, name: (h.org_id ? names.get(h.org_id) : refNames.get(h.referrer_id ?? "")) ?? null }));
+  const people = new Map(((staff.data ?? []) as { user_id: string; full_name: string | null }[]).map((s) => [s.user_id, s.full_name]));
+  return holds.map(({ set_by, ...h }) => ({ ...h, set_by_name: people.get(set_by ?? "") ?? null, name: (h.org_id ? names.get(h.org_id) : refNames.get(h.referrer_id ?? "")) ?? null }));
 }
 
 // Every referrer (partners and client companies' referral programs), for
@@ -90,6 +96,25 @@ export async function chatCleanup(): Promise<ChatCleanup | null> {
   const supabase = await createClient();
   const { data } = await supabase.rpc("retention_chat_cleanup_preview");
   return (data as ChatCleanup | null) ?? null;
+}
+
+// The days MioDio's tax returns were filed, newest year first.
+export type TaxFiling = { tax_year: number; filed_on: string };
+export async function listTaxFilings(): Promise<TaxFiling[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("tax_filings").select("tax_year, filed_on").order("tax_year", { ascending: false });
+  return (data ?? []) as TaxFiling[];
+}
+
+// Clients whose work has ended and who have business records, with the
+// dates the 7 years are counted from. due_at is null while the filing date
+// of that tax year is missing: those records are never deleted.
+export type RecordsRow = { org_id: string; org_name: string; work_ended_at: string; last_payment_at: string | null;
+  tax_year: number; filed_on: string | null; due_at: string | null };
+export async function recordsOverview(): Promise<RecordsRow[]> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("retention_records_overview");
+  return (data ?? []) as RecordsRow[];
 }
 
 // Every company the person can see, for the hold, early-deletion and export pickers.

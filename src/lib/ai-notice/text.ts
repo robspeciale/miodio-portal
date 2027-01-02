@@ -9,7 +9,7 @@
 // (here and on the website), so we can always tell what someone read.
 import type { Locale } from "@/i18n/locales";
 
-export const NOTICE_DATE = "2027-01-02";
+export const NOTICE_DATE = "2027-01-03";
 
 // The version saved with the agreement, such as "2027-01-02-es".
 export const noticeVersion = (language: Locale) => `${NOTICE_DATE}-${language}`;
@@ -22,7 +22,7 @@ export const PRIVACY_URL = "https://miodiollc.com/privacy";
 export const NOTICE: Record<Locale, { label: string; body: string; privacy: string; end: string; start: string; no: string; agree: string }> = {
   en: {
     label: "AI assistant. Chat is saved.",
-    body: "You are chatting with MioDio's AI assistant, not a person. We save this chat, and MioDio's team can read it. Your messages are sent to an AI provider (Google, Anthropic or OpenAI) to write answers. We also use AI to write an internal note about your needs, such as pricing comfort and urgency. Please don't share passwords or other sensitive information. See our ",
+    body: "You are chatting with MioDio's AI assistant, not a person. We save this chat, and MioDio's team can read it. Your messages are sent to an AI provider, such as Google, Anthropic or OpenAI, to write answers. We also use AI to write an internal note about your needs, such as pricing comfort and urgency. Please don't share passwords or other sensitive information. See our ",
     privacy: "Privacy Policy",
     end: ".",
     start: "Start chat",
@@ -31,7 +31,7 @@ export const NOTICE: Record<Locale, { label: string; body: string; privacy: stri
   },
   es: {
     label: "Asistente de IA. El chat se guarda.",
-    body: "Está conversando con el asistente de inteligencia artificial de MioDio, no con una persona. Guardamos este chat y el equipo de MioDio puede leerlo. Sus mensajes se envían a un proveedor de inteligencia artificial (Google, Anthropic u OpenAI) para redactar las respuestas. También usamos inteligencia artificial para escribir una nota interna sobre sus necesidades, como su comodidad con los precios y la urgencia. No comparta contraseñas ni otra información sensible. Consulte nuestra ",
+    body: "Está conversando con el asistente de inteligencia artificial de MioDio, no con una persona. Guardamos este chat y el equipo de MioDio puede leerlo. Tus mensajes se envían a un proveedor de IA, como Google, Anthropic u OpenAI, para redactar las respuestas. También usamos inteligencia artificial para escribir una nota interna sobre sus necesidades, como su comodidad con los precios y la urgencia. No comparta contraseñas ni otra información sensible. Consulte nuestra ",
     privacy: "Política de Privacidad",
     end: ".",
     start: "Iniciar chat",

@@ -371,12 +371,13 @@
     "accessLogLink": "Registro de accesos",
     "intro": "Accesos que el equipo necesita para conectar tus herramientas. Nadie puede leer uno sin indicar un motivo y pasar una verificación en dos pasos reciente, y tú ves cada vez que se abre uno.",
     "none": "Aún no hay accesos guardados.",
-    "footer": "Puedes reemplazar o eliminar un acceso en cualquier momento. Por tu seguridad, el portal nunca vuelve a mostrar una contraseña guardada, ni siquiera a ti. Los accesos guardados se eliminan 30 días después de que termine tu trabajo con nosotros.",
+    "footer": "Puedes reemplazar o eliminar un acceso en cualquier momento. Por tu seguridad, el portal nunca vuelve a mostrar una contraseña guardada, ni siquiera a ti. Cada acceso guardado se elimina 30 días después de que terminen el trabajo para el que sirve y cualquier plan de mantenimiento. Te avisamos por correo 30 días antes.",
     "item": {
       "hint": "{type} · {hint}",
       "hidden": "Secreto guardado, oculto",
       "replace": "Reemplazar",
       "lastReplaced": "Reemplazado por última vez el {date}",
+      "deleteOn": "Se eliminará el {date}",
       "opened": "<strong>{name}</strong> lo abrió el {date}",
       "someone": "Alguien del equipo",
       "reason": "“{reason}”",
@@ -399,6 +400,8 @@
         "api_key": "Clave de API",
         "other": "Otro"
       },
+      "project": "¿Para qué proyecto es?",
+      "allWork": "Todo nuestro trabajo",
       "username": "Usuario o correo (opcional)",
       "usernamePlaceholder": "nombre@empresa.com",
       "secret": "Contraseña o clave",

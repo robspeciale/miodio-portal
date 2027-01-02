@@ -505,19 +505,20 @@
       "replace": "Replaced",
       "reveal": "Opened",
       "delete": "Deleted",
-      "expired": "Deleted 30 days after work ended"
+      "expired": "Deleted when it was no longer needed"
     },
     "title": "Vault",
     "sealed": "Sealed · AES-256 + ML-KEM",
     "accessLogLink": "Access log",
     "intro": "Logins the team needs to connect your tools. Nobody can read one without a stated reason and a fresh two-factor check, and you see every time one is opened.",
     "none": "No saved logins yet.",
-    "footer": "You can replace or delete a login at any time. For your safety the portal never shows a saved password back, not even to you. Saved logins are deleted 30 days after your work with us ends.",
+    "footer": "You can replace or delete a login at any time. For your safety the portal never shows a saved password back, not even to you. Each saved login is deleted 30 days after the work it is for and any care plan have ended. We email you 30 days before.",
     "item": {
       "hint": "{type} · {hint}",
       "hidden": "Saved secret, hidden",
       "replace": "Replace",
       "lastReplaced": "Last replaced {date}",
+      "deleteOn": "Will be deleted {date}",
       "opened": "<strong>{name}</strong> opened {date}",
       "someone": "Someone on the team",
       "reason": "“{reason}”",
@@ -540,6 +541,8 @@
         "api_key": "API key",
         "other": "Other"
       },
+      "project": "Which project is it for?",
+      "allWork": "All of our work",
       "username": "Username or email (optional)",
       "usernamePlaceholder": "name@company.com",
       "secret": "Password or key",
@@ -581,6 +584,7 @@
       "none": "This client has no saved logins yet.",
       "noReveal": "You can see the labels. Opening a login is for the client's managers and admins.",
       "lastReplaced": "Last replaced {date}",
+      "deleteOn": "Will be deleted {date}",
       "opened": "<strong>{name}</strong> opened it {date}",
       "neverOpened": "Never opened",
       "someone": "Someone",
@@ -590,7 +594,7 @@
         "intro": "Every add, replace, opening and delete for this client, newest first. The client's Owner sees the openings too.",
         "none": "Nothing has happened to this client's saved logins yet.",
         "entry": "<strong>{name}</strong> {action, select, add {added} replace {replaced} reveal {opened} delete {deleted} other {changed}} {system}",
-        "expired": "{system} was deleted 30 days after work ended",
+        "expired": "{system} was deleted when it was no longer needed",
         "team": "Team",
         "client": "Client"
       }
@@ -754,7 +758,7 @@
         "renamed": "Company name saved.",
         "managerAssigned": "Manager assigned.",
         "managerRemoved": "Manager removed.",
-        "archived": "Client archived. Their saved logins will be deleted in 30 days.",
+        "archived": "Client archived. Their saved logins are deleted 30 days after their work and any care plan end.",
         "inviteSent": "Invitation sent.",
         "inviteSavedNoEmail": "Invitation saved, but email is not set up here, so nothing was sent.",
         "inviteRevoked": "Invitation withdrawn.",
@@ -1066,7 +1070,7 @@
       },
       "archive": {
         "title": "Archive",
-        "body": "Archiving marks the client as past and ends their work today. Their saved logins are deleted 30 days later.",
+        "body": "Archiving marks the client as past and ends their work today. Their saved logins are deleted 30 days later, or 30 days after an active care plan ends.",
         "open": "Archive client",
         "confirmText": "Archive {name}? This cannot be undone from this screen.",
         "confirm": "Yes, archive this client"
@@ -1342,7 +1346,7 @@
         "replace": "{name}{who, select, team { (the team)} other {}} replaced “{login}”",
         "reveal": "{name}{who, select, team { (the team)} other {}} opened “{login}”",
         "delete": "{name}{who, select, team { (the team)} other {}} deleted “{login}”",
-        "expired": "“{login}” was deleted 30 days after work ended"
+        "expired": "“{login}” was deleted when it was no longer needed"
       }
     }
   },
@@ -3899,7 +3903,9 @@
         "runFailed": "The run finished with errors. See the last runs below.",
         "exportReady": "Your export is ready to download.",
         "chatCleanupOn": "The chat clean-up is on. The next run deletes the chats shown.",
-        "chatCleanupOff": "The chat clean-up is off. No website chat is deleted."
+        "chatCleanupOff": "The chat clean-up is off. No website chat is deleted.",
+        "filingSaved": "Tax filing date saved.",
+        "filingRemoved": "Tax filing date removed. Records that wait for it are kept."
       },
       "error": {
         "notAllowed": "You are not allowed to do that.",
@@ -3932,11 +3938,11 @@
       },
       "records": {
         "name": "Records",
-        "what": "Agreements, quotes, invoices, payments and credits, then the company itself, counted from the day the work ended."
+        "what": "Agreements, quotes, invoices, payments and credits, then the company itself. Counted from the day the work and any care plan ended, or the day the tax return for the year of the last payment was filed, whichever is later. With no filing date they are never deleted."
       },
       "saved_logins": {
         "name": "Saved logins",
-        "what": "The vault, counted from the day the work ended."
+        "what": "Each login, counted from the day its project and any care plan ended. A client with no project: from their last activity."
       },
       "audit_trail": {
         "name": "Audit trail",
@@ -3945,6 +3951,10 @@
       "sms_consents": {
         "name": "Text-message consent",
         "what": "Proof of permission to text, counted from the opt-out."
+      },
+      "newsletter_consents": {
+        "name": "Newsletter consent",
+        "what": "Proof that someone signed up: the date, time, IP address, form and checkbox wording, counted from the day they unsubscribed. The do-not-email list itself stays."
       },
       "anonymous_chats": {
         "name": "Site chats with no contact details",
@@ -4004,10 +4014,26 @@
       "recentDeletions": "Recent deletions",
       "deletion": "{company}: {what}, {date} ({rows, plural, one {# row} other {# rows}})"
     },
+    "filings": {
+      "title": "Tax filing dates",
+      "rule": "Agreements, invoices and payments are kept for 7 years after the client's work ended or after MioDio's tax return for the year of their last payment was filed, whichever is later. Until you enter that filing date, those records are never deleted.",
+      "ended": "Work ended {date}",
+      "lastPayment": "last payment {date}",
+      "noPayment": "no payments",
+      "due": "Kept until {date}",
+      "missing": "{year} filing date missing",
+      "filed": "{year} return filed {date}",
+      "remove": "Remove",
+      "removeLabel": "Remove the filing date for {year}",
+      "year": "Tax year",
+      "on": "Filed on",
+      "save": "Save filing date"
+    },
     "holds": {
       "title": "Clients on hold",
       "none": "No client is on hold.",
       "since": "On hold since {date}",
+      "sinceBy": "On hold since {date}, set by {name}",
       "lift": "Lift hold",
       "company": "Company",
       "reason": "Reason (for example, a dispute)",
@@ -4018,7 +4044,7 @@
     },
     "early": {
       "title": "Early deletion",
-      "rule": "At a past client's or a lead's request: their project data and saved logins go on the day you pick, within the next 30 days. The Owner gets the export link first. Records stay.",
+      "rule": "At a past client's or a lead's request: their project data and saved logins go on the day you pick, within the next 30 days, even if the usual day is later. The Owner gets the export link first. Records stay.",
       "none": "No past client or lead to choose.",
       "on": "Delete on",
       "submit": "Set early deletion"
@@ -4050,8 +4076,8 @@
         "body": "We have not seen you for a while, so your account, saved plan and chat will be deleted on {date}. Sign in before then to keep them."
       },
       "savedLogins": {
-        "title": "Your saved logins will be deleted",
-        "body": "Your work with MioDio has ended, so the logins you saved for the team will be deleted on {date}."
+        "title": "Saved logins will be deleted on {date}",
+        "body": "They are no longer needed for your work with MioDio, so they will be deleted on {date}. Open your vault to see which ones."
       },
       "monthly": {
         "title": "{count, plural, one {# company's records are} other {# companies' records are}} due for deletion this month",

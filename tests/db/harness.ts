@@ -116,6 +116,8 @@ export function createHarness(dbName: string) {
           ('${U.super1}', 'superadmin', 's1@example.test', 'Super One'),
           ('${U.super2}', 'superadmin', 's2@example.test', 'Super Two');
         insert into public.org_assignments (org_id, staff_user_id) values ('${ORG.A}', '${U.manager1}');
+        -- Made-up newsletter checkbox wordings (an unknown version is refused).
+        insert into private.newsletter_wordings (version, wording) values ('v1', 'Words 1'), ('v2', 'Words 2'), ('v3', 'Words 3');
       `);
     },
     async teardown() {

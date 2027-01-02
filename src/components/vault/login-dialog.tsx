@@ -15,11 +15,13 @@ import { ErrorNote, inputClass } from "@/components/auth/form-bits";
 type Props = {
   orgId: string;
   // To replace an existing login; leave out to add a new one.
-  item?: { id: string; systemName: string; type: (typeof VAULT_TYPE_LIST)[number] };
+  item?: { id: string; systemName: string; type: (typeof VAULT_TYPE_LIST)[number]; projectId: string | null };
+  // The company's projects: the login is deleted 30 days after its project ends.
+  projects: { id: string; name: string }[];
   trigger: { label: string; className: string; icon?: ReactNode };
 };
 
-export function LoginDialog({ orgId, item, trigger }: Props) {
+export function LoginDialog({ orgId, item, projects, trigger }: Props) {
   const t = useTranslations("vault.form");
   const e = useTranslations("vault.errors");
   const c = useTranslations("auth.common");
@@ -71,6 +73,15 @@ export function LoginDialog({ orgId, item, trigger }: Props) {
               {VAULT_TYPE_LIST.map((type) => <option key={type} value={type}>{t(`types.${type}`)}</option>)}
             </select>
           </label>
+          {projects.length > 0 && (
+            <label className="flex flex-col gap-1 text-sm text-ink-2">
+              {t("project")}
+              <select name="project" defaultValue={item?.projectId ?? ""} className={`${inputClass} text-ink`}>
+                <option value="">{t("allWork")}</option>
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+            </label>
+          )}
           <label className="flex flex-col gap-1 text-sm text-ink-2">
             {t("username")}
             <input name="username" maxLength={LIMITS_FOR_FORMS.username} autoComplete="off" spellCheck={false}

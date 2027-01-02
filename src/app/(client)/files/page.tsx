@@ -14,7 +14,7 @@ import { guardPage } from "@/lib/auth/session";
 import { getCurrentOrg } from "@/lib/client/queries";
 import { fileSize, shortDate } from "@/lib/client/format";
 import { filePermissions, listFileGroups, type AddedBy, type FileItem } from "@/lib/files/queries";
-import { accessLog, lastOpens, listVaultItems, vaultPermissions, type AccessEntry, type VaultOpen } from "@/lib/vault/queries";
+import { accessLog, lastOpens, listVaultItems, listVaultProjects, vaultPermissions, type AccessEntry, type VaultOpen } from "@/lib/vault/queries";
 import { Card } from "@/components/client/parts";
 import { FileIcon } from "@/components/client/icons";
 import { UploadZone, UPLOAD_INPUT_ID } from "@/components/files/upload-zone";
@@ -62,9 +62,9 @@ export default async function FilesPage({ searchParams }: PageProps<"/files">) {
     );
   }
 
-  const [files, fileRights, items, vaultRights, exportRight] = await Promise.all([
+  const [files, fileRights, items, vaultRights, exportRight, projects] = await Promise.all([
     listFileGroups(org.id), filePermissions(org.id), listVaultItems(org.id), vaultPermissions(org.id),
-    can("data.export", org.id),
+    can("data.export", org.id), listVaultProjects(org.id),
   ]);
   // "Download your company's data" (the Owner: data.export), and the
   // message after building one (src/lib/retention/actions.ts).
@@ -87,7 +87,7 @@ export default async function FilesPage({ searchParams }: PageProps<"/files">) {
             </label>
           )}
           {vaultRights.canAdd && (
-            <LoginDialog orgId={org.id} trigger={{ label: t("addLogin"), className: primaryButton, icon: <KeyIcon /> }} />
+            <LoginDialog orgId={org.id} projects={projects} trigger={{ label: t("addLogin"), className: primaryButton, icon: <KeyIcon /> }} />
           )}
         </>,
       )}
@@ -95,7 +95,7 @@ export default async function FilesPage({ searchParams }: PageProps<"/files">) {
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)] xl:gap-6">
         <FilesCard orgId={org.id} files={files} rights={fileRights} />
         <div className="flex min-w-0 flex-col gap-5 xl:gap-6">
-          <VaultCard orgId={org.id} items={items} opens={opens} rights={vaultRights} />
+          <VaultCard orgId={org.id} items={items} opens={opens} rights={vaultRights} projects={projects} />
           {vaultRights.canViewLog && <AccessLogCard entries={log} />}
           {exportRight && (
             <div id="export">
@@ -203,11 +203,12 @@ async function FilesCard({ orgId, files, rights }: {
 // Vault
 // ---------------------------------------------------------------------------
 
-async function VaultCard({ orgId, items, opens, rights }: {
+async function VaultCard({ orgId, items, opens, rights, projects }: {
   orgId: string;
   items: Awaited<ReturnType<typeof listVaultItems>>;
   opens: Map<string, VaultOpen>;
   rights: Awaited<ReturnType<typeof vaultPermissions>>;
+  projects: Awaited<ReturnType<typeof listVaultProjects>>;
 }) {
   const t = await getTranslations("vault");
   const format = await getFormatter();
@@ -250,7 +251,8 @@ async function VaultCard({ orgId, items, opens, rights }: {
                   <span aria-hidden="true" className="font-mono tracking-[0.3em] text-ink-3">••••••••</span>
                   <span className="sr-only">{t("item.hidden")}</span>
                   {rights.canAdd && (
-                    <LoginDialog orgId={orgId} item={{ id: item.id, systemName: item.system_name, type: item.type }}
+                    <LoginDialog orgId={orgId} projects={projects}
+                      item={{ id: item.id, systemName: item.system_name, type: item.type, projectId: item.project_id }}
                       trigger={{
                         label: t("item.replace"),
                         className: "min-h-9 rounded-lg border border-hair px-3 text-sm font-medium hover:border-ink-3",
@@ -259,6 +261,7 @@ async function VaultCard({ orgId, items, opens, rights }: {
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-hair pt-3 text-sm text-ink-3">
                   <span>{t("item.lastReplaced", { date: shortDate(format, item.last_replaced_at) })}</span>
+                  {item.delete_on && <span className="text-amber" data-testid="vault-delete-on">{t("item.deleteOn", { date: shortDate(format, item.delete_on) })}</span>}
                   {rights.canDelete && <span className="ml-auto"><DeleteLoginButton itemId={item.id} systemName={item.system_name} /></span>}
                   {rights.canViewLog && (
                     <p className="flex w-full items-start gap-2" data-testid="vault-opened">

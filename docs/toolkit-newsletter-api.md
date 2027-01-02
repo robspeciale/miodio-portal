@@ -50,8 +50,8 @@ Content-Type: application/json
 {
   "email": "ana@example.com",
   "consent": true,
-  "consentVersion": "2026-12-v1",
-  "consentPrechecked": true,
+  "consentVersion": "2027-01-v1",
+  "consentPrechecked": false,
   "country": "US",
   "source": "exit_offer",
   "turnstileToken": "<from the widget>"
@@ -62,15 +62,15 @@ Content-Type: application/json
 | --- | --- | --- |
 | `email` | Yes | A normal email address, at most 254 characters. |
 | `consent` | Yes | Must be `true`: the box is ticked when the visitor presses the button. Anything else is refused. |
-| `consentVersion` | Yes | Which wording of the consent box was on screen, for example `2026-12-v1`. Letters, digits, `.`, `_`, `-`, at most 50. Change it whenever the wording changes, and keep a copy of each wording. |
-| `consentPrechecked` | No, but please send it | `true` when the box was already ticked when the visitor saw it, `false` when they ticked it themselves. |
-| `country` | No, but please send it | The two-letter country code you used to decide the box's starting state (for example from Cloudflare's `CF-IPCountry`). |
+| `consentVersion` | Yes | Which wording of the consent box was on screen. Only versions the portal knows are accepted (an unknown one gets `500`). Today that is `2027-01-v1`: "Send me MioDio's newsletter and marketing emails. I can unsubscribe at any time." New wording needs a new version, added to `private.newsletter_wordings` in a portal migration first. |
+| `consentPrechecked` | No, but please send it | Always `false`: the box starts unticked and the visitor ticks it themselves. |
+| `country` | No, but please send it | The visitor's two-letter country code (for example from Cloudflare's `CF-IPCountry`). |
 | `source` | No | Where the form was: `site_footer` (default), `exit_offer`, `toolkit`, `site_chat`, `live_plan`, `calculator`. |
 | `turnstileToken` | Yes | A fresh Cloudflare Turnstile token (they work once and last 5 minutes). |
 
 No other fields are accepted (an unknown field gets `400`).
 
-**The consent box.** Pre-tick it for visitors in the United States only; leave it unticked everywhere else. The portal stores what you report: the wording version, the time, the visitor's IP address (taken by the portal itself), whether the box started ticked, and the country. If the visitor unticks the box, do not call this route.
+**The consent box.** It starts unticked for everyone, in every country, and shows the exact wording of the version you send. The portal keeps the proof: the exact wording, the form, the time, the visitor's IP address (taken by the portal itself), whether the box started ticked, and the country. The proof is kept for 5 years after the person unsubscribes (`public.subscriber_consents`). If the visitor unticks the box, do not call this route.
 
 Answer: `200 { "ok": true }`, also when the address was already on the list (the form must never reveal who is subscribed). Say something like "You're on the list."
 

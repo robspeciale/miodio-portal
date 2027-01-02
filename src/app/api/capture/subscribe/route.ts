@@ -3,7 +3,7 @@
 // Request (JSON):
 //   { "email": "ana@example.com",
 //     "consent": true,                  // the consent box was ticked (required)
-//     "consentVersion": "2026-12-v1",   // which wording of the box was shown
+//     "consentVersion": "2027-01-v1",   // which wording of the box was shown
 //     "consentPrechecked": true,        // optional: the box was already ticked on screen
 //     "country": "US",                  // optional: the country the site used for that
 //     "source": "site_footer",          // optional; see SUBSCRIBE_SOURCES

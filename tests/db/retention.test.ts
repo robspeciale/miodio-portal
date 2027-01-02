@@ -49,6 +49,11 @@ const A_ENDED_LONG_AGO = `update public.organizations set status = 'past', work_
 const NOTICE_RAN = `update public.retention_notices set noticed_at = now() - interval '31 days',
   delete_after = now() - interval '1 day', sent_at = now() - interval '31 days' where org_id = '${ORG.A}' and status = 'pending';`;
 
+// The tax return for the year 9 years ago was filed 8 years ago: without a
+// filing date, records never go (see retention-rules.test.ts).
+const FILED = `insert into public.tax_filings (tax_year, filed_on)
+  values (extract(year from now() - interval '9 years')::int, make_date(extract(year from now())::int - 8, 1, 2));`;
+
 const due = (q: Query) => q(`select org_id::text as org, class, action from public.retention_due() order by 1, 2`);
 // Runs one statement as the database owner (a test's own arrangement),
 // then goes back to the server's role.
@@ -140,7 +145,7 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
       expect(r.longer).toEqual({});          // zero interval: in force at once
       expect(r.shorter).toBe(30);            // 30 days from now
       expect(r.audit).toBe(2);
-      expect(r.rows).toBe(16);               // 14 starting rows + 2 changes: never edited
+      expect(r.rows).toBe(18);               // 16 starting rows + 2 changes: never edited
     });
 
     it("pause and hold are audited; only retention.manage changes the retention settings row", async () => {
@@ -343,7 +348,8 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
         const res = res0(await q(`select public.retention_delete('${ORG.B}', 'records') as r`));
         return { first, ready, res, org: await count(q, `select count(*) as n from public.organizations where id = '${ORG.B}'`),
           invoices: await count(q, `select count(*) as n from public.invoices`) };
-      }, `update public.organizations set status = 'past', work_ended_at = now() - interval '8 years' where id = '${ORG.B}';
+      }, `update public.organizations set status = 'past', work_ended_at = now() - interval '9 years' where id = '${ORG.B}';
+          ${FILED}
           insert into public.invoices (org_id, stripe_invoice_id, status, total_cents) values ('${ORG.B}', 'in_2', 'paid', 100);
           insert into public.retention_notices (org_id, class, status, due_at, delete_after, done_at)
             values ('${ORG.B}', 'project_data', 'done', now(), now(), now());`);
@@ -394,11 +400,15 @@ describe.skipIf(!ADMIN_URL)("data retention", () => {
 
     it("the vault's 30-day rule skips a client on hold", async () => {
       const left = (setup: string) => as("server", "aal1", async (q) => {
+        await due(q);   // writes the login's warning
         await q("reset role");
+        await q(`update public.retention_notices set sent_at = now() - interval '31 days', delete_after = now() - interval '1 day' where status = 'pending'`);
         await q("select public.vault_purge_expired()");
         return count(q, "select count(*) as n from public.vault_items");
       }, `insert into public.vault_items (org_id, system_name) values ('${ORG.B}', 'WordPress');
-          update public.organizations set status = 'past', work_ended_at = now() - interval '31 days' where id = '${ORG.B}'; ${setup}`);
+          update public.organizations set status = 'past', work_ended_at = now() - interval '61 days',
+            last_activity_at = now() - interval '61 days' where id = '${ORG.B}';
+          update public.vault_items set last_replaced_at = now() - interval '90 days'; ${setup}`);
       expect(await left("")).toBe(0);
       expect(await left(`insert into public.retention_holds (org_id, reason) values ('${ORG.B}', 'Dispute open');`)).toBe(1);
     });

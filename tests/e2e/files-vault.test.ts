@@ -244,6 +244,8 @@ describe.skipIf(!SUPABASE_URL)("client files and vault, end to end in a browser"
     await page.getByRole("button", { name: "Add a login" }).first().click();
     const add = page.getByRole("dialog", { name: "Add a login" });
     await add.getByLabel("System name").fill("Office inbox");
+    // The login belongs to one project, so it is deleted 30 days after that project ends.
+    await add.getByLabel("Which project is it for?").selectOption(ids.project);
     await add.getByLabel("Username or email (optional)").fill(USERNAME);
     await add.getByLabel("Password or key").fill(SECRET_1);
     await add.getByRole("button", { name: "Save login" }).click();
@@ -255,9 +257,10 @@ describe.skipIf(!SUPABASE_URL)("client files and vault, end to end in a browser"
     expect(html).not.toContain(SECRET_1);
     expect(html).not.toContain(USERNAME);
 
-    const saved = await waitForRow("select id, username_hint from public.vault_items where org_id = $1 and system_name = 'Office inbox'", [ids.org]);
+    const saved = await waitForRow("select id, username_hint, project_id from public.vault_items where org_id = $1 and system_name = 'Office inbox'", [ids.org]);
     ids.item = saved.id;
     expect(saved.username_hint).toBe("ro***@brightside.test");
+    expect(saved.project_id).toBe(ids.project);
 
     // Replace: a new sealed version.
     await item.getByRole("button", { name: "Replace", exact: true }).click();

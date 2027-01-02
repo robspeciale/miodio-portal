@@ -364,11 +364,16 @@ describe.skipIf(!ADMIN_URL)("vault and run logging", () => {
         .toBe(false);
     });
 
-    it("deletes logins and sealed secrets 30 days after work ended, and nothing sooner", async () => {
+    it("deletes logins and sealed secrets 30 days after the last activity and a full warning, and nothing sooner", async () => {
+      // Neither client has a project: the day counts from the last activity.
       const setup = `
-        update public.organizations set work_ended_at = now() - interval '31 days' where id = '${ORG.A}';
-        update public.organizations set work_ended_at = now() - interval '29 days' where id = '${ORG.B}';`;
+        update public.vault_items set last_replaced_at = now() - interval '90 days';
+        update public.organizations set last_activity_at = now() - interval '61 days' where id = '${ORG.A}';
+        update public.organizations set last_activity_at = now() - interval '29 days' where id = '${ORG.B}';`;
       const result = await as("server", "aal1", async (q) => {
+        await q("select * from public.retention_due()");        // writes the warnings
+        expect((await q(purge))[0].n).toBe(0);                  // not sent, not run out
+        await q("update public.retention_notices set sent_at = now() - interval '31 days', delete_after = now() - interval '1 day'");
         const n = (await q(purge))[0].n;
         const again = (await q(purge))[0].n;   // safe to run twice
         await q("reset role");
@@ -382,7 +387,7 @@ describe.skipIf(!ADMIN_URL)("vault and run logging", () => {
       }, setup);
       expect(result.n).toBe(1);
       expect(result.again).toBe(0);
-      expect(result.items).toEqual([ORG.B]);   // B's 30 days are not up yet
+      expect(result.items).toEqual([ORG.B]);   // B's 30 days are not up yet, warning or not
       expect(result.sealed).toEqual([ORG.B]);  // no sealed secret or wrapped key of A is left
       expect(result.log).toEqual([{ action: "expired", actor_id: null }]);
       expect(result.audit).toEqual([{ n: "1" }]);

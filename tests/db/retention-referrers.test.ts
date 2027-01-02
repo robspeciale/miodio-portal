@@ -225,8 +225,10 @@ describe.skipIf(!ADMIN_URL)("data retention: referrer records", () => {
       const ref = await del(q, RB);
       return { records: records.counts.organization, orgAfterRecords, again, ref: ref.counts.organization,
         org: await count(q, `select count(*) as n from public.organizations where id = '${ORG.B}'`) };
-    }, `update public.organizations set status = 'past', work_ended_at = now() - interval '8 years',
+    }, `update public.organizations set status = 'past', work_ended_at = now() - interval '9 years',
           last_activity_at = now() - interval '3 years' where id = '${ORG.B}';
+        insert into public.tax_filings (tax_year, filed_on)
+          values (extract(year from now() - interval '9 years')::int, make_date(extract(year from now())::int - 8, 1, 2));
         insert into public.invoices (org_id, stripe_invoice_id, status, total_cents) values ('${ORG.B}', 'in_b', 'paid', 100);
         insert into public.retention_notices (org_id, class, status, due_at, delete_after, done_at)
           values ('${ORG.B}', 'project_data', 'done', now(), now(), now());

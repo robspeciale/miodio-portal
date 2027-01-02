@@ -23,8 +23,8 @@ describe("input checks", () => {
   });
 
   it("subscribe: needs a ticked consent box, a wording version and a token; no extra fields", () => {
-    const ok = { email: "ana@example.com", consent: true, consentVersion: "2026-12-v1", turnstileToken: TOKEN };
-    expect(parseSubscribe(ok)).toEqual({ ...{ email: "ana@example.com", consentVersion: "2026-12-v1", turnstileToken: TOKEN }, source: "site_footer" });
+    const ok = { email: "ana@example.com", consent: true, consentVersion: "2027-01-v1", turnstileToken: TOKEN };
+    expect(parseSubscribe(ok)).toEqual({ ...{ email: "ana@example.com", consentVersion: "2027-01-v1", turnstileToken: TOKEN }, source: "site_footer" });
     expect(parseSubscribe({ ...ok, source: "exit_offer" })?.source).toBe("exit_offer");
     expect(parseSubscribe({ ...ok, consent: false })).toBeNull();
     expect(parseSubscribe({ ...ok, consent: "yes" })).toBeNull();

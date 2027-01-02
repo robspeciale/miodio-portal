@@ -75,6 +75,7 @@ export default async function TeamVaultPage({ params }: PageProps<"/team/clients
                         {types(item.type)}{item.username_hint ? ` · ${item.username_hint}` : ""}
                       </p>
                       <p className="text-sm text-ink-3">{t("lastReplaced", { date: stamp(format, item.last_replaced_at) })}</p>
+                      {item.delete_on && <p className="text-sm text-amber">{t("deleteOn", { date: stamp(format, item.delete_on) })}</p>}
                       {mayViewLog && (
                         <p className="text-sm text-ink-3">
                           {opened

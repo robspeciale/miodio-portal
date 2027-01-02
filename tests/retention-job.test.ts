@@ -85,6 +85,26 @@ describe("runRetention", () => {
     expect(runs[0]).toMatchObject({ trigger: "cron", status: "ok", notices: 1 });
   });
 
+  it("tells a company about all the logins that go on one day in one email", async () => {
+    const login = (id: string, extra = {}) => notice("notice", { notice_id: id, class: "saved_logins", ...extra });
+    const { db, calls } = fakeDb({
+      // Two logins on January 14, one a day later, and one of another company.
+      retention_due: () => [login("n1"), login("n2", { delete_after: "2027-01-14T09:30:00Z" }),
+        login("n3", { delete_after: "2027-01-15T00:00:00Z" }), login("n4", { org_id: "org-2" })],
+      retention_notice_recipients: () => [{ user_id: "owner-1" }],
+      retention_notice_sent: () => null,
+      retention_purge: () => ({ deleted: true, counts: {}, more: false }),
+      data_exports_to_expire: () => [],
+    });
+    const { deps, alerts } = fakeDeps(db);
+    const summary = await runRetention(deps, { trigger: "cron" });
+    expect(alerts.map((a) => a.title)).toEqual(["January 14, 2027", "January 15, 2027", "January 14, 2027"]
+      .map((day) => `Saved logins will be deleted on ${day}`));
+    // Every login's own warning is marked sent.
+    expect(calls.filter((c) => c.fn === "retention_notice_sent").map((c) => c.args?.p_notice)).toEqual(["n1", "n2", "n3", "n4"]);
+    expect(summary).toMatchObject({ status: "ok", notices: 3 });
+  });
+
   it("deletes in order: files (1,000 a call), cards, rows in batches, then accounts", async () => {
     const order: string[] = [];
     const paths = Array.from({ length: 1500 }, (_, i) => ({ bucket: "org-files", path: `org-1/f${i}`, stripe_payment_method_id: null }));

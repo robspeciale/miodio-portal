@@ -127,6 +127,18 @@ export async function requestEarlyAction(form: FormData): Promise<void> {
   await act("retention_request_early", { p_org: org, p_on: on }, "earlySet");
 }
 
+// Saves the day MioDio's own tax return for one year was filed. Records of
+// clients whose last payment was in that year wait for this date: with no
+// date they are never deleted. An empty date removes it again (a typing
+// mistake). Form: year (YYYY), on (YYYY-MM-DD, or empty to remove).
+export async function setTaxFilingAction(form: FormData): Promise<void> {
+  const year = text(form, "year");
+  const on = text(form, "on");
+  const goodDay = on === "" || (/^\d{4}-\d{2}-\d{2}$/.test(on) && !Number.isNaN(Date.parse(on)));
+  if (!/^\d{4}$/.test(year) || !goodDay) back(PAGE, { error: "invalid" });
+  await act("retention_set_tax_filing", { p_year: Number(year), p_filed_on: on || null }, on ? "filingSaved" : "filingRemoved");
+}
+
 // Runs the job now (the same run as the nightly one). The database checks
 // retention.manage and the fresh code first; the run itself uses the
 // server's key.

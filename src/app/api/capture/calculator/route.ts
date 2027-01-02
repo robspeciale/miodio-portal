@@ -8,7 +8,7 @@
 //     "annualCostCents": 2340000,      // the result shown, in whole cents
 //     "hourlyRateCents": 7500,         // optional, default $75
 //     "newsletter": true,              // optional: the newsletter box was ticked
-//     "consentVersion": "2026-12-v1",  // required when newsletter is true
+//     "consentVersion": "2027-01-v1",  // required when newsletter is true
 //     "turnstileToken": "<from the Turnstile widget>" }
 // Answer: 200 { "ok": true }. Errors: see src/lib/capture/public-route.ts.
 // The result is saved to calculator_results with emailed_at empty; sending

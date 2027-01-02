@@ -202,7 +202,8 @@ export async function setManager(form: FormData) {
 }
 
 // Archive a client: it becomes "past", its work ends today, and its saved
-// logins are deleted 30 days later. Form: org. Needs clients.manage; the
+// logins are deleted 30 days later (30 days after the care plan ends, if one
+// is still active). Form: org. Needs clients.manage; the
 // database function public.archive_organization checks it again.
 export async function archiveCompany(form: FormData) {
   const orgId = text(form, "org");

@@ -1,6 +1,6 @@
-// GET /api/jobs/vault-purge: once a day, deletes the saved logins of every
-// client whose work ended more than 30 days ago (the database checks the
-// dates itself: public.vault_purge_expired, through purgeExpiredLogins in
+// GET /api/jobs/vault-purge: once a day, deletes every saved login whose own
+// end date has passed: 30 days after its work and any care plan ended, with
+// the warning sent 30 days before (the database checks the dates itself: public.vault_purge_expired, through purgeExpiredLogins in
 // src/lib/vault/service.ts).
 //
 // Called by Vercel Cron (vercel.json), with "Authorization: Bearer
