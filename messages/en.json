@@ -1992,7 +1992,8 @@
       "downloadPdf": "Download the signed PDF",
       "pdfPreparing": "The signed PDF is being prepared. It will also arrive by email.",
       "ownerSigns": "Only your company's Owner can sign this agreement.",
-      "trailTitle": "Signing record"
+      "trailTitle": "Signing record",
+      "orderPage": "See, pay or cancel this order"
     },
     "errors": {
       "notAllowed": "You can't do that here. Only the company's Owner can accept quotes and sign agreements.",
@@ -2074,7 +2075,11 @@
         "noNewBots": "Nothing new was found. Every bot the AI found is already on this proposal, and those were left as they are.",
         "orderSettingsSaved": "Online order settings saved. They count from the next order.",
         "orderSigned": "Signed for MioDio. The customer gets the signed copy by email.",
-        "orderCancelled": "Order cancelled and refunded in full. We emailed the customer."
+        "orderCancelled": "Order cancelled and refunded in full. We emailed the customer.",
+        "workStarted": "Work started. The time is saved.",
+        "readySent": "Ready notice sent to the customer.",
+        "handedOver": "Marked as handed over.",
+        "customerCancelled": "Cancellation recorded. We emailed the customer."
       },
       "error": {
         "notAllowed": "You can't do that.",
@@ -2104,7 +2109,12 @@
         "noBotsFound": "The AI found no bots to suggest. Try again, or add bots by hand.",
         "noChat": "There is no website chat with this client's own words to draft from.",
         "orderClearing": "A bank payment for this order is still clearing. Cancel it once that is done, so the money can be refunded.",
-        "orderRefundFailed": "The order is cancelled, but a refund didn't go through or a payment page couldn't be closed. Press \"Cancel and refund\" again to finish it."
+        "orderRefundFailed": "The order is cancelled, but a refund didn't go through or a payment page couldn't be closed. Press \"Cancel and refund\" again to finish it.",
+        "orderChanged": "This order changed since you opened the page, so nothing was cancelled. Check the amounts and try again.",
+        "readyEmailFailed": "The ready notice is saved and shows on the customer's page, but the email could not be sent. Please email them yourself.",
+        "needsPreview": "Add a link to the preview first. The customer has to see the work before they pay the rest.",
+        "unpaidRest": "Part of the price is still unpaid, so this can't be handed over yet.",
+        "startsAfterPayment": "Work can start once the first payment has cleared and both sides have signed."
       }
     },
     "team": {
@@ -4611,7 +4621,32 @@
     },
     "notIncluded": "Not included",
     "orderSignedNote": "Signed. Thank you! Next, pay below. MioDio signs once your first payment clears, and then we email you the signed copy.",
-    "cancelledNote": "MioDio cancelled this order, and refunded everything you paid. You don't owe anything."
+    "cancelledNote": "MioDio cancelled this order, and refunded everything you paid. You don't owe anything.",
+    "customerCancelledNote": "You cancelled this order.",
+    "life": {
+      "title": "Your order",
+      "started": "Work on your order started on {date}.",
+      "ready": "Your work has been ready since {date}. We'll hand it over within 2 business days after your payment clears.",
+      "readyOwes": "Your work has been ready since {date}. Pay the rest of the price above, and we hand it over within 2 business days after that payment clears.",
+      "report": "Does something not match the \"Included\" list? Tell us which items by {date}, here in the portal or by email to {email}.",
+      "preview": "See your work",
+      "handedOver": "We handed over your work on {date}.",
+      "cancelled": "Cancelled on {date}.",
+      "refunded": "MioDio keeps {fee} and refunds {refund}. Banks usually take 5 to 10 business days to show a refund.",
+      "nothingToRefund": "You hadn't paid anything, so there is nothing to refund.",
+      "dueBy": "{amount} is due by {date}.",
+      "paidUp": "You've paid in full. We'll hand over whatever work was finished.",
+      "cancel": {
+        "title": "Cancel this order",
+        "nothingPaid": "You haven't paid anything yet. If you cancel now, you owe nothing.",
+        "button": "Cancel my order",
+        "error": {
+          "changed": "Something changed since you opened this page, so nothing was cancelled. Please read the words above again before you decide.",
+          "clearing": "Your bank payment is still clearing. You can cancel once that is done.",
+          "failed": "That didn't work. Please try again, or write to us."
+        }
+      }
+    }
   },
   "search": {
     "button": "Search…",
@@ -5088,6 +5123,10 @@
       "signedCopyFailed": {
         "title": "A signed copy didn't go out",
         "body": "A customer's Strategy Session is paid, but the signed agreement couldn't be made or emailed. The portal tries again every 5 minutes."
+      },
+      "cancelled": {
+        "title": "A customer cancelled an order",
+        "body": "Open it to see what MioDio keeps or what is still due. Any refund goes out by itself."
       }
     },
     "nav": "Orders",
@@ -5134,7 +5173,11 @@
         "signForMioDio": "Paid. Next: MioDio's signature.",
         "signed": "Paid and signed by both sides.",
         "cancelled": "Cancelled by MioDio, refunded in full.",
-        "closed": "Replaced or expired before it was signed."
+        "closed": "Replaced or expired before it was signed.",
+        "working": "Work has started.",
+        "ready": "The ready notice went out.",
+        "handedOver": "Done and handed over.",
+        "customerCancelled": "Cancelled by the customer."
       },
       "cancel": {
         "title": "We can't deliver this order",
@@ -5148,6 +5191,29 @@
         "remote": "{company}: Strategy Session by video for {name} ({email}), paid {date}",
         "onsite": "{company}: onsite Strategy Session for {name} ({email}), paid {date}"
       }
+    },
+    "life": {
+      "title": "The work",
+      "started": "Work started {date}.",
+      "ready": "Ready notice sent {date}.",
+      "handedOver": "Handed over {date}.",
+      "cancelled": "The customer cancelled {date}.",
+      "kept": "MioDio keeps {fee} and refunds {refund}. The refund goes out by itself.",
+      "due": "{amount} is due by {date}.",
+      "startIntro": "Press this when you really start. From then on, a customer who cancels gets no refund and owes the full price. The time is saved and can't be changed.",
+      "start": "Start work",
+      "startLater": "Work can start once the first payment has cleared and both sides have signed.",
+      "readyIntro": "This emails the customer that everything in the proposal is ready.",
+      "readyIntroOwes": "This emails the customer that everything in the proposal is ready, and asks for the rest of the price. They must be able to look at it without copying or downloading it.",
+      "preview": "Link to the preview",
+      "sendReady": "Send the ready notice",
+      "handOverLater": "Hand the work over once everything is paid, within 2 business days after the payment clears.",
+      "handOver": "Mark as handed over",
+      "clearing": "A bank payment is clearing. The order can be cancelled after that.",
+      "inWriting": "The customer cancelled by email or letter",
+      "inWritingIntro": "Record it here. They get an email, and the same rules apply as when they press the button themselves.",
+      "sure": "Yes, the customer wrote to us to cancel this order",
+      "record": "Record the cancellation"
     }
   },
   "session": {

@@ -19,6 +19,8 @@ import { CodeForms } from "./code-forms";
 import { SignSection } from "./sign-section";
 import { PaySection } from "./pay-section";
 import { ScrollTop } from "./scroll-top";
+import { OrderLifeCard } from "./order-life";
+import { loadOrderLife } from "@/lib/orders/life";
 import { factsOf, loadPayView } from "@/lib/agreements/proposal-server";
 import { listSections } from "@/lib/agreements/list-sections";
 import { BANK_NOTICE, BINDING_NOTE } from "@/lib/legal/words";
@@ -53,6 +55,8 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
   // The proposal, then signing (or, once signed, what comes next).
   const q = page.quote;
   const pay = page.signed ? await loadPayView(code, typeof paid === "string" ? paid : undefined) : null;
+  // After the payments: a payment Stripe just sent back counts.
+  const life = page.signed ? await loadOrderLife(code) : null;
   // When MioDio signed: at issuing, or when it was sent (older proposals).
   // An online order is signed by MioDio after the payment (null: not yet).
   const miodioLater = !!q.confirmations?.length && !q.countersigned_at;
@@ -98,7 +102,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
         <Card>
           {/* After signing, show the top of the page (the payment choices). */}
           <ScrollTop />
-          <p className="text-ink-2" data-testid="signed-note">{t(q.cancelled_at ? "cancelledNote" : miodioLater ? "orderSignedNote" : "signedNote")}</p>
+          <p className="text-ink-2" data-testid="signed-note">{t(life?.cancelledAt ? "customerCancelledNote" : q.cancelled_at ? "cancelledNote" : miodioLater ? "orderSignedNote" : "signedNote")}</p>
           {/* The sealed PDF is made a few seconds after both sides signed. */}
           {!miodioLater && <p className="mt-2 text-sm">
             <a href={`/o/${code}/pdf`} className="text-blue hover:underline">{t("downloadPdf")}</a>
@@ -112,6 +116,7 @@ export default async function ProposalLinkPage({ params, searchParams }: PagePro
           <PaySection link={code} view={pay} depositPercent={q.deposit_percent} preferred={preferred} bankNote={BANK_NOTICE} />
         </Card>
       )}
+      {life && <OrderLifeCard link={code} life={life} />}
       {text(t("purpose"), q.purpose)}
       {text(t("scope"), q.scope)}
       {text(t("timeline"), q.timeline)}

@@ -107,7 +107,7 @@ export default async function TeamOrdersPage({ searchParams }: PageProps<"/team/
                   )}
                   {o.org_id && <Link href={`/team/clients/${o.org_id}`} className="text-blue hover:underline">{t("company")}</Link>}
                 </div>
-                {(step === "toPay" || step === "signForMioDio" || step === "signed" || step === "cancelled") && may?.refund && (
+                {(step === "toPay" || step === "signForMioDio" || step === "signed" || step === "working" || step === "ready" || step === "cancelled") && may?.refund && (
                   <details className="mt-4 text-sm text-ink-2">
                     <summary className="cursor-pointer">{t(step === "cancelled" ? "cancel.again" : "cancel.title")}</summary>
                     <form action={cancelOrder} className="mt-2 flex flex-col items-start gap-3 rounded-xl border border-hair p-3">

@@ -10,13 +10,15 @@ export const OK_KEYS = [
   "botsAdded", "botSaved", "botApproved", "botRemoved", "botMoved", "standardBotAdded", "standardBotSaved", "standardBotRemoved", "botsSuggested", "botsSuggestedChat", "noNewBots",
   // Online orders (src/lib/orders/actions.ts).
   "orderSettingsSaved", "orderSigned", "orderCancelled",
+  // The life of an order (src/lib/orders/life-actions.ts).
+  "workStarted", "readySent", "handedOver", "customerCancelled",
 ] as const;
 export const ERROR_KEYS = [
   "notAllowed", "invalid", "needsPrice", "needsLines", "locked", "unknownFields", "needsSigner", "expiredDate",
   "notConfigured", "needsNda", "needsCountersign", "generic", "emailFailed", "amountTooHigh", "noBalance",
   "tooManyBots", "suggestedBots", "duplicateBot",
   "notesUnsupported", "notesTooBig", "notesEmpty", "notesUnreadable", "notMcc", "aiPaused", "noBotsFound", "noChat",
-  "orderClearing", "orderRefundFailed",
+  "orderClearing", "orderRefundFailed", "orderChanged", "readyEmailFailed", "needsPreview", "unpaidRest", "startsAfterPayment",
 ] as const;
 
 export type OkKey = (typeof OK_KEYS)[number];
@@ -41,6 +43,9 @@ export function errorFor(error: { code?: string; message?: string } | null): Err
   if (/needs a price/.test(message)) return "needsPrice";
   if (/at least one line/.test(message)) return "needsLines";
   if (/locked|in use/.test(message)) return "locked";
+  if (/needs a preview/.test(message)) return "needsPreview";
+  if (/after everything is paid/.test(message)) return "unpaidRest";
+  if (/after the first payment clears/.test(message)) return "startsAfterPayment";
   if (/NDA needs/.test(message)) return "needsNda";
   if (/countersignature/.test(message)) return "needsCountersign";
   if (/no more than the balance/.test(message)) return "amountTooHigh";

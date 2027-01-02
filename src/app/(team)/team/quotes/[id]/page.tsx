@@ -30,6 +30,8 @@ import { addLine, finishSigning, issueQuote, moveQuote, rebuildContract, removeL
 import { proposalLabel } from "@/lib/agreements/proposal-link";
 import { ndaMissing } from "@/lib/agreements/proposal-docs";
 import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
+import type { OrderLife } from "@/lib/orders/life";
+import { OrderSteps } from "@/components/agreements/order-steps";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CopyLink } from "@/components/agreements/copy-link";
 import { ProposalSend, type ProposalBalance } from "@/components/agreements/proposal-send";
@@ -77,6 +79,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
   // the same link, so the team may need to send it again.
   const linkShown = (quote.status === "sent" || quote.status === "accepted") && mayApprove;
   const link = linkShown ? await openProposalLink(adminLinkReader(createAdminClient()), quote.id) : null;
+  // The work on it (start, ready notice, hand over), once it is signed.
+  const life = linkShown && quote.status === "accepted" && !!quote.sent_at
+    ? (await supabase.rpc("order_team_state", { p_quote: quote.id })).data as OrderLife | null : null;
+  const mayRefund = life ? await can("refunds.issue", quote.org_id) : false;
   // After signing: what is left to pay, for the payment request form.
   const balance = linkShown && quote.status === "accepted"
     ? ((await supabase.rpc("proposal_balance", { p_quote: quote.id })).data as ProposalBalance[] | null)?.[0] ?? null
@@ -468,6 +474,10 @@ export default async function QuoteBuilderPage({ params, searchParams }: PagePro
             <button type="submit" className={buttonPrimary}>{t("buildAgreement")}</button>
           </form>
         </Panel>
+      )}
+
+      {life && liveDetail?.contract.status === "signed" && (
+        <OrderSteps quoteId={quote.id} life={life} bothSigned={quote.source !== "buy_online" || !!quote.countersigned_at} mayRefund={mayRefund} />
       )}
 
       {/* History: when each step happened. */}

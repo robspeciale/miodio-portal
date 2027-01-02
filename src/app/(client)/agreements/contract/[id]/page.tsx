@@ -8,6 +8,8 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { getAuth, guardPage } from "@/lib/auth/session";
 import { getContract } from "@/lib/agreements/queries";
+import { adminLinkReader, openProposalLink } from "@/lib/agreements/proposal-issue";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/client/parts";
 import { EventTrail, StatusPill } from "@/components/agreements/parts";
 import { SignPanel } from "@/components/agreements/sign-panel";
@@ -26,6 +28,11 @@ export default async function ContractPage({ params }: PageProps<"/agreements/co
   const { supabase } = await getAuth();
   const maySign = contract.status === "awaiting_signature"
     && (await supabase.rpc("can_as_owner", { perm: "contracts.sign", target_org: contract.org_id })).data === true;
+
+  // The order's own page: pay the rest, see the work, or cancel. It asks the
+  // signer for an emailed code, so the link alone opens nothing.
+  const orderPage = contract.status === "signed" && contract.quote_id
+    ? await openProposalLink(adminLinkReader(createAdminClient()), contract.quote_id) : null;
 
   return (
     <div className="flex flex-col gap-5">
@@ -59,6 +66,7 @@ export default async function ContractPage({ params }: PageProps<"/agreements/co
           ) : (
             <p className="mt-3 text-sm text-ink-3">{t("pdfPreparing")}</p>
           )}
+          {orderPage && <p className="mt-3"><a href={orderPage} className="font-medium text-blue hover:underline">{t("orderPage")}</a></p>}
         </Card>
       )}
 
