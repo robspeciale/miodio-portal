@@ -4243,7 +4243,7 @@
       "bought": "Bought: {list}",
       "boughtNothing": "Nothing bought yet",
       "earned": "{amount} earned",
-      "pending": "{amount} on hold",
+      "pending": "{amount} not paid yet",
       "rewardsTitle": "Your rewards",
       "rewardsEmpty": "No rewards yet.",
       "rewardLine": "{name}: {offer}",

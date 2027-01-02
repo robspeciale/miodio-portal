@@ -51,6 +51,7 @@ function totp(secret: string): string {
 
 describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser", () => {
   const run = Date.now();
+  const tag = String(run).slice(-5); // keeps company names unique but short
   const email = (who: string) => `e2e-ref-${who}-${run}@example.test`;
   const ids: Record<string, string> = {};
   const orgs: Record<string, string> = {};
@@ -81,6 +82,7 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
       await page.setViewportSize({ width, height: 900 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wide, `${name} on a ${size} scrolls sideways`).toBeLessThanOrEqual(0);
+      await page.evaluate(() => window.scrollTo(0, 0)); // the sticky menu belongs at the top
       await savePicture(page, { path: join(SHOTS, `ref-${name}-${size}.png`), fullPage: true });
     }
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -110,7 +112,7 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
       ids[who] = data.user.id;
     }
     for (const [key, name] of [["client", "Harbor Cleaning"], ["friend", "Pelican Pest"]]) {
-      orgs[key] = (await one("insert into public.organizations (name, status) values ($1, 'client') returning id", [`${name} ${run}`])).id;
+      orgs[key] = (await one("insert into public.organizations (name, status) values ($1, 'client') returning id", [`${name} ${tag}`])).id;
     }
     await db.query("insert into public.org_members (org_id, user_id, role) values ($1, $2, 'owner'), ($1, $3, 'member')", [orgs.client, ids.owner, ids.member]);
     await db.query("insert into public.staff_members (user_id, role, email, full_name) values ($1, 'superadmin', $2, 'Alex Boss')", [ids.boss, email("boss")]);
@@ -240,7 +242,7 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
     await page.getByRole("button", { name: "I've saved my codes" }).click();
     await page.waitForURL(`${APP}/team`);
     await page.goto(`${APP}/team/affiliates/program`);
-    const row = page.getByRole("listitem").filter({ hasText: `Harbor Cleaning ${run}` }).filter({ hasText: "Closed by the account holder" });
+    const row = page.getByRole("listitem").filter({ hasText: `Harbor Cleaning ${tag}` }).filter({ hasText: "Closed by the account holder" });
     await row.waitFor();
     await shoot(page, "team-program");
     await row.getByRole("button", { name: "Mark as finished" }).click();
