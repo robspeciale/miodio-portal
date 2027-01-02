@@ -467,7 +467,7 @@ async function acceptancePage(w: Writer, input: PdfInput, words: string[]) {
   w.gap(8);
   w.rich("The signer ticked each box below before signing. The time of signing is in the signing record at the end of this file.", { size: 7.8, color: C.grey, after: 4 });
   for (const statement of [
-    "I have read and agree to the MioDio Mutual Non-Disclosure Agreement (Exhibit A), which takes effect when I sign.",
+    "I have read and agree to the MioDio Nondisclosure Agreement (Exhibit A), which takes effect when I sign.",
     `I have read and agree to the MioDio Terms of Service${p.termsVersion ? `, ${p.termsVersion}` : ""} (Exhibit B).`,
   ]) {
     w.need(16);

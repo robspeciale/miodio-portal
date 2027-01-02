@@ -150,7 +150,7 @@ describe("after a proposal is signed", () => {
     contractId: "c0ffee00-0000-4000-8000-000000000002",
     orgId: "a0000000-0000-4000-8000-00000000000a",
     quoteId: "q0000000-0000-4000-8000-000000000002",
-    title: "MD-1001 Website rebuild: Proposal, Mutual NDA and Terms",
+    title: "MD-1001 Website rebuild: Proposal, NDA and Terms",
     body: "The proposal, NDA and Terms.",
     sha256: "b".repeat(64),
     clientCompany: "Bea Co LLC",

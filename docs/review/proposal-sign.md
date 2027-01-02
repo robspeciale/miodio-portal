@@ -6,10 +6,12 @@ What a client signs on the proposal link page (`/o/<code>`), and what to check.
   `src/lib/agreements/proposal-docs.ts` (`disclosureSections`,
   `CONSENT_STATEMENT`), version `erd-2026-12-11`. Check paper-copy and
   withdrawal wording.
-- **Mutual NDA** (`proposal-docs/nda-template.ts`, version 2026-12-10) and
-  **Terms of Service** (`proposal-docs/terms-of-service.ts`, effective
-  December 1, 2026): copied word for word from miodio-sign. Rob says these
-  were already checked. Any change needs a new version string.
+- **Nondisclosure Agreement** (`proposal-docs/nda-template.ts`, version 2.0)
+  and **Terms of Service** (`proposal-docs/terms-of-service.ts`, Version 2.0):
+  version 1 was copied word for word from miodio-sign; version 2.0 adds the
+  wording from the launch answers of 2027-01-02. A draft until Rob approves it.
+  Set both dates in `proposal-docs.ts` on the publishing day. Any change needs
+  a new version string.
 - **One signature** covers the Proposal, the NDA (Exhibit A) and the Terms
   (Exhibit B). The NDA takes effect on signing, whether or not the client pays.
 - **Countersignature**: a superadmin adopts an image once (Team > Quotes >
