@@ -57,7 +57,7 @@ as $$ select 'If you close your account, this unused credit ends. You cannot use
 -- once this one is live) and every screen and saved proof follows.
 create function private.referral_code_notice() returns text
 language sql immutable set search_path = ''
-as $$ select 'If you stop using this code or leave the program, someone else may take it. From then on, all future referral rewards from this code, including your old links, go to them. Referrals made before then are not affected.'::text $$;
+as $$ select 'If you stop using this code or leave the program, someone else may take it after 90 days. From then on, all future referral rewards from this code, including from your old links, go to them and not to you. Referrals made before then are not affected.'::text $$;
 
 -- The notice, for a referrer who has a code; null for everyone else.
 create function private.account_close_code_notice(p_kind text, p_id uuid) returns text

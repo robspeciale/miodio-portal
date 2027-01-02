@@ -14,7 +14,7 @@ import { signedCaller } from "@/lib/supabase/signed-call";
 import { parseEmail } from "./code";
 
 export type ReferralErrorKey = "notAllowed" | "badInput" | "taken" | "self" | "tooMany" | "generic" | "notFound" | "reason"
-  | "terms" | "termsChanged" | "customersOnly" | "balanceChanged" | "already" | "inPayout";
+  | "terms" | "termsChanged" | "customersOnly" | "balanceChanged" | "already" | "inPayout" | "pickReason" | "alreadyAsked" | "noCode";
 export type ReferralResult = { ok: true } | { ok: false; error: ReferralErrorKey };
 
 // A signed-in client (not the team, not viewing as).

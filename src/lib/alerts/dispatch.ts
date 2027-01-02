@@ -99,6 +99,7 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
     case "payoutsWaiting":
     case "payoutFailed":
     case "accountClosing":
+    case "codeRequest":
       return partnerAlertPlan(event, deps.db);
   }
 }

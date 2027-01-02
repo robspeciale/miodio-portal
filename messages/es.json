@@ -1119,7 +1119,10 @@
       "termsChanged": "Los términos acaban de cambiar. Recarga la página y léelos de nuevo.",
       "customersOnly": "Solo los clientes actuales de MioDio pueden unirse.",
       "balanceChanged": "Tu crédito acaba de cambiar. Recarga la página y revisa el nuevo monto.",
-      "already": "Esta cuenta ya se está cerrando."
+      "already": "Esta cuenta ya se está cerrando.",
+      "pickReason": "Elige un motivo.",
+      "alreadyAsked": "Ya preguntaste por este código.",
+      "noCode": "Ese código no existe."
     },
     "done": "Listo.",
     "terms": {
@@ -1152,7 +1155,7 @@
     "code": {
       "change": "Cambiar mi código",
       "label": "Tu código nuevo",
-      "help": "De 3 a 32 letras, dígitos, - o _. Tu código actual, {code}, te sigue funcionando hasta que otra persona lo tome. Nadie puede tomarlo durante 90 días.",
+      "help": "De 3 a 32 letras, dígitos, - o _. Tu código actual, {code}, te sigue funcionando hasta que otra persona lo tome.",
       "checking": "Comprobando...",
       "checkFailed": "No pudimos comprobar este código. Inténtalo de nuevo en un momento.",
       "state": {
@@ -1164,8 +1167,9 @@
         "invalid": "Usa de 3 a 32 letras, dígitos, - o _.",
         "limit": "Ya usaste tus 3 cambios por ahora.",
         "generic": "Algo salió mal. Inténtalo de nuevo.",
-        "notice": "Primero marca la casilla.",
-        "noticeChanged": "Este aviso acaba de cambiar. Recarga la página y léelo de nuevo."
+        "notice": "Primero marca las dos casillas.",
+        "noticeChanged": "Este aviso acaba de cambiar. Recarga la página y léelo de nuevo.",
+        "review": "Parece una marca. Puedes pedirlo, y lo revisamos antes de que funcione."
       },
       "try": "Estos están libres:",
       "preview": "Tu enlace nuevo será:",
@@ -1173,7 +1177,31 @@
       "next": "Puedes volver a cambiar tu código el {date}.",
       "save": "Guardar mi código nuevo",
       "saved": "Tu código nuevo es {code}.",
-      "accept": "He leído esto y lo acepto."
+      "accept": "He leído esto y lo acepto.",
+      "dropping": "Dejas de usar {code}.",
+      "savedReview": "{code} puede ser un nombre o una marca, así que primero lo revisamos. Te enviaremos un correo. Tu código actual no cambia.",
+      "waiting": "Todavía estamos revisando {code}. Si guardas otro código, dejaremos de revisar este."
+    },
+    "keep": {
+      "title": "Códigos que dejaste de usar",
+      "titleLeaving": "¿Tu código es tu nombre o tu marca?",
+      "help": "Si un código es tu nombre o tu marca, puedes pedirnos que nadie más lo use nunca. Solo bloqueamos un código para siempre por las razones que aparecen aquí. Nadie puede tomar el código mientras lo revisamos.",
+      "ask": "No volver a usar este código",
+      "why": "¿Por qué nadie más debería usarlo?",
+      "ground": {
+        "my_name": "Es mi nombre",
+        "business_name": "Es el nombre de mi negocio",
+        "nickname": "Es mi apodo o mi nombre en redes sociales",
+        "brand": "Es mi marca, producto o marca registrada"
+      },
+      "details": "Detalles (opcional)",
+      "send": "Enviar mi solicitud",
+      "state": {
+        "pending": "Estamos revisando tu solicitud. Nadie puede tomar este código ahora.",
+        "approved": "Nadie más podrá usar este código.",
+        "denied": "No bloqueamos este código para siempre."
+      },
+      "answer": "Motivo: {reason}"
     }
   },
   "results": {

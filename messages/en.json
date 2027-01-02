@@ -3458,7 +3458,10 @@
       "customersOnly": "Only current MioDio customers can join.",
       "balanceChanged": "Your credit just changed. Reload the page and check the new amount.",
       "already": "This account is already being closed.",
-      "inPayout": "This reward is in a payout that is not finished. Hold that payout first."
+      "inPayout": "This reward is in a payout that is not finished. Hold that payout first.",
+      "pickReason": "Please choose a reason.",
+      "alreadyAsked": "You already asked about this code.",
+      "noCode": "There is no such code."
     },
     "done": "Done.",
     "alerts": {
@@ -3559,6 +3562,52 @@
         "partners": "Partners",
         "confirm": "I checked this account and want to close it.",
         "submit": "Close account"
+      },
+      "codes": {
+        "title": "Dropped codes",
+        "help": "Codes people stopped using more than 90 days ago. Release only a general word, such as growfast. Keep a code blocked when it could be anyone's name, nickname, social media name, brand, product or trademark. When in doubt, keep it blocked.",
+        "empty": "No codes to decide about.",
+        "since": "{owner} · can be decided since {date}",
+        "noOwner": "Owner's records deleted",
+        "state": {
+          "open": "Blocked until you decide",
+          "name": "Blocked: it looks like a name or a brand",
+          "blocked": "Blocked",
+          "released": "Released: anyone can take it"
+        },
+        "general": "This is a general word. It is not anyone's name, nickname, social media name, brand, product or trademark.",
+        "release": "Release",
+        "block": "Keep blocked"
+      },
+      "requests": {
+        "title": "Requests to never reuse a code",
+        "help": "Approve only when the code is the person's or their business's name, nickname or social media name, or their brand, product or trademark. Then nobody else can ever use it, and this cannot be undone. Deny everything else: the code then follows the normal path.",
+        "by": "{person} · {owner} · asked {date}",
+        "noName": "No name",
+        "match": "Looks like a match with their name or business",
+        "noMatch": "Does not look like their name or business",
+        "checked": "I checked: this is their name, nickname, social media name, brand, product or trademark.",
+        "approve": "Approve",
+        "reason": "Reason they will read",
+        "deny": "Deny"
+      },
+      "chosen": {
+        "title": "New codes to check",
+        "help": "These codes look like a name or a brand. They do not work yet. Approve a code only when the name or brand belongs to the person who asked.",
+        "by": "{owner} · chosen {date}",
+        "matched": {
+          "brand": "Matches a well-known brand",
+          "name": "Matches another company or person in the portal"
+        },
+        "checked": "I checked: this name or brand belongs to them."
+      },
+      "remove": {
+        "title": "Change or remove a code",
+        "help": "The code stops working at once, in old links too. The person gets an email with your reason.",
+        "code": "Code",
+        "next": "New code (optional)",
+        "submit": "Take this code away",
+        "recent": "{count, plural, one {# code chosen} other {# codes chosen}} in the last 30 days"
       }
     },
     "notice": {
@@ -3573,7 +3622,7 @@
     "code": {
       "change": "Change my code",
       "label": "Your new code",
-      "help": "3 to 32 letters, digits, - or _. Your code now, {code}, keeps working for you until someone else takes it. Nobody can take it for 90 days.",
+      "help": "3 to 32 letters, digits, - or _. Your code now, {code}, keeps working for you until someone else takes it.",
       "checking": "Checking...",
       "checkFailed": "We could not check this code. Please try again in a moment.",
       "state": {
@@ -3585,8 +3634,9 @@
         "invalid": "Use 3 to 32 letters, digits, - or _.",
         "limit": "You have used your 3 changes for now.",
         "generic": "Something went wrong. Please try again.",
-        "notice": "Please check the box first.",
-        "noticeChanged": "This notice just changed. Reload the page and read it again."
+        "notice": "Please check both boxes first.",
+        "noticeChanged": "This notice just changed. Reload the page and read it again.",
+        "review": "This looks like a brand. You can ask for it, and we check it before it works."
       },
       "try": "These are free:",
       "preview": "Your new link will be:",
@@ -3594,7 +3644,72 @@
       "next": "You can change your code again on {date}.",
       "save": "Save my new code",
       "saved": "Your new code is {code}.",
-      "accept": "I have read this and I accept it."
+      "accept": "I have read this and I accept it.",
+      "dropping": "You are dropping {code}.",
+      "savedReview": "{code} may be a name or a brand, so we check it first. We will email you. Your code now stays the same.",
+      "waiting": "We are still checking {code}. If you save another code, we stop checking this one."
+    },
+    "codeEmail": {
+      "code": {
+        "subject": "Your MioDio referral code changed",
+        "heading": "Your referral code changed",
+        "body": "Your referral code is now {code}. You stopped using {old}. This is what happens to the code you stopped using:"
+      },
+      "left": {
+        "subject": "You are closing your MioDio account",
+        "heading": "We received your closing request",
+        "body": "You confirmed closing your account. This is what happens to your referral code:"
+      },
+      "approved": {
+        "subject": "Your request about your MioDio code",
+        "heading": "Nobody else can use your code",
+        "body": "We approved your request. Nobody else can ever use the code {code}."
+      },
+      "denied": {
+        "subject": "Your request about your MioDio code",
+        "heading": "We did not block your code for good",
+        "body": "We looked at your request about the code {code}. We block a code for good only when it is your name, nickname or social media name, your business's name, or your brand, product or trademark.",
+        "reason": "Our reason: {reason}",
+        "next": "Nothing else changes. Someone else may take a code you stopped using after 90 days."
+      },
+      "chosen": {
+        "subject": "Your new MioDio referral code works",
+        "heading": "Your new code works",
+        "body": "We checked the code you asked for. Your referral code is now {code}.",
+        "old": "You stopped using {old}. This is what happens to the code you stopped using:"
+      },
+      "refused": {
+        "subject": "Your new MioDio referral code",
+        "heading": "You cannot use this code",
+        "body": "We checked the code you asked for, {code}. You cannot use it. Your referral code did not change, and you can choose another one."
+      },
+      "removed": {
+        "subject": "We removed a MioDio referral code",
+        "heading": "We removed your referral code",
+        "body": "The code {code} no longer works, also in links you shared before. Referrals you already made are not affected.",
+        "now": "Your referral code is now {code}. You can choose another one in the portal."
+      }
+    },
+    "keep": {
+      "title": "Codes you stopped using",
+      "titleLeaving": "Is your code your name or brand?",
+      "help": "If a code is your name or brand, you can ask us to never let anyone else use it. We block a code for good only for the reasons listed here. Nobody can take the code while we check.",
+      "ask": "Never reuse this code",
+      "why": "Why should nobody else use it?",
+      "ground": {
+        "my_name": "It's my name",
+        "business_name": "It's my business name",
+        "nickname": "It's my nickname or social media name",
+        "brand": "It's my brand, product or trademark"
+      },
+      "details": "Details (optional)",
+      "send": "Send my request",
+      "state": {
+        "pending": "We are checking your request. Nobody can take this code now.",
+        "approved": "Nobody else can ever use this code.",
+        "denied": "We did not block this code for good."
+      },
+      "answer": "Reason: {reason}"
     }
   },
   "results": {
@@ -4490,6 +4605,10 @@
       "closing": {
         "title": "Someone is closing their account",
         "body": "Open Affiliates > Program to see who and finish it."
+      },
+      "codeRequest": {
+        "title": "A referral code needs your decision",
+        "body": "Open Affiliates > Program to approve or deny it."
       }
     },
     "email": {

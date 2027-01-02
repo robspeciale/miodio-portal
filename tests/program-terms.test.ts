@@ -20,16 +20,20 @@ import {
 } from "../src/lib/referrals/terms/versions";
 import { addLink, linkCookieOptions, linksFromCookies, readLinks } from "../src/lib/referrals/links";
 import { noticeEmail, sendCreditNotices } from "../src/lib/referrals/notices";
+import { codeEmail } from "../src/lib/referrals/code-email";
+import { CLEAN_UP } from "../src/lib/referrals/terms/versions";
 import type { Email } from "../src/lib/email/resend";
 
 const sha = (text: string) => createHash("sha256").update(text.trim()).digest("hex");
 
 describe("the program terms", () => {
   it("are word for word the supplied text", () => {
-    // The fingerprints of the two files as they were supplied on 2027-01-02.
+    // The fingerprints of the two files as they were supplied on 2027-01-02,
+    // with the reused-codes answer of the same day put in (Partner Terms 8.5, 8.6,
+    // 11.2 and 11.4, Referral Terms 7.3 and 8.5).
     // A new wording is a new version: change both on purpose.
-    expect(sha(PARTNER_TERMS)).toBe("b31e68d7e193a8faf57bac99f76d52cafec6ee4187de60c26edf826239238979");
-    expect(sha(CUSTOMER_TERMS)).toBe("a13be4baf6b27ca3ff45cf3f739621d4cf9fde695d05280144dba144271be63a");
+    expect(sha(PARTNER_TERMS)).toBe("c806df8713629a1cc6fdba1d23e4596f5669339f15de178921f9f17ef95f6605");
+    expect(sha(CUSTOMER_TERMS)).toBe("db7560bd4ccae4e9a38ae820dad1ab59b631b10bcae62bbe98570298788fb211");
     expect(PARTNER_TERMS).toContain(PARTNER_TERMS_VERSION);
     expect(CUSTOMER_TERMS).toContain(CUSTOMER_TERMS_VERSION);
   });
@@ -128,5 +132,34 @@ describe("the 60-day credit notice", () => {
       expect(result).toEqual({ sent: 0, waiting: 1 });
       expect(calls.some((c) => c.fn === "credit_notice_sent")).toBe(false);
     }
+  });
+});
+
+describe("the email after a code is dropped", () => {
+  const notice = "If you stop using this code, someone else may take it.";
+  const base = { to: "pat@example.test", idempotencyKey: "k" };
+
+  it("names both codes and repeats the notice and the clean-up sentence", () => {
+    const mail = codeEmail({ ...base, what: { change: "code", old: "growfast", code: "pat-new", notice } });
+    expect(mail).toMatchObject({ to: "pat@example.test", subject: "Your MioDio referral code changed", idempotencyKey: "k" });
+    for (const words of ["growfast", "pat-new", notice, CLEAN_UP]) {
+      expect(mail.text).toContain(words);
+      expect(mail.html).toContain(words);
+    }
+  });
+
+  it("says the team's reason when a code is removed, and which code they have now", () => {
+    const mail = codeEmail({ ...base, what: { change: "removed", code: "nike-deals", now: "pat-new", answer: "Nike <owns> this name." } });
+    expect(mail.text).toContain("Nike <owns> this name.");
+    expect(mail.text).toContain("Your referral code is now pat-new.");
+    expect(mail.html).toContain("Nike &lt;owns&gt; this name.");
+    expect(mail.text).not.toContain("only says what happened");   // that footer is for alerts
+  });
+
+  it("also goes to someone who is leaving", () => {
+    const mail = codeEmail({ ...base, what: { change: "left", notice } });
+    expect(mail.subject).toBe("You are closing your MioDio account");
+    expect(mail.text).toContain(notice);
+    expect(mail.text).toContain(CLEAN_UP);
   });
 });

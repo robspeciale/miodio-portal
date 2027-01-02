@@ -8,11 +8,15 @@
 // or "Already taken", offers a few free codes close to a taken one, and
 // shows how the new links will look. Saving checks again in the database,
 // so the live check is only a help, never the thing that protects a code.
-// Before saving they tick a box under the notice about dropped codes; the
-// words come from the database (private.referral_code_notice).
+// Before saving they tick two boxes: the notice about dropped codes, and that
+// the code is not someone else's name or brand. The words come from the
+// database (private.referral_code_notice and referral_code_promise). A code
+// that looks like a name or brand waits for the team; until then the old one
+// stays.
 import { useActionState, useEffect, useId, useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { CODE_PATTERN, type CodeCheck } from "@/lib/referrals/code";
+import { CLEAN_UP } from "@/lib/referrals/terms/versions";
 import { checkCodeAction, saveCodeAction, type SaveCodeResult } from "@/lib/referrals/code-actions";
 import { inputClass, outlineButton, primaryButton } from "@/components/billing/parts";
 
@@ -58,7 +62,8 @@ export function CodePicker({ code, org, links }: Props) {
   const known = answer?.code === wanted ? answer : null;
   const check = known?.check ?? null;
   const state = valid ? check?.state ?? null : "invalid";
-  const free = state === "available" || state === "yours";
+  const free = state === "available" || state === "yours" || state === "review";
+  const waiting = answer?.check?.waiting;
   // Changes left do not depend on the code typed, so the last answer stays.
   const left = answer?.check?.left;
   const nextAt = answer?.check?.next_at;
@@ -71,12 +76,14 @@ export function CodePicker({ code, org, links }: Props) {
           onClick={() => { setTyped(code); setAnswer(null); setOpen(!open); }}>
           {t("change")}
         </button>
-        {saved?.ok && !open && <p role="status" className="text-sm text-ice">{t("saved", { code: saved.code })}</p>}
+        {saved?.ok && !open && <p role="status" className="text-sm text-ice">{t(saved.review ? "savedReview" : "saved", { code: saved.code })}</p>}
       </div>
+      {saved?.ok && !saved.review && !open && <p lang="en" className="mt-3 text-sm text-amber">{CLEAN_UP}</p>}
 
       <div id={id} hidden={!open}>
         {open && (
           <form action={save} className="mt-4 flex flex-col gap-3">
+            <input type="hidden" name="old" value={code} />
             {org && <input type="hidden" name="org" value={org} />}
             <label className="flex flex-col gap-1 text-sm">{t("label")}
               <input name="code" value={typed} onChange={(e) => setTyped(e.target.value)} maxLength={32} required
@@ -84,7 +91,7 @@ export function CodePicker({ code, org, links }: Props) {
                 className={`${inputClass} font-mono`} /></label>
 
             {/* The live answer, read out by screen readers when it changes. */}
-            <p id={`${id}-state`} role="status" className={`min-h-5 text-sm ${free ? "text-ice" : state && state !== "current" ? "text-amber" : "text-ink-2"}`}>
+            <p id={`${id}-state`} role="status" className={`min-h-5 text-sm ${free && state !== "review" ? "text-ice" : state && state !== "current" ? "text-amber" : "text-ink-2"}`}>
               {state ? t(`state.${state}`) : known ? t("checkFailed") : t("checking")}
             </p>
 
@@ -114,9 +121,16 @@ export function CodePicker({ code, org, links }: Props) {
                   <input type="checkbox" name="accept" required className="mt-0.5 size-5 shrink-0 accent-blue" />
                   <span>{t("accept")}</span>
                 </label>
+                <input type="hidden" name="promise" value={check!.promise} />
+                <label className="flex cursor-pointer items-start gap-3">
+                  <input type="checkbox" name="confirm" required className="mt-0.5 size-5 shrink-0 accent-blue" />
+                  <span lang="en">{check!.promise}</span>
+                </label>
+                <p className="border-t border-hair pt-3 text-ink-2">{t("dropping", { code })} <span lang="en">{CLEAN_UP}</span></p>
               </div>
             )}
 
+            {waiting && <p role="note" className="text-sm text-amber">{t("waiting", { code: waiting })}</p>}
             <p className="text-xs text-ink-3">{t("help", { code })}</p>
             {left !== undefined && (
               <p className={`text-xs ${left === 0 ? "text-amber" : "text-ink-3"}`}>

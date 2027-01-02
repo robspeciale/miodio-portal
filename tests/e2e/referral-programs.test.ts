@@ -85,6 +85,7 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
       await page.setViewportSize({ width, height: 900 });
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(wide, `${name} on a ${size} scrolls sideways`).toBeLessThanOrEqual(0);
+      await page.waitForTimeout(400); // the side menu slides away on a phone
       await page.evaluate(() => window.scrollTo(0, 0)); // the sticky menu belongs at the top
       await savePicture(page, { path: join(SHOTS, `ref-${name}-${size}.png`), fullPage: true });
     }
@@ -265,16 +266,46 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
     await page.getByText(/^If you stop using this code or leave the program/).waitFor();
     const accept = page.getByRole("checkbox", { name: "I have read this and I accept it." });
     expect(await accept.isChecked()).toBe(false);
+    await page.getByText(/Please update or remove old posts that share this code/).waitFor();
     await shoot(page, "code-available");
     await accept.check();
+    const promise = page.getByRole("checkbox", { name: /^This code does not use another person's name/ });
+    expect(await promise.isChecked()).toBe(false);
+    await promise.check();
     await save.click();
     await page.getByText(`Your new code is ${mine}.`).waitFor();
+    await page.getByText(/^Please update or remove old posts that share this code/).waitFor();
     const codes = (await db.query("select code, is_primary from public.referral_codes where referrer_id = $1 order by is_primary", [partnerId])).rows;
     expect(codes).toHaveLength(2);                                   // the old one still works
     expect(codes[1]).toEqual({ code: mine, is_primary: true });
     const proof = await one("select notice_text, user_agent from private.referral_code_changes where referrer_id = $1", [partnerId]);
     expect(proof.notice_text).toMatch(/^If you stop using this code/);
     expect(proof.user_agent).toMatch(/Chrome/);
+
+    // The code they dropped can be kept away from everyone, for good.
+    await page.getByRole("heading", { name: "Codes you stopped using" }).waitFor();
+    const dropped = page.getByTestId("never-reuse").getByRole("listitem");
+    await dropped.getByText("Never reuse this code").click();
+    await dropped.getByRole("button", { name: "Send my request" }).click();
+    await dropped.getByText("Please choose a reason.").waitFor();
+    await dropped.getByText("It's my business name").click();
+    await dropped.getByText("Please choose a reason.").waitFor({ state: "detached" }); // an old error goes away
+    await dropped.getByText("It's my brand, product or trademark").click();
+    await dropped.getByLabel("Details (optional)").fill("Pat Reviews is my channel.");
+    await shoot(page, "never-reuse");
+    await dropped.getByRole("button", { name: "Send my request" }).click();
+    await dropped.getByText(/We are checking your request/).waitFor();
+
+    // A code that looks like a brand waits for the team; the code stays.
+    await page.getByRole("button", { name: "Change my code" }).click();
+    await box.fill(`nike-${tag}`);
+    await page.getByText(/^This looks like a brand/).waitFor();
+    await accept.check();
+    await promise.check();
+    await shoot(page, "code-brand");
+    await save.click();
+    await page.getByText(/may be a name or a brand, so we check it first/).waitFor();
+    await page.getByText(`https://miodiollc.com/?ref=${mine}`).first().waitFor();
 
     // The full list.
     await all.click();
@@ -314,7 +345,7 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
     await page.goto(`${APP}/account/close`);
     const section = page.getByTestId("close-client");
     await section.getByText("$125.00").first().waitFor();
-    await section.getByText(/^If you stop using this code or leave the program/).waitFor();
+    await section.getByText(/^If you stop using this code or leave the program.*Please update or remove old posts/).waitFor();
     expect(await section.getByRole("checkbox").isChecked()).toBe(false);
     await shoot(page, "close");
     // Looking at the page closes nothing, and the button needs the tick.
@@ -340,12 +371,49 @@ describe.skipIf(!SUPABASE_URL)("the referral programs, end to end in a browser",
     await page.waitForURL("**/account/recovery-codes**");
     await page.getByRole("button", { name: "I've saved my codes" }).click();
     await page.waitForURL(`${APP}/team`);
+    // Two codes the partner dropped more than 90 days ago: a general word,
+    // and one that looks like a name (the database blocked it).
+    const word = `growfast-${tag}`, named = `janesmith-${tag}`;
+    await db.query(`insert into public.referral_codes (code, referrer_id, is_primary, review_from, reuse, name_like)
+      values ($1, $3, false, now() - interval '2 days', null, false), ($2, $3, false, now() - interval '1 day', 'blocked', true)`, [word, named, partnerId]);
     await page.goto(`${APP}/team/affiliates/program`);
     const row = page.getByRole("listitem").filter({ hasText: `Harbor Cleaning ${tag}` }).filter({ hasText: "Closed by the account holder" });
     await row.waitFor();
     await shoot(page, "team-program");
     await row.getByRole("button", { name: "Mark as finished" }).click();
     await row.getByText(/^Finished/).waitFor();
+    // Denied with a reason, approved after a tick.
+    const chosen = page.getByTestId("chosen-codes").getByRole("listitem").filter({ hasText: `nike-${tag}` });
+    await chosen.getByText("Matches a well-known brand").waitFor();
+    await chosen.getByLabel("Reason they will read").fill("This is Nike's name.");
+    await chosen.getByRole("button", { name: "Deny" }).click();
+    await chosen.waitFor({ state: "detached" });
+    const request = page.getByTestId("code-requests").getByRole("listitem").filter({ hasText: "Pat Reviews is my channel." });
+    await request.getByRole("checkbox").check();
+    await request.getByRole("button", { name: "Approve" }).click();
+    await request.waitFor({ state: "detached" });
+    const states = (await db.query("select reuse from public.referral_codes where referrer_id = $1 and reuse = 'banned'", [partnerId])).rows;
+    expect(states).toHaveLength(1);
+    const code = (text: string) => page.getByTestId("dropped-codes").getByRole("listitem").filter({ hasText: text });
+    const reuse = async (text: string) => (await one("select reuse from public.referral_codes where code = $1", [text])).reuse;
+    await code(named).getByText("Blocked: it looks like a name or a brand").waitFor();
+    // Release needs the tick.
+    await code(word).getByRole("button", { name: "Release" }).click();
+    expect(await reuse(word)).toBeNull();
+    await code(word).getByRole("checkbox").check();
+    await code(word).getByRole("button", { name: "Release" }).click();
+    await code(word).getByText("Released: anyone can take it").waitFor();
+    expect(await reuse(word)).toBe("released");
+    await code(word).getByRole("button", { name: "Keep blocked" }).click();
+    await code(word).getByText("Blocked", { exact: true }).waitFor();
+    expect(await reuse(word)).toBe("blocked");
+    // Taking a code away at once.
+    await page.getByLabel("Code", { exact: true }).fill(`pat-${tag}`);
+    await page.getByLabel("New code (optional)").fill(`better-${tag}`);
+    await page.getByLabel("Reason they will read").last().fill("Too close to another partner.");
+    await page.getByRole("button", { name: "Take this code away" }).click();
+    await page.getByText("Done").last().waitFor();
+    expect((await one("select code from public.referral_codes where referrer_id = $1 and is_primary", [partnerId])).code).toBe(`better-${tag}`);
     await page.context().close();
   }, 60_000);
 

@@ -14,6 +14,7 @@ import { portalUrl } from "@/lib/email/templates/layout";
 import { SITE_URL } from "@/lib/referrals/code";
 import { getPartnerProgram, listPartnerReferrals } from "@/lib/payouts/queries";
 import { PageHeader, Panel, outlineButton } from "@/components/billing/parts";
+import { NeverReuse } from "@/components/referrals/never-reuse";
 import { CodePicker } from "@/components/referrals/code-picker";
 import { DataTable } from "@/components/team/data-table";
 
@@ -44,6 +45,7 @@ export default async function PartnerReferralsPage() {
             <CodePicker code={code} org={null} links={[`${SITE_URL}/?ref=`, portalUrl("/r/")]} />
           </Panel>
         )}
+        <NeverReuse orgId={null} panel />
         <Panel>
           <p className="mb-4 text-xs text-ink-3">{d("dashboard.referralsPrivacy")}</p>
           {referrals.length === 0 ? <p className="text-ink-2">{d("dashboard.referralsEmpty")}</p> : (

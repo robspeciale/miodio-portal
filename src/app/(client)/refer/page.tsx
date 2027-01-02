@@ -27,6 +27,7 @@ import { acceptReferralTermsAction, registerLeadAction } from "@/lib/referrals/a
 import { SITE_URL } from "@/lib/referrals/code";
 import { Money, PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { ReferralForm } from "@/components/referrals/action-form";
+import { NeverReuse } from "@/components/referrals/never-reuse";
 import { CodePicker } from "@/components/referrals/code-picker";
 import { RatesPanel } from "@/components/referrals/rates-panel";
 import { ProgramTermsField, ProgramTermsLink } from "@/components/referrals/program-terms";
@@ -100,6 +101,7 @@ export default async function ReferPage() {
             <p className="mt-3 text-xs text-ink-3">{t("link.clicks", { count: program.clicks })}</p>
             <CodePicker code={code} org={org.id} links={[`${SITE_URL}/?ref=`, portalUrl("/r/")]} />
           </Panel>}
+          {joined && <NeverReuse orgId={org.id} panel />}
 
           {open && <Panel title={t("register.title")}>
             <p className="mb-4 text-sm text-ink-2">{t("register.help")}</p>

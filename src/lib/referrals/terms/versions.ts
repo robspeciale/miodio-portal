@@ -29,3 +29,8 @@ export const PARTNER_DISCLOSURES = [
   { where: "In person, on a call, or in a meeting: say it before or while you recommend MioDio:", words: "Just so you know, I'm a MioDio partner, and I earn a commission if you become a customer." },
 ] as const;
 export const CUSTOMER_DISCLOSURE = "I earn MioDio account credit if you sign up through my link.";
+
+// The approved request to clean up old posts (legal answer of 2027-01-02,
+// point 3). Shown when a code is dropped, when someone leaves, and in the
+// confirmation email. Word for word; always in English.
+export const CLEAN_UP = "Please update or remove old posts that share this code or say you earn a reward from MioDio.";

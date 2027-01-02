@@ -256,7 +256,7 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20261212109000 referrals: fixed lists and the public referral codes. (Names, emails,
         // notes, decline reasons, brand names, first names and pages are in
         // private.audit_redacted_columns.)
-        "referrers.type", "referrers.status", "referrers.reward_form", "referral_codes.code",
+        "referrers.type", "referrers.status", "referrers.reward_form", "referral_codes.code", "referral_codes.reuse",
         "reward_rules.scope", "reward_rules.duration", "reward_rates.kind", "referral_claims.status",
         "referrals.attribution", "referrals.status", "referrals.held_reason", "reward_earnings.rate_kind",
         "reward_earnings.status", "reward_earnings.form", "reward_earnings.chosen_form", "reward_earnings.reversal_reason",

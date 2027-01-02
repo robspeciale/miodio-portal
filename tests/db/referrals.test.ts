@@ -106,16 +106,16 @@ describe.skipIf(!ADMIN_URL)("referrals and rewards", () => {
       const result = await as("ownerA", "aal1", async (q) => {
         await q(accept());
         const [{ referral_my_program: first }] = await q(program);
-        const [{ referral_rename_code: r1 }] = await q(`select public.referral_rename_code('${ORG.A}', 'Acme-Co', public.referral_check_code('any', '${ORG.A}') ->> 'notice')`);
+        const [{ referral_rename_code: r1 }] = await q(`select public.referral_rename_code('${ORG.A}', 'Acme-Co', public.referral_check_code('any', '${ORG.A}') ->> 'notice', public.referral_check_code('any', '${ORG.A}') ->> 'promise')`);
         const shown = (await q("select code from public.referral_codes where is_primary"))[0].code;
-        const bad = await attempt(q, `select public.referral_rename_code('${ORG.A}', 'no spaces', public.referral_check_code('any', '${ORG.A}') ->> 'notice')`);
+        const bad = await attempt(q, `select public.referral_rename_code('${ORG.A}', 'no spaces', public.referral_check_code('any', '${ORG.A}') ->> 'notice', public.referral_check_code('any', '${ORG.A}') ->> 'promise')`);
         // Client B tries to take the same code, in another case.
         await q("reset role");
         await q(`select set_config('request.jwt.claims', '{"sub":"${U.ownerB}","role":"authenticated"}', true)`);
         await q("set local role authenticated");
         await q(accept(ORG.B));
         await q(`select public.referral_my_program('${ORG.B}')`);
-        const [{ referral_rename_code: r2 }] = await q(`select public.referral_rename_code('${ORG.B}', 'ACME-CO', public.referral_check_code('any', '${ORG.B}') ->> 'notice')`);
+        const [{ referral_rename_code: r2 }] = await q(`select public.referral_rename_code('${ORG.B}', 'ACME-CO', public.referral_check_code('any', '${ORG.B}') ->> 'notice', public.referral_check_code('any', '${ORG.B}') ->> 'promise')`);
         // The server resolves the old code and the new one.
         await q("reset role");
         await q("set local role service_role");

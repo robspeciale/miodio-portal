@@ -77,7 +77,7 @@ These Customer Referral Terms ("Referral Terms") are an agreement between MioDio
 
 7.2 **Say that you earn credit.** If you post about MioDio or share your link publicly, clearly say that you earn account credit if someone buys. Put it where people will see it, next to your recommendation. For example: "I earn MioDio account credit if you sign up through my link."
 
-7.3 **Be honest.** Do not make false or misleading claims about MioDio, pretend to be MioDio, post fake reviews, or bid on MioDio's name in paid ads.
+7.3 **Be honest.** Do not make false or misleading claims about MioDio, pretend to be MioDio, post fake reviews, or bid on MioDio's name in paid ads. You may not choose a referral code that uses another person's name or nickname, or a brand, product or trademark name you do not own. MioDio may change or remove any code at any time. If you use a code that someone else used before, you may not suggest that you are that person or that they recommend you or MioDio.
 
 7.4 **No authority.** You are not MioDio's agent or representative. You may not make promises about MioDio's prices, results, timelines or features beyond MioDio's published materials.
 
@@ -90,6 +90,8 @@ These Customer Referral Terms ("Referral Terms") are an agreement between MioDio
 8.3 Either side may end your participation at any time. MioDio may pause or end the program at any time.
 
 8.4 Credit already earned and not reversed stays available after your participation or the program ends, subject to Sections 5.3, 6.4 and 6.5. If MioDio ends your participation for breach or fraud, MioDio may cancel rewards connected to the breach or fraud.
+
+8.5 **Reused codes.** Your referral code is not your property. If you stop using a referral code or your participation ends, MioDio may let someone else use that code after 90 days. From then on, new referrals made with that code, including through links you shared earlier, count for the new user of the code and not for you. Referrals made before then are not affected. MioDio decides whether and when to reuse a code, and may refuse to reuse any code, including one that is a person's or business's name, nickname or social media handle, or a brand, product or trademark name. When you stop using a code or leave, you agree to update or remove, when MioDio asks, any of your posts that share the code or say you earn a reward from MioDio.
 
 ## 9. Privacy
 

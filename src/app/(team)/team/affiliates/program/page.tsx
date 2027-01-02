@@ -4,6 +4,7 @@
 //   * who accepted the current terms, for each program
 //   * accounts being closed: what the holder confirmed, and "Done" when the
 //     team finished the rest (projects, care plan, files)
+//   * everything about referral codes: components/referrals/team-codes.tsx
 //   * superadmins (rewards.manage): take one reward back (paid in error, or
 //     fraud or a breach; always with a written reason), close an account,
 //     and end a program
@@ -15,6 +16,7 @@ import { listAffiliates, listCompanies } from "@/lib/referrals/queries";
 import { getProgramOverview, listRecentRewards } from "@/lib/referrals/program-queries";
 import { closingDoneAction, endProgramAction, reverseRewardAction, teamCloseAction } from "@/lib/referrals/program-actions";
 import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
+import { TeamCodes } from "@/components/referrals/team-codes";
 import { ReferralForm } from "@/components/referrals/action-form";
 import { AffiliateTabs } from "@/components/partners/team-tabs";
 
@@ -84,6 +86,8 @@ export default async function ProgramPage() {
             </ul>
           )}
         </Panel>
+
+        {manage && <TeamCodes />}
 
         {rewards && (
           <>

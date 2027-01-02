@@ -12,8 +12,10 @@ import { guardPage } from "@/lib/auth/session";
 import { homeFor } from "@/lib/auth/route-for";
 import { getCurrentOrg } from "@/lib/client/queries";
 import { closePreview, type ClosePreview } from "@/lib/referrals/program-queries";
+import { CLEAN_UP } from "@/lib/referrals/terms/versions";
 import { closeAccountAction } from "@/lib/referrals/program-actions";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { NeverReuse } from "@/components/referrals/never-reuse";
 import { ReferralForm } from "@/components/referrals/action-form";
 
 export default async function CloseAccountPage() {
@@ -63,7 +65,7 @@ async function CloseSection({ kind, name, orgId, preview }: { kind: "client" | "
           </div>
           {/* The saved wording, always in English. */}
           <p role="note" lang="en" className="rounded-xl border border-amber/40 p-3 text-sm text-amber">{preview.warning}</p>
-          {preview.code_notice && <p role="note" lang="en" className="rounded-xl border border-amber/40 p-3 text-sm text-amber">{preview.code_notice}</p>}
+          {preview.code_notice && <p role="note" lang="en" className="rounded-xl border border-amber/40 p-3 text-sm text-amber">{preview.code_notice} {CLEAN_UP}</p>}
           <ReferralForm action={closeAccountAction} submitLabel={kind === "client" ? t("submitCompany") : t("submitPartner")} variant="danger">
             <input type="hidden" name="kind" value={kind} />
             {orgId && <input type="hidden" name="org" value={orgId} />}
@@ -75,6 +77,7 @@ async function CloseSection({ kind, name, orgId, preview }: { kind: "client" | "
           </ReferralForm>
         </>
       )}
+      <NeverReuse orgId={orgId ?? null} leaving />
     </section>
   );
 }

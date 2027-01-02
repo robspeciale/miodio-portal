@@ -120,9 +120,9 @@ These Partner Program Terms ("Partner Terms") are an agreement between MioDio LL
 
 8.4 **No bought lists.** You may not buy, rent, scrape or use purchased or harvested contact lists to promote MioDio.
 
-8.5 **No ads on the MioDio name.** You may not bid on, buy, or run paid ads using "MioDio," "MioDio Command Center," or similar names, misspellings, or domains, in search engines, social networks, or any other ad platform. You may not use them in your own domain name, account name, or page name.
+8.5 **No ads on the MioDio name.** You may not bid on, buy, or run paid ads using "MioDio," "MioDio Command Center," or similar names, misspellings, or domains, in search engines, social networks, or any other ad platform. You may not use them in your own domain name, account name, or page name. You may not choose a referral code that uses another person's name or nickname, or a brand, product or trademark name you do not own. MioDio may change or remove any code at any time.
 
-8.6 **No posing as MioDio.** You may not pretend to be MioDio, use MioDio's name in a way that suggests you are MioDio, or create websites, profiles or ads that look like MioDio's.
+8.6 **No posing as MioDio.** You may not pretend to be MioDio, use MioDio's name in a way that suggests you are MioDio, or create websites, profiles or ads that look like MioDio's. If you use a code that someone else used before, you may not suggest that you are that person or that they recommend you or MioDio.
 
 8.7 **No misleading claims.** You may not make false or misleading claims about MioDio, its prices, or its results, or make income claims about the Partner Program.
 
@@ -148,9 +148,11 @@ These Partner Program Terms ("Partner Terms") are an agreement between MioDio LL
 
 11.1 **Either side, any time.** You may leave the program at any time by written notice to MioDio. MioDio may suspend or end your participation, or pause or end the program, at any time, for any reason or no reason, by notice in the portal or by email.
 
-11.2 **After it ends.** When your participation ends, your link and code stop earning new commissions, and Section 9.3 applies.
+11.2 **After it ends.** When your participation ends, your link and code stop earning new commissions for you, and Section 9.3 applies.
 
 11.3 **Earned commissions after ending.** Commissions that were earned and not reversed before your participation ends will be paid after it ends, subject to Section 6. Earned credit remains available under Sections 6.7 to 6.9. If MioDio ends your participation for breach of these Partner Terms or for fraud, MioDio may cancel unpaid commissions, including commissions still in the 30-day hold, that relate to the breach or fraud.
+
+11.4 **Reused codes.** Your referral code is not your property. If you stop using a referral code or your participation ends, MioDio may let someone else use that code after 90 days. From then on, new referrals made with that code, including through links you shared earlier, count for the new user of the code and not for you. Referrals made before then are not affected. MioDio decides whether and when to reuse a code, and may refuse to reuse any code, including one that is a person's or business's name, nickname or social media handle, or a brand, product or trademark name. When you stop using a code or leave, you agree to update or remove, when MioDio asks, any of your posts that share the code or say you earn a reward from MioDio.
 
 ## 12. Changes to these Partner Terms
 

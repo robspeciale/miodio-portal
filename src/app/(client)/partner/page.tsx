@@ -29,6 +29,7 @@ import { applyAction, chooseRewardAction, partnerAcceptTermsAction, partnerRegis
 import { PageHeader, Panel, inputClass } from "@/components/billing/parts";
 import { PartnerForm } from "@/components/partners/action-form";
 import { ProgramTermsField, ProgramTermsLink } from "@/components/referrals/program-terms";
+import { NeverReuse } from "@/components/referrals/never-reuse";
 import { CodePicker } from "@/components/referrals/code-picker";
 import { PayoutPanel } from "@/components/partners/payout-panel";
 import { SampleDisclosures } from "@/components/referrals/disclosures";
@@ -89,6 +90,7 @@ export default async function PartnerPage() {
             </details>
             <CodePicker code={code} org={null} links={[`${SITE_URL}/?ref=`, portalUrl("/r/")]} />
           </Panel>}
+          <NeverReuse orgId={null} panel />
 
           {open && <Panel title={t("dashboard.registerTitle")}>
             <p className="mb-4 text-sm text-ink-2">{t("dashboard.registerHelp")}</p>
