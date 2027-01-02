@@ -99,19 +99,27 @@ export function parseBook(body: unknown): BookBody | null {
   return { intakeSessionId, ...origin, start, name, email, timeZone, turnstileToken };
 }
 
-// What the site sends to POST /api/intake/session: a time for a paid Strategy
-// Session. "agreed" is their tick under the terms (no refunds, one move).
-export type SessionBody = Omit<BookBody, "turnstileToken"> & { place: "remote" | "onsite"; address: string | null; turnstileToken: string };
+// What the site sends to POST /api/intake/session: they want a paid Strategy
+// Session. The rest is asked on the page they go to. Older copies of the site
+// also send what they asked already (a time, who and where, and "agreed"):
+// the page then starts filled in.
+export type SessionBody = Origin & {
+  intakeSessionId: string | null; place: "remote" | "onsite" | null; address: string | null;
+  start: string | null; name: string | null; email: string | null; timeZone: string | null; turnstileToken: string;
+};
 
 export function parseSession(body: unknown): SessionBody | null {
-  if (!isObject(body)) return null;
-  const { place, address: rawAddress, agreed, ...rest } = body;
-  const base = parseBook(rest);
-  const address = rawAddress === undefined ? null : readLine(rawAddress, 5, 300);
-  if (!base || agreed !== true || (place !== "remote" && place !== "onsite")) return null;
-  // An address belongs to an onsite session, and only to one.
-  if ((place === "onsite") !== (address !== null) || (rawAddress !== undefined && !address)) return null;
-  return { ...base, place, address };
+  if (!isObject(body) || !onlyKeys(body, ["intakeSessionId", "place", "address", "agreed", "start", "name", "email", "timeZone", "referralCode", "trafficSource", "turnstileToken"])) return null;
+  const intakeSessionId = body.intakeSessionId === undefined ? null : readUuid(body.intakeSessionId);
+  const origin = readOrigin(body, intakeSessionId);
+  const turnstileToken = readToken(body.turnstileToken);
+  if ((body.intakeSessionId !== undefined && !intakeSessionId) || !origin || !turnstileToken) return null;
+  const place = body.place === "remote" || body.place === "onsite" ? body.place : null;
+  const given = { address: readLine(body.address, 5, 300), start: readStart(body.start), name: readPersonName(body.name), email: readEmail(body.email), timeZone: readTimeZone(body.timeZone) };
+  // Left out is fine, wrong is not. An address belongs to an onsite session.
+  if ((body.place !== undefined && !place) || (given.address && place !== "onsite")) return null;
+  for (const [key, value] of Object.entries(given)) if (body[key] !== undefined && value === null) return null;
+  return { intakeSessionId, ...origin, place, ...given, turnstileToken };
 }
 
 // What the site sends to POST /api/intake/buy: the service, and who signs.

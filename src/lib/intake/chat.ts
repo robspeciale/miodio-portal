@@ -152,7 +152,7 @@ function shownNote(session: SessionRow, hasTimes: boolean, canPay: boolean, canO
   const card = session.transcript.findLast((e) => e.plan)?.plan;
   const plan = card ? `They can already see their plan. It says: ${planCardText(card)}. Send "plan" again only if it changes.` : "";
   if (canOrder) {
-    return portal(`they can order online. When you show the plan or set "offerBooking": true, their choices appear under your reply: a button to book a free Clarity Call first, and under it a small link to skip the call, which shows their order with its prices and lets them buy it right away. For a Strategy Session, they pick a time and pay there. ${card ? `Those choices are on their screen already. ${plan} Send "order" again only if it changes.` : ""}`.trim());
+    return portal(`they can order online. When you show the plan or set "offerBooking": true, their choices appear under your reply: a button to book a free Clarity Call first, and under it a small link to skip the call, which shows their order with its prices and lets them buy it right away. A Strategy Session has its own page, where they pay and pick a time. ${card ? `Those choices are on their screen already. ${plan} Send "order" again only if it changes.` : ""}`.trim());
   }
   if (canPay) {
     return portal(`they can pay online. When you show the plan or set "offerBooking": true, their choices appear under your reply: start now (only for a service with a listed price that is on their plan), book and pay for a Strategy Session, and a small link for the free Clarity Call. ${card ? `Those choices are on their screen already. ${plan}` : ""}`.trim());

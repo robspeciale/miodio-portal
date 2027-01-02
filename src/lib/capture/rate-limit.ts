@@ -30,6 +30,7 @@ export const LIMITS = {
   toolkit_click: { limit: 30, windowSeconds: 600 }, // 30 counted toolkit clicks per 10 minutes per IP (/api/toolkit/open)
   referral_click: { limit: 20, windowSeconds: 600 }, // 20 referral visits per 10 minutes per IP (/api/referrals/click, /r/<code>)
   partner_apply: { limit: 3, windowSeconds: 3600 }, // 3 partner applications per hour per IP (/api/partners/apply)
+  session_page: { limit: 30, windowSeconds: 3600 }, // 30 steps on the Strategy Session page per hour per IP (/strategy-session/<code>)
   proposal_code: { limit: 10, windowSeconds: 3600 }, // 10 "send me a code" per hour per IP (/o/<code>)
   proposal_verify: { limit: 30, windowSeconds: 3600 }, // 30 typed codes per hour per IP (/o/<code>)
   document_verify: { limit: 30, windowSeconds: 600 }, // 30 file checks per 10 minutes per IP (/verify)

@@ -211,19 +211,14 @@ POST https://app.miodiollc.com/api/intake/session
 ```
 
 ```json
-{
-  "intakeSessionId": "uuid", "start": "2027-01-05T15:00:00.000Z", "place": "onsite", "address": "1 Main St, Tampa, FL 33601",
-  "name": "Ana Diaz", "email": "ana@example.com", "timeZone": "America/Chicago", "agreed": true, "turnstileToken": "<from the widget>"
-}
+{ "intakeSessionId": "uuid", "turnstileToken": "<from the widget>" }
 ```
 
-`intakeSessionId` may be left out, exactly as for the Clarity Call. `place` is `remote` or `onsite`; send `address` only for `onsite`. `agreed` must be `true`: the visitor ticked that they accept the terms (paid up front, not refundable, may be moved once with 48 hours' notice).
+Starts the purchase and answers with its page on the portal, `payUrl`: `{ "ok": true, "status": "pay", "intakeSessionId": "uuid", "reply": "…", "payUrl": "https://app.miodiollc.com/strategy-session/…" }`. Send the visitor there. Nothing is held or charged yet. On that page they can book a free Clarity Call instead, or go on: remote or onsite, bank or card, a short preparation page, and the time. By card they pick the time and pay right away. By bank they pay first, and get a link by email to pick a time once the payment clears. Asking again from the same chat gives the same page.
 
-| `status` | Meaning |
-| --- | --- |
-| `pay` | The time is held for 30 minutes. Send the visitor to `payUrl` (Stripe). It is booked only after they pay: the invitation then arrives by email. Until then they can pick another time, which lets this one go. |
-| `booked` | This chat already has a paid session, at `startsAt`. |
-| `taken`, `unsure`, `unavailable` | Nothing is held and nothing was charged. Show `reply` and the new `times` (`{ remote, onsite }`). |
+`intakeSessionId` may be left out, exactly as for the Clarity Call (then `referralCode` and `trafficSource` may be sent). `place` (`remote` or `onsite`) is optional, and so is everything an older copy of the site sends: `start`, `address` (only with `onsite`), `name`, `email`, `timeZone`, `agreed`. The page then starts filled in.
+
+`"status": "unavailable"`: it can't be bought online now. Show `reply`.
 
 ## Ordering
 

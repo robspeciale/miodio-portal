@@ -11,11 +11,13 @@ import { isBillingConfigured } from "@/lib/billing/config";
 import type { Requester } from "@/lib/new-work/requester";
 import type { PriceList } from "@/lib/orders/place";
 import { freeDays, lastDetails, myChats, runningPlan } from "@/lib/orders/portal";
+import { sessionPrices } from "@/lib/intake/no-chat";
 import { lastOrder } from "@/lib/orders/portal-words";
 import { loadOwned } from "@/lib/orders/store";
 import { getMyName } from "@/lib/profile/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { Card } from "@/components/client/parts";
+import { SessionCard } from "@/components/session/session-card";
 import { CarePlans, type PlanChoice } from "./care-plans";
 import { OrderDesk } from "./order-desk";
 
@@ -27,9 +29,9 @@ export async function NewOrderPage({ who, list, chatId, requests }: {
   const t = await getTranslations("orderNew");
   const format = await getFormatter();
   const db = createAdminClient();
-  const [owned, chats, name, details, plan, mayPlan] = await Promise.all([
+  const [owned, chats, name, details, plan, mayPlan, session] = await Promise.all([
     loadOwned(db, who.orgId), myChats(), getMyName(), lastDetails(db, who.orgId),
-    runningPlan(who.orgId), can("billing.manage_plan", who.orgId),
+    runningPlan(who.orgId), can("billing.manage_plan", who.orgId), sessionPrices(db),
   ]);
   // Only their own chat, about this company, can go on.
   const open = chats.find((c) => c.id === chatId && c.own && c.orgId === who.orgId) ?? null;
@@ -46,6 +48,7 @@ export async function NewOrderPage({ who, list, chatId, requests }: {
       <OrderDesk key={open?.id ?? "new"} offers={list.offers.filter((o) => !o.monthly)} settings={list.settings} owned={owned}
         chat={open && { id: open.id, lines: open.entries.map(({ role, text }) => ({ role, text })), order: lastOrder(open.entries) }}
         details={{ name: name ?? "", ...details, company: details.company || who.orgName }}>
+        {session && <SessionCard {...session} />}
         {isBillingConfigured() && care.length > 0 && (
           <CarePlans plans={care} state={plan ? "has" : mayPlan ? "open" : "ownerOnly"} />
         )}

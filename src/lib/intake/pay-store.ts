@@ -1,5 +1,5 @@
 // The real outside world for paying in the chat: what is for sale right now,
-// holding a Strategy Session (session.ts), and buying a service (buy.ts).
+// starting a Strategy Session purchase (session.ts), and buying a service (buy.ts).
 // Every write goes through the functions in migration
 // 20261229230000_chat_pay_or_book.sql.
 import "server-only";
@@ -13,8 +13,6 @@ import { hashLinkCode, linkContext, makeLinkCode, proposalUrl } from "../agreeme
 import { proposalEmail } from "../agreements/proposal-emails";
 import { isBillingConfigured } from "../billing/config";
 import { loadPriceList } from "../orders/store";
-import { billingDeps } from "../billing/deps";
-import { letGoOfHold, startClarityCheckout } from "../billing/checkout";
 import { readRules } from "../calendar/rules";
 import { underLimit } from "../capture/rate-limit";
 import { sendEmail } from "../email/resend";
@@ -22,7 +20,8 @@ import { scheduleBrief } from "./brief";
 import { pickTimes, reviewCalendar } from "./calendar";
 import type { Shop } from "./checkout";
 import type { BuyDeps } from "./buy";
-import type { CurrentSession, SessionDeps } from "./session";
+import { orderUrl, sessionLines, startOrder } from "../session-orders/store";
+import type { SessionDeps } from "./session";
 import { check, supabaseIntakeStore } from "./store";
 
 const vaultKeys = () => {
@@ -56,34 +55,12 @@ export async function realShop(db: SupabaseClient): Promise<Shop | null> {
   }
 }
 
-export function realSessionDeps(portalOrigin: string, db: SupabaseClient): SessionDeps {
+export function realSessionDeps(db: SupabaseClient): SessionDeps {
   const { loadSession, saveTurn } = supabaseIntakeStore(db);
   return {
-    store: {
-      loadSession, saveTurn,
-      async current(sessionId): Promise<CurrentSession | null> {
-        const row = check(await db.from("bookings")
-          .select("id, booking_type, starts_at, attendee_email, attendee_name, place_address, status, paid_at")
-          .eq("intake_session_id", sessionId).in("booking_type", ["clarity_remote", "clarity_onsite"])
-          .in("status", ["held", "confirmed"]).gt("ends_at", new Date().toISOString()).limit(1).maybeSingle()) as {
-            id: string; booking_type: string; starts_at: string; attendee_email: string; attendee_name: string;
-            place_address: string | null; status: string; paid_at: string | null;
-          } | null;
-        return row && {
-          bookingId: row.id, place: row.booking_type === "clarity_onsite" ? "onsite" : "remote",
-          starts: new Date(row.starts_at).toISOString(), email: row.attendee_email, name: row.attendee_name,
-          address: row.place_address, paid: row.status === "confirmed" || row.paid_at !== null,
-        };
-      },
-      hold: async (sessionId, userId, input, b) => check(await db.rpc("intake_session_book", {
-        p_session: sessionId, p_user: userId, p_uid: b.uid, p_place: input.place, p_starts: b.starts, p_ends: b.ends,
-        p_name: input.name, p_email: input.email, p_address: input.address, p_host_email: b.hostEmail, p_host_name: b.hostName,
-      })) as string,
-    },
-    calendar: reviewCalendar(),
-    payUrl: (bookingId) => startClarityCheckout(billingDeps(), bookingId, portalOrigin),
-    letGo: (bookingId) => letGoOfHold(billingDeps(), bookingId),
-    scheduleBrief,
+    loadSession, saveTurn,
+    forSale: async () => (await sessionLines(db)) !== null,
+    start: async (sessionId, userId, details) => orderUrl((await startOrder(db, { sessionId, userId, channel: "website" }, details)).code),
   };
 }
 

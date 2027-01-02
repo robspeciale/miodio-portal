@@ -20,6 +20,7 @@ import { mirrorInvoice } from "./invoices";
 import { adjustDraftRenewal, mirrorSubscription, syncCustomerPlans, syncPlanMethod } from "./subscriptions";
 import { mirrorPaymentMethod } from "./payment-methods";
 import { completeClarityCheckout, expireClarityCheckout, failClarityCheckout } from "./checkout";
+import { SESSION_ORDER_KIND, sessionOrderCheckout } from "@/lib/session-orders/pay";
 import type { PaymentRow } from "./store";
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : v?.id ?? null);
@@ -52,6 +53,8 @@ export async function handleStripeEvent(deps: BillingDeps, event: Stripe.Event):
         await deps.proposals?.checkout(session, event.type);
         return;
       }
+      // A Strategy Session paid by bank, before a time is picked.
+      if (session.metadata?.kind === SESSION_ORDER_KIND) return sessionOrderCheckout(deps, session, event.type, event.id);
       if (event.type === "checkout.session.expired") return expireClarityCheckout(deps, session);
       if (event.type === "checkout.session.async_payment_failed") return failClarityCheckout(deps, session);
       // Completed, or its bank payment arrived (does nothing while it is unpaid).
@@ -160,7 +163,8 @@ const methodOf = (type: string | null | undefined): PaymentRow["method"] =>
 // A payment attempt moved: succeeded, on its way (a bank transfer), or failed.
 async function paymentIntent(deps: BillingDeps, pi: Stripe.PaymentIntent, eventId: string): Promise<void> {
   // A proposal link payment is recorded by its own steps (proposal-paid.ts).
-  if (pi.metadata?.kind === "proposal_payment") return;
+  // So is a Strategy Session paid by bank (src/lib/session-orders/pay.ts).
+  if (pi.metadata?.kind === "proposal_payment" || pi.metadata?.kind === SESSION_ORDER_KIND) return;
   const invoiceId = await invoiceOfPayment(deps, pi.id);
   const invoice = invoiceId ? await deps.store.invoice(invoiceId) : null;
   const customer = idOf(pi.customer);

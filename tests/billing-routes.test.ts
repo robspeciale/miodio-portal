@@ -9,6 +9,7 @@ const { releaseExpiredHolds } = vi.hoisted(() => ({
   releaseExpiredHolds: vi.fn(async () => ({ released: 2, confirmed: 1 })),
 }));
 vi.mock("../src/lib/billing/checkout", () => ({ releaseExpiredHolds }));
+vi.mock("../src/lib/session-orders/pay", () => ({ SESSION_ORDER_KIND: "session_order", remindUnbooked: vi.fn(async () => 1) }));
 vi.mock("../src/lib/supabase/admin", () => ({ createAdminClient: () => ({ fake: "admin" }) }));
 
 import { GET as releaseHolds } from "../src/app/api/jobs/release-holds/route";
@@ -44,7 +45,7 @@ describe("GET /api/jobs/release-holds", () => {
   it("runs with the right secret and reports the counts", async () => {
     const res = await releaseHolds(call({ authorization: `Bearer ${SECRET}` }));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, released: 2, confirmed: 1 });
+    expect(await res.json()).toEqual({ ok: true, released: 2, confirmed: 1, reminded: 1 });
   });
 });
 

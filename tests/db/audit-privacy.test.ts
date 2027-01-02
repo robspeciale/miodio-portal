@@ -285,6 +285,10 @@ describe.skipIf(!ADMIN_URL)("audit log privacy and client IP", () => {
         // 20270102120000 orders: fixed lists, catalog names with prices, and our own words next
         // to the checkbox. (The buyer, their address and what they typed are redacted.)
         "offers.order_group", "orders.channel", "orders.kind", "orders.lines", "orders.reasons", "quotes.confirmations", "quotes.sign_note",
+        // 20270102140000 session orders: fixed lists, catalog names with prices, our own words next
+        // to the checkbox and a Stripe id. (The buyer and their answers are redacted.)
+        "session_orders.channel", "session_orders.status", "session_orders.method", "session_orders.place",
+        "session_orders.time_zone", "session_orders.lines", "session_orders.terms", "session_orders.stripe_checkout_session_id",
       ]);
       const cols = (await h.db.query(`
         select c.table_name || '.' || c.column_name as col

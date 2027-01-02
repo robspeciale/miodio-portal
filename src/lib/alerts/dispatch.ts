@@ -91,6 +91,7 @@ async function plan(event: AlertEvent, deps: AlertDeps): Promise<{ userId: strin
     case "newWorkSubmitted":
       return newWorkAlertPlan(event, deps.db, deps.orgName);
     case "orderPlaced":
+    case "sessionUnbooked":
       return orderAlertPlan(event, deps.db);
     case "referralJoined":
     case "referralRewardEarned":

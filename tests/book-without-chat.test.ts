@@ -20,7 +20,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 const book = vi.hoisted(() => vi.fn<(input: object) => Promise<object>>(async () => ({ status: "booked", reply: "ok", startsAt: "2027-01-05T15:00:00.000Z" })));
 const hold = vi.hoisted(() => vi.fn<(input: object) => Promise<object>>(async () => ({ status: "pay", reply: "ok", payUrl: "https://pay.test", startsAt: "2027-01-05T15:00:00.000Z" })));
 vi.mock("@/lib/intake/book", () => ({ bookPlanReview: book }));
-vi.mock("@/lib/intake/session", () => ({ holdSession: hold }));
+vi.mock("@/lib/intake/session", () => ({ startSession: hold }));
 vi.mock("@/lib/intake/pay-store", () => ({ realSessionDeps: () => ({}) }));
 const listed = (key: string, priceCents: number) => ({ key, priceCents });
 vi.mock("@/lib/intake/store", () => ({
@@ -51,8 +51,8 @@ describe("booking without a chat", () => {
     expect(book.mock.calls[0][0]).toMatchObject({ intakeSessionId: NEW, userId: "user-1" });
   });
 
-  it("works the same for a paid Strategy Session", async () => {
-    expect(await send(sessionRoute, { ...who, place: "remote", agreed: true })).toMatchObject({ status: "pay", intakeSessionId: NEW });
+  it("works the same for a paid Strategy Session, which needs nothing but the chat", async () => {
+    expect(await send(sessionRoute, { turnstileToken: "token", place: "remote" })).toMatchObject({ status: "pay", intakeSessionId: NEW });
     expect(hold.mock.calls[0][0]).toMatchObject({ intakeSessionId: NEW, place: "remote" });
   });
 

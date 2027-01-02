@@ -5045,6 +5045,12 @@
       "unavailable": "We couldn't open your agreement just now, and nothing was charged. Please try again in a minute.",
       "failed": "That didn't work, and nothing was charged. Please try again in a moment.",
       "hasPlan": "You already have a care plan. Change it in Billing."
+    },
+    "session": {
+      "title": "Strategy Session",
+      "text": "Not sure what to build next? We map how your business runs and recommend what to do first. {remote} by video, {onsite} at your business.",
+      "button": "Get a Strategy Session",
+      "opening": "Opening…"
     }
   },
   "orders": {
@@ -5060,6 +5066,10 @@
       "toSign": {
         "title": "A paid order needs your signature",
         "body": "The payment cleared. Check the order and sign it for MioDio."
+      },
+      "unbooked": {
+        "title": "A paid Strategy Session has no time yet",
+        "body": "A customer paid 3 days ago and hasn't picked a time. We sent them a reminder. A quick call or email may help."
       }
     },
     "nav": "Orders",
@@ -5115,6 +5125,102 @@
         "sure": "Yes, cancel this order and refund it in full",
         "button": "Cancel and refund"
       }
+    }
+  },
+  "session": {
+    "metaTitle": "Your Strategy Session",
+    "eyebrow": "Strategy Session",
+    "title": "Your Strategy Session",
+    "lead": "We map how your business runs and recommend what to build first. Choose how to pay, and pick your time.",
+    "call": {
+      "title": "Want to talk first?",
+      "text": "A free 30-minute Clarity Call explains what a Strategy Session is and whether you need one. Most people start there.",
+      "button": "Book a free Clarity Call",
+      "skip": "Or skip the call and buy your session now, below."
+    },
+    "form": {
+      "where": "Where should we meet?",
+      "remote": "By video",
+      "remoteHint": "{length} on Google Meet",
+      "onsite": "At your business",
+      "onsiteHint": "{length} in person. {travel} of the price is travel, which isn't credited toward a build.",
+      "address": "Address for the session",
+      "who": "Who is it for?",
+      "name": "Your full name",
+      "email": "Email address",
+      "emailLocked": "We use the email address you sign in with.",
+      "how": "How would you like to pay?",
+      "bank": "Bank account",
+      "card": "Card",
+      "cardHint": "Pick your time and book it right now. The price covers the card company's fee.",
+      "when": "Pick your time",
+      "pick": "Choose a time",
+      "noTimes": "There are no open times to show right now. Pay by bank and pick your time later, or write to {email}.",
+      "yourZone": "Times are in your time zone.",
+      "pickLater": "You pick your time once the payment clears. We'll email you the link.",
+      "prep": "Get ready",
+      "prepNeeded": "You're skipping the Clarity Call, so please read the preparation page and answer a few short questions before you pay.",
+      "prepDone": "Done. You've read the preparation page.",
+      "prepCall": "You have a Clarity Call with us, so there's nothing you need to read first.",
+      "prepOpen": "Open the preparation page",
+      "prepAgain": "Read it again",
+      "total": "Total",
+      "terms": "Read the Terms of Service",
+      "pay": "Pay {price}",
+      "paying": "Opening the secure page…",
+      "secure": "You pay on Stripe's secure page."
+    },
+    "prep": {
+      "questions": "A few short questions",
+      "questionsHint": "Your answers go to the person who runs your session.",
+      "optional": "optional",
+      "scroll": "Read to the end to unlock the box.",
+      "answer": "Answer the questions above to unlock the box.",
+      "save": "I'm ready",
+      "saving": "Saving…",
+      "close": "Close"
+    },
+    "confirming": {
+      "title": "Confirming your payment",
+      "text": "This usually takes a few seconds. You don't need to do anything.",
+      "slow": "It's taking longer than usual. You can close this page: we'll email you as soon as it's confirmed. Please don't pay again."
+    },
+    "clearing": {
+      "title": "Your bank payment is on its way",
+      "text": "Bank payments take up to 4 business days to clear. We'll email you a link to book your time once yours does.",
+      "call": "Want to talk to us first? You can book a free Clarity Call any time."
+    },
+    "bankFailed": "Your last bank payment didn't go through, so you haven't paid. You can try again, or pay by card.",
+    "paid": {
+      "title": "You're paid. Pick your time",
+      "text": "Your payment cleared. Thank you! Pick the time that suits you.",
+      "noTimes": "There are no open times to show right now. Write to {email} and we'll find one together.",
+      "book": "Book this time",
+      "booking": "Booking…"
+    },
+    "booked": {
+      "title": "Your session is booked",
+      "text": "We sent the invitation to {email}. We also emailed you the preparation page.",
+      "manage": "See or change your booking",
+      "problem": "We have your payment, but your time isn't confirmed. We'll contact you, or you can write to {email}."
+    },
+    "refunded": {
+      "title": "This session was refunded",
+      "text": "We gave your payment back. You can start again any time from our website."
+    },
+    "gone": {
+      "title": "This page isn't available",
+      "text": "Check the link in your email, or write to {email}."
+    },
+    "unavailable": "Strategy Sessions can't be bought online right now. Write to {email} and we'll set it up for you.",
+    "errors": {
+      "invalid": "Please check what you filled in and try again.",
+      "busy": "That's a lot of tries at once. Please wait a while and try again.",
+      "prep": "Please read the preparation page first.",
+      "changed": "The price changed while you were on this page. Please check the new total.",
+      "taken": "That time was just taken, and nothing was charged. Please pick another one.",
+      "moved": "Something changed on this page. Please look again.",
+      "failed": "That didn't work, and nothing was charged. Please try again in a minute."
     }
   }
 }

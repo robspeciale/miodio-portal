@@ -22,6 +22,7 @@ import { requester } from "@/lib/new-work/requester";
 import { getMyName } from "@/lib/profile/queries";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { clientIpFrom } from "@/lib/supabase/client-ip";
+import { sessionLines, startOrder } from "@/lib/session-orders/store";
 import { isUuid } from "@/lib/team/queries";
 import { readOrder, type OrderDraft } from "./order";
 import { placeOrder } from "./place";
@@ -157,6 +158,22 @@ export async function messagePerson(sessionId: string | null, subject: string, m
     return { status: "sent", threadId: data as string };
   } catch (error) {
     return failed("message", error);
+  }
+}
+
+// A Strategy Session: its own page, where they pay and pick a time.
+export async function startPortalSession(sessionId: string | null): Promise<{ status: "ok"; path: string } | Refusal> {
+  try {
+    const on = await enter("portal_order", sessionId);
+    if (on.refused) return on.refused;
+    if (!on.who.email || !(await sessionLines(on.db))) return { status: "notAllowed" };
+    const chat = on.session?.id ?? (await startCustomerChat(on.db, on.who));
+    const order = await startOrder(on.db, { sessionId: chat, userId: on.who.userId, channel: "portal" }, {
+      org_id: on.who.orgId, email: on.who.email.toLowerCase(), name: (await getMyName()) ?? on.who.orgName.slice(0, 100),
+    });
+    return { status: "ok", path: `/strategy-session/${order.code}` };
+  } catch (error) {
+    return failed("strategy session", error);
   }
 }
 

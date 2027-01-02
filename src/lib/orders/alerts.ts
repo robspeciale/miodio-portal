@@ -8,15 +8,22 @@ import type { RecipientDb } from "../alerts/recipients";
 
 const t = createTranslator({ locale: "en", messages, namespace: "orders.alerts" });
 
-export type OrderAlertEvent = { type: "orderPlaced"; orderId: string; orgId: string | null; // toSign: paid, and MioDio's signature is next.
+// sessionUnbooked: someone paid for a Strategy Session 3 days ago and has not picked a time.
+export type OrderAlertEvent = { type: "sessionUnbooked"; orgId: string | null } | { type: "orderPlaced"; orderId: string; orgId: string | null; // toSign: paid, and MioDio's signature is next.
   what: "placed" | "needs_price" | "toSign" };
 
 export async function orderAlertPlan(event: OrderAlertEvent, db: RecipientDb): Promise<{ userId: string; alert: AlertContent }[]> {
   const team = await db.rpc("intake_contact_team", {});
   if (team.error) throw Object.assign(new Error("order recipients"), { code: team.error.code ?? "db_error" });
+  const ids = ((team.data ?? []) as { user_id: string }[]).map((r) => r.user_id);
+  if (event.type === "sessionUnbooked") {
+    return ids.map((userId) => ({
+      userId, alert: { kind: "projects", title: t("unbooked.title"), body: t("unbooked.body"), link: event.orgId ? `/team/leads/${event.orgId}` : "/team/leads", orgId: event.orgId ?? undefined },
+    }));
+  }
   const words = event.what === "needs_price" ? "needsPrice" : event.what;
-  return ((team.data ?? []) as { user_id: string }[]).map((r) => ({
-    userId: r.user_id,
+  return ids.map((userId) => ({
+    userId,
     alert: { kind: "projects", title: t(`${words}.title`), body: t(`${words}.body`), link: `/team/orders#${event.orderId}`, orgId: event.orgId ?? undefined },
   }));
 }
